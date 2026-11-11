@@ -51,3 +51,4 @@ PHPUnit (not Pest), in-memory SQLite, sync queue. Feature tests must never touch
 
 - British English in UI copy, docs and comments (favourites, sanitise, licence).
 - No AI attribution in commits, PRs or comments.
+- Git commits are authored by Ajay D'Souza only; no commit trailers and no `git commit --trailer`.
