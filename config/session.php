@@ -171,8 +171,11 @@ return [
 
     // Production deployments are HTTPS-only, so the session cookie there
     // defaults to Secure (never sent over plain HTTP) without needing
-    // SESSION_SECURE_COOKIE in .env; local dev stays unaffected.
-    'secure' => env('SESSION_SECURE_COOKIE', env('APP_ENV') === 'production'),
+    // SESSION_SECURE_COOKIE in .env; local dev stays unaffected. The
+    // fallback keys off APP_URL's scheme rather than APP_ENV: an installer
+    // miss or a hand-edited .env must not silently drop the Secure flag on
+    // an HTTPS site.
+    'secure' => env('SESSION_SECURE_COOKIE', str_starts_with((string) env('APP_URL', ''), 'https://')),
 
     /*
     |--------------------------------------------------------------------------

@@ -19,6 +19,7 @@ use function Laravel\Prompts\text;
     {--email= : Owner account email}
     {--password= : Owner account password (auto-generated when omitted non-interactively)}
     {--timezone= : Application timezone (e.g. Europe/London)}
+    {--dev : Keep development settings (debug on) instead of production hardening}
     {--force : Run even when an account already exists}')]
 #[Description('Install Docket: create .env, generate the app key, migrate the database and create the owner account')]
 class DocketInstallCommand extends Command
@@ -156,11 +157,19 @@ class DocketInstallCommand extends Command
             // Written once the account is in place, so a refused install
             // leaves .env alone. Neither the name nor the password is
             // written to .env: the owner's identity lives only in the
-            // database.
-            $installer->writeEnvValues([
+            // database. A non-local install is hardened to production
+            // values (debug off, Secure session cookie over HTTPS); local
+            // installs and --dev keep the developer defaults.
+            $envValues = [
                 'APP_URL' => $url,
                 'APP_TIMEZONE' => $timezone,
-            ]);
+            ];
+
+            if (! $this->option('dev') && ! $installer->isLocalUrl($url)) {
+                $envValues += $installer->productionEnvValues($url);
+            }
+
+            $installer->writeEnvValues($envValues);
             $this->components->task('.env updated (APP_URL, APP_TIMEZONE)', fn (): bool => true);
 
             $installer->markInstalled();
@@ -218,6 +227,10 @@ class DocketInstallCommand extends Command
 
         if (! file_exists(public_path('build/manifest.json'))) {
             $steps[] = 'Build the frontend: npm install && npm run build';
+        }
+
+        if ($this->option('dev') || $installer->isLocalUrl($url)) {
+            $steps[] = 'Development install: debug mode is left on (set APP_ENV=production and APP_DEBUG=false in .env before opening this machine to the internet).';
         }
 
         $steps[] = 'Serve the app: point your web server at public/ (or run: php artisan serve)';

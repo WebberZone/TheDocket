@@ -107,11 +107,19 @@ class InstallController extends Controller
             // Configuration changes only once the account exists, so a
             // failed or refused install leaves .env as it was. Neither the
             // name nor the password is written to .env: the owner's
-            // identity lives only in the database.
-            $this->installer->writeEnvValues([
+            // identity lives only in the database. A non-local install is
+            // hardened to production values (debug off, Secure session
+            // cookie over HTTPS); localhost keeps the developer defaults.
+            $envValues = [
                 'APP_URL' => $data['url'],
                 'APP_TIMEZONE' => $data['timezone'],
-            ]);
+            ];
+
+            if (! $this->installer->isLocalUrl($data['url'])) {
+                $envValues += $this->installer->productionEnvValues($data['url']);
+            }
+
+            $this->installer->writeEnvValues($envValues);
 
             $this->installer->markInstalled();
         } catch (Throwable $e) {

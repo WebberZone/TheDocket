@@ -271,4 +271,35 @@ class HardeningTest extends TestCase
             $this->assertStringStartsWith("'", Exporter::spreadsheetSafe($dangerous), json_encode($dangerous) ?: '');
         }
     }
+
+    // Session cookie -------------------------------------------------------
+
+    public function test_the_secure_cookie_default_follows_an_https_app_url(): void
+    {
+        $this->withAppUrl('https://docket.example.com', function (): void {
+            $this->assertTrue((require base_path('config/session.php'))['secure']);
+        });
+
+        $this->withAppUrl('http://localhost', function (): void {
+            $this->assertFalse((require base_path('config/session.php'))['secure']);
+        });
+    }
+
+    /**
+     * Sets APP_URL in every place env() reads it, for the duration of the
+     * callback, so the config file above re-evaluates against a known URL.
+     */
+    private function withAppUrl(string $url, callable $callback): void
+    {
+        putenv("APP_URL={$url}");
+        $_ENV['APP_URL'] = $url;
+        $_SERVER['APP_URL'] = $url;
+
+        try {
+            $callback();
+        } finally {
+            putenv('APP_URL');
+            unset($_ENV['APP_URL'], $_SERVER['APP_URL']);
+        }
+    }
 }

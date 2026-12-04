@@ -223,6 +223,18 @@ The setup code, if you install in the browser, is printed by
 `php artisan docket:setup-code` and also lives in
 `storage/app/install/setup-code`.
 
+### Development vs production settings
+
+The installers treat an install whose URL is `localhost` or `127.0.0.1`
+as development: `.env` keeps the developer defaults (`APP_ENV=local`,
+`APP_DEBUG=true`). Any other URL is a production install and `.env` is
+hardened on completion: `APP_ENV=production`, `APP_DEBUG=false`,
+`LOG_LEVEL=warning`, and `SESSION_SECURE_COOKIE=true` when the site is
+HTTPS — no debug pages or logging on a public server, ever. The console
+installer's `--dev` flag forces the developer defaults
+(`php artisan docket:install --dev`); the web installer decides from the
+URL alone. Either way you can edit `.env` afterwards.
+
 ### Background tasks (cron)
 
 Docket works with no cron at all: articles you save are fetched there and

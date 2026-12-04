@@ -370,6 +370,39 @@ class Installer
     }
 
     /**
+     * Values that harden a finished install for the public internet: no
+     * debug pages, no debug logging, and a Secure session cookie when the
+     * site is served over HTTPS. Local installs skip these and keep the
+     * developer-friendly .env.example defaults.
+     *
+     * @return array<string, string>
+     */
+    public function productionEnvValues(string $appUrl): array
+    {
+        $values = [
+            'APP_ENV' => 'production',
+            'APP_DEBUG' => 'false',
+            'LOG_LEVEL' => 'warning',
+        ];
+
+        if (str_starts_with($appUrl, 'https://')) {
+            $values['SESSION_SECURE_COOKIE'] = 'true';
+        }
+
+        return $values;
+    }
+
+    /**
+     * Whether the URL points at the machine the installer is running on.
+     */
+    public function isLocalUrl(string $url): bool
+    {
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+
+        return in_array($host, ['localhost', '127.0.0.1', '[::1]'], true);
+    }
+
+    /**
      * The default SQLite database lives at database/database.sqlite; create
      * it (and its directory) so the first migrate has somewhere to run.
      */

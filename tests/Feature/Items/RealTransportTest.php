@@ -100,6 +100,22 @@ class RealTransportTest extends TestCase
         app(SafeHttpClient::class)->get($this->url('/streamed-large'), 10_000);
     }
 
+    public function test_a_compressed_body_within_the_cap_is_returned_decoded(): void
+    {
+        $response = app(SafeHttpClient::class)->get($this->url('/gzipped'), 10_000);
+
+        $this->assertSame(200, $response->status);
+        $this->assertStringContainsString('small but compressed', $response->body);
+    }
+
+    public function test_the_size_cap_aborts_a_compressed_body_that_inflates_past_it(): void
+    {
+        $this->expectException(FetchFailedException::class);
+        $this->expectExceptionMessage('larger than');
+
+        app(SafeHttpClient::class)->get($this->url('/gzip-bomb'), 10_000);
+    }
+
     public function test_a_hostname_on_a_blocked_address_never_connects(): void
     {
         $this->app->instance(IpGuard::class, new IpGuard());

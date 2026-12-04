@@ -84,6 +84,54 @@ class InstallCommandTest extends TestCase
         $this->assertStringContainsString('APP_TIMEZONE=Europe/Dublin', $this->envContents());
     }
 
+    public function test_a_non_local_install_writes_production_env_values(): void
+    {
+        $this->artisan('docket:install', [
+            '--url' => 'https://docket.example.com',
+            '--name' => 'Jane Doe',
+            '--email' => 'jane@example.com',
+            '--password' => 'super-secret-99',
+            '--timezone' => 'UTC',
+        ])->assertSuccessful();
+
+        $env = $this->envContents();
+        $this->assertMatchesRegularExpression('/^APP_ENV=production$/m', $env);
+        $this->assertMatchesRegularExpression('/^APP_DEBUG=false$/m', $env);
+        $this->assertMatchesRegularExpression('/^LOG_LEVEL=warning$/m', $env);
+        $this->assertMatchesRegularExpression('/^SESSION_SECURE_COOKIE=true$/m', $env);
+    }
+
+    public function test_a_local_install_keeps_the_developer_env_values(): void
+    {
+        $this->artisan('docket:install', [
+            '--url' => 'http://localhost:8000',
+            '--email' => 'jane@example.com',
+            '--password' => 'super-secret-99',
+            '--no-interaction' => true,
+        ])->assertSuccessful();
+
+        $env = $this->envContents();
+        $this->assertMatchesRegularExpression('/^APP_ENV=local$/m', $env);
+        $this->assertMatchesRegularExpression('/^APP_DEBUG=true$/m', $env);
+        $this->assertDoesNotMatchRegularExpression('/^SESSION_SECURE_COOKIE=/m', $env);
+    }
+
+    public function test_the_dev_flag_keeps_developer_env_values_on_a_remote_url(): void
+    {
+        $this->artisan('docket:install', [
+            '--url' => 'https://docket.example.com',
+            '--name' => 'Jane Doe',
+            '--email' => 'jane@example.com',
+            '--password' => 'super-secret-99',
+            '--timezone' => 'UTC',
+            '--dev' => true,
+        ])->assertSuccessful();
+
+        $env = $this->envContents();
+        $this->assertMatchesRegularExpression('/^APP_ENV=local$/m', $env);
+        $this->assertMatchesRegularExpression('/^APP_DEBUG=true$/m', $env);
+    }
+
     public function test_an_invalid_timezone_is_rejected(): void
     {
         $this->artisan('docket:install', [

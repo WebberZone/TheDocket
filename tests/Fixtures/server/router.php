@@ -31,6 +31,20 @@ switch ($path) {
         }
         break;
 
+    case '/gzipped':
+        header('Content-Type: text/html; charset=utf-8');
+        header('Content-Encoding: gzip');
+        echo gzencode('<p>small but compressed</p>');
+        break;
+
+    case '/gzip-bomb':
+        // About 1 KB on the wire, 1 MB once decompressed: the cap must
+        // trip on the decompressed size, not the Content-Length.
+        header('Content-Type: text/html');
+        header('Content-Encoding: gzip');
+        echo gzencode(str_repeat('A', 1_000_000));
+        break;
+
     default:
         http_response_code(404);
 }

@@ -26,8 +26,10 @@ use Illuminate\Support\Facades\Http;
  *    127.0.0.1 between the check and the connect (DNS rebinding);
  *  - redirects are followed by hand, and each hop is vetted the same way;
  *  - connect and total timeouts, a redirect cap, and a byte cap enforced
- *    on Content-Length and while the body downloads (a progress callback
- *    aborts the transfer as soon as it passes the cap).
+ *    twice: a progress callback aborts the transfer as soon as the wire
+ *    bytes pass the cap, and the body is written into a capped sink so the
+ *    decompressed size is bounded too (a gzip bomb is stopped while it
+ *    inflates, not after Guzzle has buffered it).
  *
  * The transport is always Guzzle's cURL handler. Address pinning is a
  * cURL option, and Guzzle's default handler stack sends some requests
@@ -147,6 +149,12 @@ class SafeHttpClient
             : [];
 
         $tooLarge = false;
+        // cURL decompresses before it writes, so this sink counts the
+        // bytes that would live in memory; the progress callback above
+        // caps the wire bytes for transports where it reports.
+        $sink = new CappedBodyStream($maxBytes, function () use (&$tooLarge): void {
+            $tooLarge = true;
+        });
 
         try {
             return Http::withHeaders([
@@ -161,6 +169,7 @@ class SafeHttpClient
                 ->withOptions([
                     'protocols' => ['http', 'https'],
                     'curl' => $curl,
+                    'sink' => $sink,
                     // Returning true aborts the transfer. The expected size
                     // is known as soon as the headers arrive, so an
                     // oversized Content-Length stops before the body.
