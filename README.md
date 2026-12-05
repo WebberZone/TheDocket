@@ -175,11 +175,9 @@ exits non-zero when a required piece is missing.
    *Document root* under Hosting Settings. Pointing the domain at the
    top-level folder will not work.
 4. Open **`https://your-domain/install`** in your browser. The wizard
-   checks the server, then asks for a setup code. The code lives in
-   `storage/app/install/setup-code` inside your Docket folder — open it
-   in the control panel's File Manager (or `cat` it over SSH).
-5. Fill in the site URL, timezone, your name, email and password.
-6. The last screen shows **one cron line** — add it in your control
+   checks the server, then asks for the site URL, timezone, your name,
+   email and password.
+5. The last screen shows **one cron line** — add it in your control
    panel's *Cron Jobs* section (run every minute; paste the command part
    if the panel asks for schedule and command separately).
 
@@ -239,10 +237,6 @@ php artisan docket:install --url=https://docket.example.com \
     --timezone=Europe/London --no-interaction   # omits --password → generates one
 ```
 
-The setup code, if you install in the browser, is printed by
-`php artisan docket:setup-code` and also lives in
-`storage/app/install/setup-code`.
-
 ### Development vs production settings
 
 The installers treat an install whose URL is `localhost`, `127.0.0.1`
@@ -299,20 +293,15 @@ If off-site backups are configured and the scheduler stops running, a
 warning banner appears at the top of every page until it runs again;
 Settings → Background tasks always shows the current status.
 
-### The setup code
+### First install
 
-The web installer asks for a code before creating your account: anyone
-can stumble on a fresh `/install`, so the code proves you control the
-server. It is created on demand, one per deployment, and retired once
-installation finishes. Find it at `storage/app/install/setup-code`, or
-run `php artisan docket:setup-code`.
-
-The installer only exists while Docket has no account. Once your login
-is created it leaves a marker (`storage/app/install/installed`) and
-`/install` permanently redirects to the login screen. If the database
-can't be read, it answers 503 rather than treating the site as fresh.
-Docket has exactly one account: neither installer, nor `db:seed`, will
-create a second one.
+Docket's browser installer creates the single owner account without a
+separate setup code. Complete it as soon as the fresh site is reachable:
+the first person to finish setup claims the account. Once installation
+finishes, a marker (`storage/app/install/installed`) permanently closes
+`/install`. If the database can't be read, the installer answers 503
+rather than treating the site as fresh. Neither installer nor `db:seed`
+will create a second account.
 
 ## Updating
 

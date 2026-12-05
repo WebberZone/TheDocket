@@ -42,9 +42,6 @@ class InstallController extends Controller
             return redirect()->route('install.requirements');
         }
 
-        // Creates the code on first visit, so it is there to read.
-        $this->installer->setupCode();
-
         return $this->setupView(['url' => $request->getSchemeAndHttpHost()], new MessageBag(), null);
     }
 
@@ -58,19 +55,12 @@ class InstallController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'setup_code' => ['required', 'string', 'max:64'],
             'url' => ['required', 'string', 'url', 'max:255'],
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'timezone' => ['required', 'string', 'timezone'],
         ]);
-
-        $validator->after(function ($validator) use ($request): void {
-            if (is_string($request->input('setup_code')) && ! $this->installer->checkSetupCode($request->input('setup_code'))) {
-                $validator->errors()->add('setup_code', 'That setup code is not right. Copy it from the file named above.');
-            }
-        });
 
         $safeInput = $request->except(['password', 'password_confirmation']);
 
@@ -147,7 +137,6 @@ class InstallController extends Controller
             'input' => $input,
             'errors' => $errors,
             'installError' => $installError,
-            'codeLocation' => $this->installer->setupCodeLocation(),
             'timezones' => timezone_identifiers_list(),
         ], $status);
     }

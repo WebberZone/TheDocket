@@ -35,7 +35,6 @@ return array(
     'App\\Console\\Commands\\DocketInstallCommand' => $baseDir . '/app/Console/Commands/DocketInstallCommand.php',
     'App\\Console\\Commands\\DocketOptimizeCommand' => $baseDir . '/app/Console/Commands/DocketOptimizeCommand.php',
     'App\\Console\\Commands\\DocketRefetchCommand' => $baseDir . '/app/Console/Commands/DocketRefetchCommand.php',
-    'App\\Console\\Commands\\DocketSetupCodeCommand' => $baseDir . '/app/Console/Commands/DocketSetupCodeCommand.php',
     'App\\Enums\\FetchStatus' => $baseDir . '/app/Enums/FetchStatus.php',
     'App\\Enums\\ItemSource' => $baseDir . '/app/Enums/ItemSource.php',
     'App\\Enums\\ItemStatus' => $baseDir . '/app/Enums/ItemStatus.php',

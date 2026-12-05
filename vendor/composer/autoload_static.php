@@ -594,7 +594,6 @@ class ComposerStaticInit0e662c9c88731da293d2f8ea8c700461
         'App\\Console\\Commands\\DocketInstallCommand' => __DIR__ . '/../..' . '/app/Console/Commands/DocketInstallCommand.php',
         'App\\Console\\Commands\\DocketOptimizeCommand' => __DIR__ . '/../..' . '/app/Console/Commands/DocketOptimizeCommand.php',
         'App\\Console\\Commands\\DocketRefetchCommand' => __DIR__ . '/../..' . '/app/Console/Commands/DocketRefetchCommand.php',
-        'App\\Console\\Commands\\DocketSetupCodeCommand' => __DIR__ . '/../..' . '/app/Console/Commands/DocketSetupCodeCommand.php',
         'App\\Enums\\FetchStatus' => __DIR__ . '/../..' . '/app/Enums/FetchStatus.php',
         'App\\Enums\\ItemSource' => __DIR__ . '/../..' . '/app/Enums/ItemSource.php',
         'App\\Enums\\ItemStatus' => __DIR__ . '/../..' . '/app/Enums/ItemStatus.php',
