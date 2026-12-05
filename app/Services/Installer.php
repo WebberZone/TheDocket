@@ -72,6 +72,49 @@ class Installer
     {
         $this->ensureStateDirectory();
         @file_put_contents($this->statePath('installed'), now()->toIso8601String()."\n");
+        @unlink($this->statePath('reset-access'));
+    }
+
+    public function prepareResetInstallAccess(): string
+    {
+        $token = Str::random(64);
+        $this->ensureStateDirectory();
+        $written = file_put_contents($this->statePath('reset-access'), hash('sha256', $token)."\n");
+
+        if ($written === false) {
+            throw new RuntimeException('Could not prepare secure access to the installer. The reset was cancelled.');
+        }
+
+        @chmod($this->statePath('reset-access'), 0600);
+
+        return $token;
+    }
+
+    public function finishResetInstall(): void
+    {
+        @unlink($this->statePath('installed'));
+        @unlink($this->statePath('cron-token'));
+    }
+
+    public function cancelResetInstall(): void
+    {
+        @unlink($this->statePath('reset-access'));
+    }
+
+    public function resetInstallIsPending(): bool
+    {
+        return is_file($this->statePath('reset-access'));
+    }
+
+    public function canAccessResetInstall(?string $token): bool
+    {
+        if (! $token || ! is_file($this->statePath('reset-access'))) {
+            return false;
+        }
+
+        $stored = trim((string) file_get_contents($this->statePath('reset-access')));
+
+        return $stored !== '' && hash_equals($stored, hash('sha256', $token));
     }
 
     /**

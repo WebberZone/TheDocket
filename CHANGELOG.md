@@ -5,13 +5,26 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
-## [0.10.0]
+## [0.10.0] - 2026-12-06
 
 ### Added
 
+- Add an optional WebP conversion setting for saved article images, with bounded dimensions and original-format fallback.
+- Add an accessible scroll-to-top control and a dashboard with queue, recent activity, tags and lists.
+- Add a private system status page with redacted database, search, storage, scheduler and backup checks.
 - Named reading lists with many-to-many item membership, list-aware saving and a global quick-add button.
 - Explanations for the Unread, Archive, Favourites, Tags and Lists views.
 - Astro user documentation sourced from Markdown in `docs/` and published with the Cloudflare Worker site.
+- A guide to the article reader, appearance controls, reading position and offline use.
+- Separate, password- and phrase-protected content and installation resets in Tools.
+- Documentation for the two reset modes and their retained data.
+
+### Changed
+
+- Reader and unread-list archive actions now say **Archive this**; list action buttons use a hand cursor.
+- Links in extracted article content open in a new tab with safe `rel` attributes.
+- Replaced the Pocket-focused homepage feature with a description of Docket's searchable library.
+- Installation documentation explains why the optional `intl` extension is recommended.
 
 ## [0.9.0] - 2026-12-05
 

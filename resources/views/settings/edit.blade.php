@@ -129,8 +129,15 @@
                                 @php($name = \App\Services\Settings::formKey($key))
                                 <div>
                                     <x-input-label for="{{ $name }}" :value="__($field['label'])" />
-                                    <x-text-input id="{{ $name }}" name="{{ $name }}" type="text" class="mt-1 block w-full"
-                                        :value="old($name, $settings->forInput($key))" required />
+                                    @if ($field['type'] === 'boolean')
+                                        <input type="hidden" name="{{ $name }}" value="0">
+                                        <input id="{{ $name }}" name="{{ $name }}" type="checkbox" value="1"
+                                            @checked(old($name, $settings->forInput($key)) === '1')
+                                            class="mt-2 rounded border-slate-300 text-teal-700 shadow-sm focus:ring-teal-500">
+                                    @else
+                                        <x-text-input id="{{ $name }}" name="{{ $name }}" type="{{ $field['type'] === 'int' ? 'number' : 'text' }}" class="mt-1 block w-full"
+                                            :value="old($name, $settings->forInput($key))" required />
+                                    @endif
                                     <p class="mt-1 text-sm text-slate-500">{{ __($field['help']) }}</p>
                                     <x-input-error class="mt-2" :messages="$errors->get($name)" />
                                 </div>

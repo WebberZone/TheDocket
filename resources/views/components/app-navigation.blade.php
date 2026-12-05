@@ -2,6 +2,8 @@
 
 @php
     $navigation = [
+        ['route' => 'dashboard', 'pattern' => ['dashboard'], 'label' => 'Dashboard',
+            'icon' => 'M3.75 3.75h6.75v6.75H3.75V3.75Zm9.75 0h6.75v6.75H13.5V3.75Zm-9.75 9.75h6.75v6.75H3.75V13.5Zm9.75 0h6.75v6.75H13.5V13.5Z'],
         ['route' => 'items.index', 'pattern' => ['items.index'], 'label' => 'Unread',
             'count' => \App\Models\Item::query()->unread()->count(),
             'icon' => 'M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25'],
@@ -19,6 +21,8 @@
             'icon' => 'M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75'],
         ['route' => 'tools.index', 'pattern' => ['tools.*'], 'label' => 'Tools',
             'icon' => 'M21.75 6.75a4.5 4.5 0 0 1-4.5 4.5H11.31l-4.72 4.72a.75.75 0 0 1-1.06 0l-1.06-1.06a.75.75 0 0 1 0-1.06l4.72-4.72V6.75a4.5 4.5 0 0 1 4.5-4.5h1.5a.75.75 0 0 1 .75.75v1.5a.75.75 0 0 0 .75.75h1.5a.75.75 0 0 1 .75.75v1.5Z'],
+        ['route' => 'status', 'pattern' => ['status'], 'label' => 'System status',
+            'icon' => 'M12 6v6l4 2m6-2a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z'],
     ];
 
     $readerRoute = request()->routeIs('items.show') && $currentItem
@@ -70,7 +74,7 @@
 </aside>
 
 <header aria-label="Application navigation" class="sticky top-0 z-40 flex h-14 items-center justify-between bg-slate-900 px-4 lg:hidden">
-    <a href="{{ route('items.index') }}" class="flex items-center gap-2.5">
+    <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5">
         <x-application-logo class="h-7 w-7" />
         <span class="text-base font-bold tracking-tight text-white">Docket</span>
     </a>

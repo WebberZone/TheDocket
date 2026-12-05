@@ -3,11 +3,17 @@
 namespace App\Providers;
 
 use App\Services\Fetching\HostResolver;
+use App\Services\GdWebpEncoder;
+use App\Services\WebpEncoder;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Spatie\Backup\Events\BackupHasFailed;
+use Spatie\Backup\Events\BackupWasSuccessful;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -18,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // One resolver per process; tests swap it for a fixed host map.
         $this->app->singleton(HostResolver::class);
+        $this->app->bind(WebpEncoder::class, GdWebpEncoder::class);
     }
 
     /**
@@ -35,6 +42,21 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('api', function (Request $request): Limit {
             return Limit::perMinute(60)->by($request->user()?->getAuthIdentifier() ?: $request->ip());
+        });
+
+        Event::listen(BackupWasSuccessful::class, function (): void {
+            DB::table('settings')->updateOrInsert(
+                ['key' => 'system.backup.last_success'],
+                ['value' => now()->toIso8601String(), 'updated_at' => now(), 'created_at' => now()],
+            );
+            DB::table('settings')->where('key', 'system.backup.last_failure')->delete();
+        });
+
+        Event::listen(BackupHasFailed::class, function (): void {
+            DB::table('settings')->updateOrInsert(
+                ['key' => 'system.backup.last_failure'],
+                ['value' => now()->toIso8601String(), 'updated_at' => now(), 'created_at' => now()],
+            );
         });
     }
 }

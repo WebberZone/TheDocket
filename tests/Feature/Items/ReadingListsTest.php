@@ -138,7 +138,7 @@ class ReadingListsTest extends TestCase
     {
         $user = User::factory()->create();
         $pages = [
-            ['/', 'Links waiting in your reading queue.'],
+            ['/unread', 'Links waiting in your reading queue.'],
             ['/archive', 'Links you have finished with or moved out of your reading queue.'],
             ['/favourites', 'Links you have marked as favourites.'],
             ['/tags', 'Tags are flexible labels such as WordPress or research.'],

@@ -28,7 +28,7 @@
                 </header>
             @endisset
 
-            <main>
+            <main id="main-content" tabindex="-1">
                 {{-- Every-page warning only when backups would silently
                      rot: without an off-site bucket configured, the
                      Settings page carries the notice instead. --}}
@@ -61,6 +61,7 @@
     </div>
 
     @include('partials.quick-add')
+    <x-scroll-to-top />
 </body>
 
 </html>

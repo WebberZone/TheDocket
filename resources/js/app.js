@@ -8,11 +8,13 @@ import bulkSelection from './bulk-selection';
 import dialogs from './dialogs';
 import offline from './offline';
 import reader from './reader';
+import scrollToTop from './scroll-to-top';
 
 window.Alpine = Alpine;
 
 Alpine.data('bulkSelection', bulkSelection);
 Alpine.data('reader', reader);
+Alpine.data('scrollToTop', scrollToTop);
 
 behaviours(document);
 dialogs(document);

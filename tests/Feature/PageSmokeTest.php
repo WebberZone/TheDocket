@@ -27,8 +27,9 @@ class PageSmokeTest extends TestCase
 
         $pages = [
             '/',
-            '/?sort=oldest',
-            '/?sort=longest',
+            '/unread',
+            '/unread?sort=oldest',
+            '/unread?sort=longest',
             '/archive',
             '/favourites',
             '/search?q=the',
@@ -43,6 +44,7 @@ class PageSmokeTest extends TestCase
             '/import',
             '/settings',
             '/tools',
+            '/status',
             '/profile',
         ];
 
@@ -53,7 +55,7 @@ class PageSmokeTest extends TestCase
 
     public function test_guests_are_sent_to_the_login_screen(): void
     {
-        foreach (['/', '/archive', '/favourites', '/tags', '/lists', '/import', '/settings', '/export/csv'] as $page) {
+        foreach (['/', '/unread', '/archive', '/favourites', '/tags', '/lists', '/import', '/settings', '/status', '/export/csv'] as $page) {
             $this->get($page)->assertRedirect('/login');
         }
     }
@@ -66,7 +68,7 @@ class PageSmokeTest extends TestCase
         ]);
 
         $this->actingAs($user)
-            ->get('/')
+            ->get('/unread')
             ->assertOk()
             ->assertSee(route('items.image', ['item' => $item, 'filename' => $item->lead_image_path], false), false);
     }

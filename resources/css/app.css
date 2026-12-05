@@ -44,6 +44,11 @@ dialog[open] {
     display: none !important;
 }
 
+.docket-scroll-top {
+    bottom: calc(max(1.25rem, env(safe-area-inset-bottom)) + 4.5rem);
+    right: max(1.25rem, env(safe-area-inset-right));
+}
+
 /*
  * Reader. Theme, font family and size are set on <html> by the inline
  * script in items/show.blade.php (before first paint) and kept in step by

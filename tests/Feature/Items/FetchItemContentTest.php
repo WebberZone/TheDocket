@@ -110,6 +110,7 @@ class FetchItemContentTest extends TestCase
         // Safe markup survives, with links hardened.
         $this->assertStringContainsString('href="https://www.example.org/further-reading"', $html);
         $this->assertStringContainsString('rel="noopener noreferrer nofollow"', $html);
+        $this->assertStringContainsString('target="_blank"', $html);
         $this->assertStringContainsString('This link should lose its href.', $html);
     }
 

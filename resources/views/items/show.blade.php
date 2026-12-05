@@ -57,7 +57,7 @@
                     <form method="post" action="{{ route('items.archive.store', $item) }}">
                         @csrf
                         <input type="hidden" name="then" value="list">
-                        <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">{{ __('Archive') }}</button>
+                        <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">{{ __('Archive this') }}</button>
                     </form>
                 @endif
 
@@ -115,7 +115,7 @@
         </div>
     </section>
 
-    <main class="mx-auto max-w-3xl px-5 pb-24 pt-8 sm:px-6">
+    <main id="main-content" tabindex="-1" class="mx-auto max-w-3xl px-5 pb-24 pt-8 sm:px-6">
         @if (session('status'))
             <p class="reader-muted mb-6 font-sans text-sm" role="status">{{ session('status') }}</p>
         @endif
@@ -269,6 +269,7 @@
         </form>
     </dialog>
     @include('partials.quick-add')
+    <x-scroll-to-top />
 </body>
 
 </html>

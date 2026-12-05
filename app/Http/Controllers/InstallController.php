@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\MessageBag;
 use Illuminate\View\View;
 use RuntimeException;
+use Symfony\Component\HttpFoundation\Cookie;
 use Throwable;
 
 /**
@@ -120,12 +121,17 @@ class InstallController extends Controller
             $this->installer->releaseLock($lock);
         }
 
-        return view('install.complete', [
+        return response()->view('install.complete', [
             'url' => $data['url'],
             'email' => $data['email'],
             'assetsBuilt' => file_exists(public_path('build/manifest.json')),
             'cronLine' => $this->installer->cronLine(),
-        ]);
+        ])->withCookie(Cookie::create('docket_install_reset')
+            ->withExpires(1)
+            ->withPath('/install')
+            ->withSecure($request->isSecure())
+            ->withHttpOnly(true)
+            ->withSameSite(Cookie::SAMESITE_STRICT));
     }
 
     /**

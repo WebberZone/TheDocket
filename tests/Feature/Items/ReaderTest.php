@@ -34,6 +34,7 @@ class ReaderTest extends TestCase
             ->assertSee('Serif')
             ->assertSee('Sepia')
             ->assertSee('Dark')
+            ->assertSee('Archive this')
             ->assertSee('<nav aria-label="Primary"', false)
             ->assertSee('<nav aria-label="Mobile primary"', false)
             ->assertSee('aria-label="Toggle navigation menu"', false)

@@ -26,13 +26,15 @@ class OrganisingTest extends TestCase
         $this->user = User::factory()->create();
     }
 
-    public function test_the_home_page_is_the_unread_list(): void
+    public function test_unread_page_shows_the_reading_queue(): void
     {
         $unread = Item::factory()->create(['title' => 'Still to read']);
         Item::factory()->archived()->create(['title' => 'Done with this']);
 
-        $this->actingAs($this->user)->get('/')
+        $this->actingAs($this->user)->get('/unread')
             ->assertOk()
+            ->assertSee('Archive this')
+            ->assertSee('cursor-pointer', false)
             ->assertSee($unread->title)
             ->assertDontSee('Done with this');
     }
@@ -60,10 +62,10 @@ class OrganisingTest extends TestCase
         Item::factory()->create(['title' => 'Piece Charlie', 'added_at' => now()->subDay(), 'word_count' => 100]);
         Item::factory()->create(['title' => 'Piece Alpha', 'added_at' => now()->subDays(3), 'word_count' => 500]);
 
-        $this->actingAs($this->user)->get('/')->assertSeeInOrder(['Piece Charlie', 'Piece Bravo', 'Piece Alpha']);
-        $this->actingAs($this->user)->get('/?sort=oldest')->assertSeeInOrder(['Piece Alpha', 'Piece Bravo', 'Piece Charlie']);
-        $this->actingAs($this->user)->get('/?sort=longest')->assertSeeInOrder(['Piece Bravo', 'Piece Alpha', 'Piece Charlie']);
-        $this->actingAs($this->user)->get('/?sort=nonsense')->assertSeeInOrder(['Piece Charlie', 'Piece Bravo', 'Piece Alpha']);
+        $this->actingAs($this->user)->get('/unread')->assertSeeInOrder(['Piece Charlie', 'Piece Bravo', 'Piece Alpha']);
+        $this->actingAs($this->user)->get('/unread?sort=oldest')->assertSeeInOrder(['Piece Alpha', 'Piece Bravo', 'Piece Charlie']);
+        $this->actingAs($this->user)->get('/unread?sort=longest')->assertSeeInOrder(['Piece Bravo', 'Piece Alpha', 'Piece Charlie']);
+        $this->actingAs($this->user)->get('/unread?sort=nonsense')->assertSeeInOrder(['Piece Charlie', 'Piece Bravo', 'Piece Alpha']);
     }
 
     public function test_archive_unarchive_favourite_and_unfavourite(): void
@@ -212,7 +214,7 @@ class OrganisingTest extends TestCase
 
         // From the reader there is nothing to go back to, so it's the list.
         $other = Item::factory()->create();
-        $this->actingAs($this->user)->from("/items/{$other->id}")->delete("/items/{$other->id}")->assertRedirect('/');
+        $this->actingAs($this->user)->from("/items/{$other->id}")->delete("/items/{$other->id}")->assertRedirect('/unread');
     }
 
     public function test_tags_with_url_characters_in_their_names_still_open(): void

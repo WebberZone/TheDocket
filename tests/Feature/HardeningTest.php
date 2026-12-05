@@ -87,7 +87,7 @@ class HardeningTest extends TestCase
 
         DB::enableQueryLog();
 
-        $this->actingAs($user)->get('/')->assertOk();
+        $this->actingAs($user)->get('/unread')->assertOk();
         $this->actingAs($user)->get('/search?q=the')->assertOk();
         $this->actingAs($user)->post('/items/bulk', ['action' => 'archive', 'ids' => $items->pluck('id')->all()]);
         $this->actingAs($user)->get('/export/csv')->streamedContent();
@@ -204,7 +204,7 @@ class HardeningTest extends TestCase
             ->assertSee('The preserved article body.')
             ->assertSee('Could not refresh this article: The site responded with HTTP 404.');
 
-        $this->actingAs(User::factory()->create())->get('/')->assertSee('Refresh failed');
+        $this->actingAs(User::factory()->create())->get('/unread')->assertSee('Refresh failed');
     }
 
     public function test_a_refresh_that_finds_no_article_keeps_the_saved_details(): void

@@ -107,7 +107,7 @@ class SaveFromBookmarkletAndShareTest extends TestCase
 
         $this->assertSame(0, Item::query()->count());
         $this->post('/share', ['url' => 'https://example.com/story?id=7', 'title' => 'Great read'])
-            ->assertRedirect('/')->assertSessionHas('status', 'Saved. The article is being fetched.');
+            ->assertRedirect('/unread')->assertSessionHas('status', 'Saved. The article is being fetched.');
 
         $item = Item::query()->sole();
         $this->assertSame('https://example.com/story?id=7', $item->url);
@@ -121,7 +121,7 @@ class SaveFromBookmarkletAndShareTest extends TestCase
             ->get('/share?url='.urlencode('https://example.com/direct'))
             ->assertOk()->assertSee('Save link');
 
-        $this->post('/share', ['url' => 'https://example.com/direct'])->assertRedirect('/');
+        $this->post('/share', ['url' => 'https://example.com/direct'])->assertRedirect('/unread');
 
         $this->assertSame('https://example.com/direct', Item::query()->sole()->url);
     }
@@ -130,7 +130,7 @@ class SaveFromBookmarkletAndShareTest extends TestCase
     {
         $this->actingAs(User::factory()->create())
             ->get('/share?text='.urlencode('just some words'))
-            ->assertRedirect('/')
+            ->assertRedirect('/unread')
             ->assertSessionHas('error');
 
         $this->assertSame(0, Item::query()->count());

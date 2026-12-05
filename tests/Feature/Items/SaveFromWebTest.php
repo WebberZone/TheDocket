@@ -68,7 +68,7 @@ class SaveFromWebTest extends TestCase
                 'url' => 'https://example.com/new-link',
                 'return_to' => 'https://evil.example/',
             ])
-            ->assertRedirect('/');
+            ->assertRedirect('/unread');
     }
 
     public function test_a_link_without_a_scheme_is_saved_as_https(): void

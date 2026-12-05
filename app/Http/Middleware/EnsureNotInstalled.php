@@ -38,6 +38,10 @@ class EnsureNotInstalled
             return redirect()->route('login');
         }
 
+        if ($this->installer->resetInstallIsPending() && ! $this->installer->canAccessResetInstall($request->cookie('docket_install_reset'))) {
+            abort(404);
+        }
+
         return $next($request);
     }
 }

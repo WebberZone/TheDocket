@@ -52,6 +52,8 @@ class ItemController extends Controller
         $q = trim($request->string('q')->toString());
         $sort = $request->query('sort');
         $sort = is_string($sort) && array_key_exists($sort, Item::SORTS) ? $sort : null;
+        $fetch = $request->query('fetch');
+        $fetch = in_array($fetch, ['pending', 'failed'], true) ? $fetch : null;
 
         $query = Item::query()->withoutBodies()->with('tags');
 
@@ -61,8 +63,12 @@ class ItemController extends Controller
             $query->favourites();
         } elseif ($view === 'tag' && $tag !== null) {
             $query->tagged($tag);
-        } elseif ($view !== 'search') {
+        } elseif ($view !== 'search' && $fetch === null) {
             $query->unread();
+        }
+
+        if ($fetch !== null) {
+            $query->where('fetch_status', $fetch);
         }
 
         if ($q !== '') {

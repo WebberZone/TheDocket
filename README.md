@@ -159,7 +159,9 @@ account.
 - A web server (nginx or Apache) serving the `public/` directory
 - PHP 8.3+ (FPM or CGI) with `pdo_sqlite` built with FTS5 (standard on
   current Debian, Ubuntu and most shared hosts), `mbstring`, `fileinfo`,
-  `dom`, `xml` and `curl`; `intl` and `zip` recommended
+  `dom`, `xml` and `curl`; `intl` and `zip` recommended. `intl` helps Docket
+  compare international domain names consistently; without it, Unicode and
+  punycode spellings of the same host may not de-duplicate as one URL.
 - Composer and Node 20+ are **only** needed when installing from the
   source branch — the release zip and the `dist` branch come prebuilt
 
