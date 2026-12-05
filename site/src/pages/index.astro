@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import SiteHeader from '../components/SiteHeader.astro';
 ---
 
 <Base
@@ -7,23 +8,7 @@ import Base from '../layouts/Base.astro';
     description="A self-hosted read-it-later app for saving articles, reading offline and keeping your data on your own server. Free, open source and built for one person."
 >
     <a class="skip-link" href="#main-content">Skip to main content</a>
-    <header class="nav">
-        <div class="container">
-            <a class="brand" href="/">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.5 4h13A1.5 1.5 0 0 1 20 5.5v15l-8-5-8 5v-15A1.5 1.5 0 0 1 5.5 4Z" fill="currentColor" fill-opacity="0.12" />
-                </svg>
-                Docket
-            </a>
-            <nav class="nav-links" aria-label="Site">
-                <a href="/docs/">Documentation</a>
-                <a href="/docs/installation/">Installation guide</a>
-                <a href="#security">Security</a>
-                <a href="https://github.com/WebberZone/TheDocket">GitHub</a>
-                <a class="btn" href="https://github.com/WebberZone/TheDocket/releases/latest">Download</a>
-            </nav>
-        </div>
-    </header>
+    <SiteHeader home />
 
     <main id="main-content" tabindex="-1">
         <section class="hero">

@@ -904,34 +904,11 @@ mark::before {
     }
 }
 
-.docs-nav {
-    border-bottom: 1px solid var(--line);
-    background: var(--paper-raised);
-}
-
-.docs-nav-inner {
-    width: min(100% - 2rem, 76rem);
-    min-height: 4rem;
-    margin-inline: auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s4);
-}
-
-.docs-brand,
 .docs-home {
     font-family: var(--font-display);
     font-size: var(--text-lg);
     font-weight: 700;
     text-decoration: none;
-}
-
-.docs-nav nav {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s6);
-    font-size: var(--text-sm);
 }
 
 .docs-layout {
