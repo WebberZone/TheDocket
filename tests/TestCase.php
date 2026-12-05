@@ -14,7 +14,7 @@ abstract class TestCase extends BaseTestCase
     protected FakeHostResolver $dns;
 
     /**
-     * Per-test installer state (marker, setup code, lock), so no test sees
+     * Per-test installer state (marker, lock), so no test sees
      * another's installation and none touches storage/app/install.
      */
     protected string $installState;

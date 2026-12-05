@@ -21,11 +21,10 @@ use Throwable;
  *
  * Docket has exactly one account, and the web installer is reachable by
  * anyone who finds a fresh deployment, so installation is guarded three
- * ways: the web form needs a setup code that can only be read on the
- * server; installations are serialised by a lock and re-check ownership
- * inside it; and createOwner() refuses outright once any account exists.
- * Once installed, a marker file keeps the installer closed even when the
- * database can't be read.
+ * ways: installations are serialised by a lock and re-check ownership
+ * inside it, createOwner() refuses outright once any account exists, and
+ * a marker file keeps the installer closed even when the database can't be
+ * read. The first visitor to a fresh public install can claim its account.
  */
 class Installer
 {
@@ -67,51 +66,18 @@ class Installer
     }
 
     /**
-     * Record a finished installation and retire the setup code.
+     * Record a finished installation so the browser installer stays closed.
      */
     public function markInstalled(): void
     {
         $this->ensureStateDirectory();
         @file_put_contents($this->statePath('installed'), now()->toIso8601String()."\n");
-        @unlink($this->statePath('setup-code'));
-    }
-
-    /**
-     * The one-time code the web installer asks for, created on first use.
-     * Reading it needs shell access to the server, which is what proves
-     * the person at /install is the person deploying Docket.
-     */
-    public function setupCode(): string
-    {
-        $path = $this->statePath('setup-code');
-
-        if (! is_file($path)) {
-            $this->ensureStateDirectory();
-            file_put_contents($path, implode('-', str_split(Str::lower(Str::random(16)), 4))."\n");
-            @chmod($path, 0600);
-        }
-
-        return trim((string) file_get_contents($path));
-    }
-
-    public function checkSetupCode(string $given): bool
-    {
-        return hash_equals($this->setupCode(), strtolower(trim($given)));
-    }
-
-    /**
-     * Where the setup code lives, relative to the app root when it is
-     * inside it, for showing in the installer.
-     */
-    public function setupCodeLocation(): string
-    {
-        return Str::after($this->statePath('setup-code'), $this->app->basePath().DIRECTORY_SEPARATOR);
     }
 
     /**
      * The token that authorises the web cron URL (GET /api/cron/{token})
-     * for hosts that cannot run cron at all. Created lazily like the
-     * setup code; unlike it, markInstalled() leaves this file alone — the
+     * for hosts that cannot run cron at all. Created lazily; markInstalled()
+     * leaves this file alone — the
      * URL keeps working after installation.
      */
     public function cronToken(): string

@@ -47,7 +47,6 @@ class WebInstallerTest extends TestCase
     private function validPayload(): array
     {
         return [
-            'setup_code' => app(Installer::class)->setupCode(),
             'url' => 'https://docket.example.com',
             'name' => 'Jane Doe',
             'email' => 'jane@example.com',
@@ -232,33 +231,19 @@ class WebInstallerTest extends TestCase
         $this->post('/install/setup', [])->assertStatus(422);
     }
 
-    public function test_the_setup_form_says_where_to_find_the_setup_code(): void
+    public function test_the_setup_form_does_not_require_a_setup_code(): void
     {
         $this->get('/install/setup')
             ->assertOk()
-            ->assertSee('Setup code')
-            ->assertSee('cat '.app(Installer::class)->setupCodeLocation());
+            ->assertDontSee('setup_code')
+            ->assertDontSee('Setup code');
 
-        $this->assertFileExists($this->installState.'/setup-code');
     }
 
-    public function test_a_wrong_or_missing_setup_code_is_refused(): void
-    {
-        foreach (['', 'aaaa-bbbb-cccc-dddd'] as $code) {
-            $this->post('/install/setup', ['setup_code' => $code] + $this->validPayload())
-                ->assertStatus(422)
-                ->assertSee('Setup code');
-        }
-
-        $this->assertSame(0, User::query()->count());
-        $this->assertFileDoesNotExist($this->envDir.'/.env');
-    }
-
-    public function test_installing_retires_the_setup_code_and_leaves_a_marker(): void
+    public function test_installing_leaves_a_marker(): void
     {
         $this->post('/install/setup', $this->validPayload())->assertOk();
 
-        $this->assertFileDoesNotExist($this->installState.'/setup-code');
         $this->assertFileExists($this->installState.'/installed');
     }
 

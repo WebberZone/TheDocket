@@ -40,3 +40,10 @@ notes: the release workflow extracts a version's section from it
 - Query normalisation preserves the order of repeated values for each key.
 - The rebuild-caches tool locates a CLI PHP binary instead of relying on
   the PHP-FPM executable.
+
+## [0.9.1] - 2026-12-05
+
+### Changed
+
+- Removed the server-side setup code from the browser installer. The first
+  visitor to a fresh deployment can now create its single owner account.

@@ -261,18 +261,4 @@ class BackgroundTasksTest extends TestCase
 
         $this->artisan('docket:check-requirements')->assertExitCode(1);
     }
-
-    public function test_setup_code_prints_the_code(): void
-    {
-        $this->artisan('docket:setup-code')
-            ->expectsOutputToContain(app(Installer::class)->setupCode())
-            ->assertSuccessful();
-    }
-
-    public function test_setup_code_refuses_once_installed(): void
-    {
-        User::factory()->create();
-
-        $this->artisan('docket:setup-code')->assertFailed();
-    }
 }
