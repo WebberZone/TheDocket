@@ -162,7 +162,7 @@ class HardeningTest extends TestCase
 
         FetchItemContent::dispatchSync($item);
 
-        $this->assertSame(sha1('https://cdn.example.com/lead.png').'.png', $item->refresh()->lead_image_path);
+        $this->assertSame(hash('sha256', (string) base64_decode(self::PNG)).'.png', $item->refresh()->lead_image_path);
         Http::assertSentCount(2);
     }
 

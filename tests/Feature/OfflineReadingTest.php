@@ -61,16 +61,32 @@ class OfflineReadingTest extends TestCase
     public function test_it_lists_only_the_stored_images_the_article_uses(): void
     {
         $item = Item::factory()->fetched()->create();
-        $stored = '/items/'.$item->id.'/images/'.sha1('a').'.png';
+        $stored = '/items/'.$item->id.'/images/'.str_repeat('a', 64).'.png/view';
         $item->forceFill([
             'content_html' => '<p><img src="'.$stored.'"><img src="'.$stored.'">'
                 .'<img src="https://example.com/remote.png">'
-                .'<img src="/items/999/images/'.sha1('b').'.png"></p>',
+                .'<img src="/items/999/images/'.str_repeat('b', 40).'.png/view"></p>',
         ])->save();
 
         $images = $this->actingAs($this->user)->getJson('/offline/articles')->json('items.0.images');
 
         $this->assertSame([$stored], $images);
+    }
+
+    public function test_the_migration_updates_existing_image_urls_for_static_file_hosts(): void
+    {
+        $filename = str_repeat('a', 40).'.webp';
+        $item = Item::factory()->fetched()->create([
+            'content_html' => '<img src="/items/1/images/'.$filename.'">',
+        ]);
+        $item->forceFill([
+            'content_html' => '<img src="/items/'.$item->id.'/images/'.$filename.'">',
+        ])->save();
+
+        $migration = require database_path('migrations/2026_12_05_000003_make_article_image_urls_wordops_safe.php');
+        $migration->up();
+
+        $this->assertSame('<img src="/items/'.$item->id.'/images/'.$filename.'/view">', $item->refresh()->content_html);
     }
 
     public function test_the_version_changes_when_the_page_would(): void

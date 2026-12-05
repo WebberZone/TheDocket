@@ -121,7 +121,7 @@ class FetchItemContentTest extends TestCase
         FetchItemContent::dispatchSync($item);
         $item->refresh();
 
-        $filename = sha1('https://example.com/images/reading-room.png').'.png';
+        $filename = hash('sha256', (string) base64_decode(self::PNG)).'.png';
         $path = "items/{$item->id}/{$filename}";
 
         Storage::disk(Item::DISK)->assertExists($path);
@@ -132,7 +132,7 @@ class FetchItemContentTest extends TestCase
         $this->assertStringNotContainsString('src="https://example.com/images/reading-room.png"', (string) $item->content_html);
 
         // The lead image is kept locally too.
-        $this->assertSame(sha1('https://cdn.example.com/lead.png').'.png', $item->lead_image_path);
+        $this->assertSame(hash('sha256', (string) base64_decode(self::PNG)).'.png', $item->lead_image_path);
 
         // SVG is never stored: it could carry scripts and would be served
         // from this origin.
@@ -151,13 +151,13 @@ class FetchItemContentTest extends TestCase
     public function test_images_are_only_served_to_the_owner_and_only_by_exact_name(): void
     {
         $item = $this->item();
-        $filename = sha1('x').'.png';
+        $filename = hash('sha256', 'x').'.png';
         Storage::disk(Item::DISK)->put("items/{$item->id}/{$filename}", (string) base64_decode(self::PNG));
 
         $this->get(route('items.image', ['item' => $item, 'filename' => $filename]))->assertRedirect('/login');
 
         $user = User::factory()->create();
-        $this->actingAs($user)->get("/items/{$item->id}/images/".sha1('missing').'.png')->assertNotFound();
+        $this->actingAs($user)->get("/items/{$item->id}/images/".sha1('missing').'.png/view')->assertNotFound();
         $this->actingAs($user)->get("/items/{$item->id}/images/..%2F..%2F.env")->assertNotFound();
     }
 

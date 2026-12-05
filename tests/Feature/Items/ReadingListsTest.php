@@ -35,6 +35,27 @@ class ReadingListsTest extends TestCase
             ->assertSee('WordPress');
     }
 
+    public function test_list_creation_uses_an_accessible_dialog_and_attaches_from_the_reader(): void
+    {
+        $user = User::factory()->create();
+        $item = Item::factory()->fetched('An article.')->create();
+
+        $this->actingAs($user)->get('/lists')
+            ->assertOk()
+            ->assertSee('<dialog id="create-list-dialog"', false)
+            ->assertSee('aria-labelledby="create-list-title"', false);
+
+        $this->actingAs($user)->get("/items/{$item->id}")
+            ->assertOk()
+            ->assertSee('data-dialog-open="create-item-list-dialog"', false)
+            ->assertSee('<dialog id="create-item-list-dialog"', false);
+
+        $this->actingAs($user)->post('/lists', ['name' => 'WordPress', 'item_id' => $item->id])
+            ->assertRedirect(route('items.show', $item));
+
+        $this->assertTrue($item->refresh()->readingLists()->where('name', 'WordPress')->exists());
+    }
+
     public function test_quick_add_is_available_on_both_the_list_and_reader_pages(): void
     {
         $user = User::factory()->create();

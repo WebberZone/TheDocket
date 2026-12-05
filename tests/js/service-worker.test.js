@@ -64,8 +64,8 @@ test('offline sync fetches the read-only copy and caches it at the reader URL', 
 
     assert.ok(requests.includes(item.fetch_url));
     assert.ok(!requests.includes(item.url));
-    assert.ok(stores.get('docket-articles').has(item.url));
-    assert.ok(!stores.get('docket-articles').has(item.fetch_url));
+    assert.ok(stores.get('docket-articles-v2').has(item.url));
+    assert.ok(!stores.get('docket-articles-v2').has(item.fetch_url));
 });
 
 function pathOf(key) {

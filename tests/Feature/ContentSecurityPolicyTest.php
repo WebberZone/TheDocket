@@ -159,7 +159,7 @@ class ContentSecurityPolicyTest extends TestCase
     {
         Storage::fake(Item::DISK);
         $item = Item::factory()->create();
-        $filename = sha1('x').'.png';
+        $filename = hash('sha256', 'x').'.png';
         Storage::disk(Item::DISK)->put("items/{$item->id}/{$filename}", 'png');
 
         $this->actingAs(User::factory()->create())

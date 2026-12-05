@@ -22,6 +22,10 @@ Docket runs on your own PHP server and stores its library in SQLite. The easiest
 5. Follow the requirements and setup screens. Set the site URL and timezone, then create the owner account.
 6. Add the cron line shown by the installer, or configure the web-cron URL if your host does not provide cron.
 
+Docket's release ZIP includes the public front controller and the required image route. Its image URLs end in `/view` so hosts that treat `.webp`, `.png` and similar paths as static files still pass private article images through Laravel authentication. You should not need to add a host-specific Nginx rule for images.
+
+The browser installer creates the database and runs the migrations on a fresh installation. **Tools → Run migrations** is only needed when updating an existing installation; it is not part of the first-install steps.
+
 The first person to finish setup on a fresh, public installation becomes its sole owner. Do not leave a new installation publicly reachable before you are ready to claim it.
 
 ## Updating

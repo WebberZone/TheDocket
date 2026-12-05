@@ -6,15 +6,7 @@
 
     <div class="py-8">
         <div class="mx-auto max-w-5xl space-y-6 px-4 sm:px-6 lg:px-8">
-            <form method="post" action="{{ route('lists.store') }}" class="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:flex-row">
-                @csrf
-                <div class="flex-1">
-                    <label for="list-name" class="sr-only">{{ __('List name') }}</label>
-                    <input id="list-name" name="name" type="text" maxlength="100" required value="{{ old('name') }}" placeholder="{{ __('For example, WordPress') }}" class="block w-full rounded-md border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500">
-                    <x-input-error class="mt-2" :messages="$errors->get('name')" />
-                </div>
-                <x-primary-button class="justify-center">{{ __('Create list') }}</x-primary-button>
-            </form>
+            <button type="button" data-dialog-open="create-list-dialog" class="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800">{{ __('Create list') }}</button>
 
             @if ($lists->isEmpty())
                 <div class="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-slate-600">{{ __('Your lists will appear here. Create one to start collecting links by topic or project.') }}</div>
@@ -35,4 +27,18 @@
             @endif
         </div>
     </div>
+
+    <dialog id="create-list-dialog" class="docket-dialog" aria-labelledby="create-list-title" @if ($errors->has('name')) data-open-on-load @endif>
+        <form method="post" action="{{ route('lists.store') }}">
+            @csrf
+            <h2 id="create-list-title" class="text-lg font-semibold text-slate-900">{{ __('Create a list') }}</h2>
+            <label for="list-name" class="mt-4 block text-sm font-medium text-slate-700">{{ __('List name') }}</label>
+            <input id="list-name" name="name" type="text" maxlength="100" required autofocus value="{{ old('name') }}" placeholder="{{ __('For example, WordPress') }}" class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500">
+            <x-input-error class="mt-2" :messages="$errors->get('name')" />
+            <div class="mt-6 flex justify-end gap-3">
+                <button type="button" data-dialog-close class="rounded-md border border-slate-300 px-4 py-2 text-sm">{{ __('Cancel') }}</button>
+                <x-primary-button>{{ __('Create list') }}</x-primary-button>
+            </div>
+        </form>
+    </dialog>
 </x-app-layout>

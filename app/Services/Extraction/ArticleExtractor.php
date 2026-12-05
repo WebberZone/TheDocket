@@ -37,6 +37,11 @@ class ArticleExtractor
             $content = null;
         }
 
+        $semanticContent = $this->semanticContent($html, $url);
+        if ($semanticContent !== null && $this->isPoorExtraction($content, $semanticContent)) {
+            $content = $semanticContent;
+        }
+
         $title = $this->clean($readability->getTitle()) ?? $meta['title'];
 
         return new ExtractedArticle(
@@ -49,6 +54,89 @@ class ArticleExtractor
             language: $meta['language'],
             publishedAt: $meta['published_at'],
         );
+    }
+
+    protected function isPoorExtraction(?string $content, string $semanticContent): bool
+    {
+        if ($content === null || trim(strip_tags($content, '<img>')) === '') {
+            return true;
+        }
+
+        $articleText = mb_strtolower(strip_tags($content));
+        $contentWords = $this->wordCount($articleText);
+        $semanticWords = $this->wordCount(strip_tags($semanticContent));
+
+        return $semanticWords >= 80 && $contentWords < (int) ($semanticWords * 0.8);
+    }
+
+    protected function semanticContent(string $html, string $url): ?string
+    {
+        $dom = new DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $loaded = $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        if (! $loaded) {
+            return null;
+        }
+
+        $xpath = new DOMXPath($dom);
+        $candidates = $xpath->query('(//main | //article)[not(ancestor::main or ancestor::article)]');
+        $best = null;
+        $bestWords = 0;
+
+        foreach ($candidates ?: [] as $candidate) {
+            if (! $candidate instanceof DOMElement) {
+                continue;
+            }
+
+            $copy = $candidate->cloneNode(true);
+            if (! $copy instanceof DOMElement) {
+                continue;
+            }
+
+            $copyDom = new DOMDocument('1.0', 'UTF-8');
+            $copy = $copyDom->importNode($copy, true);
+            $copyDom->appendChild($copy);
+            $copyXpath = new DOMXPath($copyDom);
+            foreach ($copyXpath->query('.//script | .//style | .//nav | .//footer | .//aside | .//form | .//*[@hidden] | .//*[@aria-hidden="true"] | .//*[@role="navigation" or @role="contentinfo" or @role="complementary"] | .//*[contains(concat(" ", normalize-space(@class), " "), " breadcrumb ")]') ?: [] as $remove) {
+                $remove->parentNode?->removeChild($remove);
+            }
+
+            foreach ($copyXpath->query('.//*[@href] | .//*[@src]') ?: [] as $node) {
+                if (! $node instanceof DOMElement) {
+                    continue;
+                }
+
+                $attribute = $node->hasAttribute('src') ? 'src' : 'href';
+                $resolved = $this->resolveUrl($node->getAttribute($attribute), $url, $node->tagName === 'a');
+                if ($resolved === null) {
+                    $node->removeAttribute($attribute);
+                } else {
+                    $node->setAttribute($attribute, $resolved);
+                }
+            }
+
+            $text = trim(preg_replace('/\s+/u', ' ', $copy->textContent) ?? '');
+            $words = $this->wordCount($text);
+            if ($words > $bestWords) {
+                $best = $copy;
+                $bestWords = $words;
+            }
+        }
+
+        if (! $best instanceof DOMElement || $bestWords < 20) {
+            return null;
+        }
+
+        $wrapper = $best->ownerDocument;
+        $result = '';
+        foreach ($best->childNodes as $child) {
+            $result .= $wrapper->saveHTML($child);
+        }
+
+        return $result !== '' ? $result : null;
     }
 
     /**
@@ -112,7 +200,6 @@ class ArticleExtractor
             'published_at' => $this->parseDate(
                 $meta('article:published_time', 'og:published_time', 'datepublished', 'date', 'dc.date', 'dc.date.issued', 'pubdate', 'parsely-pub-date', 'sailthru.date')
                 ?? ($jsonLd['datePublished'] ?? null)
-                ?? $this->attribute($xpath, '//time[@datetime][1]/@datetime')
             ),
         ];
     }
@@ -180,7 +267,16 @@ class ArticleExtractor
             }
 
             foreach ($candidates as $candidate) {
-                if (is_array($candidate) && isset($candidate['datePublished']) && is_string($candidate['datePublished'])) {
+                $types = is_array($candidate) ? (array) ($candidate['@type'] ?? []) : [];
+                $types = array_map(
+                    static fn (string $type): string => strtolower((string) preg_replace('~^.*[\\/#]~', '', $type)),
+                    array_map('strval', $types)
+                );
+
+                if (is_array($candidate)
+                    && array_intersect($types, ['article', 'blogposting', 'newsarticle']) !== []
+                    && isset($candidate['datePublished'])
+                    && is_string($candidate['datePublished'])) {
                     return $candidate;
                 }
             }
@@ -236,23 +332,79 @@ class ArticleExtractor
 
     protected function absoluteHttpUrl(?string $url, string $base): ?string
     {
-        if ($url === null) {
+        return $this->resolveUrl($url, $base);
+    }
+
+    protected function resolveUrl(?string $value, string $base, bool $allowMailto = false): ?string
+    {
+        if ($value === null || strlen($value) > 2048) {
             return null;
         }
 
-        if (str_starts_with($url, '//')) {
-            $url = (parse_url($base, PHP_URL_SCHEME) ?: 'https').':'.$url;
-        } elseif (! preg_match('#^https?://#i', $url)) {
-            if (! str_starts_with($url, '/')) {
-                return null;
-            }
-
-            $url = parse_url($base, PHP_URL_SCHEME).'://'.parse_url($base, PHP_URL_HOST)
-                .(parse_url($base, PHP_URL_PORT) ? ':'.parse_url($base, PHP_URL_PORT) : '')
-                .$url;
+        $value = trim($value);
+        if ($value === '') {
+            return null;
         }
 
-        return strlen($url) <= 2048 ? $url : null;
+        if (preg_match('#^(?:https?:)?//#i', $value)) {
+            $resolved = str_starts_with($value, '//')
+                ? (parse_url($base, PHP_URL_SCHEME) ?: 'https').':'.$value
+                : $value;
+
+            return filter_var($resolved, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $resolved) ? $resolved : null;
+        }
+
+        if (preg_match('#^[a-z][a-z0-9+.-]*:#i', $value)) {
+            return $allowMailto && preg_match('#^(?:mailto|tel):#i', $value) ? $value : null;
+        }
+
+        $scheme = parse_url($base, PHP_URL_SCHEME);
+        $host = parse_url($base, PHP_URL_HOST);
+        if (! in_array($scheme, ['http', 'https'], true) || ! is_string($host)) {
+            return null;
+        }
+
+        $authority = $scheme.'://'.$host.(parse_url($base, PHP_URL_PORT) ? ':'.parse_url($base, PHP_URL_PORT) : '');
+        if (str_starts_with($value, '#')) {
+            return $authority.(parse_url($base, PHP_URL_PATH) ?: '/').$value;
+        }
+
+        $parts = parse_url($value);
+        $path = $parts['path'] ?? '';
+        if ($path === '') {
+            $path = parse_url($base, PHP_URL_PATH) ?: '/';
+        } elseif (! str_starts_with($path, '/')) {
+            $basePath = parse_url($base, PHP_URL_PATH) ?: '/';
+            $path = substr($basePath, 0, (int) strrpos($basePath, '/') + 1).$path;
+        }
+
+        $segments = [];
+        foreach (explode('/', $path) as $segment) {
+            if ($segment === '' || $segment === '.') {
+                continue;
+            }
+            if ($segment === '..') {
+                array_pop($segments);
+
+                continue;
+            }
+            $segments[] = $segment;
+        }
+
+        $resolved = $authority.'/'.implode('/', $segments);
+        if (isset($parts['query'])) {
+            $resolved .= '?'.$parts['query'];
+        }
+        if (isset($parts['fragment'])) {
+            $resolved .= '#'.$parts['fragment'];
+        }
+
+        return strlen($resolved) <= 2048 ? $resolved : null;
+    }
+
+    protected function wordCount(string $text): int
+    {
+        return preg_match_all('/[\p{L}\p{N}]+/u', $text) ?: 0;
     }
 
     protected function clean(?string $value): ?string

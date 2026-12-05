@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\Items;
 
+use App\Enums\FetchStatus;
+use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class ReaderTest extends TestCase
@@ -58,5 +61,18 @@ class ReaderTest extends TestCase
             ->assertSee('The site responded with HTTP 403.')
             ->assertSee('Open the original')
             ->assertSee('Try again');
+    }
+
+    public function test_a_fetched_article_can_be_refreshed(): void
+    {
+        Queue::fake();
+        $item = Item::factory()->fetched('Saved article copy.')->create();
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get("/items/{$item->id}")->assertSee('Refresh article');
+        $this->actingAs($user)->post("/items/{$item->id}/retry")->assertRedirect();
+
+        $this->assertSame(FetchStatus::Pending, $item->refresh()->fetch_status);
+        Queue::assertPushed(FetchItemContent::class);
     }
 }

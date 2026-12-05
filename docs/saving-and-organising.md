@@ -8,6 +8,8 @@ order: 2
 
 Paste a web address into the save form, or use the bookmarklet, Android share sheet, or API token. Docket accepts HTTP and HTTPS links. It checks the address before fetching, then stores the extracted article on your server.
 
+Open a saved article and choose **Refresh article** to fetch its latest readable copy and images again. A failed refresh keeps the previous saved copy available; the reader displays a notice until a later refresh succeeds.
+
 New links appear in **Unread**. Saving a link already in Docket moves it back to the top of Unread and keeps its saved article, favourite and tags.
 
 ## What the navigation means

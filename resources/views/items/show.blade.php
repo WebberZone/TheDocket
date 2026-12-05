@@ -150,6 +150,15 @@
                 @endif
             </header>
 
+            @if (! $pending)
+                <form method="post" action="{{ route('items.retry', $item) }}" class="mb-6 font-sans">
+                    @csrf
+                    <button type="submit" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50">
+                        {{ $failed ? __('Try again') : __('Refresh article') }}
+                    </button>
+                </form>
+            @endif
+
             @if ($item->hasArticle())
                 @if ($item->refreshFailed())
                     <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status">
@@ -177,12 +186,6 @@
                     <div class="mt-5 flex flex-wrap items-center gap-4 text-sm">
                         <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer"
                             class="font-semibold underline underline-offset-2">{{ __('Open the original') }} ↗</a>
-                        @if ($failed)
-                            <form method="post" action="{{ route('items.retry', $item) }}">
-                                @csrf
-                                <button type="submit" class="underline underline-offset-2">{{ __('Try again') }}</button>
-                            </form>
-                        @endif
                     </div>
                 </div>
             @endif
@@ -213,7 +216,7 @@
                             <legend class="reader-muted block text-xs font-semibold uppercase tracking-wide">{{ __('Lists') }}</legend>
                             <p class="reader-muted mt-1 text-sm">{{ __('Lists are named collections. A link can belong to more than one.') }}</p>
                             @if ($lists->isEmpty())
-                                <p class="reader-muted mt-2 text-sm">{{ __('No lists yet.') }} <a href="{{ route('lists.index') }}" class="underline underline-offset-2">{{ __('Create one') }}</a></p>
+                                <p class="reader-muted mt-2 text-sm">{{ __('No lists yet.') }}</p>
                             @else
                                 <div class="mt-2 flex flex-wrap gap-x-5 gap-y-2">
                                     @foreach ($lists as $readingList)
@@ -224,6 +227,7 @@
                                     @endforeach
                                 </div>
                             @endif
+                            <button type="button" data-dialog-open="create-item-list-dialog" class="reader-muted mt-3 text-sm underline underline-offset-2">{{ __('Create a list') }}</button>
                         </fieldset>
                         <x-primary-button>{{ __('Save') }}</x-primary-button>
                     </form>
@@ -238,6 +242,21 @@
             </footer>
         </article>
     </main>
+    <dialog id="create-item-list-dialog" class="docket-dialog" aria-labelledby="create-item-list-title" @if ($errors->has('name')) data-open-on-load @endif>
+        <form method="post" action="{{ route('lists.store') }}">
+            @csrf
+            <input type="hidden" name="item_id" value="{{ $item->id }}">
+            <h2 id="create-item-list-title" class="text-lg font-semibold text-slate-900">{{ __('Create a list') }}</h2>
+            <p class="mt-2 text-sm text-slate-600">{{ __('This link will be added to the new list.') }}</p>
+            <label for="item-list-name" class="mt-4 block text-sm font-medium text-slate-700">{{ __('List name') }}</label>
+            <input id="item-list-name" name="name" type="text" maxlength="100" required autofocus value="{{ old('name') }}" placeholder="{{ __('For example, WordPress') }}" class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500">
+            <x-input-error class="mt-2" :messages="$errors->get('name')" />
+            <div class="mt-6 flex justify-end gap-3">
+                <button type="button" data-dialog-close class="rounded-md border border-slate-300 px-4 py-2 text-sm">{{ __('Cancel') }}</button>
+                <x-primary-button>{{ __('Create list') }}</x-primary-button>
+            </div>
+        </form>
+    </dialog>
     @include('partials.quick-add')
 </body>
 

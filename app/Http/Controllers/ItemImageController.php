@@ -22,8 +22,7 @@ class ItemImageController extends Controller
 
         return $disk->response($path, $filename, [
             'Content-Type' => ImageLocaliser::mimeFor($filename),
-            // Filenames are content-addressed by source URL, so they never
-            // change under the same name.
+            // Filenames are content-addressed by image bytes.
             'Cache-Control' => 'private, max-age=31536000, immutable',
             'Content-Security-Policy' => "default-src 'none'",
         ]);

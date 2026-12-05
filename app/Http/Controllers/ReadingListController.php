@@ -23,9 +23,17 @@ class ReadingListController extends Controller
         $request->merge(['name' => trim($request->string('name')->toString())]);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100', 'unique:reading_lists,name'],
+            'item_id' => ['nullable', 'integer', 'exists:items,id'],
         ]);
 
         $list = ReadingList::query()->create(['name' => trim($data['name'])]);
+
+        if (filled($data['item_id'] ?? null)) {
+            $item = Item::query()->findOrFail($data['item_id']);
+            $item->readingLists()->attach($list);
+
+            return redirect()->route('items.show', $item)->with('status', 'List created and added to this link.');
+        }
 
         return redirect()->route('lists.show', $list)->with('status', 'List created.');
     }

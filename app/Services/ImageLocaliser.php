@@ -41,7 +41,7 @@ class ImageLocaliser
     /**
      * Matches a stored image filename (and nothing else) for the route.
      */
-    public const FILENAME_PATTERN = '[a-f0-9]{40}\.(?:jpg|png|gif|webp|avif)';
+    public const FILENAME_PATTERN = '[a-f0-9]{40}(?:[a-f0-9]{24})?\.(?:jpg|png|gif|webp|avif)';
 
     public function __construct(protected SafeHttpClient $http) {}
 
@@ -97,7 +97,7 @@ class ImageLocaliser
                 } else {
                     $img->removeAttribute('src');
                 }
-            } elseif (! preg_match('#^/items/\d+/images/[a-f0-9]{40}\.(?:jpg|png|gif|webp|avif)$#', $src)) {
+            } elseif (! preg_match('#^/items/\d+/images/[a-f0-9]{40}(?:[a-f0-9]{24})?\.(?:jpg|png|gif|webp|avif)/view$#', $src)) {
                 $img->removeAttribute('src');
             }
         }
@@ -133,7 +133,7 @@ class ImageLocaliser
             return [null, $bytes];
         }
 
-        $filename = sha1($url).'.'.$extension;
+        $filename = hash('sha256', $response->body).'.'.$extension;
         $path = $item->storageDirectory().'/'.$filename;
 
         // A failed write (full disk, permissions) must leave the working

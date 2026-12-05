@@ -41,7 +41,7 @@ Route::middleware('auth')->group(
         Route::post('items/{item}/retry', [ItemStateController::class, 'retry'])->name('items.retry');
         Route::post('items/{item}/progress', [ItemStateController::class, 'progress'])->name('items.progress');
 
-        Route::get('items/{item}/images/{filename}', ItemImageController::class)
+        Route::get('items/{item}/images/{filename}/view', ItemImageController::class)
             ->where('filename', ImageLocaliser::FILENAME_PATTERN)
             ->name('items.image');
 

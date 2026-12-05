@@ -5,6 +5,7 @@
 import Alpine from '@alpinejs/csp';
 import behaviours from './behaviours';
 import bulkSelection from './bulk-selection';
+import dialogs from './dialogs';
 import offline from './offline';
 import reader from './reader';
 
@@ -14,6 +15,7 @@ Alpine.data('bulkSelection', bulkSelection);
 Alpine.data('reader', reader);
 
 behaviours(document);
+dialogs(document);
 offline(document);
 
 Alpine.start();

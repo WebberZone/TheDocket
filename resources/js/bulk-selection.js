@@ -12,6 +12,7 @@ export default () => ({
     ids: [],
     action: '',
     confirmDelete: '',
+    approved: false,
 
     init() {
         try {
@@ -44,8 +45,18 @@ export default () => ({
     },
 
     submit(event) {
-        if (this.action === 'delete' && !window.confirm(this.confirmDelete)) {
-            event.preventDefault();
+        if (this.action !== 'delete' || this.approved) {
+            this.approved = false;
+            return;
         }
+
+        event.preventDefault();
+        window.docketDialogs.confirm(this.confirmDelete, { destructive: true, title: 'Delete selected links?' }).then((confirmed) => {
+            if (confirmed) {
+                this.approved = true;
+                if (event.submitter instanceof HTMLElement) event.target.requestSubmit(event.submitter);
+                else event.target.requestSubmit();
+            }
+        });
     },
 });

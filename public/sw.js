@@ -11,8 +11,8 @@
 // Pages are always fetched from the network first, so online behaviour is
 // unchanged. Nothing is kept while logged out: a sync that finds the session
 // gone deletes the copies, and logging out clears them as well.
-const SHELL = 'docket-shell-v2';
-const ARTICLES = 'docket-articles';
+const SHELL = 'docket-shell-v3';
+const ARTICLES = 'docket-articles-v2';
 const ASSETS = 'docket-assets';
 const KEEP = [SHELL, ARTICLES, ASSETS];
 
@@ -24,7 +24,7 @@ const LIST_URL = '/offline/articles';
 // Never requested from the server.
 const INDEX_KEY = '/__docket/offline-index';
 
-const IMAGE = /^\/items\/\d+\/images\/[a-f0-9]{40}\.(?:jpg|png|gif|webp|avif)$/;
+const IMAGE = /^\/items\/\d+\/images\/[a-f0-9]{40}(?:[a-f0-9]{24})?\.(?:jpg|png|gif|webp|avif)\/view$/;
 const ASSET = /\/build\/assets\/[^"'\s)]+/g;
 
 // A sync is skipped if one finished this recently.
