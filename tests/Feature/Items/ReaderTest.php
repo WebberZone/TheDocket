@@ -75,4 +75,17 @@ class ReaderTest extends TestCase
         $this->assertSame(FetchStatus::Pending, $item->refresh()->fetch_status);
         Queue::assertPushed(FetchItemContent::class);
     }
+
+    public function test_a_refetch_stays_visible_after_the_flash_message_is_gone(): void
+    {
+        $item = Item::factory()->fetched('Saved article copy.')->create([
+            'fetch_status' => FetchStatus::Pending,
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->get("/items/{$item->id}")
+            ->assertOk()
+            ->assertSee('Docket is fetching a fresh copy.')
+            ->assertSee('Saved article copy.');
+    }
 }

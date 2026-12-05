@@ -117,6 +117,12 @@
             <p class="reader-muted mb-6 font-sans text-sm" role="status">{{ session('status') }}</p>
         @endif
 
+        @if ($pending && $item->hasArticle())
+            <p class="reader-panel reader-muted mb-6 rounded-lg border p-4 font-sans text-sm" role="status">
+                {{ __('Docket is fetching a fresh copy. The article below is your saved copy; reload this page after fetching finishes to see the update.') }}
+            </p>
+        @endif
+
         <p x-show="offline" x-cloak class="reader-panel reader-muted mb-6 rounded-lg border p-4 font-sans text-sm" role="status">
             {{ __("You're offline, reading the copy saved on this device. Your place is kept and sent when you're back online; archiving, favourites and editing need a connection.") }}
         </p>
@@ -174,7 +180,7 @@
             @else
                 <div class="reader-panel rounded-lg border p-6 font-sans">
                     @if ($pending)
-                        <p>{{ __('The article is still being fetched. Refresh in a moment.') }}</p>
+                        <p>{{ __('Docket is fetching this article. Reload this page in a moment to check for it.') }}</p>
                     @elseif ($failed)
                         <p>{{ $item->fetch_error ?: __('The article could not be fetched.') }}</p>
                     @endif
