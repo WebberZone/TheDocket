@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+version="${1:-}"
+archive="${2:-}"
+
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || { echo "Usage: $0 <version> <zip>" >&2; exit 2; }
+[ -f "$archive" ] || { echo "Release zip not found: $archive" >&2; exit 1; }
+
+root="docket-${version}"
+listing="$(mktemp)"
+trap 'rm -f "$listing"' EXIT
+unzip -Z1 "$archive" > "$listing"
+
+while IFS= read -r entry; do
+    case "$entry" in
+        "$root/tests"|"$root/tests/"*|"$root/.github"|"$root/.github/"*|"$root/node_modules"|"$root/node_modules/"*|"$root/tools"|"$root/tools/"*)
+            echo "Dev content must not ship: $entry" >&2
+            exit 1
+            ;;
+        "$root/phpstan.neon"|"$root/pint.json"|"$root/phpunit.xml"|"$root/composer.lock"|"$root/package.json"|"$root/package-lock.json"|"$root/vite.config.js"|"$root/AGENTS.md"|"$root/CLAUDE.md"|"$root/CHANGELOG.md")
+            echo "Dev file must not ship: $entry" >&2
+            exit 1
+            ;;
+        "$root/.env"|"$root/.env.backup"|"$root/.env.production"|"$root/.env.local"|"$root/.git"|"$root/.git/"*|"$root/database/"*.sqlite|"$root/database/"*.sqlite-*|"$root/storage/logs/"*)
+            echo "Local state must not ship: $entry" >&2
+            exit 1
+            ;;
+    esac
+done < "$listing"
+
+for required in artisan vendor/autoload.php public/index.php public/build/manifest.json app/Support/Docket.php .env.example config/app.php database/migrations/; do
+    if ! grep -F -x -q -- "$root/$required" "$listing"; then
+        echo "Required release file is missing: $root/$required" >&2
+        exit 1
+    fi
+done
+
+echo "Release zip verified: $archive"

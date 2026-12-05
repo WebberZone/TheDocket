@@ -19,10 +19,10 @@ use Symfony\Component\HttpFoundation\Response;
  *  - Scripts: this origin, plus inline <script> tags carrying the
  *    per-request nonce (Vite::useCspNonce() stamps it on the built assets
  *    too). No 'unsafe-inline', no 'unsafe-eval': Alpine is the CSP build.
- *  - Styles and fonts: this origin and the Bunny Fonts stylesheet. No
+ *  - Styles and fonts: this origin. No
  *    inline style attributes.
- *  - Images: this origin, plus any https host, because article images that
- *    weren't downloaded keep their remote src.
+ *  - Images: this origin. Remote article images are removed when they
+ *    cannot be stored locally.
  *  - Nothing may frame the app from elsewhere, and forms only post here.
  *
  * Responses that already carry a policy (stored article images send
@@ -30,8 +30,6 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class ContentSecurityPolicy
 {
-    public const FONT_HOST = 'https://fonts.bunny.net';
-
     /**
      * Handle an incoming request.
      *
@@ -53,7 +51,8 @@ class ContentSecurityPolicy
     protected function policy(string $nonce): string
     {
         $script = ["'self'", "'nonce-{$nonce}'"];
-        $style = ["'self'", self::FONT_HOST];
+        $style = ["'self'"];
+        $font = ["'self'"];
         $connect = ["'self'"];
 
         // `npm run dev`: assets come from the Vite dev server, which also
@@ -64,6 +63,7 @@ class ContentSecurityPolicy
 
             $script[] = $hot;
             $style[] = $hot;
+            $font[] = $hot;
             $style[] = "'unsafe-inline'";
             $connect[] = $hot;
             $connect[] = $socket;
@@ -73,8 +73,8 @@ class ContentSecurityPolicy
             'default-src' => ["'none'"],
             'script-src' => $script,
             'style-src' => $style,
-            'font-src' => ["'self'", self::FONT_HOST],
-            'img-src' => ["'self'", 'https:', 'data:'],
+            'font-src' => $font,
+            'img-src' => ["'self'"],
             'connect-src' => $connect,
             'manifest-src' => ["'self'"],
             'worker-src' => ["'self'"],

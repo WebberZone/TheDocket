@@ -41,6 +41,7 @@ class OfflineReadingTest extends TestCase
 
         $response->assertOk()->assertHeader('Cache-Control', 'no-store, private');
         $this->assertSame(["/items/{$newer->id}", "/items/{$older->id}"], array_column($response->json('items'), 'url'));
+        $this->assertSame("/items/{$newer->id}/offline", $response->json('items.0.fetch_url'));
         $this->assertSame('Newer', $response->json('items.0.title'));
         $this->assertSame($newer->site_name, $response->json('items.0.site'));
         $this->assertSame((int) $newer->reading_time, $response->json('items.0.minutes'));
@@ -84,6 +85,21 @@ class OfflineReadingTest extends TestCase
         $this->assertNotSame($before, $version());
     }
 
+    public function test_prefetching_an_offline_reader_does_not_mark_the_article_read_or_change_its_version(): void
+    {
+        $item = Item::factory()->fetched()->create(['last_read_at' => null]);
+        $version = fn (): string => $this->actingAs($this->user)->getJson('/offline/articles')->json('items.0.version');
+        $before = $version();
+        $updatedAt = $item->updated_at;
+
+        $this->actingAs($this->user)->get("/items/{$item->id}/offline")->assertOk();
+
+        $item->refresh();
+        $this->assertNull($item->last_read_at);
+        $this->assertTrue($updatedAt->equalTo($item->updated_at));
+        $this->assertSame($before, $version());
+    }
+
     public function test_the_setting_is_on_the_settings_page(): void
     {
         $this->actingAs($this->user)->get('/settings')
@@ -119,6 +135,7 @@ class OfflineReadingTest extends TestCase
         $worker = (string) file_get_contents(public_path('sw.js'));
 
         $this->assertStringContainsString("const LIST_URL = '".route('offline.articles', [], false)."';", $worker);
+        $this->assertStringContainsString('item.fetch_url', $worker);
         $this->assertFileExists(public_path('offline.js'));
     }
 }

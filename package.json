@@ -4,7 +4,8 @@
     "type": "module",
     "scripts": {
         "build": "vite build",
-        "dev": "vite"
+        "dev": "vite",
+        "test:offline": "node --test tests/js/*.test.js"
     },
     "devDependencies": {
         "@alpinejs/csp": "^3.17.4",
@@ -14,5 +15,8 @@
         "laravel-vite-plugin": "^3.2",
         "tailwindcss": "^4.3.3",
         "vite": "^8.2.2"
+    },
+    "dependencies": {
+        "@fontsource-variable/figtree": "^5.3.0"
     }
 }

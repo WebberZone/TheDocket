@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/figtree';
 
 @plugin '@tailwindcss/forms';
 
@@ -7,7 +8,7 @@
 @source '../views';
 
 @theme {
-    --font-sans: Figtree, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
+    --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
     --font-serif: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
 }
 

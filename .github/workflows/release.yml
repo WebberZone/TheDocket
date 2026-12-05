@@ -12,6 +12,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.repository }}
+  cancel-in-progress: false
+
 jobs:
   ci:
     name: CI
@@ -41,7 +45,25 @@ jobs:
             echo "::error::Invalid version: $version"
             exit 1
           fi
+          tag="v${version}"
+          tag_sha="$(git rev-parse "refs/tags/${tag}^{commit}" 2>/dev/null)" || {
+            echo "::error::${tag} must exist before a release can be built."
+            exit 1
+          }
+          if [ "$GITHUB_REF" != "refs/tags/${tag}" ] || [ "$tag_sha" != "$GITHUB_SHA" ]; then
+            echo "::error::Run this workflow on the matching version tag."
+            exit 1
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Verify the version constant matches the tag
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if ! grep -F -q "public const VERSION = '${VERSION}';" app/Support/Docket.php; then
+            echo "::error::app/Support/Docket.php does not declare VERSION = '${VERSION}'. Bump the constant and the changelog heading, then tag again."
+            exit 1
+          fi
 
       - name: Set up PHP 8.3
         uses: shivammathur/setup-php@v2
@@ -59,13 +81,19 @@ jobs:
       - name: Build the release
         run: tools/build-release.sh "${{ steps.version.outputs.version }}"
 
+      - name: Extract the release notes from the changelog
+        run: tools/release-notes.sh "${{ steps.version.outputs.version }}" > build/release-notes.md
+
+      - name: Verify the release zip
+        run: tools/verify-release.sh "${{ steps.version.outputs.version }}" "build/docket-${{ steps.version.outputs.version }}.zip"
+
       - name: Create the GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "v${{ steps.version.outputs.version }}" \
             --title "v${{ steps.version.outputs.version }}" \
-            --generate-notes \
+            --notes-file "build/release-notes.md" \
             "build/docket-${{ steps.version.outputs.version }}.zip" \
             || gh release upload "v${{ steps.version.outputs.version }}" \
             "build/docket-${{ steps.version.outputs.version }}.zip" --clobber
@@ -99,29 +127,7 @@ jobs:
 
           # dist commits vendor/ and public/build: the built tree lost its
           # .gitignore, so write one that keeps them tracked.
-          cat > .gitignore <<'EOF'
-          *.log
-          .DS_Store
-          .*/
-          !/.github
-          .env
-          .env.backup
-          .env.production
-          .phpunit.result.cache
-          /auth.json
-          /database/*.sqlite
-          /database/*.sqlite-journal
-          /node_modules
-          /storage/app/tmp
-          /public/hot
-          /public/storage
-          /storage/*.key
-          /storage/pail
-          _ide_helper.php
-          Homestead.json
-          Homestead.yaml
-          Thumbs.db
-          EOF
+          cp "$GITHUB_WORKSPACE/tools/dist.gitignore" .gitignore
 
           git add -A
           if ! git diff --cached --quiet; then

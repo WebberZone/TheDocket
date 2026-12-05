@@ -72,7 +72,11 @@ class BackgroundTasksTest extends TestCase
             ->assertOk()
             ->assertDontSee('backups are not running');
 
-        config(['filesystems.disks.offsite.bucket' => 'my-backups']);
+        config([
+            'filesystems.disks.offsite.bucket' => 'my-backups',
+            'filesystems.disks.offsite.key' => 'key',
+            'filesystems.disks.offsite.secret' => 'secret',
+        ]);
 
         $this->actingAs($user)
             ->get('/')
@@ -142,6 +146,11 @@ class BackgroundTasksTest extends TestCase
 
     public function test_queue_and_backup_events_wait_for_the_installed_marker(): void
     {
+        config([
+            'filesystems.disks.offsite.bucket' => 'bucket',
+            'filesystems.disks.offsite.key' => 'key',
+            'filesystems.disks.offsite.secret' => 'secret',
+        ]);
         // Before installation there is no database or .env, so only the
         // heartbeat may be scheduled.
         $events = collect($this->scheduledEvents(true, installed: false));
@@ -165,6 +174,21 @@ class BackgroundTasksTest extends TestCase
         );
         $this->assertTrue(
             $events->contains(fn ($event): bool => is_string($event->command) && str_contains($event->command, 'backup:run')),
+        );
+    }
+
+    public function test_backup_events_are_not_registered_without_offsite_credentials(): void
+    {
+        config([
+            'filesystems.disks.offsite.bucket' => null,
+            'filesystems.disks.offsite.key' => null,
+            'filesystems.disks.offsite.secret' => null,
+        ]);
+
+        $events = collect($this->scheduledEvents(true));
+
+        $this->assertFalse(
+            $events->contains(fn ($event): bool => is_string($event->command) && str_contains($event->command, 'backup:')),
         );
     }
 

@@ -43,15 +43,16 @@ Saving a link that is already there works the way Pocket did: no
 duplicate, the item moves back to the top of the unread list, and any new
 tags are added. Links are de-duplicated on a normalised form of the URL
 (lowercased host, no fragment, no `utm_*`/`fbclid`-style tracking
-parameters, sorted query).
+parameters, sorted query keys (repeated values keep their original order).
 
 ## Saving links
 
 ### Bookmarklet
 
 **Settings → Bookmarklet**: drag the button to your bookmarks bar. On any
-page, click it; a small window confirms the save and closes itself. If
-your session has expired it asks you to log in first, then saves.
+page, click it; a small window asks you to confirm before saving. If your
+session has expired it asks you to log in first, then returns to the
+confirmation.
 
 ### Android: Share → Docket
 
@@ -107,8 +108,9 @@ offline reading**, 30 by default; 0 keeps none) and their stored images.
 Offline, those articles open as normal from the list on the offline page or
 from any link to them. Your place in an article is remembered and sent when
 the connection comes back. Archiving, favourites, tags and search need a
-connection. Images that were never downloaded to the server (past the
-per-article limits, or SVG) stay remote and don't show offline.
+connection. Images that cannot be stored on the server (including SVG and
+images over the per-article limits) have their source removed, so they do
+not load in the reader or offline.
 
 An article leaves the device at the next sync once it is archived or
 deleted, or drops out of the newest unread. Logging out deletes every
@@ -181,35 +183,53 @@ exits non-zero when a required piece is missing.
    panel's *Cron Jobs* section (run every minute; paste the command part
    if the panel asks for schedule and command separately).
 
-### B) VPS — one command
+### B) VPS — manual
 
-On a fresh Ubuntu or Debian server:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/WebberZone/TheDocket/master/tools/install.sh -o docket-install.sh
-sudo bash docket-install.sh
-```
-
-It installs nginx, PHP 8.3+ FPM and the dependencies, fetches the code
-(prebuilt `dist` branch when available), writes the nginx vhost, obtains
-a Let's Encrypt certificate, adds the cron line for `www-data`, then
-prints the install URL and setup code. Point your domain's DNS A record
-at the server first. Every prompt has an environment override for
-scripted runs (`DOCKET_DOMAIN`, `DOCKET_PATH`, `DOCKET_HTTPS`,
-`DOCKET_EMAIL`, `DOCKET_YES=1`).
-
-### C) VPS — manual
+Install PHP 8.3+ with the extensions Docket needs, nginx, and fetch the
+code:
 
 ```sh
+apt install nginx php8.3-fpm php8.3-cli php8.3-sqlite3 php8.3-mbstring \
+    php8.3-xml php8.3-curl php8.3-intl php8.3-zip   # Ubuntu/Debian
 git clone https://github.com/WebberZone/TheDocket.git /var/www/docket   # or --branch dist
 cd /var/www/docket
 composer install --no-dev --optimize-autoloader   # not needed on dist
 npm ci && npm run build                           # not needed on dist
 ```
 
-Point nginx (root `public/`, `try_files` to `index.php`) or Apache at the
-site, then either open `https://your-domain/install` or run the console
-installer:
+Point nginx at the site (root `public/`, `try_files` to `index.php`).
+A complete vhost:
+
+```nginx
+server {
+    listen 80;
+    listen [::]:80;
+    server_name your-domain;
+
+    root /var/www/docket/public;
+    index index.php;
+
+    client_max_body_size 25M;
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/run/php/php8.3-fpm.sock;
+        fastcgi_index index.php;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        include fastcgi_params;
+    }
+
+    location ~ /\.(?!well-known) {
+        deny all;
+    }
+}
+```
+
+Apache works too (document root `public/`). Then either open
+`https://your-domain/install` or run the console installer:
 
 ```sh
 php artisan docket:install
@@ -225,9 +245,10 @@ The setup code, if you install in the browser, is printed by
 
 ### Development vs production settings
 
-The installers treat an install whose URL is `localhost` or `127.0.0.1`
-as development: `.env` keeps the developer defaults (`APP_ENV=local`,
-`APP_DEBUG=true`). Any other URL is a production install and `.env` is
+The installers treat an install whose URL is `localhost`, `127.0.0.1`
+or a local-development domain (`*.test`, `*.local` — Laravel Herd,
+Valet, mDNS) as development: `.env` keeps the developer defaults
+(`APP_ENV=local`, `APP_DEBUG=true`). Any other URL is a production install and `.env` is
 hardened on completion: `APP_ENV=production`, `APP_DEBUG=false`,
 `LOG_LEVEL=warning`, and `SESSION_SECURE_COOKIE=true` when the site is
 HTTPS — no debug pages or logging on a public server, ever. The console
@@ -250,8 +271,9 @@ drive it.
 
 (Adjust the path and PHP binary — the installer's completion page and
 Settings → Background tasks show the exact line for your server.) It runs
-the scheduler every minute, which drains the queue, beats the heartbeat
-and runs the backups. No systemd worker is needed. For instant fetches
+the scheduler every minute, which drains the queue and beats the heartbeat.
+Backups are scheduled only when the off-site bucket and credentials are
+configured. No systemd worker is needed. For instant fetches
 you may additionally run `php artisan queue:work` under
 systemd/supervisor and set `DOCKET_QUEUE_VIA_SCHEDULER=false` in `.env` —
 entirely optional.
@@ -294,10 +316,10 @@ create a second one.
 
 ## Updating
 
-On a git checkout, `tools/update.sh` pulls the newest code, snapshots the
-database first, rebuilds dependencies and assets when not on `dist`,
-migrates, warms the caches and brings the site back up. Add it to cron
-for nightly updates:
+On a git checkout of the `master` branch, `tools/update.sh` pulls the
+newest code, snapshots the database first, rebuilds dependencies and
+assets when not on `dist`, migrates, warms the caches and brings the
+site back up. Add it to cron for nightly updates:
 
 ```
 15 4 * * * /var/www/docket/tools/update.sh --yes >> /dev/null 2>&1
@@ -327,12 +349,15 @@ are kept), then open **Tools** and run **Run migrations** followed by
 
 ## Backups (spatie/laravel-backup)
 
-Daily at 02:00 in APP_TIMEZONE: the SQLite database is dumped, zipped with
+When an off-site bucket, access key and secret are configured, daily at
+02:00 in APP_TIMEZONE the SQLite database is dumped, zipped with
 `storage/app/private` (the saved article images), verified and shipped to
 the `offsite` disk, an S3-compatible bucket with a different provider from
 the server (Backblaze B2 or Cloudflare R2). `backup:monitor` emails
 `BACKUP_NOTIFY_EMAIL` (or the owner's address) if the newest backup is
-more than a day old.
+more than a day old. This requires the `sqlite3` command-line tool as well
+as PHP's `zip` extension; the installer checks both before enabling backup
+configuration.
 
 ```
 BACKUP_ACCESS_KEY_ID=...
@@ -389,7 +414,8 @@ hostile:
   capped (5 MB pages, 5 MB images by default), with connect and total
   timeouts and at most five redirects. Inline images go through the same
   client. If the server sends outbound traffic through an HTTP proxy, the
-  proxy does its own DNS lookup, so the pinning cannot apply.
+  Docket disables proxy use for these requests so the checked DNS pin is
+  applied to the connection.
 - **Stored HTML** is sanitised with an allow-list
   (symfony/html-sanitizer): no scripts, styles, frames, forms, embeds,
   inline SVG, event handlers or `javascript:` links. Downloaded images are
@@ -403,11 +429,11 @@ hostile:
   Alpine is its CSP build, so components live in `resources/js` rather
   than inline in the markup; add behaviour there (or as a `data-*` hook in
   `resources/js/behaviours.js`), never as an `onclick` attribute. Images
-  may come from any `https:` host, because undownloaded article images
-  stay remote. `npm run dev` is allowed automatically while it runs.
-- The bookmarklet and share target are `GET` requests, because that is
-  how they arrive. A third-party page could link you to `/save?url=…`; the
-  worst that does is add a link to your own list.
+  use only the app's origin; failed or unsafe remote images are removed.
+  `npm run dev` is allowed automatically while it runs.
+- The bookmarklet and share target open a confirmation page with a
+  CSRF-protected POST form. A cross-site link can open the confirmation,
+  but cannot save a link without a user action.
 
 ## Development
 

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#f7f5ef"/>
+  <path d="M0 520h1200v110H0z" fill="#e9e6dc"/>
+  <rect x="72" y="68" width="1056" height="494" rx="18" fill="#fffefa" stroke="#d5d0c5" stroke-width="2"/>
+  <path d="M130 130h42v52l-21-13-21 13z" fill="#287d78"/>
+  <text x="190" y="169" fill="#302e29" font-family="Georgia,serif" font-size="42" font-weight="700">Docket</text>
+  <text x="130" y="293" fill="#302e29" font-family="Georgia,serif" font-size="76" font-weight="700">Your reading list,</text>
+  <text x="130" y="382" fill="#287d78" font-family="Georgia,serif" font-size="76" font-weight="700">on your own server.</text>
+  <text x="134" y="445" fill="#625f57" font-family="Arial,sans-serif" font-size="27">A self-hosted, open-source alternative to Pocket.</text>
+  <rect x="134" y="486" width="240" height="48" rx="7" fill="#287d78"/>
+  <text x="158" y="518" fill="#ffffff" font-family="Arial,sans-serif" font-size="20" font-weight="700">Read on your terms</text>
+  <circle cx="1040" cy="489" r="31" fill="#e8f1ed"/>
+  <path d="M1028 489h24m-12-12v24" stroke="#287d78" stroke-width="4" stroke-linecap="round"/>
+</svg>

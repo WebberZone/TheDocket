@@ -1,0 +1,901 @@
+@font-face {
+    font-family: 'Newsreader Variable';
+    font-style: normal;
+    font-display: swap;
+    font-weight: 200 800;
+    src: url('@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2') format('woff2');
+}
+
+/* ------------------------------------------------------------------
+   Docket marketing site
+   Lane: paper and ink. A reading product: warm paper surface, serif
+   display, one teal accent carried over from the app, amber for the
+   saved-highlight motif. No gradients, no glass, no pill buttons.
+   ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------
+   Tokens. Every colour, space, radius and type size a component uses
+   comes from here; nothing restates a raw value.
+   ------------------------------------------------------------------ */
+:root {
+    /* Colour, OKLCH */
+    --ink: oklch(0.23 0.02 75);
+    --ink-soft: oklch(0.46 0.02 75);
+    --ink-faint: oklch(0.52 0.015 80);
+    --paper: oklch(0.975 0.012 85);
+    --paper-raised: oklch(0.992 0.004 85);
+    --paper-deep: oklch(0.945 0.018 85);
+    --line: oklch(0.87 0.012 85);
+    --line-strong: oklch(0.68 0.02 80);
+    --slate: oklch(0.235 0.02 255);
+    --slate-ink: oklch(0.8 0.015 255);
+    --teal: oklch(0.5 0.085 185);
+    --teal-deep: oklch(0.42 0.075 185);
+    --teal-wash: oklch(0.93 0.03 185);
+    --amber: oklch(0.83 0.13 88);
+    --white: oklch(1 0 0);
+
+    /* Type */
+    --font-display: "Newsreader Variable", Georgia, "Times New Roman", serif;
+    --font-body: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+
+    --text-xs: 0.75rem;
+    --text-sm: 0.875rem;
+    --text-base: 1.0625rem;
+    --text-lg: 1.25rem;
+    --text-xl: 1.5rem;
+    --text-2xl: 2rem;
+    --text-3xl: 2.5rem;
+    --display: clamp(2.75rem, 6vw + 1rem, 4.5rem);
+
+    /* Space, base unit 4px */
+    --s1: 4px;
+    --s2: 8px;
+    --s3: 12px;
+    --s4: 16px;
+    --s6: 24px;
+    --s9: 36px;
+    --s12: 48px;
+    --s16: 64px;
+    --s24: 96px;
+
+    /* Radius, per role: controls 8px, framed windows 12px, highlights 2px */
+    --r-control: 8px;
+    --r-window: 12px;
+    --r-highlight: 2px;
+
+    /* Motion */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --dur-fast: 150ms;
+    --dur-med: 350ms;
+    --dur-slow: 600ms;
+}
+
+/* ------------------------------------------------------------------
+   Base
+   ------------------------------------------------------------------ */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: var(--s16);
+}
+
+body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+    margin: 0;
+}
+
+h1,
+h2,
+h3 {
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.1;
+    text-wrap: balance;
+}
+
+p {
+    text-wrap: pretty;
+}
+
+a {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--line-strong);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    transition: text-decoration-color var(--dur-fast) var(--ease-out);
+}
+
+a:hover {
+    text-decoration-color: var(--teal);
+}
+
+.skip-link {
+    position: absolute;
+    top: var(--s3);
+    left: var(--s3);
+    z-index: 10;
+    transform: translateY(-200%);
+    border-radius: var(--r-control);
+    background: var(--slate);
+    color: var(--white);
+    padding: var(--s3) var(--s4);
+}
+
+.skip-link:focus {
+    transform: translateY(0);
+}
+
+::selection {
+    background: var(--amber);
+}
+
+:focus-visible {
+    outline: 2px dashed var(--teal);
+    outline-offset: 2px;
+    border-radius: var(--r-highlight);
+}
+
+mark {
+    position: relative;
+    background: transparent;
+    padding: 0 0.1em;
+}
+
+mark::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--amber);
+    border-radius: var(--r-highlight);
+    transform-origin: left center;
+    animation: reveal-highlight var(--dur-slow) var(--ease-out) 0.25s both;
+}
+
+@keyframes reveal-highlight {
+    from {
+        transform: scaleX(0);
+    }
+}
+
+.container {
+    width: min(1120px, 100% - var(--s12));
+    margin-inline: auto;
+}
+
+.section {
+    padding-block: var(--s24) var(--s16);
+}
+
+.section-head {
+    max-width: 34rem;
+    margin-bottom: var(--s12);
+}
+
+.section-head h2 {
+    font-size: var(--text-3xl);
+    margin-bottom: var(--s4);
+}
+
+.section-head p {
+    color: var(--ink-soft);
+    font-size: var(--text-lg);
+    line-height: 1.5;
+}
+
+/* ------------------------------------------------------------------
+   Buttons. One family, one radius role. No pills, no shadows.
+   ------------------------------------------------------------------ */
+.btn {
+    display: inline-block;
+    padding: var(--s3) var(--s6);
+    border-radius: var(--r-control);
+    background: var(--teal-deep);
+    color: var(--white);
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid var(--teal-deep);
+    cursor: pointer;
+    transition: background var(--dur-fast) var(--ease-out),
+        border-color var(--dur-fast) var(--ease-out);
+}
+
+.btn:hover {
+    background: var(--teal);
+    border-color: var(--teal);
+    text-decoration: none;
+}
+
+.btn:active {
+    transform: translateY(1px);
+}
+
+.text-link {
+    font-weight: 600;
+}
+
+/* ------------------------------------------------------------------
+   Nav
+   ------------------------------------------------------------------ */
+.nav {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: color-mix(in oklab, var(--paper) 92%, transparent);
+    border-bottom: 1px solid var(--line);
+}
+
+.nav .container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--s16);
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s3);
+    font-family: var(--font-display);
+    font-size: var(--text-xl);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.brand svg {
+    width: 28px;
+    height: 28px;
+}
+
+.brand:hover {
+    text-decoration: none;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    gap: var(--s6);
+    font-size: var(--text-sm);
+    font-weight: 600;
+}
+
+.nav-links a {
+    text-decoration: none;
+}
+
+.nav-links a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--teal);
+}
+
+/* ------------------------------------------------------------------
+   Hero: claim left, proof object right. The reader mock IS the proof.
+   ------------------------------------------------------------------ */
+.hero {
+    padding-block: var(--s16) var(--s24);
+}
+
+.hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--s16);
+    align-items: center;
+}
+
+.hero h1 {
+    font-size: var(--display);
+    margin-bottom: var(--s6);
+}
+
+.hero-sub {
+    max-width: 30rem;
+    color: var(--ink-soft);
+    font-size: var(--text-lg);
+    line-height: 1.55;
+    margin-bottom: var(--s9);
+}
+
+.hero-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--s6);
+    margin-bottom: var(--s9);
+}
+
+.hero-note {
+    color: var(--ink-faint);
+    font-size: var(--text-sm);
+}
+
+/* The reader mock: the product, in miniature. */
+.mock {
+    display: grid;
+    grid-template-columns: 168px minmax(0, 1fr);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-window);
+    overflow: hidden;
+    background: var(--paper-raised);
+    animation: settle var(--dur-slow) var(--ease-out) both;
+}
+
+@keyframes settle {
+    from {
+        opacity: 0;
+        transform: scale(0.97) translateY(8px);
+    }
+}
+
+.mock-side {
+    background: var(--slate);
+    color: var(--slate-ink);
+    padding: var(--s4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s4);
+    font-size: var(--text-sm);
+}
+
+.mock-brand {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    color: var(--white);
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    font-weight: 600;
+    padding-bottom: var(--s3);
+}
+
+.mock-brand svg {
+    width: 18px;
+    height: 18px;
+}
+
+.mock-nav {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+}
+
+.mock-nav li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--s2) var(--s3);
+    border-radius: var(--r-control);
+}
+
+.mock-nav li.current {
+    background: color-mix(in oklab, var(--slate) 80%, var(--teal));
+    color: var(--white);
+}
+
+.mock-nav .count {
+    font-size: var(--text-xs);
+    background: color-mix(in oklab, var(--slate) 70%, var(--white));
+    color: var(--slate-ink);
+    border-radius: var(--r-control);
+    padding: 1px var(--s2);
+}
+
+.mock-article {
+    padding: var(--s9) var(--s12);
+    background: var(--paper-deep);
+    color: var(--ink);
+}
+
+.mock-kicker {
+    font-size: var(--text-xs);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--teal-deep);
+    margin-bottom: var(--s3);
+}
+
+.mock-article h3 {
+    font-size: var(--text-2xl);
+    margin-bottom: var(--s3);
+}
+
+.mock-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2) var(--s4);
+    color: var(--ink-faint);
+    font-size: var(--text-sm);
+    margin-bottom: var(--s6);
+    padding-bottom: var(--s6);
+    border-bottom: 1px solid var(--line);
+}
+
+.mock-chip {
+    border: 1px solid var(--teal);
+    color: var(--teal-deep);
+    border-radius: var(--r-control);
+    padding: 2px var(--s2);
+    font-size: var(--text-xs);
+    font-weight: 600;
+}
+
+.mock-article p {
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    line-height: 1.55;
+    margin-bottom: var(--s6);
+}
+
+.mock-article p:last-of-type {
+    margin-bottom: var(--s6);
+}
+
+.mock-position {
+    border-top: 1px solid var(--line);
+    padding-top: var(--s4);
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+}
+
+/* ------------------------------------------------------------------
+   Save methods: a lead with its own artifact, then three distinct
+   forms (a share sheet, a step flow, a command). No uniform grid.
+   ------------------------------------------------------------------ */
+.methods {
+    background: var(--paper-raised);
+    border-block: 1px solid var(--line);
+}
+
+.methods-lead {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--s6);
+    align-items: center;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-control);
+    background: var(--paper-deep);
+    padding: var(--s9);
+    margin-bottom: var(--s6);
+}
+
+.methods-lead h3 {
+    font-size: var(--text-2xl);
+    margin-bottom: var(--s3);
+}
+
+.methods-lead p {
+    color: var(--ink-soft);
+    margin-bottom: var(--s6);
+    max-width: 30rem;
+}
+
+.bookmarklet-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-control);
+    background: var(--paper-deep);
+    padding: var(--s2) var(--s4);
+    font-size: var(--text-sm);
+    font-weight: 600;
+}
+
+.bookmarklet-chip svg {
+    width: var(--s4);
+    height: var(--s4);
+    color: var(--teal-deep);
+}
+
+.confirm-window {
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-window);
+    background: var(--paper-raised);
+    overflow: hidden;
+}
+
+.confirm-title {
+    background: var(--slate);
+    color: var(--white);
+    font-family: var(--font-display);
+    font-size: var(--text-base);
+    font-weight: 600;
+    padding: var(--s3) var(--s4);
+}
+
+.confirm-window p {
+    margin: 0;
+    padding: var(--s4);
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+}
+
+.methods-rest {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s6);
+}
+
+.method-alt {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    border: 1px solid var(--line);
+    border-radius: var(--r-control);
+    background: var(--paper);
+    padding: var(--s6);
+}
+
+.method-alt h3 {
+    font-size: var(--text-xl);
+}
+
+.method-alt p {
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+    line-height: 1.55;
+}
+
+/* The API method owns a full row so its command sits beside the copy
+   instead of scrolling inside a third-width column. */
+.method-alt.method-wide {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: var(--s6);
+    row-gap: var(--s3);
+    align-items: center;
+}
+
+.method-alt.method-wide h3 {
+    grid-column: 1 / -1;
+}
+
+.method-alt.method-wide p {
+    margin: 0;
+}
+
+/* The Android share sheet, in miniature: app circles, Docket's filled. */
+.share-sheet {
+    display: flex;
+    gap: var(--s2);
+}
+
+.share-app {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--s9);
+    height: var(--s9);
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+    background: var(--paper-deep);
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+    font-weight: 600;
+}
+
+.share-docket {
+    background: var(--teal-deep);
+    border-color: var(--teal-deep);
+    color: var(--white);
+}
+
+/* The Shortcut, as a three-step flow. */
+.shortcut-steps {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+}
+
+.shortcut-steps .step {
+    border: 1px solid var(--line);
+    border-radius: var(--r-control);
+    background: var(--paper-deep);
+    padding: var(--s2) var(--s3);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.shortcut-steps .step-key {
+    border-color: var(--teal);
+    color: var(--teal-deep);
+}
+
+.shortcut-conn {
+    flex: 1;
+    min-width: var(--s4);
+    border-top: 1px solid var(--line-strong);
+}
+
+/* One code treatment for every real command on the page. */
+.code {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    line-height: 1.7;
+    color: var(--slate-ink);
+    background: var(--slate);
+    border-radius: var(--r-control);
+    padding: var(--s4);
+    overflow-x: auto;
+}
+
+/* ------------------------------------------------------------------
+   Why: numbered editorial list, no cards.
+   ------------------------------------------------------------------ */
+.why-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s9);
+    border-top: 1px solid var(--line);
+    padding-top: var(--s12);
+}
+
+.why-item .num {
+    font-family: var(--font-display);
+    font-size: var(--text-3xl);
+    color: var(--ink-faint);
+    margin-bottom: var(--s4);
+}
+
+.why-item h3 {
+    font-size: var(--text-xl);
+    margin-bottom: var(--s3);
+}
+
+.why-item p {
+    color: var(--ink-soft);
+    font-size: var(--text-base);
+}
+
+/* ------------------------------------------------------------------
+   Install: three plain steps and one real command.
+   ------------------------------------------------------------------ */
+.install-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--s16);
+    align-items: start;
+}
+
+.steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    counter-reset: step;
+}
+
+.steps li {
+    counter-increment: step;
+    display: flex;
+    gap: var(--s4);
+    padding-block: var(--s4);
+    border-bottom: 1px solid var(--line);
+}
+
+.steps li::before {
+    content: counter(step, decimal-leading-zero);
+    font-family: var(--font-display);
+    font-size: var(--text-lg);
+    color: var(--teal-deep);
+    min-width: 2.5rem;
+}
+
+.steps li p {
+    color: var(--ink-soft);
+}
+
+.steps li strong {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+.install-note {
+    border: 1px solid var(--line);
+    border-radius: var(--r-control);
+    background: var(--paper-raised);
+    padding: var(--s6);
+}
+
+.install-note .label {
+    font-size: var(--text-xs);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    margin-bottom: var(--s3);
+}
+
+.install-note .aside {
+    margin-top: var(--s4);
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+}
+
+/* ------------------------------------------------------------------
+   Security: quiet list beside the product's own defence record.
+   ------------------------------------------------------------------ */
+.security-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--s16);
+    align-items: start;
+}
+
+.security-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.security-list li {
+    display: flex;
+    gap: var(--s4);
+    padding-block: var(--s4);
+    border-bottom: 1px solid var(--line);
+    color: var(--ink-soft);
+}
+
+.security-list svg {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    color: var(--teal-deep);
+    margin-top: 2px;
+}
+
+.security-log {
+    margin: 0;
+}
+
+.security-log figcaption {
+    margin-top: var(--s3);
+    color: var(--ink-faint);
+    font-size: var(--text-sm);
+}
+
+/* ------------------------------------------------------------------
+   Closing band and footer.
+   ------------------------------------------------------------------ */
+.cta {
+    background: var(--slate);
+    color: var(--white);
+    padding-block: var(--s16);
+    margin-top: var(--s16);
+}
+
+.cta h2 {
+    font-size: var(--text-3xl);
+    margin-bottom: var(--s3);
+}
+
+.cta p {
+    color: var(--slate-ink);
+    margin-bottom: var(--s9);
+}
+
+.footer {
+    background: var(--slate);
+    color: var(--slate-ink);
+    border-top: 1px solid color-mix(in oklab, var(--slate) 90%, var(--white));
+    padding-block: var(--s9);
+    font-size: var(--text-sm);
+}
+
+.footer .container {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s4) var(--s9);
+    align-items: center;
+    justify-content: space-between;
+}
+
+.footer a {
+    color: var(--white);
+    text-decoration: none;
+}
+
+.footer a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--teal);
+}
+
+.footer-links {
+    display: flex;
+    gap: var(--s6);
+}
+
+.footer .version {
+    color: var(--slate-ink);
+}
+
+/* ------------------------------------------------------------------
+   Responsive: composition changes, not compression.
+   ------------------------------------------------------------------ */
+@media (max-width: 960px) {
+    .hero-grid,
+    .install-grid,
+    .methods-lead,
+    .security-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .methods-rest {
+        grid-template-columns: 1fr;
+    }
+
+    .method-alt.method-wide {
+        grid-template-columns: 1fr;
+    }
+
+    .why-grid {
+        grid-template-columns: 1fr;
+        gap: var(--s6);
+    }
+}
+
+@media (max-width: 640px) {
+    .nav-links a {
+        display: none;
+    }
+
+    .nav-links a.btn {
+        display: inline-flex;
+    }
+
+    .mock {
+        grid-template-columns: 1fr;
+    }
+
+    .mock-side {
+        display: none;
+    }
+
+    .mock-article {
+        padding: var(--s6);
+    }
+
+    .section {
+        padding-block: var(--s16) var(--s12);
+    }
+}
+
+/* ------------------------------------------------------------------
+   Reduced motion.
+   ------------------------------------------------------------------ */
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .mock,
+    mark::before {
+        animation: none;
+    }
+}
+

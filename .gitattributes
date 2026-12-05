@@ -7,5 +7,7 @@
 *.php diff=php
 
 /.github export-ignore
+/.commandcode export-ignore
+/site export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore

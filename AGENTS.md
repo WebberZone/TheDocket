@@ -19,13 +19,15 @@ npm run build       # frontend; npm, not pnpm (package-lock.json is tracked)
 
 CI (`.github/workflows/ci.yml`) runs Pint `--test`, PHPStan and the test suite on PHP 8.3. Run all three before committing. `phpcs.xml.dist` exists only for IDE diagnostics.
 
+**Releases**: bump `App\Support\Docket::VERSION` and rename `## [Unreleased]` to `## [X.Y.Z] - <date>` in `CHANGELOG.md` (Keep a Changelog format, WebberZone's six groups: Added, Changed, Security, Deprecated, Removed, Fixed; British English), then tag `vX.Y.Z`. The release workflow verifies the tag against the constant, extracts the release notes from the changelog, verifies the zip, creates the GitHub release and updates the `dist` branch.
+
 ## Architecture
 
-- **Saving**: every entry point (paste form, `GET /save` bookmarklet, `GET /share` PWA target, `POST /api/items` with a Sanctum token) goes through `App\Services\ItemSaver`. De-duplication is the unique `items.normalized_url` from `UrlNormaliser`. Pocket import uses `PocketImporter` instead.
+- **Saving**: the paste form and CSRF-protected POSTs from the `GET /save` bookmarklet and `GET /share` PWA confirmation go through `App\Services\ItemSaver`; `POST /api/items` uses a Sanctum token. De-duplication is the unique `items.normalized_url` from `UrlNormaliser`. Pocket import uses `PocketImporter` instead.
 - **Fetching**: `App\Jobs\FetchItemContent` → `Fetching\SafeHttpClient` → `Extraction\ArticleExtractor` (readability.php) → `HtmlSanitiser` → `ImageLocaliser`/`ImageDownloads`.
 - **Settings**: defaults in `config/docket.php`; runtime overrides in the `settings` table via `App\Services\Settings` and the `settings()` helper. A new editable knob goes in `Settings::fields()`.
-- **Installer**: `App\Services\Installer`, shared by `docket:install` and `/install`. Install routes run without the `web` middleware group (no DB/session yet). `docket:setup-code` prints the web installer's code; `docket:check-requirements` prints the requirements table. `tools/` holds the server-side scripts: `install.sh` (fresh Ubuntu/Debian), `update.sh` (git-checkout updater), `build-release.sh` (release zip + `dist` payload).
-- **Scheduler-driven queue**: one cron line runs `schedule:run`, which beats the `SchedulerHeartbeat` file and — while `docket.queue.via_scheduler` is on (`DOCKET_QUEUE_VIA_SCHEDULER`, default true) and the process is a real CLI — drains the queue with `queue:work --stop-when-empty` in the background (CLI-only because `runInBackground` needs `proc_open`). `GET /api/cron/{token}` (`WebCronController`) is the equivalent for hosts without crontab: it beats the heartbeat, drains the queue inline and runs the scheduler after the response, inside a cache lock.
+- **Installer**: `App\Services\Installer`, shared by `docket:install` and `/install`. Install routes run without the `web` middleware group (no DB/session yet). `docket:setup-code` prints the web installer's code; `docket:check-requirements` prints the requirements table. The release zip is installed by uploading it and opening `/install` — there is deliberately no server-side install script. `tools/` holds the dev-side scripts: `build-release.sh` (release zip + `dist` payload), `release-notes.sh` (extract a version's changelog section) and `update.sh` (git-checkout updater).
+- **Scheduler-driven queue**: one cron line runs `schedule:run`, which beats the `SchedulerHeartbeat` file and — while `docket.queue.via_scheduler` is on (`DOCKET_QUEUE_VIA_SCHEDULER`, default true) and the process is a real CLI — drains the queue with `queue:work --stop-when-empty` in the background (CLI-only because `runInBackground` needs `proc_open`). `GET /api/cron/{token}` (`WebCronController`) is the equivalent for hosts without crontab: it runs the scheduler and heartbeat after the response, then drains the queue inline under a separate cache lock.
 - **Fetch dispatch**: single-item fetches go through `App\Services\FetchDispatcher` — sync queue → inline; heartbeat healthy → queued; stale over HTTP → `dispatchAfterResponse`; console → `dispatchSync`. Bulk work (`PocketImporter`, `docket:refetch`) bypasses it and always needs a working queue.
 - **Warning banner**: the every-page warning only shows when the scheduler is stale AND off-site backups are configured; the Settings and Import pages carry the notices otherwise.
 - **Offline**: `public/sw.js` syncs from `OfflineController` (`/offline/articles`).
@@ -38,10 +40,11 @@ CI (`.github/workflows/ci.yml`) runs Pint `--test`, PHPStan and the test suite o
 - **Strict CSP** (`ContentSecurityPolicy` middleware): no inline scripts, `onclick`, or `style` attributes. Put behaviour in `resources/js/` (Alpine components or `data-*` hooks in `behaviours.js`); inline `<script>` must carry the Vite nonce.
 - **Exactly one account.** No registration; installer and seeder refuse to create a second user.
 - **List queries use `withoutBodies()`**; batch with `lazyById`/`chunkById`, never offset-based `lazy()` over a set that changes as it is processed.
-- **Images**: only raster types sniffed by content are stored, on the private `local` disk under `items/{id}/`, served only via the authenticated image route. SVG stays remote.
+- **Images**: only raster types sniffed by content are stored, on the private `local` disk under `items/{id}/`, served only via the authenticated image route. Remote image sources that cannot be stored locally are removed from article HTML.
 - **Queue**: `retry_after` (360s) must stay above `FetchItemContent::$timeout` (300s) and the worker `--timeout` (including the scheduled `queue:work --timeout=300`).
-- **Web cron lock**: `WebCronController::LOCK_SECONDS` (900s) must exceed the drain window plus `FetchItemContent::$timeout` plus a `schedule:run`, or a second ping starts a second worker mid-run.
+- **Web cron queue lock**: `WebCronController::LOCK_SECONDS` (900s) must exceed `MAX_DRAIN_SECONDS` plus `FetchItemContent::$timeout`; scheduler work runs outside this lock so queue drains cannot block scheduled events.
 - **The heartbeat lives in a file** (`storage/app/scheduler-heartbeat`), never the cache: clearing caches must not trigger the dead-cron warning.
+- **Release payload**: `tools/build-release.sh` exports a tagged commit, installs production Composer dependencies, builds Vite assets and removes dev-only paths. `tools/verify-release.sh` must keep required runtime files while excluding tests, CI, node modules and tools.
 
 ## Tests
 

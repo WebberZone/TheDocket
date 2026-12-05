@@ -37,7 +37,7 @@
                         <header>
                             <h2 class="text-lg font-medium text-slate-900">{{ __('Android: Share → Docket') }}</h2>
                             <p class="mt-1 text-sm text-slate-600">
-                                {{ __('Open Docket in Chrome on your phone and choose "Install app" (or "Add to Home screen") from the menu. Docket then appears in the share sheet of every app; sharing a link saves it.') }}
+                                {{ __('Open Docket in Chrome on your phone and choose "Install app" (or "Add to Home screen") from the menu. Docket then appears in the share sheet of every app; sharing a link opens a confirmation before saving.') }}
                             </p>
                         </header>
                     </section>

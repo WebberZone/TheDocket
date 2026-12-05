@@ -116,6 +116,20 @@ class InstallCommandTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/^SESSION_SECURE_COOKIE=/m', $env);
     }
 
+    public function test_a_local_development_domain_install_keeps_the_developer_env_values(): void
+    {
+        $this->artisan('docket:install', [
+            '--url' => 'https://app.docket.test',
+            '--email' => 'jane@example.com',
+            '--password' => 'super-secret-99',
+            '--no-interaction' => true,
+        ])->assertSuccessful();
+
+        $env = $this->envContents();
+        $this->assertMatchesRegularExpression('/^APP_ENV=local$/m', $env);
+        $this->assertMatchesRegularExpression('/^APP_DEBUG=true$/m', $env);
+    }
+
     public function test_the_dev_flag_keeps_developer_env_values_on_a_remote_url(): void
     {
         $this->artisan('docket:install', [

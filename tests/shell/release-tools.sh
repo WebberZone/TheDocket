@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+mkdir -p "$work/tools" "$work/docket-1.2.3/vendor" "$work/docket-1.2.3/public/build" \
+    "$work/docket-1.2.3/app/Support" "$work/docket-1.2.3/config" "$work/docket-1.2.3/database/migrations"
+cp "$repo/tools/release-notes.sh" "$repo/tools/verify-release.sh" "$work/tools/"
+cp "$repo/tools/build-release.sh" "$work/tools/"
+
+mkdir -p "$work/dist-payload/public" "$work/dist-payload/database" "$work/dist-payload/storage/framework" "$work/dist-payload/bootstrap/cache"
+cp "$repo/tools/dist.gitignore" "$work/dist-payload/.gitignore"
+touch "$work/dist-payload/.env.example" "$work/dist-payload/.env" "$work/dist-payload/public/.htaccess" \
+    "$work/dist-payload/database/.gitignore" "$work/dist-payload/database/database.sqlite" \
+    "$work/dist-payload/storage/framework/.gitignore" "$work/dist-payload/bootstrap/cache/.gitignore"
+(cd "$work/dist-payload" && git init -q && git add -A)
+for required in .gitignore .env.example public/.htaccess database/.gitignore storage/framework/.gitignore bootstrap/cache/.gitignore; do
+    if ! (cd "$work/dist-payload" && git cat-file -e ":$required"); then
+        echo "dist ignore rules excluded a required runtime file: $required" >&2
+        exit 1
+    fi
+done
+if (cd "$work/dist-payload" && git cat-file -e :database/database.sqlite 2>/dev/null); then
+    echo 'dist ignore rules staged the local database.' >&2
+    exit 1
+fi
+
+cat > "$work/CHANGELOG.md" <<'EOF'
+## [Unreleased]
+
+## [1.2.3] - 2026-12-05
+
+### Fixed
+
+- The test section is extracted.
+
+## [1.2.2] - 2026-11-01
+
+- Older content is excluded.
+EOF
+
+(cd "$work" && tools/release-notes.sh 1.2.3 > notes.md)
+grep -F -q 'The test section is extracted.' "$work/notes.md"
+if grep -F -q 'Older content is excluded.' "$work/notes.md"; then
+    echo 'Release notes included a previous version.' >&2
+    exit 1
+fi
+
+root="$work/docket-1.2.3"
+touch "$root/artisan" "$root/vendor/autoload.php" "$root/public/index.php" \
+    "$root/public/build/manifest.json" "$root/app/Support/Docket.php" \
+    "$root/.env.example" "$root/config/app.php" "$root/database/migrations/001.php"
+(cd "$work" && zip -qr release.zip docket-1.2.3)
+(cd "$work" && tools/verify-release.sh 1.2.3 release.zip)
+
+mkdir -p "$root/tools"
+touch "$root/tools/dev.sh"
+(cd "$work" && zip -qr release.zip docket-1.2.3)
+if (cd "$work" && tools/verify-release.sh 1.2.3 release.zip); then
+    echo 'Release verifier accepted the dev tools directory.' >&2
+    exit 1
+fi
+
+if "$repo/tools/build-release.sh" '../../unsafe'; then
+    echo 'Release builder accepted an unsafe version string.' >&2
+    exit 1
+fi

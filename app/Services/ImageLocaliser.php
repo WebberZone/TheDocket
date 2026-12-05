@@ -83,20 +83,22 @@ class ImageLocaliser
         $root = $matches === false ? null : $matches->item(0);
 
         if (! $root instanceof DOMElement) {
-            return $html;
+            return (string) preg_replace('#<img\b[^>]*>#i', '', $html);
         }
 
         foreach (iterator_to_array($root->getElementsByTagName('img')) as $img) {
             $src = $img->getAttribute('src');
 
-            if (! preg_match('#^https?://#i', $src)) {
-                continue;
-            }
+            if (preg_match('#^https?://#i', $src)) {
+                $filename = $download($src);
 
-            $filename = $download($src);
-
-            if ($filename !== null) {
-                $img->setAttribute('src', $this->url($item, $filename));
+                if ($filename !== null) {
+                    $img->setAttribute('src', $this->url($item, $filename));
+                } else {
+                    $img->removeAttribute('src');
+                }
+            } elseif (! preg_match('#^/items/\d+/images/[a-f0-9]{40}\.(?:jpg|png|gif|webp|avif)$#', $src)) {
+                $img->removeAttribute('src');
             }
         }
 

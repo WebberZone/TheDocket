@@ -144,9 +144,11 @@ class SafeHttpClient
         $pinned = str_contains($address, ':') ? "[{$address}]" : $address;
 
         // An IP-literal URL has nothing to resolve, so nothing to pin.
-        $curl = filter_var($host, FILTER_VALIDATE_IP) === false
-            ? [CURLOPT_RESOLVE => ["{$host}:{$port}:{$pinned}"]]
-            : [];
+        $curl = [];
+
+        if (filter_var($host, FILTER_VALIDATE_IP) === false) {
+            $curl[CURLOPT_RESOLVE] = ["{$host}:{$port}:{$pinned}"];
+        }
 
         $tooLarge = false;
         // cURL decompresses before it writes, so this sink counts the
@@ -168,6 +170,7 @@ class SafeHttpClient
                 ->withoutRedirecting()
                 ->withOptions([
                     'protocols' => ['http', 'https'],
+                    'proxy' => '',
                     'curl' => $curl,
                     'sink' => $sink,
                     // Returning true aborts the transfer. The expected size

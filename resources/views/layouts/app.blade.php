@@ -8,10 +8,6 @@
 
     <title>{{ config('app.name', 'Docket') }}</title>
 
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
-
     @include('partials.pwa')
 
     <!-- Scripts -->
@@ -82,6 +78,7 @@
                         </div>
                     </div>
                 </div>
+                <p class="pt-2 text-center text-xs text-slate-500">Docket {{ \App\Support\Docket::VERSION }}</p>
             </div>
         </aside>
 

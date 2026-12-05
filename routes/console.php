@@ -46,7 +46,14 @@ if ($installed) {
             ->runInBackground();
     }
 
-    Schedule::command('backup:clean')->dailyAt('01:30');
-    Schedule::command('backup:run')->dailyAt('02:00');
-    Schedule::command('backup:monitor')->dailyAt('08:00');
+    $offsite = config('filesystems.disks.offsite', []);
+    $backupsConfigured = filled($offsite['bucket'] ?? null)
+        && filled($offsite['key'] ?? null)
+        && filled($offsite['secret'] ?? null);
+
+    if ($backupsConfigured) {
+        Schedule::command('backup:clean')->dailyAt('01:30')->withoutOverlapping(1440);
+        Schedule::command('backup:run')->dailyAt('02:00')->withoutOverlapping(1440);
+        Schedule::command('backup:monitor')->dailyAt('08:00')->withoutOverlapping(1440);
+    }
 }

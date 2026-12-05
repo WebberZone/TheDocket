@@ -55,11 +55,20 @@ class ContentSecurityPolicyTest extends TestCase
         $this->assertStringStartsWith("'self' 'nonce-", $directives['script-src']);
         $this->assertStringNotContainsString('unsafe-inline', $directives['script-src']);
         $this->assertStringNotContainsString('unsafe-eval', $directives['script-src']);
-        $this->assertStringNotContainsString('unsafe-inline', $directives['style-src']);
+        if (Vite::isRunningHot()) {
+            $hot = rtrim(trim((string) file_get_contents(Vite::hotFile())), '/');
+            $this->assertStringContainsString($hot, $directives['style-src']);
+            $this->assertStringContainsString($hot, $directives['font-src']);
+            $this->assertStringContainsString("'unsafe-inline'", $directives['style-src']);
+        } else {
+            $this->assertStringNotContainsString('unsafe-inline', $directives['style-src']);
+            $this->assertSame("'self'", $directives['font-src']);
+        }
+        $this->assertStringStartsWith("'self'", $directives['font-src']);
         $this->assertSame("'self'", $directives['form-action']);
         $this->assertSame("'self'", $directives['frame-ancestors']);
         $this->assertSame("'none'", $directives['base-uri']);
-        $this->assertSame("'self' https: data:", $directives['img-src']);
+        $this->assertSame("'self'", $directives['img-src']);
     }
 
     public function test_the_nonce_is_fresh_on_every_request_and_on_every_script(): void

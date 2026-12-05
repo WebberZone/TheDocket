@@ -1,0 +1,15 @@
+{
+    "$schema": "./node_modules/wrangler/config-schema.json",
+    "name": "docket-site",
+    "compatibility_date": "2026-12-05",
+    "workers_dev": true,
+    "assets": {
+        "directory": "./dist"
+    },
+    "routes": [
+        {
+            "pattern": "thedocket.uk",
+            "custom_domain": true
+        }
+    ]
+}

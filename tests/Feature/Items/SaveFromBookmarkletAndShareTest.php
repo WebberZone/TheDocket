@@ -21,13 +21,21 @@ class SaveFromBookmarkletAndShareTest extends TestCase
         Queue::fake();
     }
 
-    public function test_the_bookmarklet_saves_the_page_and_shows_a_confirmation(): void
+    public function test_the_bookmarklet_requires_confirmation_before_saving(): void
     {
-        $this->actingAs(User::factory()->create())
+        $user = User::factory()->create();
+        $this->actingAs($user)
             ->get('/save?url='.urlencode('https://example.com/article').'&title='.urlencode('An article | Example'))
             ->assertOk()
-            ->assertSee('Saved to Docket')
+            ->assertSee('Save link')
             ->assertSee('An article | Example');
+
+        $this->assertSame(0, Item::query()->count());
+
+        $this->actingAs($user)->post('/save', [
+            'url' => 'https://example.com/article',
+            'title' => 'An article | Example',
+        ])->assertOk()->assertSee('Saved to Docket');
 
         $item = Item::query()->sole();
         $this->assertSame(ItemSource::Bookmarklet, $item->source);
@@ -39,14 +47,33 @@ class SaveFromBookmarkletAndShareTest extends TestCase
     public function test_the_bookmarklet_reports_a_link_that_is_already_saved(): void
     {
         $user = User::factory()->create();
-        $this->actingAs($user)->get('/save?url='.urlencode('https://example.com/article'));
+        $this->actingAs($user)->post('/save', ['url' => 'https://example.com/article']);
 
         $this->actingAs($user)
             ->get('/save?url='.urlencode('https://example.com/article#section-2'))
             ->assertOk()
-            ->assertSee('Already in Docket');
+            ->assertSee('Save link');
+
+        $this->actingAs($user)->post('/save', ['url' => 'https://example.com/article#section-2'])
+            ->assertOk()->assertSee('Already in Docket');
 
         $this->assertSame(1, Item::query()->count());
+    }
+
+    public function test_a_cross_site_get_does_not_resurface_an_archived_link(): void
+    {
+        $user = User::factory()->create();
+        $item = Item::factory()->fetched()->archived()->create([
+            'url' => 'https://example.com/article',
+            'normalized_url' => 'https://example.com/article',
+        ]);
+
+        $this->actingAs($user)
+            ->get('/save?url='.urlencode($item->url))
+            ->assertOk()->assertSee('Save link');
+
+        $this->assertSame('archived', $item->refresh()->status->value);
+        Queue::assertNothingPushed();
     }
 
     public function test_the_bookmarklet_rejects_pages_it_cannot_save(): void
@@ -71,13 +98,16 @@ class SaveFromBookmarkletAndShareTest extends TestCase
             ->assertRedirect($url);
     }
 
-    public function test_android_share_with_the_link_in_the_text_field(): void
+    public function test_android_share_requires_confirmation_before_saving(): void
     {
         // Most Android apps put the link in "text", often after a headline.
         $this->actingAs(User::factory()->create())
             ->get('/share?title='.urlencode('Great read').'&text='.urlencode('Have a look at this: https://example.com/story?id=7. Worth it'))
-            ->assertRedirect('/')
-            ->assertSessionHas('status', 'Saved. The article is being fetched.');
+            ->assertOk()->assertSee('Save link');
+
+        $this->assertSame(0, Item::query()->count());
+        $this->post('/share', ['url' => 'https://example.com/story?id=7', 'title' => 'Great read'])
+            ->assertRedirect('/')->assertSessionHas('status', 'Saved. The article is being fetched.');
 
         $item = Item::query()->sole();
         $this->assertSame('https://example.com/story?id=7', $item->url);
@@ -89,7 +119,9 @@ class SaveFromBookmarkletAndShareTest extends TestCase
     {
         $this->actingAs(User::factory()->create())
             ->get('/share?url='.urlencode('https://example.com/direct'))
-            ->assertRedirect('/');
+            ->assertOk()->assertSee('Save link');
+
+        $this->post('/share', ['url' => 'https://example.com/direct'])->assertRedirect('/');
 
         $this->assertSame('https://example.com/direct', Item::query()->sole()->url);
     }
@@ -110,6 +142,7 @@ class SaveFromBookmarkletAndShareTest extends TestCase
 
         $this->assertSame('/share', $manifest['share_target']['action']);
         $this->assertSame('GET', $manifest['share_target']['method']);
+        $this->assertSame('application/x-www-form-urlencoded', $manifest['share_target']['enctype']);
         $this->assertSame(['title' => 'title', 'text' => 'text', 'url' => 'url'], $manifest['share_target']['params']);
         $this->assertSame(url('/share'), route('save.share'));
     }

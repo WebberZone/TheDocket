@@ -5,30 +5,44 @@ namespace App\Http\Controllers;
 use App\Enums\ItemSource;
 use App\Exceptions\InvalidUrlException;
 use App\Services\ItemSaver;
+use App\Services\UrlNormaliser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The two "save from somewhere else" entry points. Both are GETs because
- * that is how they arrive: the bookmarklet opens a small window on
- * /save?url=..., and Android's share sheet opens /share?url=...&text=...
- * (see share_target in public/manifest.webmanifest). If the session has
- * expired the auth middleware sends the visitor to log in and back here,
- * and the save goes through afterwards.
- *
- * A third-party page could link someone to these URLs too. The worst that
- * does is add a link to their own reading list, and the fetch it triggers
- * goes through the same SSRF guard as everything else.
+ * The bookmarklet and Android share target start as GET navigations. Each
+ * validates the URL and shows a confirmation form; only its CSRF-protected
+ * POST saves the link. If the session expired, auth returns to that page
+ * after login.
  */
 class SaveController extends Controller
 {
-    public function bookmarklet(Request $request, ItemSaver $saver): Response
+    public function bookmarklet(Request $request, UrlNormaliser $normaliser): Response
     {
-        $url = trim($request->string('url')->toString());
+        try {
+            $url = $normaliser->clean($request->string('url')->toString());
+        } catch (InvalidUrlException $e) {
+            return response()->view('save.done', ['result' => null, 'error' => $e->getMessage()], 422);
+        }
+
+        return response()->view('save.confirm', [
+            'url' => $url,
+            'title' => $request->string('title')->toString(),
+            'action' => route('save.bookmarklet.store', [], false),
+            'source' => __('Bookmarklet'),
+        ]);
+    }
+
+    public function bookmarkletStore(Request $request, ItemSaver $saver): Response
+    {
+        $data = $request->validate([
+            'url' => ['required', 'string', 'max:2048'],
+            'title' => ['nullable', 'string', 'max:1000'],
+        ]);
 
         try {
-            $result = $saver->save($url, $request->string('title')->toString(), null, ItemSource::Bookmarklet);
+            $result = $saver->save($data['url'], $data['title'] ?? null, null, ItemSource::Bookmarklet);
         } catch (InvalidUrlException $e) {
             return response()->view('save.done', ['result' => null, 'error' => $e->getMessage()], 422);
         }
@@ -36,7 +50,7 @@ class SaveController extends Controller
         return response()->view('save.done', ['result' => $result, 'error' => null]);
     }
 
-    public function share(Request $request, ItemSaver $saver): RedirectResponse
+    public function share(Request $request, UrlNormaliser $normaliser): Response|RedirectResponse
     {
         $url = $this->sharedUrl(
             $request->string('url')->toString(),
@@ -49,7 +63,28 @@ class SaveController extends Controller
         }
 
         try {
-            $result = $saver->save($url, $request->string('title')->toString(), null, ItemSource::Share);
+            $url = $normaliser->clean($url);
+        } catch (InvalidUrlException $e) {
+            return redirect()->route('items.index')->with('error', $e->getMessage());
+        }
+
+        return response()->view('save.confirm', [
+            'url' => $url,
+            'title' => $request->string('title')->toString(),
+            'action' => route('save.share.store', [], false),
+            'source' => __('Share sheet'),
+        ]);
+    }
+
+    public function shareStore(Request $request, ItemSaver $saver): RedirectResponse
+    {
+        $data = $request->validate([
+            'url' => ['required', 'string', 'max:2048'],
+            'title' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        try {
+            $result = $saver->save($data['url'], $data['title'] ?? null, null, ItemSource::Share);
         } catch (InvalidUrlException $e) {
             return redirect()->route('items.index')->with('error', $e->getMessage());
         }

@@ -126,7 +126,7 @@ class UrlNormaliser
 
         $pairs = [];
 
-        foreach (explode('&', $query) as $pair) {
+        foreach (explode('&', $query) as $position => $pair) {
             if ($pair === '') {
                 continue;
             }
@@ -137,14 +137,17 @@ class UrlNormaliser
                 continue;
             }
 
-            $pairs[] = $this->normalisePercentEncoding($pair);
+            [$key] = explode('=', $pair, 2);
+            $pairs[] = [
+                'key' => strtolower(rawurldecode($this->normalisePercentEncoding($key))),
+                'position' => $position,
+                'pair' => $this->normalisePercentEncoding($pair),
+            ];
         }
 
-        // Stable sort by the whole pair keeps repeated keys (a=1&a=2) in a
-        // predictable order without merging them.
-        sort($pairs, SORT_STRING);
+        usort($pairs, static fn (array $left, array $right): int => ($left['key'] <=> $right['key']) ?: ($left['position'] <=> $right['position']));
 
-        return implode('&', $pairs);
+        return implode('&', array_column($pairs, 'pair'));
     }
 
     protected function isTrackingParameter(string $key): bool

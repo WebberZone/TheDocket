@@ -112,6 +112,13 @@ class ItemController extends Controller
         return view('items.show', ['item' => $item]);
     }
 
+    public function offline(Item $item): View
+    {
+        $item->load('tags');
+
+        return view('items.show', ['item' => $item]);
+    }
+
     /**
      * Edit the title and tags.
      */

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Installer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\View\View;
@@ -101,13 +102,17 @@ class ToolsController extends Controller
         $definition = self::tools()[$tool] ?? abort(404);
 
         if ($tool === 'optimize') {
-            $binary = dirname(PHP_BINARY).'/'.preg_replace('/-fpm$/', '', basename(PHP_BINARY));
-            $process = new Process([$binary, 'artisan', $definition['command']], base_path());
-            $process->run();
-            $exitCode = $process->getExitCode() ?? 1;
-            $output = trim($process->getOutput());
-            if ($output === '') {
-                $output = trim($process->getErrorOutput()) ?: '(no output)';
+            try {
+                $process = new Process([app(Installer::class)->cliPhp(), 'artisan', $definition['command']], base_path());
+                $process->run();
+                $exitCode = $process->getExitCode() ?? 1;
+                $output = trim($process->getOutput());
+                if ($output === '') {
+                    $output = trim($process->getErrorOutput()) ?: '(no output)';
+                }
+            } catch (\Throwable $e) {
+                $exitCode = 1;
+                $output = $e->getMessage();
             }
         } else {
             $exitCode = Artisan::call($definition['command'], $definition['params']);

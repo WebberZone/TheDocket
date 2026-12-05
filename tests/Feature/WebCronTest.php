@@ -108,16 +108,16 @@ class WebCronTest extends TestCase
         $this->assertGreaterThan($firstBeat - 10, filemtime($this->heartbeatDir.'/heartbeat'));
     }
 
-    public function test_a_ping_during_an_active_run_skips_the_work(): void
+    public function test_a_ping_during_an_active_queue_drain_still_beats_the_scheduler(): void
     {
         app(Installer::class)->markInstalled();
 
-        $running = Cache::lock('docket:web-cron', WebCronController::LOCK_SECONDS);
+        $running = Cache::lock('docket:web-cron-queue', WebCronController::LOCK_SECONDS);
         $this->assertTrue($running->get());
 
         try {
             $this->get($this->cronUrl())->assertOk();
-            $this->assertFileDoesNotExist($this->heartbeatDir.'/heartbeat');
+            $this->assertFileExists($this->heartbeatDir.'/heartbeat');
         } finally {
             $running->release();
         }
@@ -127,9 +127,9 @@ class WebCronTest extends TestCase
     {
         $fetchTimeout = (new FetchItemContent(Item::factory()->make()))->timeout;
 
-        // Drain window + one full fetch, with room left for schedule:run.
+        // The queue lock covers the drain window and its longest fetch.
         $this->assertGreaterThan(
-            WebCronController::MAX_DRAIN_SECONDS + $fetchTimeout + 300,
+            WebCronController::MAX_DRAIN_SECONDS + $fetchTimeout,
             WebCronController::LOCK_SECONDS
         );
     }

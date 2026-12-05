@@ -77,6 +77,28 @@ class RealTransportTest extends TestCase
         $this->assertStringContainsString('Served to '.self::HOST.':'.$this->port, $response->body);
     }
 
+    public function test_an_ambient_proxy_cannot_intercept_a_pinned_request(): void
+    {
+        $keys = ['HTTP_PROXY', 'http_proxy', 'NO_PROXY', 'no_proxy'];
+        $previous = array_map(static fn (string $key): string|false => getenv($key), $keys);
+
+        foreach (['HTTP_PROXY', 'http_proxy'] as $key) {
+            putenv($key.'=http://127.0.0.1:1');
+        }
+        foreach (['NO_PROXY', 'no_proxy'] as $key) {
+            putenv($key.'=');
+        }
+
+        try {
+            $response = app(SafeHttpClient::class)->get($this->url('/article'), 10_000);
+            $this->assertSame(200, $response->status);
+        } finally {
+            foreach ($keys as $index => $key) {
+                putenv($previous[$index] === false ? $key : $key.'='.$previous[$index]);
+            }
+        }
+    }
+
     public function test_redirects_are_followed_over_the_real_transport(): void
     {
         $response = app(SafeHttpClient::class)->get($this->url('/redirect'), 10_000);

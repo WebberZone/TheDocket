@@ -204,7 +204,7 @@ class SsrfProtectionTest extends TestCase
         Http::assertNothingSent();
     }
 
-    public function test_article_images_on_private_addresses_are_left_alone(): void
+    public function test_article_images_on_private_addresses_are_removed(): void
     {
         Storage::fake(Item::DISK);
         Http::fake();
@@ -215,8 +215,8 @@ class SsrfProtectionTest extends TestCase
 
         $result = app(ImageLocaliser::class)->localise($item, $html);
 
-        $this->assertStringContainsString('src="http://cdn.internal/pixel.png"', $result);
-        $this->assertStringContainsString('src="http://127.0.0.1/x.png"', $result);
+        $this->assertStringNotContainsString('src="http://cdn.internal/pixel.png"', $result);
+        $this->assertStringNotContainsString('src="http://127.0.0.1/x.png"', $result);
         $this->assertSame([], Storage::disk(Item::DISK)->allFiles());
         Http::assertNothingSent();
     }

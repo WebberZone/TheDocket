@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use PDO;
 use RuntimeException;
+use Symfony\Component\Process\ExecutableFinder;
 use Throwable;
 
 /**
@@ -271,11 +272,20 @@ class Installer
         ];
 
         $checks[] = [
-            'label' => 'PHP extension: zip (used by off-site backups)',
+            'label' => 'PHP extension: zip',
             'ok' => extension_loaded('zip'),
-            'blocking' => false,
-            'hint' => 'Install the zip PHP extension to enable backups.',
+            'blocking' => true,
+            'hint' => 'Install the zip PHP extension; it is required by the runtime dependencies.',
         ];
+
+        if ($this->offsiteBackupsConfigured()) {
+            $checks[] = [
+                'label' => 'SQLite backup tool (sqlite3)',
+                'ok' => (new ExecutableFinder())->find('sqlite3') !== null,
+                'blocking' => true,
+                'hint' => 'Install the sqlite3 command-line tool to enable SQLite backups.',
+            ];
+        }
 
         return $checks;
     }
@@ -394,12 +404,18 @@ class Installer
 
     /**
      * Whether the URL points at the machine the installer is running on.
+     * Covers loopback addresses and the local-development TLDs that
+     * Laravel Herd/Valet and mDNS use, which never resolve publicly.
      */
     public function isLocalUrl(string $url): bool
     {
         $host = strtolower((string) parse_url($url, PHP_URL_HOST));
 
-        return in_array($host, ['localhost', '127.0.0.1', '[::1]'], true);
+        if (in_array($host, ['localhost', '127.0.0.1', '[::1]'], true)) {
+            return true;
+        }
+
+        return str_ends_with($host, '.test') || str_ends_with($host, '.local');
     }
 
     /**
@@ -514,6 +530,15 @@ class Installer
         $path = config('database.connections.sqlite.database');
 
         return is_string($path) && $path !== ':memory:' ? $path : null;
+    }
+
+    protected function offsiteBackupsConfigured(): bool
+    {
+        $disk = config('filesystems.disks.offsite', []);
+
+        return filled($disk['bucket'] ?? null)
+            && filled($disk['key'] ?? null)
+            && filled($disk['secret'] ?? null);
     }
 
     protected function formatEnvValue(string $value): string

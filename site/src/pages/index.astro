@@ -1,0 +1,292 @@
+---
+import Base from '../layouts/Base.astro';
+---
+
+<Base
+    title="Docket — the self-hosted Pocket alternative"
+    description="A self-hosted read-it-later app for saving articles, reading offline and keeping your data on your own server. Free, open source and built for one person."
+>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <header class="nav">
+        <div class="container">
+            <a class="brand" href="/">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.5 4h13A1.5 1.5 0 0 1 20 5.5v15l-8-5-8 5v-15A1.5 1.5 0 0 1 5.5 4Z" fill="currentColor" fill-opacity="0.12" />
+                </svg>
+                Docket
+            </a>
+            <nav class="nav-links" aria-label="Site">
+                <a href="#install">Install guide</a>
+                <a href="#security">Security</a>
+                <a href="https://github.com/WebberZone/TheDocket">GitHub</a>
+                <a class="btn" href="https://github.com/WebberZone/TheDocket#installation">Install guide</a>
+            </nav>
+        </div>
+    </header>
+
+    <main id="main-content" tabindex="-1">
+        <section class="hero">
+            <div class="container hero-grid">
+                <div>
+                    <h1>Your reading list, on <mark>your own server</mark>.</h1>
+                    <p class="hero-sub">
+                        Docket is the self-hosted replacement for Pocket. Save a
+                        link from your browser, your phone or a Shortcut, and
+                        Docket fetches a clean, permanent copy of the page
+                        before it disappears. Your history lives in a SQLite
+                        file on hardware you control. Docket makes no telemetry calls.
+                    </p>
+                    <div class="hero-actions">
+                        <a class="btn" href="https://github.com/WebberZone/TheDocket#installation">Read the install guide</a>
+                        <a class="text-link" href="#install">See the install steps</a>
+                    </div>
+                    <p class="hero-note">Free and open source, MIT licence. One account, your data.</p>
+                </div>
+
+                <div class="mock" role="img" aria-label="Illustrative Docket reader view with a saved article, its stored copy and a restored reading position">
+                    <div class="mock-side">
+                        <span class="mock-brand">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5.5 4h13A1.5 1.5 0 0 1 20 5.5v15l-8-5-8 5v-15A1.5 1.5 0 0 1 5.5 4Z" />
+                            </svg>
+                            Docket
+                        </span>
+                        <ul class="mock-nav">
+                            <li class="current">Unread <span class="count">4</span></li>
+                            <li>Archive</li>
+                            <li>Favourites</li>
+                            <li>Tags</li>
+                            <li>Import &amp; export</li>
+                            <li>Settings</li>
+                        </ul>
+                    </div>
+                    <div class="mock-article">
+                        <p class="mock-kicker">Illustrative saved article</p>
+                        <h3>How the web keeps its memory</h3>
+                        <div class="mock-meta">
+                            <span>Saved example</span>
+                            <span>12 min read</span>
+                            <span class="mock-chip">Stored copy, offline ready</span>
+                        </div>
+                        <p>
+                            Every year, a little more of the web stops being a
+                            place people publish to and becomes a place they
+                            rent. Hosts fold, domains lapse, and the long reads
+                            you meant to get to quietly stop existing.
+                        </p>
+                        <p><mark>Reading lists were meant to fix this. They became one more thing to lose.</mark></p>
+                        <p>
+                            Docket stores the article itself: the text, the
+                            images, the place you stopped reading. When the
+                            original goes, yours stays.
+                        </p>
+                        <div class="mock-position">Reading position saved. Resuming here on any device.</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section methods">
+            <div class="container">
+                <div class="section-head">
+                    <h2>Save from anywhere</h2>
+                    <p>Five ways to save a link. Start with the bookmarklet.</p>
+                </div>
+
+                <div class="methods-lead">
+                    <div>
+                        <h3>Start with the bookmarklet</h3>
+                        <p>Drag this button to your bookmarks bar. On any page you want to keep, one click opens a confirmation before saving. No extension, no account anywhere else.</p>
+                        <span class="bookmarklet-chip" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5.5 4h13A1.5 1.5 0 0 1 20 5.5v15l-8-5-8 5v-15A1.5 1.5 0 0 1 5.5 4Z" />
+                            </svg>
+                            Save to Docket
+                        </span>
+                    </div>
+                    <div class="confirm-window" role="img" aria-label="The bookmarklet's confirmation window: the article is saved and the window closes itself">
+                        <div class="confirm-title">Saved to Docket</div>
+                        <p>The article is in your list. This window closes itself.</p>
+                    </div>
+                </div>
+
+                <div class="methods-rest">
+                    <div class="method-alt">
+                        <h3>Android share sheet</h3>
+                        <div class="share-sheet" aria-hidden="true">
+                            <span class="share-app">C</span>
+                            <span class="share-app">W</span>
+                            <span class="share-app share-docket">D</span>
+                            <span class="share-app">X</span>
+                        </div>
+                        <p>Install Docket as a PWA and share any link from any app. It finds the URL whether the app sends text or a link.</p>
+                    </div>
+                    <div class="method-alt">
+                        <h3>iOS Shortcut</h3>
+                        <div class="shortcut-steps" aria-hidden="true">
+                            <span class="step">Share</span>
+                            <span class="shortcut-conn"></span>
+                            <span class="step step-key">Save to Docket</span>
+                            <span class="shortcut-conn"></span>
+                            <span class="step">Done</span>
+                        </div>
+                        <p>A Shortcut with your personal token turns the share sheet into Save to Docket. Tokens are stored as hashes and revocable.</p>
+                    </div>
+                    <div class="method-alt method-wide">
+                        <h3>API</h3>
+                        <pre class="code"><code>curl -X POST https://your-domain/api/items \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $DOCKET_TOKEN" \
+  -d '&#123;"url": "https://example.com/article"&#125;'</code></pre>
+                        <p>One POST to <code>/api/items</code>, limited to 60 requests a minute. Tokens are stored as hashes and revoked in one click.</p>
+                    </div>
+                    <div class="method-alt">
+                        <h3>Paste into Docket</h3>
+                        <p>Drop a link into the app whenever you are already at your desk. Docket adds it to the same saved list.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container">
+                <div class="section-head">
+                    <h2>Find it, read it, pick up where you left off</h2>
+                    <p>A reading list should make old links easier to return to.</p>
+                </div>
+                <div class="why-grid">
+                    <div class="why-item">
+                        <p class="num">01</p>
+                        <h3>Keep the list in order</h3>
+                        <p>Search the article text, sort by newest, oldest or longest, and organise links with tags, favourites and archive. Bulk actions and a retry tool help with the backlog.</p>
+                    </div>
+                    <div class="why-item">
+                        <p class="num">02</p>
+                        <h3>Read your way</h3>
+                        <p>Choose serif or sans, adjust the type size, and switch between light, sepia and dark themes. Docket saves your reading position and restores it when you return.</p>
+                    </div>
+                    <div class="why-item">
+                        <p class="num">03</p>
+                        <h3>Bring Pocket with you</h3>
+                        <p>Import Pocket exports with their dates, tags and archive status. Importing again is safe; export your library as Pocket-shaped CSV or full JSON whenever you need it.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="container">
+                <div class="section-head">
+                    <h2>Why run it yourself</h2>
+                    <p>Three reasons that survive contact with a dead host.</p>
+                </div>
+                <div class="why-grid">
+                    <div class="why-item">
+                        <p class="num">01</p>
+                        <h3>Your history stays yours</h3>
+                        <p>One account, your database, your server. No analytics, no recommendation engine, nothing phones home.</p>
+                    </div>
+                    <div class="why-item">
+                        <p class="num">02</p>
+                        <h3>Saved means saved</h3>
+                        <p>Docket fetches the page and stores the text and images locally. As a PWA it keeps your newest unread articles, and their images, on each device for offline reading.</p>
+                    </div>
+                    <div class="why-item">
+                        <p class="num">03</p>
+                        <h3>Backups stay under your control</h3>
+                        <p>Configure verified off-site backups to your own S3-compatible storage. Docket warns you if scheduled backups stop arriving.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="install">
+            <div class="container">
+                <div class="section-head">
+                    <h2>Install in minutes</h2>
+                    <p>A PHP host with the required extensions and SQLite FTS5 works: shared hosting, a VPS, or a Raspberry Pi at home.</p>
+                </div>
+                <div class="install-grid">
+                    <ol class="steps">
+                        <li>
+                            <p><strong>Upload the release zip</strong> to a PHP 8.3 host with ZIP and the required PHP extensions, then point the document root at <code>public/</code>.</p>
+                        </li>
+                        <li>
+                            <p><strong>Open /install in your browser.</strong> Enter the setup code that lives on the server, create your account.</p>
+                        </li>
+                        <li>
+                            <p><strong>Add one cron line.</strong> It drains the queue, runs backups and keeps the scheduler heartbeat alive.</p>
+                        </li>
+                    </ol>
+                    <div class="install-note">
+                        <p class="label">The one cron line</p>
+                        <pre class="code"><code>* * * * * cd /var/www/docket &amp;&amp; php artisan schedule:run &gt;&gt; /dev/null 2&gt;&amp;1</code></pre>
+                        <p class="aside">No crontab on your host? A secret URL on the Settings page does the same job, and articles saved while you browse are fetched immediately even without either.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="section" id="security">
+            <div class="container">
+                <div class="section-head">
+                    <h2>Every link is treated as hostile</h2>
+                    <p>You save other people's pages all day. Docket assumes the worst of each one.</p>
+                </div>
+                <div class="security-grid">
+                    <ul class="security-list">
+                        <li>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3.5 4.5 6.5v5.2c0 4.6 3.2 8.1 7.5 9.3 4.3-1.2 7.5-4.7 7.5-9.3V6.5L12 3.5Z" />
+                            </svg>
+                            <span>Private and loopback addresses are refused, DNS answers are pinned against rebinding, and every download is capped.</span>
+                        </li>
+                        <li>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h6M7 16h8M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z" />
+                            </svg>
+                            <span>Articles are sanitised against an allow-list before they are stored, and the reader enforces a strict Content-Security-Policy.</span>
+                        </li>
+                        <li>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 12a7 7 0 1 1-7-7M19 5v4h-4" />
+                            </svg>
+                            <span>Optional off-site backups to an S3-compatible bucket, with a warning when the latest backup is overdue.</span>
+                        </li>
+                    </ul>
+                    <figure class="security-log">
+                        <pre class="code" aria-hidden="true"><code>refused  tracker.example       → 10.0.0.7, a private address
+refused  169.254.169.254       → link-local, cloud metadata
+saved    example.com/article   → 214 KB, sanitised, 3 images kept</code></pre>
+                        <figcaption>Illustrative examples of fetch decisions and stored article details.</figcaption>
+                    </figure>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <section class="cta">
+        <div class="container">
+            <h2>Run your own reading list.</h2>
+            <p>Download the zip, upload it, open /install. You are three steps from a Pocket that cannot shut down.</p>
+            <a class="btn" href="https://github.com/WebberZone/TheDocket#installation">Read the install guide</a>
+        </div>
+    </section>
+
+    <footer class="footer">
+        <div class="container">
+            <span class="brand">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.5 4h13A1.5 1.5 0 0 1 20 5.5v15l-8-5-8 5v-15A1.5 1.5 0 0 1 5.5 4Z" />
+                </svg>
+                Docket
+            </span>
+            <nav class="footer-links" aria-label="Footer">
+                <a href="https://github.com/WebberZone/TheDocket">GitHub repository</a>
+                <a href="https://github.com/WebberZone/TheDocket/releases">Releases</a>
+                <a href="#install">Install guide</a>
+            </nav>
+            <span class="version">Docket 0.9.0, MIT licence, by <a href="https://webberzone.com">WebberZone</a></span>
+        </div>
+    </footer>
+</Base>

@@ -166,7 +166,7 @@ class HardeningTest extends TestCase
         Http::assertSentCount(2);
     }
 
-    public function test_a_failed_image_write_keeps_the_remote_address(): void
+    public function test_a_failed_image_write_drops_the_remote_address(): void
     {
         Http::fake(['*' => Http::response((string) base64_decode(self::PNG))]);
         $disk = Mockery::mock(Filesystem::class);
@@ -176,7 +176,7 @@ class HardeningTest extends TestCase
         $item = $this->item();
         $html = app(ImageLocaliser::class)->localise($item, '<img src="https://example.com/image.png">');
 
-        $this->assertStringContainsString('src="https://example.com/image.png"', $html);
+        $this->assertStringNotContainsString('src="https://example.com/image.png"', $html);
         $this->assertStringNotContainsString('/items/'.$item->id.'/images/', $html);
     }
 

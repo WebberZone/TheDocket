@@ -175,7 +175,7 @@ async function runSync() {
         let assets = stored ? before.assets : [];
 
         if (version !== item.version) {
-            const page = await get(item.url);
+            const page = await get(item.fetch_url);
 
             if (page) {
                 assets = [...new Set((await page.clone().text()).match(ASSET) || [])];

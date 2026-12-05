@@ -28,6 +28,7 @@ Route::middleware('auth')->group(
 
         Route::post('items', [ItemController::class, 'store'])->name('items.store');
         Route::post('items/bulk', BulkItemController::class)->name('items.bulk');
+        Route::get('items/{item}/offline', [ItemController::class, 'offline'])->name('items.offline');
         Route::get('items/{item}', [ItemController::class, 'show'])->name('items.show');
         Route::patch('items/{item}', [ItemController::class, 'update'])->name('items.update');
         Route::delete('items/{item}', [ItemController::class, 'destroy'])->name('items.destroy');
@@ -46,10 +47,12 @@ Route::middleware('auth')->group(
         // What the service worker keeps on the device for offline reading.
         Route::get('offline/articles', OfflineController::class)->name('offline.articles');
 
-        // Bookmarklet and PWA share target. GET, because both arrive as a
-        // plain navigation from another page or app.
+        // Bookmarklet and PWA share target. GET displays confirmation;
+        // the following POST routes require an explicit, CSRF-protected save.
         Route::get('save', [SaveController::class, 'bookmarklet'])->name('save.bookmarklet');
+        Route::post('save', [SaveController::class, 'bookmarkletStore'])->name('save.bookmarklet.store');
         Route::get('share', [SaveController::class, 'share'])->name('save.share');
+        Route::post('share', [SaveController::class, 'shareStore'])->name('save.share.store');
 
         Route::get('tags', [TagController::class, 'index'])->name('tags.index');
         Route::patch('tags/{tag}', [TagController::class, 'update'])->whereNumber('tag')->name('tags.update');

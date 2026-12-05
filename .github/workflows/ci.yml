@@ -2,9 +2,7 @@ name: CI
 
 on:
   push:
-    tags:
-      - 'v*'
-      - '[0-9]*'
+    branches: [master]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -13,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -35,7 +33,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22.23.4'
 
       - name: Show SQLite version and FTS5 support
         run: php -r '$p = new PDO("sqlite::memory:"); echo $p->query("select sqlite_version()")->fetchColumn(), PHP_EOL; $p->exec("create virtual table t using fts5(a)"); echo "FTS5 available", PHP_EOL;'
@@ -61,6 +59,16 @@ jobs:
 
       - name: Build frontend
         run: npm run build
+
+      - name: Test service worker
+        run: npm run test:offline
+
+      - name: Test release scripts
+        run: bash tests/shell/release-tools.sh
+
+      - name: Build marketing site
+        run: npm ci && npm run build
+        working-directory: site
 
       - name: Prepare environment
         run: |

@@ -40,6 +40,18 @@ class UrlNormaliserTest extends TestCase
         $this->assertSame($expected, (new UrlNormaliser())->normalise($input));
     }
 
+    public function test_repeated_query_values_keep_their_semantic_order(): void
+    {
+        $normaliser = new UrlNormaliser();
+
+        $first = $normaliser->normalise('https://example.com/a?b=3&a=2&a=1');
+        $second = $normaliser->normalise('https://example.com/a?a=2&a=1&b=3');
+        $reversed = $normaliser->normalise('https://example.com/a?a=1&a=2&b=3');
+
+        $this->assertSame($first, $second);
+        $this->assertNotSame($second, $reversed);
+    }
+
     /**
      * @return array<string, array{0: string}>
      */

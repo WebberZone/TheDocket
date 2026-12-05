@@ -30,6 +30,7 @@ class OfflineController extends Controller
             ->whereNotNull('items.content_html')
             ->where('items.content_html', '!=', '')
             ->sorted('newest')
+            ->with('tags')
             ->limit($limit)
             ->get();
 
@@ -37,7 +38,8 @@ class OfflineController extends Controller
             [
                 'items' => $items->map(fn (Item $item): array => [
                     'url' => route('items.show', $item, false),
-                    'version' => (string) $item->updated_at?->getTimestamp(),
+                    'fetch_url' => route('items.offline', $item, false),
+                    'version' => $this->version($item),
                     'title' => $item->displayTitle(),
                     'site' => $item->site_name ?: $item->host(),
                     'minutes' => (int) $item->reading_time,
@@ -47,6 +49,24 @@ class OfflineController extends Controller
             200,
             ['Cache-Control' => 'no-store']
         );
+    }
+
+    protected function version(Item $item): string
+    {
+        return hash('sha256', serialize([
+            $item->title,
+            $item->author,
+            $item->site_name,
+            $item->excerpt,
+            $item->published_at?->format('U.u'),
+            $item->reading_time,
+            $item->status->value,
+            $item->fetch_status->value,
+            $item->fetch_error,
+            $item->fetched_at?->format('U.u'),
+            $item->content_html,
+            $item->tags->pluck('name')->all(),
+        ]));
     }
 
     /**

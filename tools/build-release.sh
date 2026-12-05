@@ -11,7 +11,7 @@
 set -euo pipefail
 
 version="${1:-}"
-[ -n "$version" ] || { echo "Usage: $0 <version>" >&2; exit 2; }
+[[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]] || { echo "Usage: $0 <version>" >&2; exit 2; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(dirname "$SCRIPT_DIR")"
@@ -41,7 +41,9 @@ fi
 
 # Strip everything not needed at runtime. composer.json stays: vendor/
 # ships prebuilt, but the manifest documents the runtime requirements.
-rm -rf node_modules tests .github
+# tools/ holds dev-only scripts (the release scripts themselves, plus
+# update.sh, which needs a git checkout the zip is not).
+rm -rf node_modules tests .github tools
 rm -f .env .env.backup .env.production .npmrc .editorconfig .phpactor.json \
       .gitattributes .gitignore .styleci.yml .mcp.json phpcs.xml.dist phpstan.neon \
       pint.json phpunit.xml CLAUDE.md AGENTS.md composer.lock package.json \
