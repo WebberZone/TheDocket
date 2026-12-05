@@ -22,9 +22,15 @@ while IFS= read -r entry; do
             echo "Dev file must not ship: $entry" >&2
             exit 1
             ;;
-        "$root/.env"|"$root/.env.backup"|"$root/.env.production"|"$root/.env.local"|"$root/.git"|"$root/.git/"*|"$root/database/"*.sqlite|"$root/database/"*.sqlite-*|"$root/storage/logs/"*)
+        "$root/.env"|"$root/.env.backup"|"$root/.env.production"|"$root/.env.local"|"$root/.git"|"$root/.git/"*|"$root/database/"*.sqlite|"$root/database/"*.sqlite-*)
             echo "Local state must not ship: $entry" >&2
             exit 1
+            ;;
+        "$root/storage/logs/"*)
+            if [ "$entry" != "$root/storage/logs/" ] && [ "$entry" != "$root/storage/logs/.gitignore" ]; then
+                echo "Local state must not ship: $entry" >&2
+                exit 1
+            fi
             ;;
     esac
 done < "$listing"

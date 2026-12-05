@@ -51,8 +51,18 @@ root="$work/docket-1.2.3"
 touch "$root/artisan" "$root/vendor/autoload.php" "$root/public/index.php" \
     "$root/public/build/manifest.json" "$root/app/Support/Docket.php" \
     "$root/.env.example" "$root/config/app.php" "$root/database/migrations/001.php"
+mkdir -p "$root/storage/logs"
+touch "$root/storage/logs/.gitignore"
 (cd "$work" && zip -qr release.zip docket-1.2.3)
 (cd "$work" && tools/verify-release.sh 1.2.3 release.zip)
+
+touch "$root/storage/logs/laravel.log"
+(cd "$work" && zip -qr release.zip docket-1.2.3)
+if (cd "$work" && tools/verify-release.sh 1.2.3 release.zip); then
+    echo 'Release verifier accepted a log file.' >&2
+    exit 1
+fi
+rm "$root/storage/logs/laravel.log"
 
 mkdir -p "$root/tools"
 touch "$root/tools/dev.sh"
