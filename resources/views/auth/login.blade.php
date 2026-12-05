@@ -2,6 +2,8 @@
     <form method="POST" action="{{ route('login') }}">
         @csrf
 
+        <h1 class="text-xl font-semibold text-slate-900">{{ __('Log in') }}</h1>
+
         <!-- Email Address -->
         <div>
             <x-input-label for="email" :value="__('Email')" />

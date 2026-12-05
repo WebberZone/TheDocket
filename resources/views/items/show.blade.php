@@ -36,7 +36,10 @@
     data-progress-url="{{ route('items.progress', $item) }}" data-progress="{{ (float) $item->read_progress }}">
 
     {{-- Top bar --}}
-    <header class="reader-bar sticky top-0 z-30 border-b font-sans backdrop-blur">
+    <div x-data="{ mobileMenu: false }" class="min-h-full">
+        <x-app-navigation :current-item="$item" />
+        <div class="lg:pl-60">
+    <section aria-label="Reader controls" class="reader-bar sticky top-0 z-30 border-b font-sans backdrop-blur">
         <div class="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 px-4">
             <a href="{{ route($item->isArchived() ? 'items.archive' : 'items.index') }}"
                 class="reader-muted flex items-center gap-1 text-sm hover:opacity-80">
@@ -48,13 +51,13 @@
                     <form method="post" action="{{ route('items.archive.destroy', $item) }}">
                         @csrf
                         @method('delete')
-                        <button type="submit" class="rounded-md px-2.5 py-1.5 hover:opacity-80">{{ __('Move to unread') }}</button>
+                        <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">{{ __('Move to unread') }}</button>
                     </form>
                 @else
                     <form method="post" action="{{ route('items.archive.store', $item) }}">
                         @csrf
                         <input type="hidden" name="then" value="list">
-                        <button type="submit" class="rounded-md px-2.5 py-1.5 hover:opacity-80">{{ __('Archive') }}</button>
+                        <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">{{ __('Archive') }}</button>
                     </form>
                 @endif
 
@@ -63,7 +66,7 @@
                     @if ($item->is_favourite)
                         @method('delete')
                     @endif
-                    <button type="submit" class="rounded-md px-2.5 py-1.5 hover:opacity-80"
+                    <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
                         aria-pressed="{{ $item->is_favourite ? 'true' : 'false' }}"
                         title="{{ $item->is_favourite ? __('Remove from favourites') : __('Add to favourites') }}">
                         {{ $item->is_favourite ? '★' : '☆' }}<span class="sr-only">{{ __('Favourite') }}</span>
@@ -72,7 +75,7 @@
 
                 <div class="relative">
                     <button type="button" @click="panel = ! panel" :aria-expanded="panel"
-                        class="rounded-md px-2.5 py-1.5 font-serif hover:opacity-80" title="{{ __('Appearance') }}">
+                        class="cursor-pointer rounded-md px-2.5 py-1.5 font-serif hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600" title="{{ __('Appearance') }}">
                         Aa<span class="sr-only">{{ __('Appearance') }}</span>
                     </button>
 
@@ -110,7 +113,7 @@
                 </div>
             </div>
         </div>
-    </header>
+    </section>
 
     <main class="mx-auto max-w-3xl px-5 pb-24 pt-8 sm:px-6">
         @if (session('status'))
@@ -248,6 +251,8 @@
             </footer>
         </article>
     </main>
+        </div>
+    </div>
     <dialog id="create-item-list-dialog" class="docket-dialog" aria-labelledby="create-item-list-title" @if ($errors->has('name')) data-open-on-load @endif>
         <form method="post" action="{{ route('lists.store') }}">
             @csrf

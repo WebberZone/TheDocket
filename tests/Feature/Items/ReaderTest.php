@@ -33,9 +33,24 @@ class ReaderTest extends TestCase
             ->assertSee('data-progress="0.42"', false)
             ->assertSee('Serif')
             ->assertSee('Sepia')
-            ->assertSee('Dark');
+            ->assertSee('Dark')
+            ->assertSee('<nav aria-label="Primary"', false)
+            ->assertSee('<nav aria-label="Mobile primary"', false)
+            ->assertSee('aria-label="Toggle navigation menu"', false)
+            ->assertSee('aria-current="page"', false);
 
         $this->assertNotNull($item->refresh()->last_read_at);
+    }
+
+    public function test_archived_reader_marks_archive_as_the_current_navigation_item(): void
+    {
+        $item = Item::factory()->fetched()->archived()->create();
+
+        $this->actingAs(User::factory()->create())
+            ->get("/items/{$item->id}")
+            ->assertOk()
+            ->assertSee('href="'.route('items.archive').'"', false)
+            ->assertSee('aria-current="page"', false);
     }
 
     public function test_reading_progress_is_saved(): void

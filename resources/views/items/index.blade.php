@@ -2,12 +2,12 @@
     <x-slot name="header">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-                <h2 class="text-xl font-semibold leading-tight text-slate-800">
+                <h1 class="text-xl font-semibold leading-tight text-slate-800">
                     @if ($view === 'tag')
                         <span class="text-slate-500">{{ __('Tag:') }}</span>
                     @endif
                     {{ $heading }}
-                </h2>
+                </h1>
                 <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ $description }}</p>
                 <p class="mt-1 text-sm text-slate-500">
                     @if ($q !== '')

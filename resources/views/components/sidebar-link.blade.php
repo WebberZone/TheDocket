@@ -1,6 +1,6 @@
 @props(['href', 'active' => false])
 
-<a href="{{ $href }}" {{ $attributes->merge([
+<a href="{{ $href }}" @if ($active) aria-current="page" @endif {{ $attributes->merge([
     'class' => ($active
         ? 'bg-slate-800 text-white '
         : 'text-slate-400 hover:bg-slate-800/60 hover:text-white ')

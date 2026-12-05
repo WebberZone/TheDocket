@@ -2,6 +2,8 @@
     <form method="POST" action="{{ route('password.store') }}">
         @csrf
 
+        <h1 class="mb-4 text-xl font-semibold text-slate-900">{{ __('Reset your password') }}</h1>
+
         <!-- Password Reset Token -->
         <input type="hidden" name="token" value="{{ $request->route('token') }}">
 
