@@ -12,6 +12,8 @@
 .phpunit.result.cache
 /auth.json
 /build
+__pycache__/
+*.py[cod]
 /database/*.sqlite
 /database/*.sqlite-journal
 /node_modules

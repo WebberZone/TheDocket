@@ -150,6 +150,15 @@
                     @endif
                 </p>
 
+                @if ($item->screenshot_path)
+                    <figure class="mt-6">
+                        <img src="{{ route('items.image', ['item' => $item, 'filename' => $item->screenshot_path], false) }}"
+                            alt="{{ __('Browser screenshot preview of :title', ['title' => $item->displayTitle()]) }}"
+                            class="max-h-[32rem] w-full rounded-lg border border-slate-200 object-cover object-top">
+                        <figcaption class="mt-1 text-xs text-slate-500">{{ __('Page screenshot preview') }}</figcaption>
+                    </figure>
+                @endif
+
                 @if ($item->tags->isNotEmpty())
                     <p class="mt-3 flex flex-wrap gap-1.5 font-sans">
                         @foreach ($item->tags as $tag)
@@ -165,6 +174,20 @@
                     <button type="submit" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50">
                         {{ $failed ? __('Try again') : __('Refresh article') }}
                     </button>
+                </form>
+            @endif
+
+            @if (settings('screenshots.enabled'))
+                <form method="post" action="{{ route('items.screenshot', $item) }}" class="mb-6 font-sans">
+                    @csrf
+                    <button type="submit" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50">
+                        {{ __('Capture screenshot preview') }}
+                    </button>
+                    @if ($item->screenshot_status === 'pending')
+                        <p class="reader-muted mt-2 text-sm" role="status">{{ __('A screenshot is being captured. Reload this page in about a minute to check for it.') }}</p>
+                    @elseif ($item->screenshot_status === 'failed')
+                        <p class="reader-muted mt-2 text-sm" role="status">{{ $item->screenshot_path ? __('The latest screenshot failed; the previous preview is still saved.') : __('The screenshot could not be captured. Your article and featured-image preview are unchanged.') }}</p>
+                    @endif
                 </form>
             @endif
 

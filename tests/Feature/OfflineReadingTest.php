@@ -73,6 +73,23 @@ class OfflineReadingTest extends TestCase
         $this->assertSame([$stored], $images);
     }
 
+    public function test_the_browser_screenshot_preview_is_kept_for_offline_reading(): void
+    {
+        $item = Item::factory()->fetched()->create([
+            'screenshot_path' => str_repeat('c', 64).'.jpg',
+            'screenshot_at' => now(),
+        ]);
+        $expected = '/items/'.$item->id.'/images/'.$item->screenshot_path.'/view';
+
+        $response = $this->actingAs($this->user)->getJson('/offline/articles');
+
+        $this->assertContains($expected, $response->json('items.0.images'));
+        $before = $response->json('items.0.version');
+        $item->forceFill(['screenshot_path' => str_repeat('d', 64).'.jpg', 'screenshot_at' => now()->addSecond()])->save();
+
+        $this->assertNotSame($before, $this->actingAs($this->user)->getJson('/offline/articles')->json('items.0.version'));
+    }
+
     public function test_the_migration_updates_existing_image_urls_for_static_file_hosts(): void
     {
         $filename = str_repeat('a', 40).'.webp';

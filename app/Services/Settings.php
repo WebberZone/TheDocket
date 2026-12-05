@@ -30,6 +30,7 @@ class Settings
      *  - type:   how the raw form input is cast before storage
      *      - string   -> trimmed string
      *      - int      -> integer
+     *      - boolean  -> true/false
      *      - list_int -> array of positive integers (retry backoff seconds)
      *  - rules:  Laravel validation rules for the form input
      *
@@ -91,6 +92,12 @@ class Settings
                 'help' => 'Quality used when converting saved images. Lower values save more space but reduce image detail.',
                 'type' => 'int',
                 'rules' => ['required', 'integer', 'min:40', 'max:95'],
+            ],
+            'screenshots.enabled' => [
+                'label' => 'Capture browser screenshot previews',
+                'help' => 'Optional. Requires the separate self-hosted renderer. Docket sends saved page URLs to that renderer; if it is unavailable, featured images and the placeholder remain in use.',
+                'type' => 'boolean',
+                'rules' => ['required', 'boolean'],
             ],
             'offline.articles' => [
                 'label' => 'Articles kept for offline reading',

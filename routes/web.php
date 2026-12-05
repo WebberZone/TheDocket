@@ -43,6 +43,9 @@ Route::middleware('auth')->group(
         Route::post('items/{item}/favourite', [ItemStateController::class, 'favourite'])->name('items.favourite.store');
         Route::delete('items/{item}/favourite', [ItemStateController::class, 'unfavourite'])->name('items.favourite.destroy');
         Route::post('items/{item}/retry', [ItemStateController::class, 'retry'])->name('items.retry');
+        Route::post('items/{item}/screenshot', [ItemStateController::class, 'screenshot'])
+            ->middleware('throttle:3,1')
+            ->name('items.screenshot');
         Route::post('items/{item}/progress', [ItemStateController::class, 'progress'])->name('items.progress');
 
         Route::get('items/{item}/images/{filename}/view', ItemImageController::class)

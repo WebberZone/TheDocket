@@ -96,6 +96,7 @@ class SettingsTest extends TestCase
             'images_max_per_item' => (string) config('docket.images.max_per_item'),
             'images_convert_to_webp' => '0',
             'images_webp_quality' => (string) config('docket.images.webp_quality'),
+            'screenshots_enabled' => '0',
             'offline_articles' => (string) config('docket.offline.articles'),
             'import_spacing_seconds' => (string) config('docket.import.spacing_seconds'),
         ], $overrides);

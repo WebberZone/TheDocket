@@ -1,0 +1,54 @@
+services:
+  private-sink:
+    build:
+      context: .
+      dockerfile: tests/sink.Dockerfile
+    init: true
+    read_only: true
+    user: "0:0"
+    networks:
+      - browser
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 64m
+    pids_limit: 32
+
+  browser-test:
+    build:
+      context: .
+      dockerfile: worker/Dockerfile
+    command: ["python", "/tests/browser_proxy_test.py"]
+    init: true
+    read_only: true
+    user: "0:0"
+    environment:
+      HOME: /tmp/home
+      XDG_CACHE_HOME: /tmp/cache
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./tests/browser_proxy_test.py:/tests/browser_proxy_test.py:ro
+      - ./proxy:/tests/proxy:ro
+    networks:
+      - browser
+    tmpfs:
+      - /tmp:size=256m,noexec,nosuid,nodev
+      - /dev/shm:size=256m
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    cpus: 1.0
+    pids_limit: 256
+    depends_on:
+      proxy:
+        condition: service_started
+
+networks:
+  browser: {}

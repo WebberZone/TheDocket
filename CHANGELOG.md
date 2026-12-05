@@ -5,6 +5,18 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [0.11.0] - 2026-12-06
+
+### Added
+
+- Optional, self-hosted browser screenshot previews, isolated behind a DNS-validating egress proxy.
+- A separate renderer release archive; Chromium and renderer code stay out of the Docket app ZIP.
+
+### Changed
+
+- Library and reader previews now prefer browser screenshots, then featured images, then a placeholder.
+- Remove a replaced screenshot from private storage after a successful refresh.
+
 ## [0.10.2] - 2026-12-06
 
 ### Changed

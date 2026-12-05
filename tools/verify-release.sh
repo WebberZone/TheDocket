@@ -14,7 +14,7 @@ unzip -Z1 "$archive" > "$listing"
 
 while IFS= read -r entry; do
     case "$entry" in
-        "$root/tests"|"$root/tests/"*|"$root/.github"|"$root/.github/"*|"$root/node_modules"|"$root/node_modules/"*|"$root/tools"|"$root/tools/"*)
+        "$root/tests"|"$root/tests/"*|"$root/.github"|"$root/.github/"*|"$root/node_modules"|"$root/node_modules/"*|"$root/tools"|"$root/tools/"*|"$root/services"|"$root/services/"*)
             echo "Dev content must not ship: $entry" >&2
             exit 1
             ;;
