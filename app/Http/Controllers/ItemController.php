@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Enums\ItemSource;
 use App\Exceptions\InvalidUrlException;
 use App\Models\Item;
+use App\Models\ReadingList;
 use App\Models\Tag;
 use App\Services\ItemSaver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
 class ItemController extends Controller
@@ -50,6 +52,8 @@ class ItemController extends Controller
         $q = trim($request->string('q')->toString());
         $sort = $request->query('sort');
         $sort = is_string($sort) && array_key_exists($sort, Item::SORTS) ? $sort : null;
+        $fetch = $request->query('fetch');
+        $fetch = in_array($fetch, ['pending', 'failed'], true) ? $fetch : null;
 
         $query = Item::query()->withoutBodies()->with('tags');
 
@@ -59,8 +63,12 @@ class ItemController extends Controller
             $query->favourites();
         } elseif ($view === 'tag' && $tag !== null) {
             $query->tagged($tag);
-        } elseif ($view !== 'search') {
+        } elseif ($view !== 'search' && $fetch === null) {
             $query->unread();
+        }
+
+        if ($fetch !== null) {
+            $query->where('fetch_status', $fetch);
         }
 
         if ($q !== '') {
@@ -75,9 +83,18 @@ class ItemController extends Controller
             'items' => $query->paginate(max(1, (int) settings('per_page')))->withQueryString(),
             'view' => $view,
             'tag' => $tag,
+            'list' => null,
+            'lists' => ReadingList::query()->orderBy('name')->get(),
             'q' => $q,
             'sort' => $sort ?? ($q !== '' ? 'relevance' : 'newest'),
             'heading' => $view === 'tag' && $tag !== null ? $tag->name : self::VIEWS[$view],
+            'description' => match ($view) {
+                'unread' => 'Links waiting in your reading queue. Archive a link when you have finished with it or no longer need it in the queue.',
+                'archive' => 'Links you have finished with or moved out of your reading queue. You can move any link back to Unread.',
+                'favourites' => 'Links you have marked as favourites. Favourites can be unread or archived.',
+                'search' => 'Search saved links and the text of fetched articles.',
+                default => 'Links carrying this tag. A link can have several tags.',
+            },
         ]);
     }
 
@@ -86,19 +103,51 @@ class ItemController extends Controller
      */
     public function store(Request $request, ItemSaver $saver): RedirectResponse
     {
-        $data = $request->validate([
+        $validator = Validator::make($request->all(), [
             'url' => ['required', 'string', 'max:2048'],
             'title' => ['nullable', 'string', 'max:1000'],
             'tags' => ['nullable', 'string', 'max:1000'],
+            'list_id' => ['nullable', 'integer', 'exists:reading_lists,id'],
+            'return_to' => ['nullable', 'string', 'max:4096'],
         ]);
+
+        if ($validator->fails()) {
+            return $this->saveRedirect($request)->withErrors($validator)->withInput();
+        }
+
+        $data = $validator->validated();
 
         try {
             $result = $saver->save($data['url'], $data['title'] ?? null, $data['tags'] ?? null, ItemSource::Web);
+            if (filled($data['list_id'] ?? null)) {
+                $result->item->readingLists()->syncWithoutDetaching([(int) $data['list_id']]);
+            }
         } catch (InvalidUrlException $e) {
-            return back()->withErrors(['url' => $e->getMessage()])->withInput();
+            return $this->saveRedirect($request)->withErrors(['url' => $e->getMessage()])->withInput();
         }
 
-        return back()->with('status', $result->message());
+        return $this->saveRedirect($request)->with('status', $result->message());
+    }
+
+    protected function saveRedirect(Request $request): RedirectResponse
+    {
+        if (! $request->exists('return_to')) {
+            return back();
+        }
+
+        $path = $request->input('return_to');
+
+        if (! is_string($path) || ! str_starts_with($path, '/') || str_starts_with($path, '//') || str_contains($path, '\\') || preg_match('/[\x00-\x1F\x7F]/', $path)) {
+            return redirect()->route('items.index');
+        }
+
+        $parts = parse_url($path);
+
+        if ($parts === false || array_intersect(['scheme', 'host', 'user', 'pass'], array_keys($parts)) !== [] || ! str_starts_with((string) ($parts['path'] ?? ''), '/')) {
+            return redirect()->route('items.index');
+        }
+
+        return redirect()->to($path);
     }
 
     /**
@@ -106,17 +155,23 @@ class ItemController extends Controller
      */
     public function show(Item $item): View
     {
-        $item->load('tags');
+        $item->load(['tags', 'readingLists']);
         $item->forceFill(['last_read_at' => now()])->saveQuietly();
 
-        return view('items.show', ['item' => $item]);
+        return view('items.show', [
+            'item' => $item,
+            'lists' => ReadingList::query()->orderBy('name')->get(),
+        ]);
     }
 
     public function offline(Item $item): View
     {
-        $item->load('tags');
+        $item->load(['tags', 'readingLists']);
 
-        return view('items.show', ['item' => $item]);
+        return view('items.show', [
+            'item' => $item,
+            'lists' => ReadingList::query()->orderBy('name')->get(),
+        ]);
     }
 
     /**
@@ -127,6 +182,9 @@ class ItemController extends Controller
         $data = $request->validate([
             'title' => ['nullable', 'string', 'max:1000'],
             'tags' => ['nullable', 'string', 'max:1000'],
+            'lists' => ['nullable', 'array'],
+            'lists.*' => ['integer', 'exists:reading_lists,id'],
+            'lists_submitted' => ['sometimes', 'boolean'],
         ]);
 
         if ($request->has('title')) {
@@ -137,6 +195,10 @@ class ItemController extends Controller
 
         if ($request->has('tags')) {
             $item->syncTagNames(Tag::parseList($data['tags'] ?? null));
+        }
+
+        if ($request->boolean('lists_submitted')) {
+            $item->readingLists()->sync($data['lists'] ?? []);
         }
 
         return back()->with('status', 'Saved your changes.');

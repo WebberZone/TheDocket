@@ -1,8 +1,8 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-slate-800 leading-tight">
+        <h1 class="font-semibold text-xl text-slate-800 leading-tight">
             {{ __('Settings') }}
-        </h2>
+        </h1>
     </x-slot>
 
     <div class="py-12">
@@ -129,8 +129,15 @@
                                 @php($name = \App\Services\Settings::formKey($key))
                                 <div>
                                     <x-input-label for="{{ $name }}" :value="__($field['label'])" />
-                                    <x-text-input id="{{ $name }}" name="{{ $name }}" type="text" class="mt-1 block w-full"
-                                        :value="old($name, $settings->forInput($key))" required />
+                                    @if ($field['type'] === 'boolean')
+                                        <input type="hidden" name="{{ $name }}" value="0">
+                                        <input id="{{ $name }}" name="{{ $name }}" type="checkbox" value="1"
+                                            @checked(old($name, $settings->forInput($key)) === '1')
+                                            class="mt-2 rounded border-slate-300 text-teal-700 shadow-sm focus:ring-teal-500">
+                                    @else
+                                        <x-text-input id="{{ $name }}" name="{{ $name }}" type="{{ $field['type'] === 'int' ? 'number' : 'text' }}" class="mt-1 block w-full"
+                                            :value="old($name, $settings->forInput($key))" required />
+                                    @endif
                                     <p class="mt-1 text-sm text-slate-500">{{ __($field['help']) }}</p>
                                     <x-input-error class="mt-2" :messages="$errors->get($name)" />
                                 </div>
@@ -177,6 +184,7 @@
                                     {{ __('Add this to your server\'s crontab or your hosting control panel\'s Cron Jobs, as the user that runs PHP:') }}
                                 </p>
                                 <div class="mt-2 flex items-start gap-2">
+                                    <label for="cron-line" class="sr-only">{{ __('Cron schedule command') }}</label>
                                     <input id="cron-line" type="text" readonly value="{{ $cronLine }}" data-select-on-click
                                         class="block w-full rounded-md border-slate-300 font-mono text-xs shadow-sm">
                                     <button type="button" data-copy-target="#cron-line"
@@ -190,6 +198,7 @@
                                     {{ __('Point a free web-cron service (e.g. cron-job.org) or your host\'s "URL cron" at this address, once a minute. Keep it secret — anyone with it can trigger your tasks.') }}
                                 </p>
                                 <div class="mt-2 flex items-start gap-2">
+                                    <label for="cron-url" class="sr-only">{{ __('Web cron URL') }}</label>
                                     <input id="cron-url" type="text" readonly value="{{ $cronUrl }}" data-select-on-click
                                         class="block w-full rounded-md border-slate-300 font-mono text-xs shadow-sm">
                                     <button type="button" data-copy-target="#cron-url"

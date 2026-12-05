@@ -1,0 +1,29 @@
+---
+title: Save and organise links
+description: Save from the app, bookmarklet, phone share sheet or API, then use status, favourites, tags and lists to organise links.
+order: 2
+---
+
+## Save a link
+
+Paste a web address into the save form, or use the bookmarklet, Android share sheet, or API token. Docket accepts HTTP and HTTPS links. It checks the address before fetching, then stores the extracted article on your server.
+
+Open a saved article and choose **Refresh article** to fetch its latest readable copy and images again. A failed refresh keeps the previous saved copy available; the reader displays a notice until a later refresh succeeds.
+
+New links appear in **Unread**. Saving a link already in Docket moves it back to the top of Unread and keeps its saved article, favourite and tags.
+
+## What the navigation means
+
+- **Unread** is the reading queue. Opening a link does not archive it automatically.
+- **Archive** contains links you have finished with or want out of the queue. You can move them back to Unread.
+- **Favourites** is a marker for links you want to prioritise or keep close. A favourite can be unread or archived.
+- **Tags** are labels such as `WordPress`, `Laravel` or `research`. A link can have several tags.
+- **Lists** are named collections such as `WordPress project`. A link can belong to several lists. Use tags for cross-cutting labels and lists for collections you want to browse together.
+
+## Manage links
+
+Open a saved item to read it, change its title or tags, add it to lists, mark it favourite, archive it, or delete it. The list pages support sorting, searching and bulk actions. Deleting a list does not delete the links in it.
+
+## Search
+
+Search matches saved metadata and extracted article text. Use the sort control to order results by relevance, newest, oldest or article length.

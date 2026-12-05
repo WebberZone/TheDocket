@@ -2,10 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\InstallationResetter;
 use App\Services\Installer;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\Process\Process;
 
 /**
@@ -124,5 +129,38 @@ class ToolsController extends Controller
             'tool_exit_code' => $exitCode,
             'tool_output' => $output !== '' ? $output : '(no output)',
         ]);
+    }
+
+    public function reset(Request $request, string $mode, InstallationResetter $resetter): RedirectResponse
+    {
+        abort_unless(in_array($mode, ['content', 'installation'], true), 404);
+
+        $phrase = $mode === 'content' ? 'RESET CONTENT' : 'RESET INSTALLATION';
+
+        $request->validate([
+            'password' => ['required', 'string', 'current_password'],
+            'confirmation' => ['required', 'string', Rule::in([$phrase])],
+        ]);
+
+        if ($mode === 'content') {
+            $resetter->resetContent();
+
+            return redirect('/tools')->with('status', 'Saved links, tags, lists and article images have been reset. Your account and settings remain.');
+        }
+
+        $token = $resetter->resetInstallation();
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        $cookie = Cookie::create('docket_install_reset')
+            ->withValue($token)
+            ->withExpires(now()->addYear())
+            ->withPath('/install')
+            ->withSecure($request->isSecure())
+            ->withHttpOnly(true)
+            ->withSameSite(Cookie::SAMESITE_STRICT);
+
+        return redirect()->route('install.requirements')->withCookie($cookie);
     }
 }

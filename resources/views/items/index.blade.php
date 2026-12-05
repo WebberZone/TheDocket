@@ -2,12 +2,13 @@
     <x-slot name="header">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div>
-                <h2 class="text-xl font-semibold leading-tight text-slate-800">
+                <h1 class="text-xl font-semibold leading-tight text-slate-800">
                     @if ($view === 'tag')
                         <span class="text-slate-500">{{ __('Tag:') }}</span>
                     @endif
                     {{ $heading }}
-                </h2>
+                </h1>
+                <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ $description }}</p>
                 <p class="mt-1 text-sm text-slate-500">
                     @if ($q !== '')
                         {{ trans_choice(':count result for “:q”|:count results for “:q”', $items->total(), ['q' => $q]) }}
@@ -59,6 +60,17 @@
                             placeholder="{{ __('Tags (comma-separated)') }}"
                             class="block w-full rounded-md border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500">
                     </div>
+                    @if ($lists->isNotEmpty())
+                        <div class="sm:w-56">
+                            <label for="save-list" class="sr-only">{{ __('Add to list') }}</label>
+                            <select id="save-list" name="list_id" class="block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                                <option value="">{{ __('No list') }}</option>
+                                @foreach ($lists as $readingList)
+                                    <option value="{{ $readingList->id }}" @selected($list?->id === $readingList->id)>{{ $readingList->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
                     <x-primary-button class="justify-center">{{ __('Save') }}</x-primary-button>
                 </div>
                 <x-input-error class="mt-2" :messages="$errors->get('url')" />

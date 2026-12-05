@@ -5,15 +5,19 @@
 import Alpine from '@alpinejs/csp';
 import behaviours from './behaviours';
 import bulkSelection from './bulk-selection';
+import dialogs from './dialogs';
 import offline from './offline';
 import reader from './reader';
+import scrollToTop from './scroll-to-top';
 
 window.Alpine = Alpine;
 
 Alpine.data('bulkSelection', bulkSelection);
 Alpine.data('reader', reader);
+Alpine.data('scrollToTop', scrollToTop);
 
 behaviours(document);
+dialogs(document);
 offline(document);
 
 Alpine.start();

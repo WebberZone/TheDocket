@@ -139,6 +139,7 @@ class HtmlSanitiser
             // Localised images point at this app's own image route.
             ->allowRelativeMedias()
             ->forceAttribute('a', 'rel', 'noopener noreferrer nofollow')
+            ->forceAttribute('a', 'target', '_blank')
             ->forceAttribute('img', 'loading', 'lazy');
 
         foreach (self::ALLOWED as $element => $attributes) {

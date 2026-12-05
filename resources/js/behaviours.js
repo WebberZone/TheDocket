@@ -10,15 +10,6 @@
  *   <button data-copy-target="#id">          copy that element's value/text to the clipboard
  */
 export default function behaviours(root) {
-    root.addEventListener('submit', (event) => {
-        const form = event.target;
-
-        if (form instanceof HTMLFormElement && form.dataset.confirm && !window.confirm(form.dataset.confirm)) {
-            event.preventDefault();
-            event.stopImmediatePropagation();
-        }
-    }, true);
-
     root.addEventListener('change', (event) => {
         const field = event.target;
 
@@ -33,12 +24,6 @@ export default function behaviours(root) {
         const selectable = target?.closest('[data-select-on-click]');
         if (selectable instanceof HTMLInputElement || selectable instanceof HTMLTextAreaElement) {
             selectable.select();
-        }
-
-        const bookmarklet = target?.closest('[data-bookmarklet-hint]');
-        if (bookmarklet instanceof HTMLElement) {
-            event.preventDefault();
-            window.alert(bookmarklet.dataset.bookmarkletHint);
         }
 
         const copyButton = target?.closest('[data-copy-target]');

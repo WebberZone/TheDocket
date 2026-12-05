@@ -80,6 +80,18 @@ class Settings
                 'type' => 'int',
                 'rules' => ['required', 'integer', 'min:0', 'max:500'],
             ],
+            'images.convert_to_webp' => [
+                'label' => 'Convert saved images to WebP',
+                'help' => 'Reduce image storage when this PHP server has GD with WebP support. Animated GIFs and unsupported images stay in their original format; failed or larger conversions also keep the original.',
+                'type' => 'boolean',
+                'rules' => ['required', 'boolean'],
+            ],
+            'images.webp_quality' => [
+                'label' => 'WebP quality',
+                'help' => 'Quality used when converting saved images. Lower values save more space but reduce image detail.',
+                'type' => 'int',
+                'rules' => ['required', 'integer', 'min:40', 'max:95'],
+            ],
             'offline.articles' => [
                 'label' => 'Articles kept for offline reading',
                 'help' => 'The installed app keeps this many of the newest unread articles on each device, refreshed whenever it is opened online. Set to 0 to keep none.',
@@ -173,6 +185,7 @@ class Settings
 
         return match ($type) {
             'int' => (int) $value,
+            'boolean' => filter_var($value, FILTER_VALIDATE_BOOLEAN),
             'list_int' => array_values(
                 array_filter(
                     array_map(

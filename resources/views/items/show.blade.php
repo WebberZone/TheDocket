@@ -36,7 +36,10 @@
     data-progress-url="{{ route('items.progress', $item) }}" data-progress="{{ (float) $item->read_progress }}">
 
     {{-- Top bar --}}
-    <header class="reader-bar sticky top-0 z-30 border-b font-sans backdrop-blur">
+    <div x-data="{ mobileMenu: false }" class="min-h-full">
+        <x-app-navigation :current-item="$item" />
+        <div class="lg:pl-60">
+    <section aria-label="Reader controls" class="reader-bar sticky top-0 z-30 border-b font-sans backdrop-blur">
         <div class="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 px-4">
             <a href="{{ route($item->isArchived() ? 'items.archive' : 'items.index') }}"
                 class="reader-muted flex items-center gap-1 text-sm hover:opacity-80">
@@ -48,13 +51,13 @@
                     <form method="post" action="{{ route('items.archive.destroy', $item) }}">
                         @csrf
                         @method('delete')
-                        <button type="submit" class="rounded-md px-2.5 py-1.5 hover:opacity-80">{{ __('Move to unread') }}</button>
+                        <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">{{ __('Move to unread') }}</button>
                     </form>
                 @else
                     <form method="post" action="{{ route('items.archive.store', $item) }}">
                         @csrf
                         <input type="hidden" name="then" value="list">
-                        <button type="submit" class="rounded-md px-2.5 py-1.5 hover:opacity-80">{{ __('Archive') }}</button>
+                        <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">{{ __('Archive this') }}</button>
                     </form>
                 @endif
 
@@ -63,7 +66,7 @@
                     @if ($item->is_favourite)
                         @method('delete')
                     @endif
-                    <button type="submit" class="rounded-md px-2.5 py-1.5 hover:opacity-80"
+                    <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
                         aria-pressed="{{ $item->is_favourite ? 'true' : 'false' }}"
                         title="{{ $item->is_favourite ? __('Remove from favourites') : __('Add to favourites') }}">
                         {{ $item->is_favourite ? '★' : '☆' }}<span class="sr-only">{{ __('Favourite') }}</span>
@@ -72,7 +75,7 @@
 
                 <div class="relative">
                     <button type="button" @click="panel = ! panel" :aria-expanded="panel"
-                        class="rounded-md px-2.5 py-1.5 font-serif hover:opacity-80" title="{{ __('Appearance') }}">
+                        class="cursor-pointer rounded-md px-2.5 py-1.5 font-serif hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600" title="{{ __('Appearance') }}">
                         Aa<span class="sr-only">{{ __('Appearance') }}</span>
                     </button>
 
@@ -110,11 +113,17 @@
                 </div>
             </div>
         </div>
-    </header>
+    </section>
 
-    <main class="mx-auto max-w-3xl px-5 pb-24 pt-8 sm:px-6">
+    <main id="main-content" tabindex="-1" class="mx-auto max-w-3xl px-5 pb-24 pt-8 sm:px-6">
         @if (session('status'))
             <p class="reader-muted mb-6 font-sans text-sm" role="status">{{ session('status') }}</p>
+        @endif
+
+        @if ($pending && $item->hasArticle() && ! session('status'))
+            <p class="reader-panel reader-muted mb-6 rounded-lg border p-4 font-sans text-sm" role="status">
+                {{ __('Docket is fetching a fresh copy. The article below is your saved copy. Reload this page in about a minute to check for the update; some sites take longer.') }}
+            </p>
         @endif
 
         <p x-show="offline" x-cloak class="reader-panel reader-muted mb-6 rounded-lg border p-4 font-sans text-sm" role="status">
@@ -150,6 +159,15 @@
                 @endif
             </header>
 
+            @if (! $pending)
+                <form method="post" action="{{ route('items.retry', $item) }}" class="mb-6 font-sans">
+                    @csrf
+                    <button type="submit" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50">
+                        {{ $failed ? __('Try again') : __('Refresh article') }}
+                    </button>
+                </form>
+            @endif
+
             @if ($item->hasArticle())
                 @if ($item->refreshFailed())
                     <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status">
@@ -165,7 +183,7 @@
             @else
                 <div class="reader-panel rounded-lg border p-6 font-sans">
                     @if ($pending)
-                        <p>{{ __('The article is still being fetched. Refresh in a moment.') }}</p>
+                        <p>{{ __('Docket is fetching this article. Reload this page in about a minute to check for it; some sites take longer.') }}</p>
                     @elseif ($failed)
                         <p>{{ $item->fetch_error ?: __('The article could not be fetched.') }}</p>
                     @endif
@@ -177,12 +195,6 @@
                     <div class="mt-5 flex flex-wrap items-center gap-4 text-sm">
                         <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer"
                             class="font-semibold underline underline-offset-2">{{ __('Open the original') }} ↗</a>
-                        @if ($failed)
-                            <form method="post" action="{{ route('items.retry', $item) }}">
-                                @csrf
-                                <button type="submit" class="underline underline-offset-2">{{ __('Try again') }}</button>
-                            </form>
-                        @endif
                     </div>
                 </div>
             @endif
@@ -194,10 +206,11 @@
                 </p>
 
                 <details class="mt-6">
-                    <summary class="reader-muted cursor-pointer">{{ __('Edit title and tags') }}</summary>
+                    <summary class="reader-muted cursor-pointer">{{ __('Edit title, tags and lists') }}</summary>
                     <form method="post" action="{{ route('items.update', $item) }}" class="mt-4 space-y-3">
                         @csrf
                         @method('patch')
+                        <input type="hidden" name="lists_submitted" value="1">
                         <div>
                             <label for="title" class="reader-muted block text-xs font-semibold uppercase tracking-wide">{{ __('Title') }}</label>
                             <input id="title" name="title" type="text" value="{{ $item->title }}"
@@ -208,6 +221,23 @@
                             <input id="tags" name="tags" type="text" value="{{ $item->tags->pluck('name')->implode(', ') }}"
                                 class="mt-1 block w-full rounded-md border-slate-300 text-slate-900 shadow-sm focus:border-teal-500 focus:ring-teal-500">
                         </div>
+                        <fieldset>
+                            <legend class="reader-muted block text-xs font-semibold uppercase tracking-wide">{{ __('Lists') }}</legend>
+                            <p class="reader-muted mt-1 text-sm">{{ __('Lists are named collections. A link can belong to more than one.') }}</p>
+                            @if ($lists->isEmpty())
+                                <p class="reader-muted mt-2 text-sm">{{ __('No lists yet.') }}</p>
+                            @else
+                                <div class="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+                                    @foreach ($lists as $readingList)
+                                        <label class="flex items-center gap-2 text-sm">
+                                            <input type="checkbox" name="lists[]" value="{{ $readingList->id }}" @checked($item->readingLists->contains('id', $readingList->id)) class="rounded border-slate-300 text-teal-700 focus:ring-teal-500">
+                                            {{ $readingList->name }}
+                                        </label>
+                                    @endforeach
+                                </div>
+                            @endif
+                            <button type="button" data-dialog-open="create-item-list-dialog" class="reader-muted mt-3 text-sm underline underline-offset-2">{{ __('Create a list') }}</button>
+                        </fieldset>
                         <x-primary-button>{{ __('Save') }}</x-primary-button>
                     </form>
 
@@ -221,6 +251,25 @@
             </footer>
         </article>
     </main>
+        </div>
+    </div>
+    <dialog id="create-item-list-dialog" class="docket-dialog" aria-labelledby="create-item-list-title" @if ($errors->has('name')) data-open-on-load @endif>
+        <form method="post" action="{{ route('lists.store') }}">
+            @csrf
+            <input type="hidden" name="item_id" value="{{ $item->id }}">
+            <h2 id="create-item-list-title" class="text-lg font-semibold text-slate-900">{{ __('Create a list') }}</h2>
+            <p class="mt-2 text-sm text-slate-600">{{ __('This link will be added to the new list.') }}</p>
+            <label for="item-list-name" class="mt-4 block text-sm font-medium text-slate-700">{{ __('List name') }}</label>
+            <input id="item-list-name" name="name" type="text" maxlength="100" required autofocus value="{{ old('name') }}" placeholder="{{ __('For example, WordPress') }}" class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500">
+            <x-input-error class="mt-2" :messages="$errors->get('name')" />
+            <div class="mt-6 flex justify-end gap-3">
+                <button type="button" data-dialog-close class="rounded-md border border-slate-300 px-4 py-2 text-sm">{{ __('Cancel') }}</button>
+                <x-primary-button>{{ __('Create list') }}</x-primary-button>
+            </div>
+        </form>
+    </dialog>
+    @include('partials.quick-add')
+    <x-scroll-to-top />
 </body>
 
 </html>

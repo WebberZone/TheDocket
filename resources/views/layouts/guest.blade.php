@@ -15,7 +15,7 @@
 </head>
 
 <body class="font-sans text-slate-900 antialiased">
-    <div class="flex min-h-screen flex-col items-center bg-slate-100 pt-6 sm:justify-center sm:pt-0">
+    <main class="flex min-h-screen flex-col items-center bg-slate-100 pt-6 sm:justify-center sm:pt-0">
         <a href="/" class="flex flex-col items-center gap-3">
             <x-application-logo class="h-14 w-14" />
             <span class="text-2xl font-bold tracking-tight text-slate-900">Docket</span>
@@ -29,8 +29,8 @@
             {{ $slot }}
         </div>
 
-        <p class="mt-6 text-xs text-slate-400">Docket — save now, read later</p>
-    </div>
+        <p class="mt-6 text-xs text-slate-600">Docket — save now, read later</p>
+    </main>
 </body>
 
 </html>

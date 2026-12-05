@@ -41,9 +41,12 @@ class ImageLocaliser
     /**
      * Matches a stored image filename (and nothing else) for the route.
      */
-    public const FILENAME_PATTERN = '[a-f0-9]{40}\.(?:jpg|png|gif|webp|avif)';
+    public const FILENAME_PATTERN = '[a-f0-9]{40}(?:[a-f0-9]{24})?\.(?:jpg|png|gif|webp|avif)';
 
-    public function __construct(protected SafeHttpClient $http) {}
+    public function __construct(
+        protected SafeHttpClient $http,
+        protected ImageOptimizer $optimizer,
+    ) {}
 
     /**
      * A download budget for one article: use it for the inline images and
@@ -97,7 +100,7 @@ class ImageLocaliser
                 } else {
                     $img->removeAttribute('src');
                 }
-            } elseif (! preg_match('#^/items/\d+/images/[a-f0-9]{40}\.(?:jpg|png|gif|webp|avif)$#', $src)) {
+            } elseif (! preg_match('#^/items/\d+/images/[a-f0-9]{40}(?:[a-f0-9]{24})?\.(?:jpg|png|gif|webp|avif)/view$#', $src)) {
                 $img->removeAttribute('src');
             }
         }
@@ -133,13 +136,19 @@ class ImageLocaliser
             return [null, $bytes];
         }
 
-        $filename = sha1($url).'.'.$extension;
+        $storedBody = $this->optimizer->webp($response->body, $sniffed) ?? $response->body;
+
+        if ($storedBody !== $response->body) {
+            $extension = 'webp';
+        }
+
+        $filename = hash('sha256', $storedBody).'.'.$extension;
         $path = $item->storageDirectory().'/'.$filename;
 
         // A failed write (full disk, permissions) must leave the working
         // remote src in place, not point the article at a missing file.
         try {
-            $written = Storage::disk(Item::DISK)->put($path, $response->body);
+            $written = Storage::disk(Item::DISK)->put($path, $storedBody);
         } catch (Throwable $e) {
             report($e);
             $written = false;

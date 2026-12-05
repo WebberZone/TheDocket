@@ -1,0 +1,53 @@
+<x-app-layout>
+    <x-slot name="header">
+        <h1 class="text-2xl font-semibold text-slate-900">Dashboard</h1>
+        <p class="mt-1 text-sm text-slate-600">A quick look at your reading queue and saved links.</p>
+    </x-slot>
+
+    <div class="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+        <section aria-label="Reading overview" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <a href="{{ route('items.index') }}" class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:ring-teal-500">
+                <p class="text-sm font-medium text-slate-600">Unread</p><p class="mt-2 text-3xl font-semibold">{{ $unreadCount }}</p>
+            </a>
+            <a href="{{ route('items.index', ['fetch' => 'pending']) }}" class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:ring-teal-500">
+                <p class="text-sm font-medium text-slate-600">Waiting to fetch</p><p class="mt-2 text-3xl font-semibold">{{ $pendingCount }}</p>
+            </a>
+            <a href="{{ route('items.index', ['fetch' => 'failed']) }}" class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:ring-teal-500">
+                <p class="text-sm font-medium text-slate-600">Fetch failures</p><p class="mt-2 text-3xl font-semibold">{{ $failedCount }}</p>
+            </a>
+            <a href="{{ route('status') }}" class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:ring-teal-500">
+                <p class="text-sm font-medium text-slate-600">System health</p><p class="mt-2 text-base font-semibold text-teal-800">View status</p>
+            </a>
+        </section>
+
+        <section class="grid gap-8 lg:grid-cols-2">
+            <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
+                <div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-semibold">Newest unread</h2><a class="text-sm font-medium text-teal-800 underline" href="{{ route('items.index') }}">View all</a></div>
+                @forelse ($newestUnread as $item)
+                    <a class="block border-t border-slate-100 py-3 hover:bg-slate-50" href="{{ route('items.show', $item) }}"><span class="font-medium">{{ $item->title ?: $item->url }}</span><span class="mt-1 block truncate text-sm text-slate-600">{{ $item->site_name ?: $item->url }}</span></a>
+                @empty <p class="text-sm text-slate-600">Your unread queue is empty.</p> @endforelse
+            </div>
+            <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
+                <div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-semibold">Fetch failures</h2><a class="text-sm font-medium text-teal-800 underline" href="{{ route('items.index', ['fetch' => 'failed']) }}">View all</a></div>
+                @forelse ($failedItems as $item)
+                    <div class="flex items-center justify-between gap-3 border-t border-slate-100 py-3"><a class="min-w-0 truncate font-medium" href="{{ route('items.show', $item) }}">{{ $item->title ?: $item->url }}</a><form method="post" action="{{ route('items.retry', $item) }}">@csrf<button type="submit" class="cursor-pointer whitespace-nowrap rounded-md border border-slate-300 px-3 py-1.5 text-sm font-medium hover:bg-slate-50">Retry fetch</button></form></div>
+                @empty <p class="text-sm text-slate-600">No failed fetches.</p> @endforelse
+            </div>
+            <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
+                <h2 class="mb-4 text-lg font-semibold">Recently opened</h2>
+                @forelse ($recentlyRead as $item)
+                    <a class="block border-t border-slate-100 py-3 hover:bg-slate-50" href="{{ route('items.show', $item) }}"><span class="font-medium">{{ $item->title ?: $item->url }}</span><span class="mt-1 block text-sm text-slate-600">Opened {{ $item->last_read_at?->diffForHumans() }}</span></a>
+                @empty <p class="text-sm text-slate-600">Articles you open will appear here.</p> @endforelse
+            </div>
+        </section>
+
+        <section class="grid gap-8 lg:grid-cols-2">
+            <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200"><div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-semibold">Your tags</h2><a class="text-sm font-medium text-teal-800 underline" href="{{ route('tags.index') }}">Manage tags</a></div>
+                @forelse ($tags as $tag)<a class="mr-2 mb-2 inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 text-sm hover:bg-teal-50" href="{{ route('items.tagged', $tag) }}">{{ $tag->name }} <span class="text-slate-500">{{ $tag->items_count }}</span></a>@empty <p class="text-sm text-slate-600">Tags you add will appear here.</p> @endforelse
+            </div>
+            <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200"><div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-semibold">Your lists</h2><a class="text-sm font-medium text-teal-800 underline" href="{{ route('lists.index') }}">Manage lists</a></div>
+                @forelse ($lists as $list)<a class="mr-2 mb-2 inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 text-sm hover:bg-teal-50" href="{{ route('lists.show', $list) }}">{{ $list->name }} <span class="text-slate-500">{{ $list->items_count }}</span></a>@empty <p class="text-sm text-slate-600">Create a list to group related links.</p> @endforelse
+            </div>
+        </section>
+    </div>
+</x-app-layout>

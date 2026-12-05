@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\BulkItemController;
+use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ItemController;
@@ -9,8 +10,10 @@ use App\Http\Controllers\ItemImageController;
 use App\Http\Controllers\ItemStateController;
 use App\Http\Controllers\OfflineController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReadingListController;
 use App\Http\Controllers\SaveController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\StatusController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ToolsController;
 use App\Services\ImageLocaliser;
@@ -18,9 +21,11 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth')->group(
     function () {
+        Route::get('/', DashboardController::class)->name('dashboard');
+        Route::get('status', StatusController::class)->name('status');
         // The lists. The route default picks the view (the tag list has
         // its own action), and ?sort= / ?q= refine it.
-        Route::get('/', [ItemController::class, 'index'])->defaults('view', 'unread')->name('items.index');
+        Route::get('unread', [ItemController::class, 'index'])->defaults('view', 'unread')->name('items.index');
         Route::get('archive', [ItemController::class, 'index'])->defaults('view', 'archive')->name('items.archive');
         Route::get('favourites', [ItemController::class, 'index'])->defaults('view', 'favourites')->name('items.favourites');
         Route::get('search', [ItemController::class, 'index'])->defaults('view', 'search')->name('items.search');
@@ -40,7 +45,7 @@ Route::middleware('auth')->group(
         Route::post('items/{item}/retry', [ItemStateController::class, 'retry'])->name('items.retry');
         Route::post('items/{item}/progress', [ItemStateController::class, 'progress'])->name('items.progress');
 
-        Route::get('items/{item}/images/{filename}', ItemImageController::class)
+        Route::get('items/{item}/images/{filename}/view', ItemImageController::class)
             ->where('filename', ImageLocaliser::FILENAME_PATTERN)
             ->name('items.image');
 
@@ -58,6 +63,11 @@ Route::middleware('auth')->group(
         Route::patch('tags/{tag}', [TagController::class, 'update'])->whereNumber('tag')->name('tags.update');
         Route::delete('tags/{tag}', [TagController::class, 'destroy'])->whereNumber('tag')->name('tags.destroy');
 
+        Route::get('lists', [ReadingListController::class, 'index'])->name('lists.index');
+        Route::post('lists', [ReadingListController::class, 'store'])->name('lists.store');
+        Route::get('lists/{list}', [ReadingListController::class, 'show'])->whereNumber('list')->name('lists.show');
+        Route::delete('lists/{list}', [ReadingListController::class, 'destroy'])->whereNumber('list')->name('lists.destroy');
+
         Route::get('import', [ImportController::class, 'index'])->name('import.index');
         Route::post('import', [ImportController::class, 'store'])->name('import.store');
 
@@ -74,6 +84,10 @@ Route::middleware('auth')->group(
         // never a raw command; unknown keys 404.
         Route::get('tools', [ToolsController::class, 'index'])->name('tools.index');
         Route::post('tools/{tool}', [ToolsController::class, 'run'])->name('tools.run');
+        Route::post('tools/reset/{mode}', [ToolsController::class, 'reset'])
+            ->whereIn('mode', ['content', 'installation'])
+            ->middleware('throttle:5,1')
+            ->name('tools.reset');
 
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

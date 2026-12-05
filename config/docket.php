@@ -92,6 +92,8 @@ return [
     */
     'images' => [
         'enabled' => true,
+        'convert_to_webp' => false,
+        'webp_quality' => 80,
         // Per image, in kilobytes (5 MB).
         'max_kb' => 5120,
         // Download attempts per article, lead image included.

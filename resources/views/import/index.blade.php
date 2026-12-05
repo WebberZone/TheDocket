@@ -1,12 +1,12 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Import & export') }}</h2>
+        <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Import & export') }}</h1>
     </x-slot>
 
     <div class="py-8">
         <div class="mx-auto max-w-3xl space-y-6 px-4 sm:px-6 lg:px-8">
             <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-                <h3 class="text-lg font-medium text-slate-900">{{ __('Import from Pocket') }}</h3>
+                <h2 class="text-lg font-medium text-slate-900">{{ __('Import from Pocket') }}</h2>
                 <p class="mt-1 text-sm text-slate-600">
                     {{ __('Upload the CSV from Pocket\'s export (columns: title, url, time_added, tags, status). Each link keeps its saved date, tags and unread or archived status. Importing the same file again is safe: links already here are skipped, apart from gaining any tags they were missing.') }}
                 </p>
@@ -35,7 +35,7 @@
             </section>
 
             <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-                <h3 class="text-lg font-medium text-slate-900">{{ __('Export') }}</h3>
+                <h2 class="text-lg font-medium text-slate-900">{{ __('Export') }}</h2>
                 <p class="mt-1 text-sm text-slate-600">
                     {{ trans_choice('Your library has :count item.|Your library has :count items.', $itemCount) }}
                 </p>

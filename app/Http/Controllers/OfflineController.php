@@ -78,10 +78,11 @@ class OfflineController extends Controller
     protected function images(Item $item): array
     {
         // The route's own prefix, so this follows any change to the URL.
-        $prefix = substr(route('items.image', ['item' => $item, 'filename' => 'x'], false), 0, -1);
+        $template = route('items.image', ['item' => $item, 'filename' => 'x'], false);
+        $prefix = substr($template, 0, -strlen('x/view'));
 
         preg_match_all(
-            '#src="('.preg_quote($prefix, '#').ImageLocaliser::FILENAME_PATTERN.')"#',
+            '#src="('.preg_quote($prefix, '#').ImageLocaliser::FILENAME_PATTERN.'/view)"#',
             (string) $item->content_html,
             $matches
         );

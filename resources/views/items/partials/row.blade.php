@@ -66,12 +66,12 @@
                 <form method="post" action="{{ route('items.archive.destroy', $item) }}">
                     @csrf
                     @method('delete')
-                    <button type="submit" class="text-slate-600 hover:text-teal-800">{{ __('Move to unread') }}</button>
+                    <button type="submit" class="cursor-pointer text-slate-600 hover:text-teal-800">{{ __('Move to unread') }}</button>
                 </form>
             @else
                 <form method="post" action="{{ route('items.archive.store', $item) }}">
                     @csrf
-                    <button type="submit" class="text-slate-600 hover:text-teal-800">{{ __('Archive') }}</button>
+                    <button type="submit" class="cursor-pointer text-slate-600 hover:text-teal-800">{{ __('Archive this') }}</button>
                 </form>
             @endif
 
@@ -80,7 +80,7 @@
                 @if ($item->is_favourite)
                     @method('delete')
                 @endif
-                <button type="submit" class="{{ $item->is_favourite ? 'text-amber-600' : 'text-slate-600' }} hover:text-teal-800"
+                <button type="submit" class="cursor-pointer {{ $item->is_favourite ? 'text-amber-600' : 'text-slate-600' }} hover:text-teal-800"
                     aria-pressed="{{ $item->is_favourite ? 'true' : 'false' }}">
                     {{ $item->is_favourite ? __('★ Favourite') : __('☆ Favourite') }}
                 </button>
@@ -89,7 +89,7 @@
             @if ($failed)
                 <form method="post" action="{{ route('items.retry', $item) }}">
                     @csrf
-                    <button type="submit" class="text-slate-600 hover:text-teal-800">{{ __('Try again') }}</button>
+                    <button type="submit" class="cursor-pointer text-slate-600 hover:text-teal-800">{{ __('Try again') }}</button>
                 </form>
             @endif
 
@@ -100,15 +100,15 @@
                 data-confirm="{{ __('Delete this item? This cannot be undone.') }}">
                 @csrf
                 @method('delete')
-                <button type="submit" class="text-slate-500 hover:text-red-700">{{ __('Delete') }}</button>
+                <button type="submit" class="cursor-pointer text-slate-500 hover:text-red-700">{{ __('Delete') }}</button>
             </form>
         </div>
     </div>
 
     @if ($item->lead_image_path)
-        <a href="{{ route('items.show', $item) }}" class="hidden shrink-0 sm:block" tabindex="-1" aria-hidden="true">
+        <a href="{{ route('items.show', $item) }}" class="block shrink-0" tabindex="-1" aria-hidden="true">
             <img src="{{ route('items.image', ['item' => $item, 'filename' => $item->lead_image_path], false) }}" alt=""
-                loading="lazy" class="h-20 w-28 rounded-md object-cover">
+                loading="lazy" class="h-16 w-20 rounded-md object-cover sm:h-20 sm:w-28">
         </a>
     @endif
 </li>
