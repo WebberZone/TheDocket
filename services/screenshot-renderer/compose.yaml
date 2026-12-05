@@ -8,14 +8,12 @@ services:
     command:
       - python
       - -c
-      - "import os,pathlib; root=pathlib.Path('/var/lib/docket-renderer/queue'); [(root/name).mkdir(parents=True,exist_ok=True) for name in ('pending','active','complete','failed')]; [(os.chown(root/name,10002,10000),os.chmod(root/name,0o2770)) for name in ('pending','active','complete','failed')]; os.chown(root,10002,10000); os.chmod(root,0o2770)"
+      - "import os,pathlib; root=pathlib.Path('/var/lib/docket-renderer/queue'); [(root/name).mkdir(parents=True,exist_ok=True) for name in ('pending','active','complete','failed')]; [os.chmod(root/name,0o777) for name in ('pending','active','complete','failed')]; os.chmod(root,0o777)"
     volumes:
       - queue:/var/lib/docket-renderer/queue
     network_mode: none
     cap_drop:
       - ALL
-    cap_add:
-      - CHOWN
     security_opt:
       - no-new-privileges:true
     restart: "no"
