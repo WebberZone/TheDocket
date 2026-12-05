@@ -10,6 +10,7 @@ use App\Models\Tag;
 use App\Services\ItemSaver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
 class ItemController extends Controller
@@ -96,12 +97,19 @@ class ItemController extends Controller
      */
     public function store(Request $request, ItemSaver $saver): RedirectResponse
     {
-        $data = $request->validate([
+        $validator = Validator::make($request->all(), [
             'url' => ['required', 'string', 'max:2048'],
             'title' => ['nullable', 'string', 'max:1000'],
             'tags' => ['nullable', 'string', 'max:1000'],
             'list_id' => ['nullable', 'integer', 'exists:reading_lists,id'],
+            'return_to' => ['nullable', 'string', 'max:4096'],
         ]);
+
+        if ($validator->fails()) {
+            return $this->saveRedirect($request)->withErrors($validator)->withInput();
+        }
+
+        $data = $validator->validated();
 
         try {
             $result = $saver->save($data['url'], $data['title'] ?? null, $data['tags'] ?? null, ItemSource::Web);
@@ -109,10 +117,31 @@ class ItemController extends Controller
                 $result->item->readingLists()->syncWithoutDetaching([(int) $data['list_id']]);
             }
         } catch (InvalidUrlException $e) {
-            return back()->withErrors(['url' => $e->getMessage()])->withInput();
+            return $this->saveRedirect($request)->withErrors(['url' => $e->getMessage()])->withInput();
         }
 
-        return back()->with('status', $result->message());
+        return $this->saveRedirect($request)->with('status', $result->message());
+    }
+
+    protected function saveRedirect(Request $request): RedirectResponse
+    {
+        if (! $request->exists('return_to')) {
+            return back();
+        }
+
+        $path = $request->input('return_to');
+
+        if (! is_string($path) || ! str_starts_with($path, '/') || str_starts_with($path, '//') || str_contains($path, '\\') || preg_match('/[\x00-\x1F\x7F]/', $path)) {
+            return redirect()->route('items.index');
+        }
+
+        $parts = parse_url($path);
+
+        if ($parts === false || array_intersect(['scheme', 'host', 'user', 'pass'], array_keys($parts)) !== [] || ! str_starts_with((string) ($parts['path'] ?? ''), '/')) {
+            return redirect()->route('items.index');
+        }
+
+        return redirect()->to($path);
     }
 
     /**

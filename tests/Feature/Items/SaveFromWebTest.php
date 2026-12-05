@@ -46,6 +46,31 @@ class SaveFromWebTest extends TestCase
         Queue::assertPushed(FetchItemContent::class, fn (FetchItemContent $job) => $job->item->is($item));
     }
 
+    public function test_quick_add_returns_to_its_origin_instead_of_the_referer(): void
+    {
+        $reader = Item::factory()->fetched()->create();
+
+        $this->actingAs(User::factory()->create())
+            ->from("/items/{$reader->id}/images/".str_repeat('a', 40).'.webp/view')
+            ->post('/items', [
+                'url' => 'https://example.com/new-link',
+                'return_to' => "/items/{$reader->id}",
+            ])
+            ->assertRedirect("/items/{$reader->id}");
+
+        $this->assertSame('https://example.com/new-link', Item::query()->where('id', '!=', $reader->id)->sole()->url);
+    }
+
+    public function test_quick_add_rejects_an_external_return_destination(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->post('/items', [
+                'url' => 'https://example.com/new-link',
+                'return_to' => 'https://evil.example/',
+            ])
+            ->assertRedirect('/');
+    }
+
     public function test_a_link_without_a_scheme_is_saved_as_https(): void
     {
         $this->actingAs(User::factory()->create())

@@ -7,6 +7,7 @@
     <div x-cloak x-show="open" x-transition class="absolute bottom-16 right-0 w-[min(22rem,calc(100vw-2rem))] rounded-xl border border-slate-200 bg-white p-4 shadow-xl" role="region" aria-label="{{ __('Quick add a link') }}">
         <form method="post" action="{{ route('items.store') }}" class="space-y-3">
             @csrf
+            <input type="hidden" name="return_to" value="{{ request()->getRequestUri() }}">
             <h2 class="text-lg font-semibold text-slate-900">{{ __('Save a link') }}</h2>
             <label for="quick-add-url" class="sr-only">{{ __('Link URL') }}</label>
             <input id="quick-add-url" name="url" type="text" inputmode="url" required value="{{ old('url') }}" placeholder="{{ __('Paste a link') }}" class="block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
