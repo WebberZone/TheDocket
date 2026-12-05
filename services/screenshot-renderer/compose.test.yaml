@@ -1,4 +1,22 @@
 services:
+  api-smoke:
+    build:
+      context: .
+      dockerfile: controller/Dockerfile
+    command: ["python", "/tests/compose_smoke.py"]
+    environment:
+      DOCKET_SCREENSHOT_API_TOKEN: ${DOCKET_SCREENSHOT_API_TOKEN:?Set a random API token}
+      RENDERER_API_URL: http://api:8787
+    volumes:
+      - ./tests/compose_smoke.py:/tests/compose_smoke.py:ro
+    networks:
+      - control
+    depends_on:
+      api:
+        condition: service_healthy
+      worker:
+        condition: service_started
+
   private-sink:
     build:
       context: .
@@ -51,4 +69,5 @@ services:
         condition: service_started
 
 networks:
+  control: {}
   browser: {}

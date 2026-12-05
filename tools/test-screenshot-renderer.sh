@@ -14,5 +14,10 @@ if ! docker compose -f compose.yaml -f compose.test.yaml up --build --detach --w
     docker compose -f compose.yaml -f compose.test.yaml logs --no-color api queue-init worker proxy
     exit 1
 fi
-python3 tests/compose_smoke.py
+docker compose -f compose.yaml -f compose.test.yaml run --build --rm api-smoke
+sink_logs="$(docker compose -f compose.yaml -f compose.test.yaml logs --no-color private-sink)"
+if [[ "$sink_logs" == *"REQUEST /"* ]]; then
+    echo "The browser reached the private-network sink directly." >&2
+    exit 1
+fi
 docker compose -f compose.yaml -f compose.test.yaml run --build --rm browser-test
