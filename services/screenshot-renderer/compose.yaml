@@ -16,6 +16,7 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+      - seccomp=./seccomp_profile.json
     restart: "no"
 
   api:
@@ -42,6 +43,7 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
+      - seccomp=./seccomp_profile.json
     mem_limit: 128m
     pids_limit: 64
     healthcheck:

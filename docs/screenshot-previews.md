@@ -15,7 +15,7 @@ When enabled, Docket sends the saved page URL to your self-hosted renderer (on t
 - A matching `docket-renderer-<version>.zip` from the Docket GitHub release.
 - A working Docket queue/scheduler for automatic screenshots. Manual captures also work without a scheduler, after the browser response has been sent.
 
-The renderer uses a pinned Playwright/Chromium version and runs as a non-root user with Chromium's sandbox, Docker's default seccomp profile, resource limits and a separate network. The browser has no direct Internet network. Only the proxy has public egress, and it checks and pins each resolved IP before connecting. Its queue is a private Docker-managed volume mounted only into the API and worker containers. Do not expose the proxy or API port to the public Internet.
+The renderer uses a pinned Playwright/Chromium version and runs as a non-root user with Chromium's sandbox, a Docker seccomp profile that permits the user namespaces Chromium needs, resource limits and a separate network. The browser has no direct Internet network. Only the proxy has public egress, and it checks and pins each resolved IP before connecting. Its queue is a private Docker-managed volume mounted only into the API and worker containers. Do not expose the proxy or API port to the public Internet.
 
 ## Install the renderer
 
