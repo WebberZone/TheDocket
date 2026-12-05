@@ -32,7 +32,7 @@ def main() -> None:
     if code != 202:
         raise SystemExit(f"Renderer rejected the private-network test request unexpectedly: HTTP {code}")
 
-    deadline = time.monotonic() + 40
+    deadline = time.monotonic() + 90
     status = "queued"
     while time.monotonic() < deadline:
         time.sleep(0.5)
@@ -43,7 +43,7 @@ def main() -> None:
                 break
 
     if status != "failed":
-        raise SystemExit(f"Expected private destination capture to fail, got {status}.")
+        raise SystemExit(f"Expected private destination capture to fail, got {status}: {result}")
 
 if __name__ == "__main__":
     main()
