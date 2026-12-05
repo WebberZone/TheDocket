@@ -799,6 +799,11 @@ mark::before {
     margin-bottom: var(--s9);
 }
 
+.cta .text-link {
+    color: var(--white);
+    margin-left: var(--s4);
+}
+
 .footer {
     background: var(--slate);
     color: var(--slate-ink);

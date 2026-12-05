@@ -17,10 +17,10 @@ import Base from '../layouts/Base.astro';
             </a>
             <nav class="nav-links" aria-label="Site">
                 <a href="/docs/">Documentation</a>
-                <a href="#install">Install guide</a>
+                <a href="/docs/installation/">Installation guide</a>
                 <a href="#security">Security</a>
                 <a href="https://github.com/WebberZone/TheDocket">GitHub</a>
-                <a class="btn" href="https://github.com/WebberZone/TheDocket#installation">Install guide</a>
+                <a class="btn" href="https://github.com/WebberZone/TheDocket/releases/latest">Download</a>
             </nav>
         </div>
     </header>
@@ -38,8 +38,8 @@ import Base from '../layouts/Base.astro';
                         file on hardware you control. Docket makes no telemetry calls.
                     </p>
                     <div class="hero-actions">
-                        <a class="btn" href="/docs/installation/">Read the install guide</a>
-                        <a class="text-link" href="#install">See the install steps</a>
+                        <a class="btn" href="/docs/installation/">Installation guide</a>
+                        <a class="text-link" href="/docs/pocket-import/">Import a saved Pocket CSV</a>
                     </div>
                     <p class="hero-note">Free and open source, MIT licence. One account, your data.</p>
                 </div>
@@ -97,7 +97,7 @@ import Base from '../layouts/Base.astro';
                 <div class="methods-lead">
                     <div>
                         <h3>Start with the bookmarklet</h3>
-                        <p>Drag this button to your bookmarks bar. On any page you want to keep, one click opens a confirmation before saving. No extension, no account anywhere else.</p>
+                        <p>After installing Docket, open <strong>Settings → Bookmarklet</strong> and drag the real button to your bookmarks bar. No browser extension or separate account is needed.</p>
                         <span class="bookmarklet-chip" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M5.5 4h13A1.5 1.5 0 0 1 20 5.5v15l-8-5-8 5v-15A1.5 1.5 0 0 1 5.5 4Z" />
@@ -195,7 +195,7 @@ import Base from '../layouts/Base.astro';
                     <div class="why-item">
                         <p class="num">03</p>
                         <h3>Backups stay under your control</h3>
-                        <p>Configure verified off-site backups to your own S3-compatible storage. Docket warns you if scheduled backups stop arriving.</p>
+                        <p>Configure and verify off-site backups to your own S3-compatible storage. If the scheduler goes stale, Docket shows a warning when off-site backups are configured.</p>
                     </div>
                 </div>
             </div>
@@ -210,10 +210,10 @@ import Base from '../layouts/Base.astro';
                 <div class="install-grid">
                     <ol class="steps">
                         <li>
-                            <p><strong>Upload the release zip</strong> to a PHP 8.3 host with ZIP and the required PHP extensions, then point the document root at <code>public/</code>.</p>
+                            <p><strong>Download and upload the release ZIP</strong> to a PHP 8.3 host with the required PHP extensions, then point the document root at <code>public/</code>.</p>
                         </li>
                         <li>
-                            <p><strong>Open /install in your browser.</strong> Enter the setup code that lives on the server, create your account.</p>
+                            <p><strong>Open /install in your browser.</strong> Set the site details and create your owner account.</p>
                         </li>
                         <li>
                             <p><strong>Add one cron line.</strong> It drains the queue, runs backups and keeps the scheduler heartbeat alive.</p>
@@ -252,7 +252,7 @@ import Base from '../layouts/Base.astro';
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 12a7 7 0 1 1-7-7M19 5v4h-4" />
                             </svg>
-                            <span>Optional off-site backups to an S3-compatible bucket, with a warning when the latest backup is overdue.</span>
+                            <span>Optional off-site backups to an S3-compatible bucket. When the scheduler is stale, Docket warns you if off-site backups are configured.</span>
                         </li>
                     </ul>
                     <figure class="security-log">
@@ -269,8 +269,9 @@ saved    example.com/article   → 214 KB, sanitised, 3 images kept</code></pre>
     <section class="cta">
         <div class="container">
             <h2>Run your own reading list.</h2>
-            <p>Download the zip, upload it, open /install. You are three steps from a Pocket that cannot shut down.</p>
-            <a class="btn" href="https://github.com/WebberZone/TheDocket#installation">Read the install guide</a>
+            <p>Keep your reading list on your own server. Download the release, then follow the installation guide to set up your account.</p>
+            <a class="btn" href="https://github.com/WebberZone/TheDocket/releases/latest">Download Docket</a>
+            <a class="text-link" href="/docs/installation/">Read the installation guide</a>
         </div>
     </section>
 
@@ -286,9 +287,9 @@ saved    example.com/article   → 214 KB, sanitised, 3 images kept</code></pre>
                 <a href="/docs/">Documentation</a>
                 <a href="https://github.com/WebberZone/TheDocket">GitHub repository</a>
                 <a href="https://github.com/WebberZone/TheDocket/releases">Releases</a>
-                <a href="#install">Install guide</a>
+                <a href="/docs/installation/">Installation guide</a>
             </nav>
-            <span class="version">Docket 0.10.0, MIT licence, by <a href="https://webberzone.com">WebberZone</a></span>
+            <span class="version">Free and open source, MIT licence, by <a href="https://webberzone.com">WebberZone</a></span>
         </div>
     </footer>
 </Base>
