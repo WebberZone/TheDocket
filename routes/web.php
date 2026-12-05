@@ -9,6 +9,7 @@ use App\Http\Controllers\ItemImageController;
 use App\Http\Controllers\ItemStateController;
 use App\Http\Controllers\OfflineController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ReadingListController;
 use App\Http\Controllers\SaveController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TagController;
@@ -57,6 +58,11 @@ Route::middleware('auth')->group(
         Route::get('tags', [TagController::class, 'index'])->name('tags.index');
         Route::patch('tags/{tag}', [TagController::class, 'update'])->whereNumber('tag')->name('tags.update');
         Route::delete('tags/{tag}', [TagController::class, 'destroy'])->whereNumber('tag')->name('tags.destroy');
+
+        Route::get('lists', [ReadingListController::class, 'index'])->name('lists.index');
+        Route::post('lists', [ReadingListController::class, 'store'])->name('lists.store');
+        Route::get('lists/{list}', [ReadingListController::class, 'show'])->whereNumber('list')->name('lists.show');
+        Route::delete('lists/{list}', [ReadingListController::class, 'destroy'])->whereNumber('list')->name('lists.destroy');
 
         Route::get('import', [ImportController::class, 'index'])->name('import.index');
         Route::post('import', [ImportController::class, 'store'])->name('import.store');

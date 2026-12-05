@@ -1,0 +1,20 @@
+---
+import { getCollection } from 'astro:content';
+import DocsShell from '../../components/DocsShell.astro';
+
+const docs = (await getCollection('docs')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<DocsShell title="Documentation" description="Installation, saving, reading, backups and troubleshooting for Docket." docs={docs}>
+    <p class="docs-eyebrow">Help and reference</p>
+    <h1>Docket documentation</h1>
+    <p class="docs-intro">Set up your own Docket, bring your Pocket links with you, and keep your saved articles available.</p>
+    <div class="docs-index">
+        {docs.map((doc) => (
+            <a href={`/docs/${doc.id}/`}>
+                <h2>{doc.data.title}</h2>
+                <p>{doc.data.description}</p>
+            </a>
+        ))}
+    </div>
+</DocsShell>

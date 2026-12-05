@@ -1,6 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Tags') }}</h2>
+        <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ __('Tags are flexible labels such as WordPress or research. Add several to a link to find it across your library.') }}</p>
     </x-slot>
 
     <div class="py-8">

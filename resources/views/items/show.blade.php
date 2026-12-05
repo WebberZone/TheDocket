@@ -194,10 +194,11 @@
                 </p>
 
                 <details class="mt-6">
-                    <summary class="reader-muted cursor-pointer">{{ __('Edit title and tags') }}</summary>
+                    <summary class="reader-muted cursor-pointer">{{ __('Edit title, tags and lists') }}</summary>
                     <form method="post" action="{{ route('items.update', $item) }}" class="mt-4 space-y-3">
                         @csrf
                         @method('patch')
+                        <input type="hidden" name="lists_submitted" value="1">
                         <div>
                             <label for="title" class="reader-muted block text-xs font-semibold uppercase tracking-wide">{{ __('Title') }}</label>
                             <input id="title" name="title" type="text" value="{{ $item->title }}"
@@ -208,6 +209,22 @@
                             <input id="tags" name="tags" type="text" value="{{ $item->tags->pluck('name')->implode(', ') }}"
                                 class="mt-1 block w-full rounded-md border-slate-300 text-slate-900 shadow-sm focus:border-teal-500 focus:ring-teal-500">
                         </div>
+                        <fieldset>
+                            <legend class="reader-muted block text-xs font-semibold uppercase tracking-wide">{{ __('Lists') }}</legend>
+                            <p class="reader-muted mt-1 text-sm">{{ __('Lists are named collections. A link can belong to more than one.') }}</p>
+                            @if ($lists->isEmpty())
+                                <p class="reader-muted mt-2 text-sm">{{ __('No lists yet.') }} <a href="{{ route('lists.index') }}" class="underline underline-offset-2">{{ __('Create one') }}</a></p>
+                            @else
+                                <div class="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+                                    @foreach ($lists as $readingList)
+                                        <label class="flex items-center gap-2 text-sm">
+                                            <input type="checkbox" name="lists[]" value="{{ $readingList->id }}" @checked($item->readingLists->contains('id', $readingList->id)) class="rounded border-slate-300 text-teal-700 focus:ring-teal-500">
+                                            {{ $readingList->name }}
+                                        </label>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </fieldset>
                         <x-primary-button>{{ __('Save') }}</x-primary-button>
                     </form>
 
@@ -221,6 +238,7 @@
             </footer>
         </article>
     </main>
+    @include('partials.quick-add')
 </body>
 
 </html>

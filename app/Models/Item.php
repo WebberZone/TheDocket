@@ -49,6 +49,7 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Collection<int, Tag> $tags
+ * @property-read Collection<int, ReadingList> $readingLists
  */
 class Item extends Model
 {
@@ -165,6 +166,14 @@ class Item extends Model
     public function tags(): BelongsToMany
     {
         return $this->belongsToMany(Tag::class)->orderBy('name');
+    }
+
+    /**
+     * @return BelongsToMany<ReadingList, $this>
+     */
+    public function readingLists(): BelongsToMany
+    {
+        return $this->belongsToMany(ReadingList::class)->orderBy('name');
     }
 
     /**

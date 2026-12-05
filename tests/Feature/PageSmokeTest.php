@@ -35,6 +35,7 @@ class PageSmokeTest extends TestCase
             '/search?q=the&sort=newest',
             '/search',
             '/tags',
+            '/lists',
             "/tags/{$tag->id}",
             "/items/{$fetched->id}",
             "/items/{$pending->id}",
@@ -52,7 +53,7 @@ class PageSmokeTest extends TestCase
 
     public function test_guests_are_sent_to_the_login_screen(): void
     {
-        foreach (['/', '/archive', '/favourites', '/tags', '/import', '/settings', '/export/csv'] as $page) {
+        foreach (['/', '/archive', '/favourites', '/tags', '/lists', '/import', '/settings', '/export/csv'] as $page) {
             $this->get($page)->assertRedirect('/login');
         }
     }

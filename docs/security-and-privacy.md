@@ -1,0 +1,25 @@
+---
+title: Security and privacy
+description: Understand what Docket stores, how it fetches hostile links, and how to protect a self-hosted installation.
+order: 7
+---
+
+Docket is designed for self-hosting. Saved URLs and article content stay in your installation's database and private storage. Docket does not make telemetry calls.
+
+## Protect the installation
+
+- Use HTTPS and keep PHP, the operating system and Docket updated.
+- Keep the document root pointed at `public/`; never expose the app root, `.env`, SQLite database or `storage/` over the web.
+- Use a strong owner password and keep API and web-cron tokens private.
+- Restrict filesystem write permissions to the app's required directories.
+- Keep off-site backups and periodically test restoring them.
+
+## Fetching saved URLs
+
+Saved links are untrusted input. Docket resolves and checks destination addresses, blocks private and reserved networks, pins the validated address during the request, limits redirects and response size, and accepts only supported web protocols. Article HTML is sanitised before storage and served under a restrictive Content Security Policy.
+
+These measures reduce risk but do not replace securing the server and network where Docket runs. Do not expose private services to a machine that fetches arbitrary public web pages.
+
+## Account model
+
+Each installation currently has one owner account. The installer is disabled after the first account is created. Docket does not provide public registration or multi-user sharing in this release.

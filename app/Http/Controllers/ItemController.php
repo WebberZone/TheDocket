@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\ItemSource;
 use App\Exceptions\InvalidUrlException;
 use App\Models\Item;
+use App\Models\ReadingList;
 use App\Models\Tag;
 use App\Services\ItemSaver;
 use Illuminate\Http\RedirectResponse;
@@ -75,9 +76,18 @@ class ItemController extends Controller
             'items' => $query->paginate(max(1, (int) settings('per_page')))->withQueryString(),
             'view' => $view,
             'tag' => $tag,
+            'list' => null,
+            'lists' => ReadingList::query()->orderBy('name')->get(),
             'q' => $q,
             'sort' => $sort ?? ($q !== '' ? 'relevance' : 'newest'),
             'heading' => $view === 'tag' && $tag !== null ? $tag->name : self::VIEWS[$view],
+            'description' => match ($view) {
+                'unread' => 'Links waiting in your reading queue. Archive a link when you have finished with it or no longer need it in the queue.',
+                'archive' => 'Links you have finished with or moved out of your reading queue. You can move any link back to Unread.',
+                'favourites' => 'Links you have marked as favourites. Favourites can be unread or archived.',
+                'search' => 'Search saved links and the text of fetched articles.',
+                default => 'Links carrying this tag. A link can have several tags.',
+            },
         ]);
     }
 
@@ -90,10 +100,14 @@ class ItemController extends Controller
             'url' => ['required', 'string', 'max:2048'],
             'title' => ['nullable', 'string', 'max:1000'],
             'tags' => ['nullable', 'string', 'max:1000'],
+            'list_id' => ['nullable', 'integer', 'exists:reading_lists,id'],
         ]);
 
         try {
             $result = $saver->save($data['url'], $data['title'] ?? null, $data['tags'] ?? null, ItemSource::Web);
+            if (filled($data['list_id'] ?? null)) {
+                $result->item->readingLists()->syncWithoutDetaching([(int) $data['list_id']]);
+            }
         } catch (InvalidUrlException $e) {
             return back()->withErrors(['url' => $e->getMessage()])->withInput();
         }
@@ -106,17 +120,23 @@ class ItemController extends Controller
      */
     public function show(Item $item): View
     {
-        $item->load('tags');
+        $item->load(['tags', 'readingLists']);
         $item->forceFill(['last_read_at' => now()])->saveQuietly();
 
-        return view('items.show', ['item' => $item]);
+        return view('items.show', [
+            'item' => $item,
+            'lists' => ReadingList::query()->orderBy('name')->get(),
+        ]);
     }
 
     public function offline(Item $item): View
     {
-        $item->load('tags');
+        $item->load(['tags', 'readingLists']);
 
-        return view('items.show', ['item' => $item]);
+        return view('items.show', [
+            'item' => $item,
+            'lists' => ReadingList::query()->orderBy('name')->get(),
+        ]);
     }
 
     /**
@@ -127,6 +147,9 @@ class ItemController extends Controller
         $data = $request->validate([
             'title' => ['nullable', 'string', 'max:1000'],
             'tags' => ['nullable', 'string', 'max:1000'],
+            'lists' => ['nullable', 'array'],
+            'lists.*' => ['integer', 'exists:reading_lists,id'],
+            'lists_submitted' => ['sometimes', 'boolean'],
         ]);
 
         if ($request->has('title')) {
@@ -137,6 +160,10 @@ class ItemController extends Controller
 
         if ($request->has('tags')) {
             $item->syncTagNames(Tag::parseList($data['tags'] ?? null));
+        }
+
+        if ($request->boolean('lists_submitted')) {
+            $item->readingLists()->sync($data['lists'] ?? []);
         }
 
         return back()->with('status', 'Saved your changes.');

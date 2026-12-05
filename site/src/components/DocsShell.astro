@@ -1,0 +1,46 @@
+---
+import Base from '../layouts/Base.astro';
+
+interface DocLink {
+    id: string;
+    data: { title: string };
+}
+
+interface Props {
+    title: string;
+    description: string;
+    docs: DocLink[];
+    current?: string;
+}
+
+const { title, description, docs, current } = Astro.props;
+---
+
+<Base title={`${title} — Docket docs`} description={description}>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <header class="docs-nav">
+        <div class="docs-nav-inner">
+            <a class="docs-brand" href="/">Docket</a>
+            <nav aria-label="Main navigation">
+                <a href="/docs/">Documentation</a>
+                <a href="https://github.com/WebberZone/TheDocket">GitHub</a>
+                <a href="https://app.thedocket.uk/login">Open Docket</a>
+            </nav>
+        </div>
+    </header>
+    <main id="main-content" class="docs-layout" tabindex="-1">
+        <aside class="docs-sidebar" aria-label="Documentation">
+            <a class="docs-home" href="/docs/">Docket documentation</a>
+            <nav aria-label="Articles">
+                {docs.map((doc) => (
+                    <a href={`/docs/${doc.id}/`} aria-current={doc.id === current ? 'page' : undefined}>
+                        {doc.data.title}
+                    </a>
+                ))}
+            </nav>
+        </aside>
+        <article class="docs-article">
+            <slot />
+        </article>
+    </main>
+</Base>

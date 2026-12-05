@@ -5,6 +5,14 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [0.10.0]
+
+### Added
+
+- Named reading lists with many-to-many item membership, list-aware saving and a global quick-add button.
+- Explanations for the Unread, Archive, Favourites, Tags and Lists views.
+- Astro user documentation sourced from Markdown in `docs/` and published with the Cloudflare Worker site.
+
 ## [0.9.0] - 2026-12-05
 
 ### Security

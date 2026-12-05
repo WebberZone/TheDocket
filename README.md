@@ -23,8 +23,9 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   an allow-list before it is stored. Failures are recorded on the item
   with a readable reason, and you can retry.
 - **Organising**: the unread list is the home page; then archive,
-  favourites, tags (many-to-many, case-insensitive) and delete. Lists sort
-  by newest, oldest or longest, and every list has bulk actions.
+  favourites, tags (many-to-many, case-insensitive), and named lists. A link
+  can belong to several lists; deleting a list keeps its links. Lists sort
+  by newest, oldest or longest, and every item list has bulk actions.
 - **Search**: SQLite FTS5 over title, site name and article text, ranked
   with title hits first. Triggers keep the index in step with every write.
 - **Reader**: serif or sans, adjustable size, light, sepia or dark;
@@ -46,6 +47,8 @@ tags are added. Links are de-duplicated on a normalised form of the URL
 parameters, sorted query keys (repeated values keep their original order).
 
 ## Saving links
+
+The full user guide is published at [thedocket.uk/docs](https://thedocket.uk/docs/); its Markdown source lives in `docs/`.
 
 ### Bookmarklet
 
