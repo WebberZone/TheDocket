@@ -32,6 +32,7 @@ services:
       - NET_BIND_SERVICE
     security_opt:
       - no-new-privileges:true
+      - apparmor=unconfined
       - seccomp=./seccomp_profile.json
     mem_limit: 64m
     pids_limit: 32
@@ -62,6 +63,7 @@ services:
       - NET_BIND_SERVICE
     security_opt:
       - no-new-privileges:true
+      - apparmor=unconfined
       - seccomp=./seccomp_profile.json
     mem_limit: 1g
     cpus: 1.0
