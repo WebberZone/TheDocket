@@ -72,4 +72,15 @@ class PageSmokeTest extends TestCase
             ->assertOk()
             ->assertSee(route('items.image', ['item' => $item, 'filename' => $item->lead_image_path], false), false);
     }
+
+    public function test_unread_list_renders_a_placeholder_when_no_lead_image_is_saved(): void
+    {
+        $user = User::factory()->create();
+        Item::factory()->fetched()->create(['lead_image_path' => null]);
+
+        $this->actingAs($user)
+            ->get('/unread')
+            ->assertOk()
+            ->assertSee(asset('images/preview-placeholder.svg'), false);
+    }
 }

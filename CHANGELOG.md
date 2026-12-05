@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [0.10.1] - 2026-12-06
+
+### Changed
+
+- Show a bundled preview placeholder for saved links without a locally stored featured image.
+
 ## [0.10.0] - 2026-12-06
 
 ### Added
