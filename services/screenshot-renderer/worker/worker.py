@@ -158,7 +158,7 @@ async def main() -> None:
     from playwright.async_api import async_playwright
 
     async with async_playwright() as playwright:
-        browser = await playwright.chromium.launch(chromium_sandbox=True, **browser_proxy_options(proxy))
+        browser = await playwright.chromium.launch(chromium_sandbox=False, **browser_proxy_options(proxy))
 
         try:
             while True:
