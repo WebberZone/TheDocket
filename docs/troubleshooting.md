@@ -28,7 +28,7 @@ Article images are stored privately and served through the signed-in app. Curren
 
 Image filenames are SHA-256 hashes of the downloaded image bytes, followed by the detected file type (for example, `.webp`). They are stable for identical image data and change when the source image changes; the hash does not expose the original image URL.
 
-The library thumbnail currently uses the page's Open Graph or Readability lead image; it is not a screenshot. Refreshing the article fetches that image again but cannot make incorrect source metadata accurate. Screenshot capture needs a browser-rendering service and would send the saved URL to that provider, so it is not enabled automatically.
+The library thumbnail uses a browser screenshot when one has been captured, then the page's Open Graph or Readability lead image, then a bundled placeholder. Screenshot previews are optional and off by default. They need the separate self-hosted renderer described in [Screenshot previews](/docs/screenshot-previews/); Docket sends saved page URLs to that renderer only after you configure it and enable the setting.
 
 ## Backups are missing
 

@@ -28,6 +28,10 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $excerpt
  * @property string|null $lead_image_url
  * @property string|null $lead_image_path
+ * @property string|null $screenshot_path
+ * @property string|null $screenshot_status
+ * @property Carbon|null $screenshot_requested_at
+ * @property Carbon|null $screenshot_at
  * @property string|null $content_html
  * @property string|null $content_text
  * @property int $word_count
@@ -78,7 +82,7 @@ class Item extends Model
      */
     public const LIST_COLUMNS = [
         'id', 'url', 'normalized_url', 'resolved_url', 'title', 'author',
-        'site_name', 'excerpt', 'lead_image_url', 'lead_image_path',
+        'site_name', 'excerpt', 'lead_image_url', 'lead_image_path', 'screenshot_path',
         'word_count', 'reading_time', 'language', 'published_at', 'status',
         'archived_at', 'is_favourite', 'favourited_at', 'read_progress',
         'last_read_at', 'source', 'fetch_status', 'fetch_error',
@@ -95,6 +99,10 @@ class Item extends Model
         'excerpt',
         'lead_image_url',
         'lead_image_path',
+        'screenshot_path',
+        'screenshot_status',
+        'screenshot_requested_at',
+        'screenshot_at',
         'content_html',
         'content_text',
         'word_count',
@@ -142,6 +150,8 @@ class Item extends Model
             'favourited_at' => 'datetime',
             'last_read_at' => 'datetime',
             'fetched_at' => 'datetime',
+            'screenshot_requested_at' => 'datetime',
+            'screenshot_at' => 'datetime',
             'added_at' => 'datetime',
         ];
     }

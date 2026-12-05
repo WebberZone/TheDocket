@@ -5,6 +5,7 @@
     // has one still has its saved copy (lists don't load article bodies).
     $refreshFailed = $failed && $item->fetched_at !== null;
     $pending = $item->fetch_status === \App\Enums\FetchStatus::Pending;
+$previewPath = $item->screenshot_path ?: $item->lead_image_path;
 @endphp
 <li class="flex gap-3 px-4 py-4 sm:px-5">
     <div class="pt-1">
@@ -106,7 +107,7 @@
     </div>
 
     <a href="{{ route('items.show', $item) }}" class="block shrink-0" tabindex="-1" aria-hidden="true">
-        <img src="{{ $item->lead_image_path ? route('items.image', ['item' => $item, 'filename' => $item->lead_image_path], false) : asset('images/preview-placeholder.svg') }}" alt=""
+        <img src="{{ $previewPath ? route('items.image', ['item' => $item, 'filename' => $previewPath], false) : asset('images/preview-placeholder.svg') }}" alt=""
             loading="lazy" class="h-16 w-20 rounded-md object-cover sm:h-20 sm:w-28">
     </a>
 </li>

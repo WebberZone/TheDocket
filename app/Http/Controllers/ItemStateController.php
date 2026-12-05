@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\FetchStatus;
 use App\Models\Item;
 use App\Services\FetchDispatcher;
+use App\Services\ScreenshotDispatcher;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -63,6 +64,21 @@ class ItemStateController extends Controller
         return $this->respond($request, $item, 'Refresh started. Your saved copy remains available. Check back in about a minute; some sites take longer.');
     }
 
+    public function screenshot(Request $request, Item $item, ScreenshotDispatcher $screenshots): JsonResponse|RedirectResponse
+    {
+        $result = $screenshots->dispatch($item);
+        $message = match ($result) {
+            'queued' => 'Screenshot capture started. Reload this page in a minute to check for it.',
+            'cooldown' => 'A screenshot was requested recently. Try again in a few minutes.',
+            'failed' => 'Docket could not start the screenshot capture. Your current preview is unchanged.',
+            default => 'Screenshot previews need the optional renderer to be configured in .env and enabled in Settings.',
+        };
+
+        $item->refresh();
+
+        return $this->respond($request, $item, $message);
+    }
+
     /**
      * Reader scroll position, sent while reading and on leaving the page.
      */
@@ -88,6 +104,7 @@ class ItemStateController extends Controller
                 'status' => $item->status->value,
                 'is_favourite' => $item->is_favourite,
                 'fetch_status' => $item->fetch_status->value,
+                'screenshot_status' => $item->screenshot_status,
             ]);
         }
 

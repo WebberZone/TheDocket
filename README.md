@@ -34,6 +34,10 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Offline reading**: the installed app keeps the newest unread articles
   (30 by default), with their stored images, on each device, and refreshes
   them whenever it is opened online.
+- **Optional screenshot previews**: an isolated, self-hosted browser service
+  can capture page previews. It is off by default and falls back to the
+  featured image, then a bundled placeholder. See the [screenshot setup
+  guide](https://thedocket.uk/docs/screenshot-previews/).
 - **Pocket import**: upload Pocket's export CSV, or use
   `php artisan docket:import-pocket`. Dates, tags and unread/archive status
   are kept; extraction is queued at a gentle rate. Re-running it is safe.

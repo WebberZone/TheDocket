@@ -105,6 +105,14 @@ return [
         'time_budget' => 120,
     ],
 
+    'screenshots' => [
+        'enabled' => false,
+        'renderer_url' => env('DOCKET_SCREENSHOT_RENDERER_URL', ''),
+        'api_token' => env('DOCKET_SCREENSHOT_API_TOKEN', ''),
+        'timeout' => 40,
+        'cooldown_minutes' => 5,
+    ],
+
     /*
     | Offline reading: the installed app keeps this many of the newest unread
     | articles, with their stored images, on the device, and refreshes them

@@ -10,10 +10,12 @@ use App\Services\Extraction\ArticleExtractor;
 use App\Services\Fetching\SafeHttpClient;
 use App\Services\HtmlSanitiser;
 use App\Services\ImageLocaliser;
+use App\Services\ScreenshotDispatcher;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -81,6 +83,7 @@ class FetchItemContent implements ShouldQueue
         ArticleExtractor $extractor,
         HtmlSanitiser $sanitiser,
         ImageLocaliser $images,
+        ScreenshotDispatcher $screenshots,
     ): void {
         // Run after the response on hosts without a queue: FPM would
         // otherwise cut the fetch at max_execution_time and a browser
@@ -171,6 +174,15 @@ class FetchItemContent implements ShouldQueue
             'fetch_error' => null,
             'fetched_at' => now(),
         ])->save();
+
+        try {
+            $screenshots->dispatch($item);
+        } catch (Throwable $exception) {
+            Log::warning('Could not start the optional screenshot capture.', [
+                'item' => $item->id,
+                'exception' => $exception::class,
+            ]);
+        }
     }
 
     /**

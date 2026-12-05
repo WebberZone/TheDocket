@@ -6,6 +6,7 @@ use App\Http\Requests\SettingsRequest;
 use App\Notifications\BackupNotifiable;
 use App\Services\Installer;
 use App\Services\SchedulerHeartbeat;
+use App\Services\ScreenshotRenderer;
 use App\Services\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,6 +54,7 @@ class SettingsController extends Controller
                     ? config('filesystems.disks.offsite.bucket').' @ '.config('filesystems.disks.offsite.endpoint')
                     : 'Not configured',
                 'Backup failure notifications' => app(BackupNotifiable::class)->email() ?? 'Not set',
+                'Screenshot renderer' => app(ScreenshotRenderer::class)->configured() ? 'Configured; page URLs are sent to the self-hosted renderer when enabled' : 'Not configured; screenshot previews are unavailable',
             ],
         ]);
     }

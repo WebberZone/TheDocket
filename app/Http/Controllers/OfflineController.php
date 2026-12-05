@@ -64,6 +64,9 @@ class OfflineController extends Controller
             $item->fetch_status->value,
             $item->fetch_error,
             $item->fetched_at?->format('U.u'),
+            $item->screenshot_path,
+            $item->screenshot_status,
+            $item->screenshot_at?->format('U.u'),
             $item->content_html,
             $item->tags->pluck('name')->all(),
         ]));
@@ -87,6 +90,11 @@ class OfflineController extends Controller
             $matches
         );
 
-        return array_values(array_unique($matches[1]));
+        $images = $matches[1];
+        if ($item->screenshot_path) {
+            $images[] = route('items.image', ['item' => $item, 'filename' => $item->screenshot_path], false);
+        }
+
+        return array_values(array_unique($images));
     }
 }
