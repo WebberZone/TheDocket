@@ -1,0 +1,136 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Docket Application Settings
+    |--------------------------------------------------------------------------
+    |
+    | App policy for the read-later pipeline. Most of this is policy rather
+    | than per-deployment secrets, so it lives here (not .env). The values
+    | that genuinely differ per host are pulled from DOCKET_* variables, and
+    | the knobs listed in App\Services\Settings::fields() can also be
+    | overridden at runtime from the Settings page.
+    |
+    */
+
+    /*
+    | Optional db:seed inputs for rebuilding an EMPTY database. The
+    | installer writes none of them to .env and the running app never
+    | reads them — the owner's identity lives only in the users table.
+    | DatabaseSeeder refuses to run without DOCKET_USER_PASSWORD: there
+    | is deliberately no default password.
+    */
+    'user' => [
+        // ?: not the env() default param: a present-but-empty line in .env
+        // (e.g. DOCKET_USER_NAME=) would otherwise seed an empty string.
+        'name' => env('DOCKET_USER_NAME') ?: 'Docket Owner',
+        'email' => env('DOCKET_USER_EMAIL') ?: 'owner@example.com',
+        'password' => env('DOCKET_USER_PASSWORD') ?: null,
+    ],
+
+    /*
+    | Installer state: the "installed" marker that keeps /install closed even
+    | if the database is briefly unreadable, the one-time setup code the web
+    | installer asks for, and the lock that serialises installations. Outside
+    | public/, and readable only from the server.
+    */
+    'install' => [
+        'state_path' => env('DOCKET_INSTALL_STATE_PATH') ?: storage_path('app/install'),
+    ],
+
+    /*
+    | How queued work runs. With via_scheduler on (the default), the one
+    | scheduler cron also runs queue:work --stop-when-empty every minute, so
+    | a stock install needs nothing but that single cron line. Set
+    | DOCKET_QUEUE_VIA_SCHEDULER=false when a dedicated queue:work service
+    | (systemd/supervisor) runs instead.
+    */
+    'queue' => [
+        'via_scheduler' => (bool) env('DOCKET_QUEUE_VIA_SCHEDULER', true),
+    ],
+
+    /*
+    | The scheduler heartbeat: schedule:run touches this file every minute
+    | and the dashboard warns when it goes stale. File-based deliberately —
+    | clearing caches must not trigger a false alarm.
+    */
+    'scheduler' => [
+        'heartbeat_path' => env('DOCKET_SCHEDULER_HEARTBEAT_PATH') ?: storage_path('app/scheduler-heartbeat'),
+    ],
+
+    /*
+    | Fetching saved pages. Every request goes through App\Services\SafeHttpClient,
+    | which refuses private, loopback and link-local addresses after DNS
+    | resolution, follows redirects itself (re-checking each hop) and stops
+    | reading once a body passes the size cap.
+    */
+    'fetch' => [
+        'user_agent' => env(
+            'DOCKET_USER_AGENT',
+            'Mozilla/5.0 (compatible; Docket/1.0; +https://github.com/WebberZone/TheDocket)'
+        ),
+        // Seconds.
+        'timeout' => 20,
+        'connect_timeout' => 10,
+        'max_redirects' => 5,
+        // Largest HTML page read, in kilobytes (5 MB).
+        'max_kb' => 5120,
+        // Queued job retries; backoff is the seconds to wait between tries.
+        'tries' => 3,
+        'backoff' => [30, 300],
+    ],
+
+    /*
+    | Inline and lead images are downloaded to private storage so saved
+    | articles survive link rot. SVG is never stored locally: it can carry
+    | scripts and the copies are served from this origin. Every limit below
+    | is per article and counts attempts, not just successes, so a page full
+    | of broken images can't keep a worker busy; images past a limit keep
+    | their remote src.
+    */
+    'images' => [
+        'enabled' => true,
+        // Per image, in kilobytes (5 MB).
+        'max_kb' => 5120,
+        // Download attempts per article, lead image included.
+        'max_per_item' => 40,
+        // Total downloaded per article, in kilobytes (25 MB).
+        'max_total_kb' => 25600,
+        // Seconds an article may spend downloading images, kept well inside
+        // the fetch job's 300-second timeout.
+        'time_budget' => 120,
+    ],
+
+    /*
+    | Offline reading: the installed app keeps this many of the newest unread
+    | articles, with their stored images, on the device, and refreshes them
+    | whenever it is opened online. 0 turns it off and clears the copies.
+    */
+    'offline' => [
+        'articles' => 30,
+    ],
+
+    /*
+    | Reading time is word count divided by this, rounded up.
+    */
+    'words_per_minute' => 230,
+
+    /*
+    | Items per page on the lists.
+    */
+    'per_page' => 30,
+
+    /*
+    | Pocket import: extraction jobs are spaced this many seconds apart so a
+    | few thousand saved links don't hammer the sites (or the queue worker)
+    | all at once.
+    */
+    'import' => [
+        'spacing_seconds' => 10,
+        // Upload cap for the CSV, in kilobytes (20 MB).
+        'max_kb' => 20480,
+    ],
+
+];

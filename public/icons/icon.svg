@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#0f766e"/>
+  <!-- bookmark ribbon with two text lines -->
+  <path d="M168 88h176a16 16 0 0 1 16 16v320l-104-68-104 68V104a16 16 0 0 1 16-16z" fill="#ffffff"/>
+  <g stroke="#0f766e" stroke-width="18" stroke-linecap="round">
+    <line x1="204" y1="168" x2="308" y2="168"/>
+    <line x1="204" y1="224" x2="276" y2="224"/>
+  </g>
+</svg>
