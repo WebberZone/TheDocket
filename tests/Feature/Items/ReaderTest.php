@@ -70,7 +70,9 @@ class ReaderTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)->get("/items/{$item->id}")->assertSee('Refresh article');
-        $this->actingAs($user)->post("/items/{$item->id}/retry")->assertRedirect();
+        $this->actingAs($user)->post("/items/{$item->id}/retry")
+            ->assertRedirect()
+            ->assertSessionHas('status', 'Refresh started. Your saved copy remains available. Check back in about a minute; some sites take longer.');
 
         $this->assertSame(FetchStatus::Pending, $item->refresh()->fetch_status);
         Queue::assertPushed(FetchItemContent::class);
@@ -85,7 +87,7 @@ class ReaderTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get("/items/{$item->id}")
             ->assertOk()
-            ->assertSee('Docket is fetching a fresh copy.')
+            ->assertSee('Reload this page in about a minute to check for the update')
             ->assertSee('Saved article copy.');
     }
 }

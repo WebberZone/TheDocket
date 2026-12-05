@@ -60,7 +60,7 @@ class ItemStateController extends Controller
 
         app(FetchDispatcher::class)->dispatch($item);
 
-        return $this->respond($request, $item, 'Refresh started. Your saved copy remains available while Docket fetches a new one.');
+        return $this->respond($request, $item, 'Refresh started. Your saved copy remains available. Check back in about a minute; some sites take longer.');
     }
 
     /**
