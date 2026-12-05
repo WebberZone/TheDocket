@@ -10,6 +10,9 @@ cd "$renderer_dir"
 trap 'docker compose -f compose.yaml -f compose.test.yaml down --volumes --remove-orphans' EXIT
 
 docker compose -f compose.yaml -f compose.test.yaml config --quiet
-docker compose -f compose.yaml -f compose.test.yaml up --build --detach --wait api worker proxy private-sink
+if ! docker compose -f compose.yaml -f compose.test.yaml up --build --detach --wait api worker proxy private-sink; then
+    docker compose -f compose.yaml -f compose.test.yaml logs --no-color api queue-init worker proxy
+    exit 1
+fi
 python3 tests/compose_smoke.py
 docker compose -f compose.yaml -f compose.test.yaml run --build --rm browser-test
