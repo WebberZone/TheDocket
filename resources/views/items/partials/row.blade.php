@@ -105,10 +105,8 @@
         </div>
     </div>
 
-    @if ($item->lead_image_path)
-        <a href="{{ route('items.show', $item) }}" class="block shrink-0" tabindex="-1" aria-hidden="true">
-            <img src="{{ route('items.image', ['item' => $item, 'filename' => $item->lead_image_path], false) }}" alt=""
-                loading="lazy" class="h-16 w-20 rounded-md object-cover sm:h-20 sm:w-28">
-        </a>
-    @endif
+    <a href="{{ route('items.show', $item) }}" class="block shrink-0" tabindex="-1" aria-hidden="true">
+        <img src="{{ $item->lead_image_path ? route('items.image', ['item' => $item, 'filename' => $item->lead_image_path], false) : asset('images/preview-placeholder.svg') }}" alt=""
+            loading="lazy" class="h-16 w-20 rounded-md object-cover sm:h-20 sm:w-28">
+    </a>
 </li>
