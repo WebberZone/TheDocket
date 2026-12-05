@@ -31,6 +31,30 @@ class ToolsTest extends TestCase
         $this->post('/tools/clear-cache')->assertRedirect('/login');
     }
 
+    public function test_quick_add_is_a_native_modal_dialog(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get('/tools')
+            ->assertOk()
+            ->assertSee('<dialog id="quick-add-dialog" class="docket-dialog" aria-labelledby="quick-add-title"', false)
+            ->assertSee('data-dialog-open="quick-add-dialog" aria-label="Add a link" aria-haspopup="dialog" aria-controls="quick-add-dialog"', false)
+            ->assertSee('id="quick-add-url"', false)
+            ->assertSee('autofocus', false);
+    }
+
+    public function test_quick_add_reopens_after_url_validation_fails(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->from('/tools')
+            ->followingRedirects()
+            ->post('/items', ['url' => ''])
+            ->assertOk()
+            ->assertSee('data-open-on-load', false)
+            ->assertSee('The url field is required.');
+    }
+
     public function test_running_a_tool_flashes_its_console_output(): void
     {
         $response = $this->actingAs(User::factory()->create())->post('/tools/clear-cache');

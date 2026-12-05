@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [0.10.2] - 2026-12-06
+
+### Changed
+
+- Open the quick-add form in an accessible modal dialog with automatic focus and focus return.
+
 ## [0.10.1] - 2026-12-06
 
 ### Changed
