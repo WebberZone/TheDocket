@@ -48,16 +48,31 @@ if grep -F -q 'Older content is excluded.' "$work/notes.md"; then
 fi
 
 root="$work/docket-1.2.3"
+rebuild_release_zip() {
+    rm -f "$work/release.zip"
+    (cd "$work" && zip -qr release.zip docket-1.2.3)
+}
 touch "$root/artisan" "$root/vendor/autoload.php" "$root/public/index.php" \
     "$root/public/build/manifest.json" "$root/app/Support/Docket.php" \
     "$root/.env.example" "$root/config/app.php" "$root/database/migrations/001.php"
 mkdir -p "$root/storage/logs"
 touch "$root/storage/logs/.gitignore"
-(cd "$work" && zip -qr release.zip docket-1.2.3)
+mkdir -p "$root/vendor/aws/aws-sdk-php/src/data/s3/2006-03-01"
+touch "$root/vendor/aws/aws-sdk-php/src/data/s3/2006-03-01/api-2.json.php"
+rebuild_release_zip
 (cd "$work" && tools/verify-release.sh 1.2.3 release.zip)
 
+mkdir -p "$root/vendor/aws/aws-sdk-php/src/data/unneeded"
+touch "$root/vendor/aws/aws-sdk-php/src/data/unneeded/api-2.json.php"
+rebuild_release_zip
+if (cd "$work" && tools/verify-release.sh 1.2.3 release.zip); then
+    echo 'Release verifier accepted unused AWS service models.' >&2
+    exit 1
+fi
+rm -rf "$root/vendor/aws/aws-sdk-php/src/data/unneeded"
+
 touch "$root/storage/logs/laravel.log"
-(cd "$work" && zip -qr release.zip docket-1.2.3)
+rebuild_release_zip
 if (cd "$work" && tools/verify-release.sh 1.2.3 release.zip); then
     echo 'Release verifier accepted a log file.' >&2
     exit 1
@@ -66,7 +81,7 @@ rm "$root/storage/logs/laravel.log"
 
 mkdir -p "$root/tools"
 touch "$root/tools/dev.sh"
-(cd "$work" && zip -qr release.zip docket-1.2.3)
+rebuild_release_zip
 if (cd "$work" && tools/verify-release.sh 1.2.3 release.zip); then
     echo 'Release verifier accepted the dev tools directory.' >&2
     exit 1
@@ -75,12 +90,21 @@ rm -rf "$root/tools"
 
 mkdir -p "$root/browser-extension"
 touch "$root/browser-extension/manifest.json"
-(cd "$work" && zip -qr release.zip docket-1.2.3)
+rebuild_release_zip
 if (cd "$work" && tools/verify-release.sh 1.2.3 release.zip); then
     echo 'Release verifier accepted browser add-on files.' >&2
     exit 1
 fi
 rm -rf "$root/browser-extension"
+
+mkdir -p "$root/brand-assets"
+touch "$root/brand-assets/wordmark.svg"
+rebuild_release_zip
+if (cd "$work" && tools/verify-release.sh 1.2.3 release.zip); then
+    echo 'Release verifier accepted brand source assets.' >&2
+    exit 1
+fi
+rm -rf "$root/brand-assets"
 
 if "$repo/tools/build-release.sh" '../../unsafe'; then
     echo 'Release builder accepted an unsafe version string.' >&2

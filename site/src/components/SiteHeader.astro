@@ -3,16 +3,15 @@ interface Props {
     home?: boolean;
 }
 
+import BrandWordmark from './BrandWordmark.astro';
+
 const { home = false } = Astro.props;
 ---
 
 <header class="nav">
     <div class="container">
         <a class="brand" href="/">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5.5 4h13A1.5 1.5 0 0 1 20 5.5v15l-8-5-8 5v-15A1.5 1.5 0 0 1 5.5 4Z" fill="currentColor" fill-opacity="0.12" />
-            </svg>
-            Docket
+            <BrandWordmark />
         </a>
         <nav class="nav-links" aria-label="Site">
             <a href="/docs/">Documentation</a>

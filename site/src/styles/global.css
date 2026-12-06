@@ -264,9 +264,10 @@ mark::before {
     text-decoration: none;
 }
 
-.brand svg {
-    width: 28px;
-    height: 28px;
+.brand img {
+    display: block;
+    width: 140px;
+    height: auto;
 }
 
 .brand:hover {
@@ -368,7 +369,7 @@ mark::before {
     padding-bottom: var(--s3);
 }
 
-.mock-brand svg {
+.mock-brand img {
     width: 18px;
     height: 18px;
 }

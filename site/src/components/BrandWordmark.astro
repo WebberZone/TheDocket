@@ -1,0 +1,10 @@
+---
+interface Props {
+    variant?: 'light' | 'dark';
+}
+
+const { variant = 'light' } = Astro.props;
+const src = variant === 'dark' ? '/docket-wordmark-dark.svg' : '/docket-wordmark-light.svg';
+---
+
+<img src={src} alt="Docket" width="359" height="128" />

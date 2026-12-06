@@ -10,5 +10,6 @@
 /.commandcode export-ignore
 /site export-ignore
 /browser-extension export-ignore
+/brand-assets export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore

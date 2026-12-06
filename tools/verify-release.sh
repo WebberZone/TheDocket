@@ -18,6 +18,10 @@ while IFS= read -r entry; do
             echo "Dev content must not ship: $entry" >&2
             exit 1
             ;;
+        "$root/brand-assets"|"$root/brand-assets/"*)
+            echo "Brand source assets must not ship: $entry" >&2
+            exit 1
+            ;;
         "$root/phpstan.neon"|"$root/pint.json"|"$root/phpunit.xml"|"$root/composer.lock"|"$root/package.json"|"$root/package-lock.json"|"$root/vite.config.js"|"$root/AGENTS.md"|"$root/CLAUDE.md"|"$root/CHANGELOG.md")
             echo "Dev file must not ship: $entry" >&2
             exit 1
@@ -29,6 +33,26 @@ while IFS= read -r entry; do
         "$root/storage/logs/"*)
             if [ "$entry" != "$root/storage/logs/" ] && [ "$entry" != "$root/storage/logs/.gitignore" ]; then
                 echo "Local state must not ship: $entry" >&2
+                exit 1
+            fi
+            ;;
+    esac
+done < "$listing"
+
+aws_data_prefix="$root/vendor/aws/aws-sdk-php/src/data/"
+aws_s3_model="${aws_data_prefix}s3/2006-03-01/api-2.json.php"
+if ! grep -F -x -q -- "$aws_s3_model" "$listing"; then
+    echo "Required S3 API model is missing: $aws_s3_model" >&2
+    exit 1
+fi
+
+while IFS= read -r entry; do
+    case "$entry" in
+        "$aws_data_prefix"*/*)
+            service="${entry#"$aws_data_prefix"}"
+            service="${service%%/*}"
+            if [ "$service" != s3 ]; then
+                echo "Unused AWS service models must not ship: $entry" >&2
                 exit 1
             fi
             ;;

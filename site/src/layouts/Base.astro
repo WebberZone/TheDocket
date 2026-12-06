@@ -39,7 +39,7 @@ const structuredData = {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <title>{title}</title>
         <meta name="description" content={description} />
-        <meta name="theme-color" content="#f7f5ef" />
+        <meta name="theme-color" content="#f7f2e9" />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Docket" />
         <meta property="og:locale" content="en_GB" />
@@ -55,7 +55,8 @@ const structuredData = {
         <meta name="twitter:description" content={description} />
         <meta name="twitter:image" content={socialImageUrl} />
         <link rel="canonical" href={canonicalUrl} />
-        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" media="(prefers-color-scheme: light)" />
+        <link rel="icon" type="image/svg+xml" href="/favicon-dark.svg" media="(prefers-color-scheme: dark)" />
         <script type="application/ld+json" set:html={JSON.stringify(structuredData)} />
     </head>
     <body>

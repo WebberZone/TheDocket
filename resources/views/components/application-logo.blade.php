@@ -1,6 +1,7 @@
-{{-- Docket mark: a bookmark ribbon, matching the PWA icon. --}}
-<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" {{ $attributes }}>
-    <rect width="32" height="32" rx="7" class="fill-teal-700" />
-    <path d="M10.5 5.5h11a1 1 0 0 1 1 1v20l-6.5-4.25L9.5 26.5v-20a1 1 0 0 1 1-1z" fill="#fff" />
-    <path d="M12.75 10.5h6.5M12.75 14h4.5" stroke="#0f766e" stroke-width="1.6" stroke-linecap="round" />
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" {{ $attributes }}>
+    <rect width="512" height="512" rx="96" fill="#f7f2e9" />
+    <path d="M80 64h150c133 0 218 79 218 184v16c0 105-85 184-218 184H80V64Z" fill="#0f3d3e" />
+    <path d="M160 144h136l48 48v64c0 63-42 112-112 112h-72V144Z" fill="#f7f2e9" />
+    <path d="M296 144v48h48z" fill="#8ce2b8" />
+    <path d="M198 224h108M198 270h108M198 316h78" fill="none" stroke="#26a879" stroke-linecap="round" stroke-width="18" />
 </svg>

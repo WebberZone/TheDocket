@@ -34,6 +34,13 @@ cd "$out_dir"
 
 composer install --no-dev --optimize-autoloader --no-interaction --quiet
 
+# The application uses the AWS SDK only through its S3-compatible storage
+# driver. Keep the S3 service model and shared endpoints, not other services.
+aws_data="vendor/aws/aws-sdk-php/src/data"
+if [ -d "$aws_data" ]; then
+    find "$aws_data" -mindepth 1 -maxdepth 1 -type d ! -name s3 -exec rm -rf {} +
+fi
+
 if [ -f package.json ]; then
     npm ci --silent
     npm run build
@@ -53,6 +60,6 @@ rm -f .env .env.backup .env.production .npmrc .editorconfig .phpactor.json \
 # archive; nothing else under storage/ is tracked anyway).
 
 cd "$REPO_DIR"
-(cd build && zip -qr "docket-${version}.zip" "docket-${version}")
+(cd build && zip -9qr "docket-${version}.zip" "docket-${version}")
 
 echo "Built $out_dir and $archive"

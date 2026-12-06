@@ -5,11 +5,17 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
-## [0.13.0] - 2026-12-06
+## [0.13.0] - 2026-12-07
 
 ### Added
 
 - Chrome and Firefox add-ons for saving the current page to a self-hosted Docket site.
+- Add light and dark Docket icons, and use the D mark in the app and PWA.
+- Keep only the AWS SDK's S3 API model in the app release archive.
+
+### Changed
+
+- Refresh the marketing site wordmarks, favicons and social sharing image.
 
 ## [0.12.4] - 2026-12-06
 
