@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\GitHubReleaseUpdater;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 use Tests\TestCase;
@@ -336,6 +337,38 @@ class GitHubReleaseUpdaterTest extends TestCase
         $this->assertFileDoesNotExist($work.'/database-before-1.sqlite');
         $this->assertFileDoesNotExist($work.'/database-before-2.sqlite');
         $this->assertFileExists($work.'/database-before-3.sqlite');
+    }
+
+    public function test_database_backup_reconnects_after_the_update_disconnected_sqlite(): void
+    {
+        $database = $this->root.'/database/database.sqlite';
+        mkdir(dirname($database), 0755, true);
+        $pdo = new \PDO('sqlite:'.$database);
+        $pdo->exec('CREATE TABLE backup_probe (value TEXT)');
+        $pdo->exec("INSERT INTO backup_probe VALUES ('preserved')");
+        unset($pdo);
+
+        config([
+            'database.connections.sqlite.database' => $database,
+            'database.connections.updater_test' => array_merge(config('database.connections.sqlite'), ['database' => $database]),
+            'database.default' => 'updater_test',
+        ]);
+        DB::purge('updater_test');
+        DB::connection('updater_test')->getPdo();
+        DB::disconnect('updater_test');
+
+        try {
+            $work = $this->temporary.'/updates';
+            mkdir($work, 0755, true);
+            $backup = (new \ReflectionMethod(GitHubReleaseUpdater::class, 'backupDatabase'))
+                ->invoke(new GitHubReleaseUpdater($this->root), $work);
+            $backupPdo = new \PDO('sqlite:'.$backup);
+
+            $this->assertSame('preserved', $backupPdo->query('SELECT value FROM backup_probe')->fetchColumn());
+        } finally {
+            DB::purge('updater_test');
+            config(['database.default' => 'sqlite']);
+        }
     }
 
     /** @return array<string, string> */
