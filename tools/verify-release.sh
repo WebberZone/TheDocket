@@ -41,8 +41,14 @@ done < "$listing"
 
 aws_data_prefix="$root/vendor/aws/aws-sdk-php/src/data/"
 aws_s3_model="${aws_data_prefix}s3/2006-03-01/api-2.json.php"
+aws_src_prefix="$root/vendor/aws/aws-sdk-php/src/"
+aws_s3_client="${aws_src_prefix}S3/S3Client.php"
 if ! grep -F -x -q -- "$aws_s3_model" "$listing"; then
     echo "Required S3 API model is missing: $aws_s3_model" >&2
+    exit 1
+fi
+if ! grep -F -x -q -- "$aws_s3_client" "$listing"; then
+    echo "Required S3 client is missing: $aws_s3_client" >&2
     exit 1
 fi
 
@@ -53,6 +59,19 @@ while IFS= read -r entry; do
             service="${service%%/*}"
             if [ "$service" != s3 ]; then
                 echo "Unused AWS service models must not ship: $entry" >&2
+                exit 1
+            fi
+            ;;
+    esac
+done < "$listing"
+
+while IFS= read -r entry; do
+    case "$entry" in
+        "$aws_src_prefix"*/*Client.php)
+            service="${entry#"$aws_src_prefix"}"
+            service="${service%%/*}"
+            if [ "$service" != S3 ]; then
+                echo "Unused AWS service client must not ship: $entry" >&2
                 exit 1
             fi
             ;;

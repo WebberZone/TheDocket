@@ -58,7 +58,9 @@ touch "$root/artisan" "$root/vendor/autoload.php" "$root/public/index.php" \
 mkdir -p "$root/storage/logs"
 touch "$root/storage/logs/.gitignore"
 mkdir -p "$root/vendor/aws/aws-sdk-php/src/data/s3/2006-03-01"
-touch "$root/vendor/aws/aws-sdk-php/src/data/s3/2006-03-01/api-2.json.php"
+mkdir -p "$root/vendor/aws/aws-sdk-php/src/S3"
+touch "$root/vendor/aws/aws-sdk-php/src/data/s3/2006-03-01/api-2.json.php" \
+    "$root/vendor/aws/aws-sdk-php/src/S3/S3Client.php"
 rebuild_release_zip
 (cd "$work" && tools/verify-release.sh 1.2.3 release.zip)
 
@@ -70,6 +72,15 @@ if (cd "$work" && tools/verify-release.sh 1.2.3 release.zip); then
     exit 1
 fi
 rm -rf "$root/vendor/aws/aws-sdk-php/src/data/unneeded"
+
+mkdir -p "$root/vendor/aws/aws-sdk-php/src/SageMaker"
+touch "$root/vendor/aws/aws-sdk-php/src/SageMaker/SageMakerClient.php"
+rebuild_release_zip
+if (cd "$work" && tools/verify-release.sh 1.2.3 release.zip); then
+    echo 'Release verifier accepted unused AWS service clients.' >&2
+    exit 1
+fi
+rm -rf "$root/vendor/aws/aws-sdk-php/src/SageMaker"
 
 touch "$root/storage/logs/laravel.log"
 rebuild_release_zip
