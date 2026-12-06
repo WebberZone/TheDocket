@@ -17,6 +17,7 @@ notes: the release workflow extracts a version's section from it
 
 - Remove the separately installed Chromium screenshot renderer and publish only the Docket application archive.
 - Clear a previously saved copy when a refresh confirms the page is a link-heavy landing page.
+- Clear a misleading lead image from a link-heavy landing page when it is refreshed.
 
 ## [0.11.0] - 2026-12-06
 

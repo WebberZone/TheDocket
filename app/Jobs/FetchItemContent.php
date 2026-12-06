@@ -16,6 +16,7 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -132,7 +133,10 @@ class FetchItemContent implements ShouldQueue
 
         if (trim(strip_tags($html, '<img>')) === '') {
             if ($article->linkHeavyLandingPage) {
+                $previousLeadImage = $item->lead_image_path;
                 $item->forceFill([
+                    'lead_image_url' => null,
+                    'lead_image_path' => null,
                     'content_html' => null,
                     'content_text' => null,
                     'word_count' => 0,
@@ -147,6 +151,12 @@ class FetchItemContent implements ShouldQueue
                 }
 
                 $item->save();
+
+                if (is_string($previousLeadImage)
+                    && preg_match('/^[a-f0-9]{64}\.(?:png|jpe?g|gif|webp)$/i', $previousLeadImage) === 1
+                    && $previousLeadImage !== $item->screenshot_path) {
+                    Storage::disk(Item::DISK)->delete($item->storageDirectory().'/'.$previousLeadImage);
+                }
 
                 try {
                     $screenshots->dispatch($item);

@@ -275,12 +275,15 @@ class FetchItemContentTest extends TestCase
         $html = '<!doctype html><html><head><title>WebberZone</title><meta name="description" content="WordPress plugins for publishers"></head><body><main><h1>WebberZone</h1>'.$sections.'</main></body></html>';
         Http::fake([self::ARTICLE_URL => Http::response($html, 200, ['Content-Type' => 'text/html'])]);
         $item = $this->item([
+            'lead_image_url' => 'https://example.com/wrong-homepage-image.webp',
+            'lead_image_path' => str_repeat('a', 64).'.webp',
             'content_html' => '<p>Old inaccurate landing page copy.</p>',
             'content_text' => 'Old inaccurate landing page copy.',
             'word_count' => 5,
             'reading_time' => 1,
             'fetch_status' => FetchStatus::Fetched,
         ]);
+        Storage::disk(Item::DISK)->put("items/{$item->id}/{$item->lead_image_path}", 'old featured image');
 
         FetchItemContent::dispatchSync($item);
         $item->refresh();
@@ -290,6 +293,9 @@ class FetchItemContentTest extends TestCase
         $this->assertNull($item->content_text);
         $this->assertSame(0, $item->word_count);
         $this->assertSame(0, $item->reading_time);
+        $this->assertNull($item->lead_image_url);
+        $this->assertNull($item->lead_image_path);
+        Storage::disk(Item::DISK)->assertMissing("items/{$item->id}/".str_repeat('a', 64).'.webp');
         $this->assertStringContainsString('link-heavy landing page', (string) $item->fetch_error);
     }
 
