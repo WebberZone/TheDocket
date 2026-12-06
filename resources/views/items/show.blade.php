@@ -168,27 +168,31 @@
                 @endif
             </header>
 
-            @if (! $pending)
-                <form method="post" action="{{ route('items.retry', $item) }}" class="mb-6 font-sans">
-                    @csrf
-                    <button type="submit" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50">
-                        {{ $failed ? __('Try again') : __('Refresh article') }}
-                    </button>
-                </form>
-            @endif
-
-            @if (settings('screenshots.enabled'))
-                <form method="post" action="{{ route('items.screenshot', $item) }}" class="mb-6 font-sans">
-                    @csrf
-                    <button type="submit" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50">
-                        {{ __('Capture screenshot preview') }}
-                    </button>
-                    @if ($item->screenshot_status === 'pending')
-                        <p class="reader-muted mt-2 text-sm" role="status">{{ __('A screenshot is being captured. Reload this page in about a minute to check for it.') }}</p>
-                    @elseif ($item->screenshot_status === 'failed')
-                        <p class="reader-muted mt-2 text-sm" role="status">{{ $item->screenshot_path ? __('The latest screenshot failed; the previous preview is still saved.') : __('The screenshot could not be captured. Your article and featured-image preview are unchanged.') }}</p>
+            @if (! $pending || settings('screenshots.enabled'))
+                <div class="mb-6 flex flex-wrap items-start gap-3 font-sans">
+                    @if (! $pending)
+                        <form method="post" action="{{ route('items.retry', $item) }}" class="m-0">
+                            @csrf
+                            <button type="submit" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50">
+                                {{ $failed ? __('Try again') : __('Refresh article') }}
+                            </button>
+                        </form>
                     @endif
-                </form>
+
+                    @if (settings('screenshots.enabled'))
+                        <form method="post" action="{{ route('items.screenshot', $item) }}" class="m-0">
+                            @csrf
+                            <button type="submit" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50">
+                                {{ __('Capture screenshot preview') }}
+                            </button>
+                            @if ($item->screenshot_status === 'pending')
+                                <p class="reader-muted mt-2 text-sm" role="status">{{ __('A screenshot is being captured. Reload this page in about a minute to check for it.') }}</p>
+                            @elseif ($item->screenshot_status === 'failed')
+                                <p class="reader-muted mt-2 text-sm" role="status">{{ $item->screenshot_path ? __('The latest screenshot failed; the previous preview is still saved.') : __('The screenshot could not be captured. Your article and featured-image preview are unchanged.') }}</p>
+                            @endif
+                        </form>
+                    @endif
+                </div>
             @endif
 
             @if ($item->hasArticle())
