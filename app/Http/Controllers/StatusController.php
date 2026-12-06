@@ -15,7 +15,13 @@ class StatusController extends Controller
     public function __invoke(SchedulerHeartbeat $heartbeat): View
     {
         $database = ['label' => 'Database', 'state' => 'ok', 'detail' => 'Connected'];
-        $databaseDetail = ucfirst(DB::getDriverName());
+        $databaseDetail = match (DB::getDriverName()) {
+            'sqlite' => 'SQLite',
+            'mysql' => 'MySQL',
+            'pgsql' => 'PostgreSQL',
+            'sqlsrv' => 'SQL Server',
+            default => ucfirst(DB::getDriverName()),
+        };
         $search = ['label' => 'Full-text search', 'state' => 'unknown', 'detail' => 'Not checked'];
 
         try {
@@ -83,6 +89,8 @@ class StatusController extends Controller
                 ['label' => 'Protocol', 'value' => request()->isSecure() ? 'HTTPS' : 'HTTP'],
                 ['label' => 'Database engine', 'value' => $databaseDetail],
                 ['label' => 'PHP version', 'value' => PHP_VERSION],
+                ['label' => 'Web server', 'value' => request()->server('SERVER_SOFTWARE') ?: 'Not reported'],
+                ['label' => 'PHP upload / post limits', 'value' => (string) ini_get('upload_max_filesize').' / '.(string) ini_get('post_max_size')],
                 ['label' => 'Queue driver', 'value' => ucfirst($queueDriver)],
                 ['label' => 'Queue processing', 'value' => $queueDriver === 'sync' ? 'Jobs run inline' : (config('docket.queue.via_scheduler') ? 'Scheduled worker' : 'Dedicated worker expected')],
             ],
