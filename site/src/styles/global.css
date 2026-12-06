@@ -33,6 +33,11 @@
     --teal-deep: oklch(0.42 0.075 185);
     --teal-wash: oklch(0.93 0.03 185);
     --amber: oklch(0.83 0.13 88);
+    --wash-blue: oklch(0.95 0.025 245);
+    --wash-green: oklch(0.95 0.035 150);
+    --wash-violet: oklch(0.96 0.025 305);
+    --wash-rose: oklch(0.96 0.03 25);
+    --wash-gold: oklch(0.96 0.04 90);
     --white: oklch(1 0 0);
 
     /* Type */
@@ -466,8 +471,24 @@ mark::before {
    forms (a share sheet, a step flow, a command). No uniform grid.
    ------------------------------------------------------------------ */
 .methods {
-    background: var(--paper-raised);
+    background: var(--teal-wash);
     border-block: 1px solid var(--line);
+}
+
+.reading {
+    background: var(--wash-blue);
+}
+
+.ownership {
+    background: var(--wash-gold);
+}
+
+.install-section {
+    background: var(--wash-violet);
+}
+
+.security {
+    background: var(--wash-green);
 }
 
 .methods-lead {
@@ -635,6 +656,8 @@ mark::before {
 
 /* One code treatment for every real command on the page. */
 .code {
+    min-width: 0;
+    max-width: 100%;
     margin: 0;
     font-family: var(--font-mono);
     font-size: var(--text-sm);
@@ -688,12 +711,14 @@ mark::before {
     list-style: none;
     margin: 0;
     padding: 0;
+    min-width: 0;
     counter-reset: step;
 }
 
 .steps li {
     counter-increment: step;
     display: flex;
+    min-width: 0;
     gap: var(--s4);
     padding-block: var(--s4);
     border-bottom: 1px solid var(--line);
@@ -709,6 +734,7 @@ mark::before {
 
 .steps li p {
     color: var(--ink-soft);
+    min-width: 0;
 }
 
 .steps li strong {
@@ -717,6 +743,7 @@ mark::before {
 }
 
 .install-note {
+    min-width: 0;
     border: 1px solid var(--line);
     border-radius: var(--r-control);
     background: var(--paper-raised);
@@ -747,6 +774,10 @@ mark::before {
     align-items: start;
 }
 
+.security-grid > * {
+    min-width: 0;
+}
+
 .security-list {
     list-style: none;
     margin: 0;
@@ -755,10 +786,15 @@ mark::before {
 
 .security-list li {
     display: flex;
+    min-width: 0;
     gap: var(--s4);
     padding-block: var(--s4);
     border-bottom: 1px solid var(--line);
     color: var(--ink-soft);
+}
+
+.security-list li span {
+    min-width: 0;
 }
 
 .security-list svg {
@@ -777,6 +813,74 @@ mark::before {
     margin-top: var(--s3);
     color: var(--ink-faint);
     font-size: var(--text-sm);
+}
+
+.feature-atlas {
+    background: var(--paper-raised);
+    border-top: 1px solid var(--line);
+}
+
+.feature-list {
+    display: grid;
+    gap: var(--s4);
+}
+
+.feature-row {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--s9);
+    align-items: center;
+    padding: var(--s9);
+    border-left: 5px solid var(--teal-deep);
+}
+
+.feature-row h3 {
+    font-size: var(--text-2xl);
+    margin-bottom: var(--s3);
+}
+
+.feature-row p,
+.feature-row li {
+    color: var(--ink-soft);
+}
+
+.feature-row ul {
+    margin: 0;
+    padding-left: 1.25rem;
+}
+
+.feature-row li + li {
+    margin-top: var(--s2);
+}
+
+.feature-capture {
+    background: var(--teal-wash);
+    border-color: var(--teal-deep);
+}
+
+.feature-reading {
+    background: var(--wash-blue);
+    border-color: oklch(0.52 0.1 245);
+}
+
+.feature-organise {
+    background: var(--wash-gold);
+    border-color: oklch(0.58 0.12 80);
+}
+
+.feature-find {
+    background: var(--wash-violet);
+    border-color: oklch(0.53 0.1 305);
+}
+
+.feature-save {
+    background: var(--wash-rose);
+    border-color: oklch(0.55 0.12 25);
+}
+
+.feature-control {
+    background: var(--wash-green);
+    border-color: oklch(0.52 0.1 150);
 }
 
 /* ------------------------------------------------------------------
@@ -846,7 +950,8 @@ mark::before {
     .hero-grid,
     .install-grid,
     .methods-lead,
-    .security-grid {
+    .security-grid,
+    .feature-row {
         grid-template-columns: 1fr;
     }
 
@@ -887,6 +992,16 @@ mark::before {
 
     .section {
         padding-block: var(--s16) var(--s12);
+    }
+
+    .feature-row {
+        gap: var(--s4);
+        padding: var(--s6);
+    }
+
+    .code {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
     }
 }
 

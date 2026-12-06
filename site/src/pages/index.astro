@@ -134,7 +134,7 @@ import SiteHeader from '../components/SiteHeader.astro';
             </div>
         </section>
 
-        <section class="section">
+        <section class="section reading">
             <div class="container">
                 <div class="section-head">
                     <h2>Find it, read it, pick up where you left off</h2>
@@ -160,7 +160,7 @@ import SiteHeader from '../components/SiteHeader.astro';
             </div>
         </section>
 
-        <section class="section">
+        <section class="section ownership">
             <div class="container">
                 <div class="section-head">
                     <h2>Why run it yourself</h2>
@@ -186,7 +186,7 @@ import SiteHeader from '../components/SiteHeader.astro';
             </div>
         </section>
 
-        <section class="section" id="install">
+        <section class="section install-section" id="install">
             <div class="container">
                 <div class="section-head">
                     <h2>Install in minutes</h2>
@@ -213,7 +213,7 @@ import SiteHeader from '../components/SiteHeader.astro';
             </div>
         </section>
 
-        <section class="section" id="security">
+        <section class="section security" id="security">
             <div class="container">
                 <div class="section-head">
                     <h2>Every link is treated as hostile</h2>
@@ -246,6 +246,85 @@ refused  169.254.169.254       → link-local, cloud metadata
 saved    example.com/article   → 214 KB, sanitised, 3 images kept</code></pre>
                         <figcaption>Illustrative examples of fetch decisions and stored article details.</figcaption>
                     </figure>
+                </div>
+            </div>
+        </section>
+
+        <section class="section feature-atlas" id="features" aria-labelledby="features-title">
+            <div class="container">
+                <div class="section-head">
+                    <h2 id="features-title">A proper home for the things you mean to read</h2>
+                    <p>From the moment you save a page to the day you need it again, Docket keeps the useful parts close.</p>
+                </div>
+
+                <div class="feature-list">
+                    <article class="feature-row feature-capture">
+                        <div>
+                            <h3>Keep the article, not just its address</h3>
+                            <p>Docket fetches a readable copy and stores its text and locally saved images. If the original page changes or disappears, your saved copy is still there. Refresh a capture when you want to fetch it again.</p>
+                        </div>
+                        <ul>
+                            <li>Read without the original page’s layout and distractions</li>
+                            <li>Open the source link whenever you need the live page</li>
+                            <li>Optionally capture a screenshot preview with Cloudflare Browser Rendering</li>
+                        </ul>
+                    </article>
+
+                    <article class="feature-row feature-reading">
+                        <div>
+                            <h3>Make long reads comfortable</h3>
+                            <p>Use the dedicated reading view to choose a typeface and text size, and switch between light, sepia and dark themes. Docket remembers where you stopped so you can pick up from there.</p>
+                        </div>
+                        <ul>
+                            <li>Reading position is saved as you go</li>
+                            <li>Keep the latest unread articles available offline in the installed app</li>
+                        </ul>
+                    </article>
+
+                    <article class="feature-row feature-organise">
+                        <div>
+                            <h3>Organise without making a second job of it</h3>
+                            <p>Unread is your working queue. Archive keeps finished items out of that queue, Favourites marks the ones you want close, and tags add labels that help you filter.</p>
+                        </div>
+                        <ul>
+                            <li>Create named lists such as “WordPress” or “Read this week”</li>
+                            <li>Put an item in more than one list; tags and lists work independently</li>
+                        </ul>
+                    </article>
+
+                    <article class="feature-row feature-find">
+                        <div>
+                            <h3>Find the thing you saved months ago</h3>
+                            <p>Search reaches into saved article text, not only titles and URLs. Bring an existing Pocket library across with its CSV export, then take your Docket library with you as CSV or JSON.</p>
+                        </div>
+                        <ul>
+                            <li>Import saved links from Pocket</li>
+                            <li>Export your library when you want a portable copy</li>
+                        </ul>
+                    </article>
+
+                    <article class="feature-row feature-save">
+                        <div>
+                            <h3>Save from the place you found it</h3>
+                            <p>Use the bookmarklet in a desktop browser, the share sheet on Android, an iOS Shortcut, the API, or the add-link button in Docket. They all feed the same library.</p>
+                        </div>
+                        <ul>
+                            <li>Personal API tokens can be revoked from Settings</li>
+                            <li>Background fetching and scheduled jobs use one cron entry</li>
+                        </ul>
+                    </article>
+
+                    <article class="feature-row feature-control">
+                        <div>
+                            <h3>Your server, your library</h3>
+                            <p>Docket is a single-user app. The database, saved pages and locally stored images live on your server. Configure off-site backups to storage you control, and restore from a backup if you move hosts.</p>
+                        </div>
+                        <ul>
+                            <li>No analytics or telemetry calls</li>
+                            <li>SQLite database with full-text search</li>
+                            <li>Tools to reset saved content or the whole installation</li>
+                        </ul>
+                    </article>
                 </div>
             </div>
         </section>
