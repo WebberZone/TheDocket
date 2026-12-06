@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [0.13.0] - 2026-12-06
+
+### Added
+
+- Chrome and Firefox add-ons for saving the current page to a self-hosted Docket site.
+
 ## [0.12.4] - 2026-12-06
 
 ### Fixed

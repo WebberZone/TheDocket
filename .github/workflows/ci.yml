@@ -63,6 +63,9 @@ jobs:
       - name: Test service worker
         run: npm run test:offline
 
+      - name: Test browser add-on
+        run: npm run test:extension
+
       - name: Test release scripts
         run: bash tests/shell/release-tools.sh
 

@@ -73,6 +73,15 @@ if (cd "$work" && tools/verify-release.sh 1.2.3 release.zip); then
 fi
 rm -rf "$root/tools"
 
+mkdir -p "$root/browser-extension"
+touch "$root/browser-extension/manifest.json"
+(cd "$work" && zip -qr release.zip docket-1.2.3)
+if (cd "$work" && tools/verify-release.sh 1.2.3 release.zip); then
+    echo 'Release verifier accepted browser add-on files.' >&2
+    exit 1
+fi
+rm -rf "$root/browser-extension"
+
 if "$repo/tools/build-release.sh" '../../unsafe'; then
     echo 'Release builder accepted an unsafe version string.' >&2
     exit 1

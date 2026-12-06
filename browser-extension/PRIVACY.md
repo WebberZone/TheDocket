@@ -1,0 +1,9 @@
+# Docket browser add-on privacy
+
+The add-on stores the Docket API URL, API token and your data-use acknowledgement in the browser's local extension storage. It does not use browser sync, analytics, advertising, or a WebberZone-operated relay.
+
+When you click the add-on on a web page, it reads that tab's URL and title and sends them with your API token to the Docket API URL you configured. The request uses HTTPS except for the permitted localhost development sites. Your configured Docket server receives the request and processes it according to its own privacy practices. The add-on does not inspect the page body, read cookies, or collect browsing history, and does not transmit anything until you click its button.
+
+Use HTTPS for your Docket site. HTTP is accepted only for `localhost` and `127.0.0.1` development sites. The browser grants the add-on host access only for the configured Docket hostname. You can disconnect in the add-on settings and revoke its API token in Docket at any time.
+
+The add-on is open source. To request help with its privacy practices, open an issue at <https://github.com/WebberZone/TheDocket/issues>.

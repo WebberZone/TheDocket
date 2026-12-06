@@ -9,5 +9,6 @@
 /.github export-ignore
 /.commandcode export-ignore
 /site export-ignore
+/browser-extension export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore

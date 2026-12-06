@@ -114,7 +114,7 @@ class GitHubReleaseUpdaterTest extends TestCase
         $release = (new GitHubReleaseUpdater($this->root))->check();
 
         $this->assertTrue($release['available']);
-        $this->assertSame('0.13.0', $release['latest']);
+        $this->assertSame('0.14.0', $release['latest']);
         $this->assertSame(2048, $release['download_size']);
         Http::assertSentCount(1);
     }
@@ -310,12 +310,12 @@ class GitHubReleaseUpdaterTest extends TestCase
     public function test_successful_update_cleanup_removes_temporary_files_and_keeps_only_latest_backups(): void
     {
         $work = $this->temporary.'/updates';
-        mkdir($work.'/stage-0.13.0/nested', 0755, true);
-        $archive = $work.'/docket-0.13.0.zip';
+        mkdir($work.'/stage-0.14.0/nested', 0755, true);
+        $archive = $work.'/docket-0.14.0.zip';
         $checksum = $archive.'.sha256';
         file_put_contents($archive, 'archive');
         file_put_contents($checksum, 'checksum');
-        file_put_contents($work.'/stage-0.13.0/nested/file.php', 'staged');
+        file_put_contents($work.'/stage-0.14.0/nested/file.php', 'staged');
         foreach ([1, 2, 3] as $index) {
             $code = $work.'/code-before-'.$index.'.zip';
             $database = $work.'/database-before-'.$index.'.sqlite';
@@ -326,11 +326,11 @@ class GitHubReleaseUpdaterTest extends TestCase
         }
 
         (new \ReflectionMethod(GitHubReleaseUpdater::class, 'cleanupSuccessfulUpdate'))
-            ->invoke(new GitHubReleaseUpdater($this->root), $work, $archive, $checksum, $work.'/stage-0.13.0');
+            ->invoke(new GitHubReleaseUpdater($this->root), $work, $archive, $checksum, $work.'/stage-0.14.0');
 
         $this->assertFileDoesNotExist($archive);
         $this->assertFileDoesNotExist($checksum);
-        $this->assertDirectoryDoesNotExist($work.'/stage-0.13.0');
+        $this->assertDirectoryDoesNotExist($work.'/stage-0.14.0');
         $this->assertFileDoesNotExist($work.'/code-before-1.zip');
         $this->assertFileDoesNotExist($work.'/code-before-2.zip');
         $this->assertFileExists($work.'/code-before-3.zip');
@@ -375,7 +375,7 @@ class GitHubReleaseUpdaterTest extends TestCase
     private function archiveAsset(): array
     {
         return [
-            'browser_download_url' => 'https://github.com/WebberZone/TheDocket/releases/download/v0.13.0/docket-0.13.0.zip',
+            'browser_download_url' => 'https://github.com/WebberZone/TheDocket/releases/download/v0.14.0/docket-0.14.0.zip',
         ];
     }
 
@@ -383,25 +383,25 @@ class GitHubReleaseUpdaterTest extends TestCase
     private function release(bool $prerelease = false, bool $withChecksum = true): array
     {
         $assets = [[
-            'name' => 'docket-0.13.0.zip',
+            'name' => 'docket-0.14.0.zip',
             'state' => 'uploaded',
             'size' => 2048,
-            'browser_download_url' => 'https://github.com/WebberZone/TheDocket/releases/download/v0.13.0/docket-0.13.0.zip',
+            'browser_download_url' => 'https://github.com/WebberZone/TheDocket/releases/download/v0.14.0/docket-0.14.0.zip',
         ]];
         if ($withChecksum) {
             $assets[] = [
-                'name' => 'docket-0.13.0.zip.sha256',
+                'name' => 'docket-0.14.0.zip.sha256',
                 'state' => 'uploaded',
                 'size' => 90,
-                'browser_download_url' => 'https://github.com/WebberZone/TheDocket/releases/download/v0.13.0/docket-0.13.0.zip.sha256',
+                'browser_download_url' => 'https://github.com/WebberZone/TheDocket/releases/download/v0.14.0/docket-0.14.0.zip.sha256',
             ];
         }
 
         return [
-            'tag_name' => 'v0.13.0',
+            'tag_name' => 'v0.14.0',
             'draft' => false,
             'prerelease' => $prerelease,
-            'name' => 'Docket 0.13.0',
+            'name' => 'Docket 0.14.0',
             'body' => 'Release notes',
             'published_at' => '2026-12-06T00:00:00Z',
             'assets' => $assets,

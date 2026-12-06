@@ -1,0 +1,55 @@
+# Store listing copy
+
+## Chrome Web Store
+
+**Name:** Docket – Save to Docket
+
+**Short description:** Save the current page to your self-hosted Docket library.
+
+**Category:** Productivity
+
+**Description:**
+
+Save the page you are reading to your own Docket library with one click.
+
+Docket is a free, open-source, self-hosted read-later app. This add-on connects to the Docket site you run yourself, so your reading library stays on your server.
+
+Set the API URL from Docket Settings and create a dedicated API token. When you click the add-on, it sends the current tab's URL and title directly to the Docket server you configured. It does not read the page body, cookies or browsing history, and it sends nothing until you click. Your token is kept in local browser extension storage and can be revoked in Docket at any time.
+
+The add-on asks for access only to your configured Docket site. HTTPS is required except for localhost development sites.
+
+**Privacy policy URL:** `https://thedocket.uk/browser-add-ons/privacy/`
+
+**Listing assets:** Use `store-assets/setup.png` as the product screenshot and `store-assets/promotional-tile.png` as the 440 × 280 small promotional image.
+
+**Single purpose:** Save the current browser page to the user's own Docket installation.
+
+**Privacy form:** The add-on handles the active page URL and title and a user-provided API token. These are sent only to the Docket API endpoint the user configures, for the single purpose of saving that page. The API URL, token and consent acknowledgement stay in local extension storage. No analytics or data transfer to WebberZone.
+
+**Permission justifications:**
+
+- `activeTab`: Read the current tab's URL and title only after the user clicks the toolbar button.
+- `storage`: Store the user's Docket API URL, dedicated token and consent acknowledgement locally in that browser.
+- Optional host access: Connect to the Docket server hostname that the user enters and explicitly approves. The hostname is not known in advance because Docket is self-hosted.
+
+**Chrome Web Store privacy declaration:** The extension does not sell user data, use it for advertising, or transfer it to WebberZone. The user-initiated save request sends the page URL and title and API token to the user's configured Docket server. The token and consent acknowledgement are stored locally in the browser.
+
+## Firefox Add-ons
+
+**Name:** Docket – Save to Docket
+
+**Summary:** Save the current page to your self-hosted Docket library.
+
+**Category:** Bookmarks
+
+**Description:**
+
+Save the page you are reading to your own Docket library with one click. Docket is a free, open-source, self-hosted read-later app. This add-on connects to the Docket site you run yourself, so your reading library stays on your server.
+
+Set the API URL from Docket Settings and create a dedicated API token. When you click the add-on, it sends the current tab's URL and title directly to the Docket server you configured. It does not read the page body, cookies or browsing history, and it sends nothing until you click. Your token stays in local browser extension storage and can be revoked in Docket at any time.
+
+The add-on asks for access only to your configured Docket site. HTTPS is required except for localhost and 127.0.0.1 development sites. See the [privacy notice](https://thedocket.uk/browser-add-ons/privacy/).
+
+**Data collection declaration:** Required data: `authenticationInfo`, `browsingActivity`, `websiteContent`. The token is an authentication credential; the active page URL and title are sent only when the user invokes the add-on to save that page. No page body, cookies, analytics or data to WebberZone are collected.
+
+**Listing assets:** Use `store-assets/setup.png` as a screenshot. Provide the privacy notice URL above.

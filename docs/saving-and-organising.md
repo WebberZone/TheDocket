@@ -1,12 +1,12 @@
 ---
 title: Save and organise links
-description: Save from the app, bookmarklet, phone share sheet or API, then use status, favourites, tags and lists to organise links.
+description: Save from the app, bookmarklet, browser add-on, phone share sheet or API, then use status, favourites, tags and lists to organise links.
 order: 2
 ---
 
 ## Save a link
 
-Paste a web address into the save form, or use the bookmarklet, Android share sheet, or API token. Docket accepts HTTP and HTTPS links. It checks the address before fetching, then stores the extracted article on your server.
+Paste a web address into the save form, or use the bookmarklet, Chrome or Firefox add-on, Android share sheet, or API token. Docket accepts HTTP and HTTPS links. It checks the address before fetching, then stores the extracted article on your server.
 
 Open a saved article and choose **Refresh article** to fetch its latest readable copy and images again. A failed refresh keeps the previous saved copy available; the reader displays a notice until a later refresh succeeds.
 

@@ -43,7 +43,7 @@ fi
 # ships prebuilt, but the manifest documents the runtime requirements.
 # tools/ holds dev-only scripts (the release scripts themselves, plus
 # update.sh, which needs a git checkout the zip is not).
-rm -rf node_modules tests .github tools services
+rm -rf node_modules tests .github tools services browser-extension
 rm -f .env .env.backup .env.production .npmrc .editorconfig .phpactor.json \
       .gitattributes .gitignore .styleci.yml .mcp.json phpcs.xml.dist phpstan.neon \
       pint.json phpunit.xml CLAUDE.md AGENTS.md composer.lock package.json \

@@ -10,7 +10,7 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 
 ## What it does
 
-- **Saving links** four ways: a bookmarklet, the PWA share target
+- **Saving links** five ways: a bookmarklet, the Chrome or Firefox add-on, the PWA share target
   (Android "Share → Docket"), `POST /api/items` with a personal API token
   (for an iOS Shortcut, extensions, scripts), or pasting a URL into the
   app.

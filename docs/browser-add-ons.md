@@ -1,0 +1,33 @@
+---
+title: Chrome and Firefox add-ons
+description: Install the Docket browser add-on, connect it to your own Docket server, and save the current page with one click.
+order: 4
+---
+
+The Docket add-ons for Chrome and Firefox save the current page to the Docket installation you choose. Each person connects the add-on to their own self-hosted site; the add-on does not sign you in to a shared Docket service.
+
+## Install the add-on
+
+Install **Docket – Save to Docket** from the Chrome Web Store or Firefox Add-ons. The official store links will be added here when the listings are approved. The add-on is open source and its source is available in the [Docket repository](https://github.com/WebberZone/TheDocket/tree/master/browser-extension).
+
+## Connect your Docket site
+
+1. Sign in to your Docket installation and open **Settings → API tokens**.
+2. Create a dedicated API token named **Docket browser add-on** and copy it. Docket shows the token once; it stores only a hash.
+3. Open the add-on settings. Copy the complete API URL from the same Docket settings page and paste it with the token.
+4. Read and accept the data-use notice, then save the settings.
+5. Approve the browser's request to access your Docket site.
+
+Use HTTPS for your Docket site. HTTP is allowed only for `localhost` and `127.0.0.1` during development. The add-on requests access only to the hostname in the API URL you entered.
+
+## Save a page
+
+Open an HTTP or HTTPS page and click the Docket toolbar button. The add-on sends that page's URL and title to the configured Docket API. Docket saves the link to your library and fetches its readable copy in the background. Clicking again reports that the page is already saved.
+
+The add-on does not read the page body, cookies, or browsing history. It sends nothing until you click its button, and it sends the request directly to the Docket site you configured. The API token stays in local browser extension storage and is not sent to WebberZone.
+
+## Disconnect or replace a token
+
+Open the add-on settings and choose **Disconnect** to remove its stored API URL, token and hostname permission. Then open **Settings → API tokens** in Docket and revoke the token if you no longer need it. Revoking the token immediately prevents the add-on from saving pages until you configure a new one.
+
+See the [API and integrations guide](/docs/api/) for details about the API endpoint and other integrations.
