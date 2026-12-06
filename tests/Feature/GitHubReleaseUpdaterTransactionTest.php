@@ -1,0 +1,183 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Services\GitHubReleaseUpdater;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+use Tests\TestCase as ApplicationTestCase;
+use ZipArchive;
+
+class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
+{
+    private string $temporary;
+
+    private string $root;
+
+    private string $database;
+
+    private string $originalStoragePath;
+
+    private string $originalDatabasePath;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->temporary = sys_get_temp_dir().'/docket-updater-transaction-'.bin2hex(random_bytes(6));
+        $this->root = $this->temporary.'/site';
+        $this->database = $this->root.'/database/database.sqlite';
+        $this->originalStoragePath = storage_path();
+        $this->originalDatabasePath = (string) config('database.connections.sqlite.database');
+
+        foreach (['public', 'app/Support', 'database', 'storage/app', 'storage/framework/cache/data'] as $directory) {
+            mkdir($this->root.'/'.$directory, 0755, true);
+        }
+
+        file_put_contents($this->root.'/public/index.php', '<?php');
+        file_put_contents($this->root.'/artisan', $this->artisanScript());
+        file_put_contents($this->root.'/app/Support/Docket.php', "<?php public const VERSION = '0.12.0';");
+        file_put_contents($this->root.'/.env', 'preserve environment');
+
+        $pdo = new \PDO('sqlite:'.$this->database);
+        $pdo->exec('CREATE TABLE preserved (value TEXT NOT NULL)');
+        $pdo->exec("INSERT INTO preserved (value) VALUES ('before')");
+        unset($pdo);
+
+        app()->useStoragePath($this->root.'/storage');
+        config([
+            'app.key' => 'base64:'.base64_encode(str_repeat('a', 32)),
+            'cache.default' => 'array',
+            'database.default' => 'sqlite',
+            'database.connections.sqlite.database' => $this->database,
+        ]);
+        DB::purge('sqlite');
+        Cache::flush();
+        Artisan::shouldReceive('call')->withAnyArgs()->andReturn(0);
+    }
+
+    protected function tearDown(): void
+    {
+        DB::purge('sqlite');
+        $this->removeTree($this->temporary);
+        config(['database.connections.sqlite.database' => $this->originalDatabasePath]);
+        app()->useStoragePath($this->originalStoragePath);
+
+        parent::tearDown();
+    }
+
+    public function test_full_successful_update_preserves_private_state_and_cleans_staging_files(): void
+    {
+        $archive = $this->releaseArchive($this->artisanScript());
+        $this->fakeRelease($archive);
+
+        (new GitHubReleaseUpdater($this->root))->install('0.13.0');
+
+        $this->assertStringContainsString("VERSION = '0.13.0'", file_get_contents($this->root.'/app/Support/Docket.php'));
+        $this->assertFileExists($this->root.'/app/Support/added-by-update.php');
+        $this->assertSame('preserve environment', file_get_contents($this->root.'/.env'));
+        $this->assertSame('before', DB::table('preserved')->value('value'));
+        $this->assertSame([], glob($this->root.'/storage/app/updates/docket-*') ?: []);
+        $this->assertCount(1, glob($this->root.'/storage/app/updates/code-before-*.zip') ?: []);
+        $this->assertCount(1, glob($this->root.'/storage/app/updates/database-before-*.sqlite') ?: []);
+    }
+
+    public function test_failed_health_check_restores_code_and_database_and_keeps_rollback_files(): void
+    {
+        $archive = $this->releaseArchive("<?php if ((\$argv[1] ?? '') === 'route:list') { exit(1); } exit(0);");
+        $this->fakeRelease($archive);
+
+        try {
+            (new GitHubReleaseUpdater($this->root))->install('0.13.0');
+            $this->fail('The failing health check should abort the update.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('health check', $exception->getMessage());
+        }
+
+        $this->assertStringContainsString("VERSION = '0.12.0'", file_get_contents($this->root.'/app/Support/Docket.php'));
+        $this->assertFileDoesNotExist($this->root.'/app/Support/added-by-update.php');
+        $this->assertSame('preserve environment', file_get_contents($this->root.'/.env'));
+        $this->assertSame('before', DB::table('preserved')->value('value'));
+        $this->assertCount(1, glob($this->root.'/storage/app/updates/code-before-*.zip') ?: []);
+        $this->assertCount(1, glob($this->root.'/storage/app/updates/database-before-*.sqlite') ?: []);
+    }
+
+    private function fakeRelease(string $archive): void
+    {
+        $archiveName = 'docket-0.13.0.zip';
+        $checksumName = $archiveName.'.sha256';
+        $tag = 'v0.13.0';
+        $release = [
+            'tag_name' => $tag,
+            'draft' => false,
+            'prerelease' => false,
+            'name' => 'Docket 0.13.0',
+            'body' => 'Integration fixture',
+            'published_at' => '2026-12-06T00:00:00Z',
+            'assets' => [
+                [
+                    'name' => $archiveName,
+                    'state' => 'uploaded',
+                    'size' => strlen($archive),
+                    'browser_download_url' => 'https://github.com/WebberZone/TheDocket/releases/download/'.$tag.'/'.$archiveName,
+                ],
+                [
+                    'name' => $checksumName,
+                    'state' => 'uploaded',
+                    'size' => 90,
+                    'browser_download_url' => 'https://github.com/WebberZone/TheDocket/releases/download/'.$tag.'/'.$checksumName,
+                ],
+            ],
+        ];
+
+        Http::fake([
+            'https://api.github.com/repos/WebberZone/TheDocket/releases/latest' => Http::response($release, 200),
+            'https://github.com/*' => function (Request $request) use ($archive, $archiveName) {
+                if (str_ends_with($request->url(), '.sha256')) {
+                    return Http::response(hash('sha256', $archive).'  '.$archiveName, 200);
+                }
+
+                return Http::response($archive, 200);
+            },
+        ]);
+    }
+
+    private function releaseArchive(string $artisan): string
+    {
+        $path = $this->temporary.'/release.zip';
+        $zip = new ZipArchive();
+        $zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+        $zip->addFromString('docket-0.13.0/app/Support/Docket.php', "<?php public const VERSION = '0.13.0';");
+        $zip->addFromString('docket-0.13.0/app/Support/added-by-update.php', '<?php');
+        $zip->addFromString('docket-0.13.0/artisan', $artisan);
+        $zip->addFromString('docket-0.13.0/public/index.php', '<?php');
+        $zip->close();
+
+        return (string) file_get_contents($path);
+    }
+
+    private function artisanScript(): string
+    {
+        return '<?php exit(0);';
+    }
+
+    private function removeTree(string $path): void
+    {
+        if (! is_dir($path)) {
+            return;
+        }
+
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST
+        );
+        foreach ($iterator as $entry) {
+            $entry->isDir() ? rmdir($entry->getPathname()) : unlink($entry->getPathname());
+        }
+        rmdir($path);
+    }
+}
