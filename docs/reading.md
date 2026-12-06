@@ -6,13 +6,13 @@ order: 3
 
 ## Open the reader
 
-Choose a link in Unread, Archive, Favourites, a tag or a list to open its saved article. Docket keeps the original address available near the article title. Use **Open the original** when you need the live page or when an article could not be fetched.
+Choose a link in Inbox, Archive, Favourites, a tag or a list to open its saved article. Docket keeps the original address available near the article title. Use **Open the original** when you need the live page or when an article could not be fetched.
 
 ## Reader controls
 
 - **Back** returns to the list you came from.
-- **Archive this** moves an unread link out of the reading queue. On an archived article, **Move to unread** puts it back in the queue.
-- **Favourite** marks a link you want to find again. A favourite can still be unread or archived.
+- **Archive this** moves a link out of the Inbox. On an archived article, **Move to Inbox** puts it back in the queue.
+- **Favourite** marks a link you want to find again. A favourite can be in the Inbox or Archive.
 - **Appearance** changes text size, typeface and reading theme. The light, sepia and dark themes affect the article reader only; they do not change the library pages. Docket remembers these choices in that browser.
 - **Refresh article** fetches the article and its images again. The current saved copy remains available while it works; reload the reader after about a minute to check for the result.
 - **Edit title, tags and lists** lets you organise the current link. A link can have several tags and belong to several lists.

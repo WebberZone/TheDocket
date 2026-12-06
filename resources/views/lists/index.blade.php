@@ -19,7 +19,7 @@
                             <form method="post" action="{{ route('lists.destroy', $list) }}" data-confirm="{{ __('Delete this list? The saved links will stay in your library.') }}">
                                 @csrf
                                 @method('delete')
-                                <button type="submit" class="text-sm text-red-700 underline underline-offset-2">{{ __('Delete') }}</button>
+                                <button type="submit" class="min-h-8 px-1 text-sm text-red-700 underline underline-offset-2">{{ __('Delete') }}</button>
                             </form>
                         </li>
                     @endforeach
