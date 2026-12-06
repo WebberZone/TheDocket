@@ -117,8 +117,6 @@ class ToolsController extends Controller
     {
         $data = $request->validate([
             'version' => ['required', 'regex:/^\d+\.\d+\.\d+$/'],
-            'password' => ['required', 'string', 'current_password'],
-            'confirmation' => ['required', 'in:UPDATE'],
         ]);
 
         try {

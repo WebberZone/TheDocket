@@ -30,7 +30,7 @@ The first person to finish setup on a fresh, public installation becomes its sol
 
 ## Updating
 
-For a release ZIP installation, open **Tools → Docket updates**, check for a stable release, review its notes, then enter your current password and type **UPDATE** to install it. Docket verifies the published SHA-256 checksum, backs up the application and SQLite database, applies the update and runs database migrations. Your configuration file, links and private images are kept.
+For a release ZIP installation, open **Tools → Docket updates**, check for a stable release, review its notes, then click **Install update**. The signed-in owner can install it with one click. Docket verifies the published SHA-256 checksum, backs up the application and SQLite database, applies the update and runs database migrations. Your configuration file, links and private images are kept.
 
 Keep a separate backup before updating. The in-app updater requires a writable application directory, SQLite and enough free disk space for the staged release and rollback copy. It is not available for Git checkouts, read-only hosts or non-SQLite databases.
 
