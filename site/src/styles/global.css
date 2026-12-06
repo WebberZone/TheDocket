@@ -936,6 +936,7 @@ mark::before {
 
 .footer-links {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--s6);
 }
 
