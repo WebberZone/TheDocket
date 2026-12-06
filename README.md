@@ -10,10 +10,11 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 
 ## What it does
 
-- **Saving links** four ways: a bookmarklet, the PWA share target
+- **Saving links** four ways today: a bookmarklet, the PWA share target
   (Android "Share → Docket"), `POST /api/items` with a personal API token
-  (for an iOS Shortcut, extensions, scripts), or pasting a URL into the
+  (for an iOS Shortcut or script), or pasting a URL into the
   app.
+  Chrome and Firefox add-ons are coming soon.
 - **Extraction**: a queued job fetches the page and runs it through
   [readability.php](https://github.com/fivefilters/readability.php). It
   stores the title, author, site name, excerpt, lead image, clean HTML,

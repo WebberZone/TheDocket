@@ -30,3 +30,7 @@ The URL must use HTTP or HTTPS. Tags are optional and can be supplied as an arra
 ## Bookmarklet and mobile sharing
 
 The bookmarklet opens a small confirmation flow before saving the current page. On supported browsers, install Docket as a PWA and share a link to it from the device share sheet. Both flows require you to be signed in to your Docket instance.
+
+## Chrome and Firefox add-ons
+
+The Chrome and Firefox add-ons are coming soon. The [browser add-on guide](/docs/browser-add-ons/) explains how to connect one to your own Docket site when the store listings are approved. The add-on uses this API endpoint and a dedicated token.
