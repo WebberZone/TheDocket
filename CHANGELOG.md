@@ -11,6 +11,7 @@ notes: the release workflow extracts a version's section from it
 
 - Cloudflare Browser Run screenshot previews configured from Settings; API tokens are encrypted with the installation key.
 - Detect link-heavy landing pages and avoid saving the entire page as article text.
+- Allow release ZIP installations to check for and install stable updates from GitHub with checksum verification, backups and rollback.
 
 ### Changed
 
