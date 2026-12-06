@@ -6,7 +6,7 @@ Save the current page to a self-hosted Docket site from Chrome or Firefox. The a
 
 1. Open **Settings → API tokens** in Docket.
 2. Create a token named **Docket browser add-on** and copy it. The token is shown once.
-3. Open the add-on settings, paste the complete API URL shown on that page and the token, then confirm the data-use notice.
+3. Open the add-on settings, enter the base URL you use to open Docket (for example, `https://app.example.com/`) and paste the token, then confirm the data-use notice. The add-on appends `/api/items` automatically.
 4. Approve access to that Docket site when the browser asks.
 5. Open a page and click the add-on button to save it.
 

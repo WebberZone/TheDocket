@@ -1,4 +1,4 @@
-import { isSupportedPageUrl, normaliseApiEndpoint, permissionPattern, saveResultMessage } from './logic.js';
+import { apiEndpoint, isSupportedPageUrl, normaliseDocketUrl, permissionPattern, saveResultMessage } from './logic.js';
 
 const isFirefox = typeof globalThis.browser?.runtime?.getBrowserInfo === 'function';
 const extensionApi = isFirefox ? globalThis.browser : globalThis.chrome ?? globalThis.browser;
@@ -38,9 +38,9 @@ settingsButton.addEventListener('click', () => {
 });
 
 async function saveCurrentPage() {
-    const stored = await callApi(extensionApi.storage.local, 'get', ['endpoint', 'token', 'consentAccepted']);
+    const stored = await callApi(extensionApi.storage.local, 'get', ['docketUrl', 'token', 'consentAccepted']);
 
-    if (!stored.endpoint || !stored.token || stored.consentAccepted !== true) {
+    if (!stored.docketUrl || !stored.token || stored.consentAccepted !== true) {
         showStatus('Connect this add-on to your Docket site first.');
         showSettingsButton();
         return;
@@ -54,8 +54,8 @@ async function saveCurrentPage() {
         return;
     }
 
-    const apiEndpoint = normaliseApiEndpoint(stored.endpoint);
-    const permitted = await callApi(extensionApi.permissions, 'contains', { origins: [permissionPattern(apiEndpoint)] });
+    const docketUrl = normaliseDocketUrl(stored.docketUrl);
+    const permitted = await callApi(extensionApi.permissions, 'contains', { origins: [permissionPattern(docketUrl)] });
 
     if (!permitted) {
         showStatus('Site access was removed. Reconnect the add-on in its settings.', true);
@@ -64,7 +64,7 @@ async function saveCurrentPage() {
     }
 
     try {
-        const response = await fetch(apiEndpoint, {
+        const response = await fetch(apiEndpoint(docketUrl), {
             method: 'POST',
             redirect: 'error',
             headers: {
@@ -89,7 +89,7 @@ async function saveCurrentPage() {
         const message = saveResultMessage(response.status, data.created === true);
         showStatus(message, !response.ok);
     } catch {
-        showStatus('Could not reach Docket. Check the API URL, connection and browser site permission.', true);
+        showStatus('Could not reach Docket. Check the site URL, connection and browser site permission.', true);
     }
 }
 

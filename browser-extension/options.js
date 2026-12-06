@@ -1,9 +1,9 @@
-import { normaliseApiEndpoint, permissionPattern } from './logic.js';
+import { normaliseDocketUrl, permissionPattern } from './logic.js';
 
 const isFirefox = typeof globalThis.browser?.runtime?.getBrowserInfo === 'function';
 const extensionApi = isFirefox ? globalThis.browser : globalThis.chrome ?? globalThis.browser;
 const form = document.querySelector('#settings-form');
-const endpointInput = document.querySelector('#endpoint');
+const docketUrlInput = document.querySelector('#docket-url');
 const tokenInput = document.querySelector('#token');
 const consentInput = document.querySelector('#consent');
 const statusElement = document.querySelector('#status');
@@ -34,22 +34,22 @@ function showStatus(message, isError = false) {
 }
 
 async function loadSettings() {
-    const stored = await callApi(extensionApi.storage.local, 'get', ['endpoint', 'token', 'consentAccepted']);
+    const stored = await callApi(extensionApi.storage.local, 'get', ['docketUrl', 'token', 'consentAccepted']);
 
-    endpointInput.value = stored.endpoint ?? '';
+    docketUrlInput.value = stored.docketUrl ?? '';
     tokenInput.value = stored.token ?? '';
     consentInput.checked = stored.consentAccepted === true;
-    clearButton.disabled = !stored.endpoint && !stored.token;
+    clearButton.disabled = !stored.docketUrl && !stored.token;
 }
 
 form.addEventListener('submit', async (event) => {
     event.preventDefault();
     showStatus('');
 
-    let endpoint;
+    let docketUrl;
 
     try {
-        endpoint = normaliseApiEndpoint(endpointInput.value);
+        docketUrl = normaliseDocketUrl(docketUrlInput.value);
     } catch (error) {
         showStatus(error.message, true);
         return;
@@ -68,7 +68,7 @@ form.addEventListener('submit', async (event) => {
     }
 
     try {
-        const newPattern = permissionPattern(endpoint);
+        const newPattern = permissionPattern(docketUrl);
         const granted = await callApi(extensionApi.permissions, 'request', { origins: [newPattern] });
 
         if (!granted) {
@@ -76,11 +76,11 @@ form.addEventListener('submit', async (event) => {
             return;
         }
 
-        const oldSettings = await callApi(extensionApi.storage.local, 'get', ['endpoint']);
-        const oldPattern = oldSettings.endpoint ? permissionPattern(oldSettings.endpoint) : null;
+        const oldSettings = await callApi(extensionApi.storage.local, 'get', ['docketUrl']);
+        const oldPattern = oldSettings.docketUrl ? permissionPattern(oldSettings.docketUrl) : null;
 
         await callApi(extensionApi.storage.local, 'set', {
-            endpoint,
+            docketUrl,
             token,
             consentAccepted: true,
         });
@@ -97,14 +97,14 @@ form.addEventListener('submit', async (event) => {
 });
 
 clearButton.addEventListener('click', async () => {
-    const stored = await callApi(extensionApi.storage.local, 'get', ['endpoint']);
+    const stored = await callApi(extensionApi.storage.local, 'get', ['docketUrl']);
 
-    if (stored.endpoint) {
-        await callApi(extensionApi.permissions, 'remove', { origins: [permissionPattern(stored.endpoint)] }).catch(() => {});
+    if (stored.docketUrl) {
+        await callApi(extensionApi.permissions, 'remove', { origins: [permissionPattern(stored.docketUrl)] }).catch(() => {});
     }
 
-    await callApi(extensionApi.storage.local, 'remove', ['endpoint', 'token', 'consentAccepted']);
-    endpointInput.value = '';
+    await callApi(extensionApi.storage.local, 'remove', ['docketUrl', 'token', 'consentAccepted']);
+    docketUrlInput.value = '';
     tokenInput.value = '';
     consentInput.checked = false;
     clearButton.disabled = true;

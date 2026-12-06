@@ -33,4 +33,4 @@ The bookmarklet opens a small confirmation flow before saving the current page. 
 
 ## Chrome and Firefox add-ons
 
-Follow the [browser add-on setup guide](/docs/browser-add-ons/) to connect an add-on to your own Docket site. The add-on uses this API endpoint and a dedicated token.
+The Chrome and Firefox add-ons are coming soon. The [browser add-on guide](/docs/browser-add-ons/) explains how to connect one to your own Docket site when the store listings are approved. The add-on uses this API endpoint and a dedicated token.

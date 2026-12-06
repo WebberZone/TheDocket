@@ -1,32 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { isSupportedPageUrl, normaliseApiEndpoint, permissionPattern, saveResultMessage } from '../logic.js';
+import { apiEndpoint, isSupportedPageUrl, normaliseDocketUrl, permissionPattern, saveResultMessage } from '../logic.js';
 
-test('accepts HTTPS Docket API URLs, including a path prefix', () => {
+test('accepts Docket site URLs and builds the API endpoint, including a path prefix', () => {
     assert.equal(
-        normaliseApiEndpoint('https://docket.example/reading/api/items'),
-        'https://docket.example/reading/api/items',
+        normaliseDocketUrl('https://docket.example/reading/'),
+        'https://docket.example/reading',
     );
+    assert.equal(apiEndpoint('https://docket.example/reading/'), 'https://docket.example/reading/api/items');
+    assert.equal(apiEndpoint('https://app.thedocket.uk/'), 'https://app.thedocket.uk/api/items');
 });
 
 test('accepts HTTP only for local development hosts', () => {
-    assert.equal(normaliseApiEndpoint('http://localhost:8000/api/items'), 'http://localhost:8000/api/items');
-    assert.equal(normaliseApiEndpoint('http://127.0.0.1:8000/api/items'), 'http://127.0.0.1:8000/api/items');
-    assert.throws(() => normaliseApiEndpoint('http://docket.example/api/items'), /Use HTTPS/);
+    assert.equal(normaliseDocketUrl('http://localhost:8000/'), 'http://localhost:8000');
+    assert.equal(apiEndpoint('http://127.0.0.1:8000'), 'http://127.0.0.1:8000/api/items');
+    assert.throws(() => normaliseDocketUrl('http://docket.example/'), /Use HTTPS/);
 });
 
 test('rejects invalid API URLs and ambiguous request targets', () => {
-    assert.throws(() => normaliseApiEndpoint('not a URL'), /complete API URL/);
-    assert.throws(() => normaliseApiEndpoint('javascript:alert(1)'), /must use HTTPS/);
-    assert.throws(() => normaliseApiEndpoint('https://user:pass@docket.example/api/items'), /must not contain credentials/);
-    assert.throws(() => normaliseApiEndpoint('https://docket.example/api/items?next=other'), /must not contain credentials/);
-    assert.throws(() => normaliseApiEndpoint('https://docket.example/'), /must end in \/api\/items/);
+    assert.throws(() => normaliseDocketUrl('not a URL'), /base URL/);
+    assert.throws(() => normaliseDocketUrl('javascript:alert(1)'), /must use HTTPS/);
+    assert.throws(() => normaliseDocketUrl('https://user:pass@docket.example/'), /must not contain credentials/);
+    assert.throws(() => normaliseDocketUrl('https://docket.example/?next=other'), /must not contain credentials/);
+    assert.throws(() => normaliseDocketUrl('https://docket.example/api/items'), /not its \/api\/items endpoint/);
 });
 
 test('requests access only to the configured API origin', () => {
-    assert.equal(permissionPattern('https://docket.example/prefix/api/items'), 'https://docket.example/*');
-    assert.equal(permissionPattern('http://localhost:8000/api/items'), 'http://localhost/*');
+    assert.equal(permissionPattern('https://docket.example/prefix'), 'https://docket.example/*');
+    assert.equal(permissionPattern('http://localhost:8000'), 'http://localhost/*');
 });
 
 test('allows only regular web pages to be saved', () => {

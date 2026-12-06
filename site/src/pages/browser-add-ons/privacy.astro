@@ -16,14 +16,14 @@ import SiteHeader from '../../components/SiteHeader.astro';
             <p class="privacy-intro">The Docket add-ons for Chrome and Firefox connect to the Docket server that each person chooses. They do not use a WebberZone-operated service or relay.</p>
 
             <h2>Information stored in your browser</h2>
-            <p>The add-on stores the Docket API URL, API token and your data-use acknowledgement in local browser extension storage. It does not use browser sync, analytics or advertising.</p>
+            <p>The add-on stores the Docket site URL, API token and your data-use acknowledgement in local browser extension storage. It does not use browser sync, analytics or advertising.</p>
 
             <h2>Information sent to your Docket site</h2>
-            <p>When you click the add-on on a web page, it reads that tab's URL and title and sends them with your API token to the Docket API URL you configured. The request is sent directly to your Docket server and is used to save that page. The add-on does not inspect page text or body, cookies, or your browsing history, and it does not send anything until you click its button.</p>
+            <p>When you click the add-on on a web page, it reads that tab's URL and title and sends them with your API token to the <code>/api/items</code> endpoint on the Docket site URL you configured. The request is sent directly to your Docket server and is used to save that page. The add-on does not inspect page text or body, cookies, or your browsing history, and it does not send anything until you click its button.</p>
             <p>Your Docket server receives the request and processes it under the privacy practices of that installation. The add-on does not send your page details or token to WebberZone.</p>
 
             <h2>Permissions and security</h2>
-            <p>The add-on requests access only to the hostname in the Docket API URL you enter. Use HTTPS for your Docket site. HTTP is accepted only for <code>localhost</code> and <code>127.0.0.1</code> development sites.</p>
+            <p>The add-on requests access only to the hostname in the Docket site URL you enter. Use HTTPS for your Docket site. HTTP is accepted only for <code>localhost</code> and <code>127.0.0.1</code> development sites.</p>
 
             <h2>Disconnect and revoke access</h2>
             <p>Use <strong>Disconnect</strong> in the add-on settings to remove the stored URL, token and hostname permission. You can revoke the API token at any time in <strong>Settings → API tokens</strong> in your Docket installation. Revoking the token prevents further saves from that add-on.</p>

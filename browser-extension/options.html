@@ -18,9 +18,9 @@
         </div>
 
         <form id="settings-form">
-            <label for="endpoint">Docket API URL</label>
-            <input id="endpoint" name="endpoint" type="url" inputmode="url" placeholder="https://docket.example/api/items" autocomplete="url" required>
-            <p class="hint">Copy the complete URL from <strong>Settings → API tokens</strong> in Docket.</p>
+            <label for="docket-url">Docket site URL</label>
+            <input id="docket-url" name="docket-url" type="url" inputmode="url" placeholder="https://docket.example/" autocomplete="url" required>
+            <p class="hint">Enter the address you use to open your Docket site, such as <strong>https://app.example.com/</strong>. The add-on adds <code>/api/items</code> automatically.</p>
 
             <label for="token">API token</label>
             <input id="token" name="token" type="password" autocomplete="off" spellcheck="false" required>

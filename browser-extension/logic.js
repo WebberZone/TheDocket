@@ -1,35 +1,44 @@
-export function normaliseApiEndpoint(value) {
-    let endpoint;
+export function normaliseDocketUrl(value) {
+    let docketUrl;
 
     try {
-        endpoint = new URL(value.trim());
+        docketUrl = new URL(value.trim());
     } catch {
-        throw new Error('Enter the complete API URL shown in Docket Settings.');
+        throw new Error('Enter the base URL of your Docket site.');
     }
 
-    if (!['https:', 'http:'].includes(endpoint.protocol)) {
-        throw new Error('The API URL must use HTTPS.');
+    if (!['https:', 'http:'].includes(docketUrl.protocol)) {
+        throw new Error('The Docket site URL must use HTTPS.');
     }
 
     const localHosts = new Set(['localhost', '127.0.0.1']);
 
-    if (endpoint.protocol === 'http:' && !localHosts.has(endpoint.hostname.toLowerCase())) {
+    if (docketUrl.protocol === 'http:' && !localHosts.has(docketUrl.hostname.toLowerCase())) {
         throw new Error('Use HTTPS for your Docket site. HTTP is allowed only on localhost.');
     }
 
-    if (endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
-        throw new Error('The API URL must not contain credentials, a query string, or a fragment.');
+    if (docketUrl.username || docketUrl.password || docketUrl.search || docketUrl.hash) {
+        throw new Error('The Docket site URL must not contain credentials, a query string, or a fragment.');
     }
 
-    const path = endpoint.pathname.replace(/\/+$/, '');
+    const path = docketUrl.pathname.replace(/\/+$/, '');
 
-    if (!path.endsWith('/api/items')) {
-        throw new Error('The API URL must end in /api/items. Copy it from Docket Settings → API tokens.');
+    if (path.endsWith('/api/items')) {
+        throw new Error('Enter your Docket site URL, not its /api/items endpoint.');
     }
 
-    endpoint.pathname = path;
+    docketUrl.pathname = path || '/';
 
-    return endpoint.href;
+    return docketUrl.href.replace(/\/$/, '');
+}
+
+export function apiEndpoint(value) {
+    const docketUrl = new URL(normaliseDocketUrl(value));
+    const path = docketUrl.pathname.replace(/\/+$/, '');
+
+    docketUrl.pathname = `${path}/api/items`;
+
+    return docketUrl.href;
 }
 
 export function permissionPattern(value) {
