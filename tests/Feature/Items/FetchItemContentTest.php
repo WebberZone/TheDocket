@@ -266,6 +266,33 @@ class FetchItemContentTest extends TestCase
         $this->assertStringContainsString('Could not find any article text', (string) $item->fetch_error);
     }
 
+    public function test_refetching_a_link_heavy_homepage_clears_the_bad_saved_copy(): void
+    {
+        $sections = '';
+        for ($index = 1; $index <= 20; $index++) {
+            $sections .= '<section><h2>Plugin solution '.$index.'</h2><a href="/plugins/'.$index.'">'.str_repeat('Useful plugin details for website owners. ', 2).'</a></section>';
+        }
+        $html = '<!doctype html><html><head><title>WebberZone</title><meta name="description" content="WordPress plugins for publishers"></head><body><main><h1>WebberZone</h1>'.$sections.'</main></body></html>';
+        Http::fake([self::ARTICLE_URL => Http::response($html, 200, ['Content-Type' => 'text/html'])]);
+        $item = $this->item([
+            'content_html' => '<p>Old inaccurate landing page copy.</p>',
+            'content_text' => 'Old inaccurate landing page copy.',
+            'word_count' => 5,
+            'reading_time' => 1,
+            'fetch_status' => FetchStatus::Fetched,
+        ]);
+
+        FetchItemContent::dispatchSync($item);
+        $item->refresh();
+
+        $this->assertSame(FetchStatus::Failed, $item->fetch_status);
+        $this->assertNull($item->content_html);
+        $this->assertNull($item->content_text);
+        $this->assertSame(0, $item->word_count);
+        $this->assertSame(0, $item->reading_time);
+        $this->assertStringContainsString('link-heavy landing page', (string) $item->fetch_error);
+    }
+
     public function test_a_legacy_charset_is_converted_to_utf8(): void
     {
         $html = (string) file_get_contents(base_path('tests/Fixtures/article.html'));

@@ -95,9 +95,21 @@ class Settings
             ],
             'screenshots.enabled' => [
                 'label' => 'Capture browser screenshot previews',
-                'help' => 'Optional. Requires the separate self-hosted renderer. Docket sends saved page URLs to that renderer; if it is unavailable, featured images and the placeholder remain in use.',
+                'help' => 'Optional. When configured, Docket sends saved page URLs to Cloudflare Browser Run and stores the returned screenshot privately. Otherwise, featured images and the placeholder remain in use.',
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
+            ],
+            'screenshots.cloudflare_account_id' => [
+                'label' => 'Cloudflare account ID',
+                'help' => 'The account ID shown in your Cloudflare dashboard. Screenshot previews stay off until both this and an API token are configured.',
+                'type' => 'string',
+                'rules' => ['nullable', 'string', 'regex:/^[a-f0-9]{32}$/i'],
+            ],
+            'screenshots.cloudflare_api_token' => [
+                'label' => 'Cloudflare API token',
+                'help' => 'Create a token with Browser Run – Edit permission. The token is encrypted with this installation’s APP_KEY and is never displayed again.',
+                'type' => 'secret',
+                'rules' => ['nullable', 'string', 'max:4096'],
             ],
             'offline.articles' => [
                 'label' => 'Articles kept for offline reading',
@@ -131,6 +143,10 @@ class Settings
      */
     public function get(string $key, mixed $default = null): mixed
     {
+        if ($key === 'screenshots.cloudflare_api_token') {
+            return app(EncryptedSetting::class)->get($key) ?? $default ?? config("docket.$key");
+        }
+
         return $this->all()[$key] ?? $default ?? config("docket.$key");
     }
 
@@ -148,6 +164,10 @@ class Settings
 
                 $merged = [];
                 foreach (array_keys(self::fields()) as $key) {
+                    if (self::fields()[$key]['type'] === 'secret') {
+                        continue;
+                    }
+
                     $merged[$key] = $rows[$key] ?? config("docket.$key");
                 }
 
@@ -161,6 +181,13 @@ class Settings
      */
     public function set(string $key, mixed $value): void
     {
+        if ((self::fields()[$key]['type'] ?? null) === 'secret') {
+            app(EncryptedSetting::class)->set($key, is_string($value) ? $value : null);
+            Cache::forget(self::CACHE_KEY);
+
+            return;
+        }
+
         Setting::updateOrCreate(
             ['key' => $key],
             ['value' => $this->cast($key, $value)]
@@ -174,6 +201,10 @@ class Settings
      */
     public function forInput(string $key): string
     {
+        if ($key === 'screenshots.cloudflare_api_token') {
+            return '';
+        }
+
         $value = $this->all()[$key] ?? null;
 
         if (is_array($value)) {

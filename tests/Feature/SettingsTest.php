@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\EncryptedSetting;
+use App\Services\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -58,6 +60,73 @@ class SettingsTest extends TestCase
 
         $this->assertTrue(settings('images.convert_to_webp'));
         $this->assertSame(67, settings('images.webp_quality'));
+    }
+
+    public function test_cloudflare_api_token_is_encrypted_and_never_rendered_back(): void
+    {
+        $token = 'cloudflare-secret-token-value';
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->patch('/settings', $this->validSettingsPayload([
+                'screenshots_cloudflare_account_id' => str_repeat('a', 32),
+                'screenshots_cloudflare_api_token' => $token,
+            ]))
+            ->assertRedirect('/settings');
+
+        $stored = Setting::query()->where('key', 'screenshots.cloudflare_api_token')->firstOrFail()->value;
+        $this->assertNotSame($token, $stored['encrypted']);
+        $this->assertSame($token, app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token'));
+
+        $this->actingAs($user)->get('/settings')->assertOk()->assertDontSee($token);
+    }
+
+    public function test_screenshot_settings_form_can_be_saved_without_the_general_settings_fields(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->patch('/settings', [
+                'screenshots_enabled' => '1',
+                'screenshots_cloudflare_account_id' => str_repeat('a', 32),
+                'screenshots_cloudflare_api_token' => 'short-token',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/settings');
+
+        $this->assertTrue(settings('screenshots.enabled'));
+        $this->assertSame(str_repeat('a', 32), settings('screenshots.cloudflare_account_id'));
+        $this->assertSame('short-token', app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token'));
+    }
+
+    public function test_general_settings_form_can_be_saved_without_screenshot_fields(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->patch('/settings', $this->validSettingsPayload())
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/settings');
+
+        $this->assertFalse(settings('screenshots.enabled'));
+    }
+
+    public function test_cloudflare_api_token_can_be_removed(): void
+    {
+        app(EncryptedSetting::class)->set('screenshots.cloudflare_api_token', 'secret-token');
+
+        $this->actingAs(User::factory()->create())
+            ->delete('/settings/cloudflare-token')
+            ->assertRedirect('/settings');
+
+        $this->assertNull(app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token'));
+    }
+
+    public function test_generic_settings_writer_also_encrypts_secret_fields(): void
+    {
+        $token = 'generic-settings-secret-token';
+
+        app(Settings::class)->set('screenshots.cloudflare_api_token', $token);
+
+        $stored = Setting::query()->where('key', 'screenshots.cloudflare_api_token')->firstOrFail()->value;
+        $this->assertNotSame($token, $stored['encrypted']);
+        $this->assertSame($token, app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token'));
     }
 
     public function test_out_of_range_values_are_rejected(): void

@@ -107,8 +107,8 @@ return [
 
     'screenshots' => [
         'enabled' => false,
-        'renderer_url' => env('DOCKET_SCREENSHOT_RENDERER_URL', ''),
-        'api_token' => env('DOCKET_SCREENSHOT_API_TOKEN', ''),
+        'cloudflare_account_id' => '',
+        'cloudflare_api_token' => '',
         'timeout' => 40,
         'cooldown_minutes' => 5,
     ],

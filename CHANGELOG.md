@@ -5,6 +5,18 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Added
+
+- Cloudflare Browser Run screenshot previews configured from Settings; API tokens are encrypted with the installation key.
+- Detect link-heavy landing pages and avoid saving the entire page as article text.
+
+### Changed
+
+- Remove the separately installed Chromium screenshot renderer and publish only the Docket application archive.
+- Clear a previously saved copy when a refresh confirms the page is a link-heavy landing page.
+
 ## [0.11.0] - 2026-12-06
 
 ### Added

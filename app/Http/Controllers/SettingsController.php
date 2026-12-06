@@ -4,9 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\SettingsRequest;
 use App\Notifications\BackupNotifiable;
+use App\Services\CloudflareBrowserRun;
+use App\Services\EncryptedSetting;
 use App\Services\Installer;
 use App\Services\SchedulerHeartbeat;
-use App\Services\ScreenshotRenderer;
 use App\Services\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -35,6 +36,7 @@ class SettingsController extends Controller
             'cronUrl' => route('cron.run', $installer->cronToken()),
             'fields' => Settings::fields(),
             'settings' => $this->settings,
+            'cloudflareTokenConfigured' => app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token') !== null,
             'bookmarklet' => self::bookmarklet(route('save.bookmarklet')),
             'tokens' => $request->user()->tokens()->latest()->get(),
             'plainToken' => $request->session()->get('plain_token'),
@@ -54,7 +56,7 @@ class SettingsController extends Controller
                     ? config('filesystems.disks.offsite.bucket').' @ '.config('filesystems.disks.offsite.endpoint')
                     : 'Not configured',
                 'Backup failure notifications' => app(BackupNotifiable::class)->email() ?? 'Not set',
-                'Screenshot renderer' => app(ScreenshotRenderer::class)->configured() ? 'Configured; page URLs are sent to the self-hosted renderer when enabled' : 'Not configured; screenshot previews are unavailable',
+                'Screenshot provider' => app(CloudflareBrowserRun::class)->configured() ? 'Cloudflare Browser Run is configured' : 'Cloudflare Browser Run is not configured',
             ],
         ]);
     }
@@ -65,10 +67,30 @@ class SettingsController extends Controller
     public function update(SettingsRequest $request): RedirectResponse
     {
         foreach (array_keys(Settings::fields()) as $key) {
+            if (! $request->exists(Settings::formKey($key))) {
+                continue;
+            }
+
+            if ($key === 'screenshots.cloudflare_api_token') {
+                $token = $request->input(Settings::formKey($key));
+                if (filled($token)) {
+                    app(EncryptedSetting::class)->set($key, (string) $token);
+                }
+
+                continue;
+            }
+
             $this->settings->set($key, $request->input(Settings::formKey($key)));
         }
 
         return Redirect::route('settings.edit')->with('status', 'Settings updated successfully.');
+    }
+
+    public function clearCloudflareToken(): RedirectResponse
+    {
+        app(EncryptedSetting::class)->set('screenshots.cloudflare_api_token', null);
+
+        return Redirect::route('settings.edit')->with('status', 'The Cloudflare API token was removed.');
     }
 
     /**

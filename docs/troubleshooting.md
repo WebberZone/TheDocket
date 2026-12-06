@@ -20,7 +20,7 @@ Single-link saves can fetch inline if the queue driver is synchronous. Otherwise
 
 Some sites block automated requests, require sign-in, or return formats Docket cannot extract. The link remains saved even if its article cannot be fetched. Open the original site or use **Try again** later if the failure was temporary.
 
-If a refresh completes but the extracted page is still wrong, the source may have unusual markup or mostly client-rendered content. Docket first uses its Readability parser, then falls back to a cleaned semantic `<main>` or `<article>` when the parser selects very little of the page. The original link remains available from the reader.
+If a refresh completes but the extracted page is still wrong, the source may have unusual markup or mostly client-rendered content. Docket uses its Readability parser and a cleaned semantic `<main>` or `<article>` fallback. It rejects pages that look like link-heavy landing pages instead of saving the whole page as an article. The saved link and its excerpt remain available; use **Open the original** to read that page.
 
 ## An article image is missing
 
@@ -28,7 +28,7 @@ Article images are stored privately and served through the signed-in app. Curren
 
 Image filenames are SHA-256 hashes of the downloaded image bytes, followed by the detected file type (for example, `.webp`). They are stable for identical image data and change when the source image changes; the hash does not expose the original image URL.
 
-The library thumbnail uses a browser screenshot when one has been captured, then the page's Open Graph or Readability lead image, then a bundled placeholder. Screenshot previews are optional and off by default. They need the separate self-hosted renderer described in [Screenshot previews](/docs/screenshot-previews/); Docket sends saved page URLs to that renderer only after you configure it and enable the setting.
+The library thumbnail uses a Cloudflare Browser Run screenshot when one has been captured, then the page's Open Graph or Readability lead image, then a bundled placeholder. Screenshot previews are optional and off by default. See [Screenshot previews](/docs/screenshot-previews/) to configure a Cloudflare account and token. Docket sends saved page URLs to Cloudflare only after you configure the credentials and enable the setting.
 
 ## Backups are missing
 

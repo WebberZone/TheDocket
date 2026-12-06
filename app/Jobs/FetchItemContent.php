@@ -131,6 +131,35 @@ class FetchItemContent implements ShouldQueue
         ];
 
         if (trim(strip_tags($html, '<img>')) === '') {
+            if ($article->linkHeavyLandingPage) {
+                $item->forceFill([
+                    'content_html' => null,
+                    'content_text' => null,
+                    'word_count' => 0,
+                    'reading_time' => 0,
+                    'excerpt' => $article->excerpt ?? $item->excerpt,
+                    'fetch_status' => FetchStatus::Failed,
+                    'fetch_error' => 'This page looks like a link-heavy landing page. Docket could not find an article to save; open the original link instead.',
+                ]);
+
+                if ($this->shouldReplaceTitle($item) && $article->title !== null) {
+                    $item->title = $article->title;
+                }
+
+                $item->save();
+
+                try {
+                    $screenshots->dispatch($item);
+                } catch (Throwable $exception) {
+                    Log::warning('Could not start the optional screenshot capture.', [
+                        'item' => $item->id,
+                        'exception' => $exception::class,
+                    ]);
+                }
+
+                return;
+            }
+
             // Nothing readable this time. Fill in only what was missing, so
             // a refresh of a page that has since changed or broken doesn't
             // wipe the details of the copy already saved.

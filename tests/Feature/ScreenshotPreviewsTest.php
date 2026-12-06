@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Exceptions\UnsafeUrlException;
 use App\Jobs\CaptureItemScreenshot;
 use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\User;
+use App\Services\CloudflareBrowserRun;
+use App\Services\EncryptedSetting;
 use App\Services\ScreenshotDispatcher;
-use App\Services\ScreenshotRenderer;
 use App\Services\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -29,62 +31,64 @@ class ScreenshotPreviewsTest extends TestCase
         Storage::fake(Item::DISK);
         config([
             'docket.screenshots.enabled' => true,
-            'docket.screenshots.renderer_url' => 'http://127.0.0.1:8787',
-            'docket.screenshots.api_token' => str_repeat('a', 64),
+            'docket.screenshots.cloudflare_account_id' => str_repeat('a', 32),
         ]);
+        app(EncryptedSetting::class)->set('screenshots.cloudflare_api_token', str_repeat('b', 40));
     }
 
-    public function test_renderer_is_disabled_without_configuration_and_rejects_plain_http_to_remote_hosts(): void
+    public function test_cloudflare_browser_run_requires_an_account_id_and_encrypted_api_token(): void
     {
-        config(['docket.screenshots.renderer_url' => '']);
-        $renderer = new ScreenshotRenderer();
-        $this->assertFalse($renderer->configured());
+        $browserRun = app(CloudflareBrowserRun::class);
+        $this->assertTrue($browserRun->configured());
 
-        config(['docket.screenshots.renderer_url' => 'http://renderer.example:8787']);
-        $this->assertFalse($renderer->configured());
+        app(Settings::class)->set('screenshots.cloudflare_account_id', '');
+        $this->assertFalse($browserRun->configured());
 
-        config(['docket.screenshots.renderer_url' => 'https://renderer.example']);
-        $this->assertTrue($renderer->configured());
+        app(Settings::class)->set('screenshots.cloudflare_account_id', str_repeat('a', 32));
+        app(EncryptedSetting::class)->set('screenshots.cloudflare_api_token', null);
+        $this->assertFalse($browserRun->configured());
     }
 
-    public function test_renderer_sends_only_the_page_url_and_downloads_a_bounded_jpeg(): void
+    public function test_cloudflare_screenshot_request_sends_the_saved_url_and_returns_a_bounded_jpeg(): void
     {
         $jpeg = $this->jpeg();
-        $jobId = '4b85d448-2d1d-4ca9-a72c-5e340289a243';
-        Http::fakeSequence()
-            ->push(['id' => $jobId, 'status' => 'queued'], 202)
-            ->push(['id' => $jobId, 'status' => 'complete'], 200)
-            ->push($jpeg, 200, ['Content-Type' => 'image/jpeg', 'Content-Length' => (string) strlen($jpeg)]);
+        Http::fake(['api.cloudflare.com/*' => Http::response($jpeg, 200, ['Content-Type' => 'image/jpeg'])]);
 
-        $bytes = app(ScreenshotRenderer::class)->capture('https://example.com/article?private=1');
+        $bytes = app(CloudflareBrowserRun::class)->capture('https://example.com/article?private=1');
 
         $this->assertSame($jpeg, $bytes);
         Http::assertSent(fn ($request): bool => $request->method() === 'POST'
-            && $request->url() === 'http://127.0.0.1:8787/v1/captures'
-            && $request->hasHeader('Authorization', 'Bearer '.str_repeat('a', 64))
-            && $request['url'] === 'https://example.com/article?private=1');
-        Http::assertSentCount(3);
+            && $request->url() === 'https://api.cloudflare.com/client/v4/accounts/'.str_repeat('a', 32).'/browser-run/screenshot?cacheTTL=0'
+            && $request->hasHeader('Authorization', 'Bearer '.str_repeat('b', 40))
+            && $request['url'] === 'https://example.com/article?private=1'
+            && $request['screenshotOptions']['type'] === 'jpeg');
+        Http::assertSentCount(1);
     }
 
-    public function test_renderer_rejects_redirected_or_invalid_image_responses(): void
+    public function test_cloudflare_response_must_be_a_valid_jpeg(): void
     {
-        $jobId = '4b85d448-2d1d-4ca9-a72c-5e340289a243';
-        Http::fakeSequence()
-            ->push(['id' => $jobId], 202)
-            ->push(['status' => 'complete'], 200)
-            ->push('not an image', 200, ['Content-Type' => 'image/jpeg']);
+        Http::fake(['api.cloudflare.com/*' => Http::response('not an image', 200, ['Content-Type' => 'image/jpeg'])]);
 
         $this->expectException(RuntimeException::class);
-        app(ScreenshotRenderer::class)->capture('https://example.com/article');
+        app(CloudflareBrowserRun::class)->capture('https://example.com/article');
+    }
+
+    public function test_cloudflare_request_refuses_private_page_addresses(): void
+    {
+        $this->dns->set('private.example', '127.0.0.1');
+
+        Http::fake();
+        $this->expectException(UnsafeUrlException::class);
+        app(CloudflareBrowserRun::class)->capture('https://private.example/');
     }
 
     public function test_dispatch_is_optional_and_applies_a_per_item_cooldown(): void
     {
         Queue::fake();
         $item = Item::factory()->create();
-        $renderer = Mockery::mock(ScreenshotRenderer::class);
+        $renderer = Mockery::mock(CloudflareBrowserRun::class);
         $renderer->shouldReceive('configured')->andReturn(true);
-        $this->app->instance(ScreenshotRenderer::class, $renderer);
+        $this->app->instance(CloudflareBrowserRun::class, $renderer);
         $dispatcher = app(ScreenshotDispatcher::class);
 
         $this->assertSame('queued', $dispatcher->dispatch($item));
@@ -103,7 +107,7 @@ class ScreenshotPreviewsTest extends TestCase
     {
         $jpeg = $this->jpeg();
         $item = Item::factory()->create();
-        $renderer = Mockery::mock(ScreenshotRenderer::class);
+        $renderer = Mockery::mock(CloudflareBrowserRun::class);
         $renderer->shouldReceive('configured')->andReturn(true);
         $renderer->shouldReceive('capture')->once()->with($item->url)->andReturn($jpeg);
 
@@ -120,7 +124,7 @@ class ScreenshotPreviewsTest extends TestCase
         $old = str_repeat('a', 64).'.jpg';
         $item = Item::factory()->create(['screenshot_path' => $old]);
         Storage::disk(Item::DISK)->put("items/{$item->id}/{$old}", 'old preview');
-        $renderer = Mockery::mock(ScreenshotRenderer::class);
+        $renderer = Mockery::mock(CloudflareBrowserRun::class);
         $renderer->shouldReceive('configured')->andReturn(true);
         $renderer->shouldReceive('capture')->once()->with($item->url)->andReturn($this->jpeg());
 
@@ -136,7 +140,7 @@ class ScreenshotPreviewsTest extends TestCase
             'screenshot_path' => str_repeat('a', 64).'.jpg',
             'screenshot_status' => 'ready',
         ]);
-        $renderer = Mockery::mock(ScreenshotRenderer::class);
+        $renderer = Mockery::mock(CloudflareBrowserRun::class);
         $renderer->shouldReceive('configured')->andReturn(true);
         $renderer->shouldReceive('capture')->andThrow(new RuntimeException('renderer failed'));
         $job = new CaptureItemScreenshot($item);
@@ -164,10 +168,10 @@ class ScreenshotPreviewsTest extends TestCase
                 ['Content-Type' => 'text/html; charset=utf-8']
             ),
         ]);
-        $renderer = Mockery::mock(ScreenshotRenderer::class);
+        $renderer = Mockery::mock(CloudflareBrowserRun::class);
         $renderer->shouldReceive('configured')->andReturn(true);
         $renderer->shouldReceive('capture')->once()->with($item->url)->andThrow(new RuntimeException('renderer failed'));
-        $this->app->instance(ScreenshotRenderer::class, $renderer);
+        $this->app->instance(CloudflareBrowserRun::class, $renderer);
 
         FetchItemContent::dispatchSync($item);
 
@@ -179,9 +183,9 @@ class ScreenshotPreviewsTest extends TestCase
     public function test_owner_can_request_a_capture_and_guests_cannot(): void
     {
         Queue::fake();
-        $renderer = Mockery::mock(ScreenshotRenderer::class);
+        $renderer = Mockery::mock(CloudflareBrowserRun::class);
         $renderer->shouldReceive('configured')->andReturn(true);
-        $this->app->instance(ScreenshotRenderer::class, $renderer);
+        $this->app->instance(CloudflareBrowserRun::class, $renderer);
         $item = Item::factory()->create();
 
         $this->post("/items/{$item->id}/screenshot")->assertRedirect('/login');
