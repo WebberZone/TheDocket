@@ -3,7 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Item;
-use App\Services\ScreenshotRenderer;
+use App\Services\CloudflareBrowserRun;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
@@ -46,15 +46,15 @@ class CaptureItemScreenshot implements ShouldQueue
         return [30];
     }
 
-    public function handle(ScreenshotRenderer $renderer): void
+    public function handle(CloudflareBrowserRun $browserRun): void
     {
-        if (! settings('screenshots.enabled') || ! $renderer->configured()) {
+        if (! settings('screenshots.enabled') || ! $browserRun->configured()) {
             $this->item->forceFill(['screenshot_status' => 'failed'])->saveQuietly();
 
             return;
         }
 
-        $bytes = $renderer->capture($this->item->url);
+        $bytes = $browserRun->capture($this->item->url);
         $filename = hash('sha256', $bytes).'.jpg';
         $path = $this->item->storageDirectory().'/'.$filename;
         $previous = $this->item->screenshot_path;

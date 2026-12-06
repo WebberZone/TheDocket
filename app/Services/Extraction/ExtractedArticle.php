@@ -19,5 +19,6 @@ final class ExtractedArticle
         public readonly ?string $html,
         public readonly ?string $language,
         public readonly ?CarbonImmutable $publishedAt,
+        public readonly bool $linkHeavyLandingPage = false,
     ) {}
 }

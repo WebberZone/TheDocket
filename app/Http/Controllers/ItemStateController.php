@@ -34,7 +34,7 @@ class ItemStateController extends Controller
     {
         $item->unarchive();
 
-        return $this->respond($request, $item, 'Moved back to unread.');
+        return $this->respond($request, $item, 'Moved back to Inbox.');
     }
 
     public function favourite(Request $request, Item $item): JsonResponse|RedirectResponse
@@ -71,7 +71,7 @@ class ItemStateController extends Controller
             'queued' => 'Screenshot capture started. Reload this page in a minute to check for it.',
             'cooldown' => 'A screenshot was requested recently. Try again in a few minutes.',
             'failed' => 'Docket could not start the screenshot capture. Your current preview is unchanged.',
-            default => 'Screenshot previews need the optional renderer to be configured in .env and enabled in Settings.',
+            default => 'Configure Cloudflare Browser Run in Settings and enable screenshot previews first.',
         };
 
         $item->refresh();

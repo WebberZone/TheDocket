@@ -24,7 +24,10 @@ class SettingsRequest extends FormRequest
         foreach (Settings::fields() as $key => $field) {
             // Keyed by the form field name, not the dotted config path —
             // see Settings::formKey().
-            $rules[Settings::formKey($key)] = $field['rules'];
+            $formKey = Settings::formKey($key);
+            if ($this->exists($formKey)) {
+                $rules[$formKey] = $field['rules'];
+            }
         }
 
         return $rules;

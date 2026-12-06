@@ -57,7 +57,7 @@ $previewPath = $item->screenshot_path ?: $item->lead_image_path;
             <div class="mt-2 flex flex-wrap gap-1.5">
                 @foreach ($item->tags as $tag)
                     <a href="{{ route('items.tagged', $tag) }}"
-                        class="rounded-full bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-800 hover:bg-teal-100">{{ $tag->name }}</a>
+                        class="inline-flex min-h-6 items-center rounded-full bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-800 hover:bg-teal-100">{{ $tag->name }}</a>
                 @endforeach
             </div>
         @endif
@@ -67,12 +67,12 @@ $previewPath = $item->screenshot_path ?: $item->lead_image_path;
                 <form method="post" action="{{ route('items.archive.destroy', $item) }}">
                     @csrf
                     @method('delete')
-                    <button type="submit" class="cursor-pointer text-slate-600 hover:text-teal-800">{{ __('Move to unread') }}</button>
+                    <button type="submit" class="min-h-8 px-1 text-slate-600 hover:text-teal-800">{{ __('Move to Inbox') }}</button>
                 </form>
             @else
                 <form method="post" action="{{ route('items.archive.store', $item) }}">
                     @csrf
-                    <button type="submit" class="cursor-pointer text-slate-600 hover:text-teal-800">{{ __('Archive this') }}</button>
+                    <button type="submit" class="min-h-8 px-1 text-slate-600 hover:text-teal-800">{{ __('Archive this') }}</button>
                 </form>
             @endif
 
@@ -81,7 +81,7 @@ $previewPath = $item->screenshot_path ?: $item->lead_image_path;
                 @if ($item->is_favourite)
                     @method('delete')
                 @endif
-                <button type="submit" class="cursor-pointer {{ $item->is_favourite ? 'text-amber-600' : 'text-slate-600' }} hover:text-teal-800"
+                <button type="submit" class="min-h-8 px-1 {{ $item->is_favourite ? 'text-amber-600' : 'text-slate-600' }} hover:text-teal-800"
                     aria-pressed="{{ $item->is_favourite ? 'true' : 'false' }}">
                     {{ $item->is_favourite ? __('★ Favourite') : __('☆ Favourite') }}
                 </button>
@@ -90,18 +90,18 @@ $previewPath = $item->screenshot_path ?: $item->lead_image_path;
             @if ($failed)
                 <form method="post" action="{{ route('items.retry', $item) }}">
                     @csrf
-                    <button type="submit" class="cursor-pointer text-slate-600 hover:text-teal-800">{{ __('Try again') }}</button>
+                    <button type="submit" class="min-h-8 px-1 text-slate-600 hover:text-teal-800">{{ __('Try again') }}</button>
                 </form>
             @endif
 
             <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer"
-                class="text-slate-600 hover:text-teal-800">{{ __('Original') }} ↗</a>
+                class="inline-flex min-h-8 items-center px-1 text-slate-600 hover:text-teal-800">{{ __('Original') }} ↗</a>
 
             <form method="post" action="{{ route('items.destroy', $item) }}"
                 data-confirm="{{ __('Delete this item? This cannot be undone.') }}">
                 @csrf
                 @method('delete')
-                <button type="submit" class="cursor-pointer text-slate-500 hover:text-red-700">{{ __('Delete') }}</button>
+                <button type="submit" class="min-h-8 px-1 text-slate-600 hover:text-red-700">{{ __('Delete') }}</button>
             </form>
         </div>
     </div>

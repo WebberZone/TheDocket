@@ -16,6 +16,7 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -131,6 +132,44 @@ class FetchItemContent implements ShouldQueue
         ];
 
         if (trim(strip_tags($html, '<img>')) === '') {
+            if ($article->linkHeavyLandingPage) {
+                $previousLeadImage = $item->lead_image_path;
+                $item->forceFill([
+                    'lead_image_url' => null,
+                    'lead_image_path' => null,
+                    'content_html' => null,
+                    'content_text' => null,
+                    'word_count' => 0,
+                    'reading_time' => 0,
+                    'excerpt' => $article->excerpt ?? $item->excerpt,
+                    'fetch_status' => FetchStatus::Failed,
+                    'fetch_error' => 'This page looks like a link-heavy landing page. Docket could not find an article to save; open the original link instead.',
+                ]);
+
+                if ($this->shouldReplaceTitle($item) && $article->title !== null) {
+                    $item->title = $article->title;
+                }
+
+                $item->save();
+
+                if (is_string($previousLeadImage)
+                    && preg_match('/^[a-f0-9]{64}\.(?:png|jpe?g|gif|webp)$/i', $previousLeadImage) === 1
+                    && $previousLeadImage !== $item->screenshot_path) {
+                    Storage::disk(Item::DISK)->delete($item->storageDirectory().'/'.$previousLeadImage);
+                }
+
+                try {
+                    $screenshots->dispatch($item);
+                } catch (Throwable $exception) {
+                    Log::warning('Could not start the optional screenshot capture.', [
+                        'item' => $item->id,
+                        'exception' => $exception::class,
+                    ]);
+                }
+
+                return;
+            }
+
             // Nothing readable this time. Fill in only what was missing, so
             // a refresh of a page that has since changed or broken doesn't
             // wipe the details of the copy already saved.

@@ -8,7 +8,7 @@
     "src": "node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CPLGzrYT.css",
+    "file": "assets/app-DHr9fd-y.css",
     "name": "app",
     "names": [
       "app.css"
@@ -21,7 +21,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-D2ZwaT66.js",
+    "file": "assets/app-DxcK6rwj.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true

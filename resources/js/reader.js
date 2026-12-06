@@ -92,6 +92,15 @@ export default () => ({
         this.prefs.size = Math.min(SIZES.max, Math.max(SIZES.min, size));
     },
 
+    closePanel() {
+        if (!this.panel) {
+            return;
+        }
+
+        this.panel = false;
+        this.$nextTick(() => document.querySelector('[aria-controls="reader-appearance-panel"]')?.focus());
+    },
+
     scrollable() {
         return Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
     },

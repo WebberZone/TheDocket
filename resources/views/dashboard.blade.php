@@ -1,13 +1,13 @@
 <x-app-layout>
     <x-slot name="header">
         <h1 class="text-2xl font-semibold text-slate-900">Dashboard</h1>
-        <p class="mt-1 text-sm text-slate-600">A quick look at your reading queue and saved links.</p>
+        <p class="mt-1 text-sm text-slate-600">A quick look at your Inbox and saved links.</p>
     </x-slot>
 
     <div class="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
         <section aria-label="Reading overview" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <a href="{{ route('items.index') }}" class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:ring-teal-500">
-                <p class="text-sm font-medium text-slate-600">Unread</p><p class="mt-2 text-3xl font-semibold">{{ $unreadCount }}</p>
+                <p class="text-sm font-medium text-slate-600">Inbox</p><p class="mt-2 text-3xl font-semibold">{{ $unreadCount }}</p>
             </a>
             <a href="{{ route('items.index', ['fetch' => 'pending']) }}" class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:ring-teal-500">
                 <p class="text-sm font-medium text-slate-600">Waiting to fetch</p><p class="mt-2 text-3xl font-semibold">{{ $pendingCount }}</p>
@@ -22,10 +22,10 @@
 
         <section class="grid gap-8 lg:grid-cols-2">
             <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
-                <div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-semibold">Newest unread</h2><a class="text-sm font-medium text-teal-800 underline" href="{{ route('items.index') }}">View all</a></div>
+                <div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-semibold">Inbox</h2><a class="text-sm font-medium text-teal-800 underline" href="{{ route('items.index') }}">View all</a></div>
                 @forelse ($newestUnread as $item)
                     <a class="block border-t border-slate-100 py-3 hover:bg-slate-50" href="{{ route('items.show', $item) }}"><span class="font-medium">{{ $item->title ?: $item->url }}</span><span class="mt-1 block truncate text-sm text-slate-600">{{ $item->site_name ?: $item->url }}</span></a>
-                @empty <p class="text-sm text-slate-600">Your unread queue is empty.</p> @endforelse
+                @empty <p class="text-sm text-slate-600">Your Inbox is empty.</p> @endforelse
             </div>
             <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
                 <div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-semibold">Fetch failures</h2><a class="text-sm font-medium text-teal-800 underline" href="{{ route('items.index', ['fetch' => 'failed']) }}">View all</a></div>

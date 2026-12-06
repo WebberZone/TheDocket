@@ -1,0 +1,765 @@
+<?php
+
+namespace App\Services;
+
+use App\Support\Docket;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\UriInterface;
+use RuntimeException;
+use Symfony\Component\Process\Process;
+use Throwable;
+use ZipArchive;
+
+class GitHubReleaseUpdater
+{
+    private const API = 'https://api.github.com/repos/WebberZone/TheDocket/releases/latest';
+
+    private const MAX_ARCHIVE_BYTES = 80_000_000;
+
+    private const MAX_UNCOMPRESSED_BYTES = 300_000_000;
+
+    private const MAX_ENTRIES = 20_000;
+
+    public function __construct(private readonly ?string $rootPath = null) {}
+
+    public function supported(): bool
+    {
+        return ! file_exists($this->root().'/.git')
+            && is_file($this->root().'/public/index.php')
+            && is_writable($this->root())
+            && extension_loaded('zip');
+    }
+
+    /** @return array{current: string, latest: string, available: bool, current_is_newer: bool, name: string, notes: string, published_at: string, download_size: int} */
+    public function check(): array
+    {
+        if (! $this->supported()) {
+            throw new RuntimeException('In-app updates are available only for writable release ZIP installations.');
+        }
+
+        return Cache::remember('docket.release-update.latest', now()->addMinutes(10), fn (): array => $this->fetchLatest());
+    }
+
+    /** @return array{current: string, latest: string, available: bool, current_is_newer: bool, name: string, notes: string, published_at: string, download_size: int} */
+    private function fetchLatest(): array
+    {
+        $response = Http::acceptJson()
+            ->withUserAgent('Docket/'.Docket::VERSION)
+            ->timeout(15)
+            ->get(self::API);
+
+        if (! $response->successful()) {
+            throw new RuntimeException('GitHub could not be reached to check for a release.');
+        }
+
+        $release = $response->json();
+        $tag = is_array($release) ? ($release['tag_name'] ?? null) : null;
+        if (! is_string($tag) || ! preg_match('/^v(\d+\.\d+\.\d+)$/', $tag, $matches)
+            || ($release['draft'] ?? true) || ($release['prerelease'] ?? true)) {
+            throw new RuntimeException('GitHub did not return a stable Docket release.');
+        }
+
+        $version = $matches[1];
+        $available = version_compare($version, Docket::VERSION, '>');
+        if (! $available) {
+            return [
+                'current' => Docket::VERSION,
+                'latest' => $version,
+                'available' => false,
+                'current_is_newer' => version_compare(Docket::VERSION, $version, '>'),
+                'name' => is_string($release['name'] ?? null) ? $release['name'] : $tag,
+                'notes' => is_string($release['body'] ?? null) ? mb_substr($release['body'], 0, 20_000) : '',
+                'published_at' => is_string($release['published_at'] ?? null) ? $release['published_at'] : '',
+                'download_size' => 0,
+            ];
+        }
+
+        $assets = collect($release['assets'] ?? [])->keyBy('name');
+        $archiveName = 'docket-'.$version.'.zip';
+        $checksumName = $archiveName.'.sha256';
+        $archive = $assets->get($archiveName);
+        $checksum = $assets->get($checksumName);
+
+        if (! is_array($archive) || ! is_array($checksum)
+            || ! $this->isOfficialAsset($archive, $tag, $archiveName)
+            || ! $this->isOfficialAsset($checksum, $tag, $checksumName)
+            || ! is_int($archive['size'] ?? null)
+            || $archive['size'] < 1 || $archive['size'] > self::MAX_ARCHIVE_BYTES) {
+            throw new RuntimeException('This release is missing a valid Docket archive and checksum.');
+        }
+
+        return [
+            'current' => Docket::VERSION,
+            'latest' => $version,
+            'available' => true,
+            'current_is_newer' => false,
+            'name' => is_string($release['name'] ?? null) ? $release['name'] : $tag,
+            'notes' => is_string($release['body'] ?? null) ? mb_substr($release['body'], 0, 20_000) : '',
+            'published_at' => is_string($release['published_at'] ?? null) ? $release['published_at'] : '',
+            'download_size' => $archive['size'],
+        ];
+    }
+
+    public function install(string $version): void
+    {
+        $lock = Cache::lock('docket.release-update', 900);
+        if (! $lock->get()) {
+            throw new RuntimeException('Another Docket update is already running.');
+        }
+
+        $maintenance = false;
+        $filesChanged = false;
+        $databaseMayHaveChanged = false;
+        $databaseBackup = null;
+        $codeBackup = null;
+        $stage = null;
+        $archivePath = null;
+        $checksumPath = null;
+        $root = $this->root();
+        $work = storage_path('app/updates');
+
+        try {
+            @set_time_limit(0);
+            ignore_user_abort(true);
+            $release = $this->check();
+            if (! $release['available'] || $release['latest'] !== $version) {
+                throw new RuntimeException('The selected release is no longer the latest stable update.');
+            }
+
+            $this->preflight($release['download_size']);
+            if (config('database.default') !== 'sqlite') {
+                throw new RuntimeException('The updater currently supports SQLite installations only. Use the manual update steps for this database configuration.');
+            }
+
+            if (! is_dir($work) && ! mkdir($work, 0700, true) && ! is_dir($work)) {
+                throw new RuntimeException('Docket could not create a private update staging directory.');
+            }
+
+            $archiveName = 'docket-'.$version.'.zip';
+            $tag = 'v'.$version;
+            $assets = $this->assetsFor($tag, $archiveName);
+            $archivePath = $work.'/'.$archiveName;
+            $checksumPath = $archivePath.'.sha256';
+            $this->download($assets['checksum'], $checksumPath, 4096);
+            $this->download($assets['archive'], $archivePath, self::MAX_ARCHIVE_BYTES);
+            $this->verifyChecksum($archivePath, $checksumPath, $archiveName);
+            $archiveSize = $this->archiveSize($archivePath);
+            $this->preflightStaging($archiveSize['total'], $archiveSize['largest']);
+
+            $stage = $work.'/stage-'.$version;
+            $this->removeTree($stage);
+            $this->extractSafely($archivePath, $stage, $version);
+            $this->preflightTargets($stage, $root);
+            Artisan::call('down', ['--retry' => 60]);
+            $maintenance = true;
+            DB::disconnect();
+            $databaseBackup = $this->backupDatabase($work);
+            $codeBackup = $work.'/code-before-'.Docket::VERSION.'-'.now()->format('YmdHis').'.zip';
+            $this->backupCode($root, $codeBackup);
+            $filesChanged = true;
+            $this->applyFiles($stage, $root);
+            DB::purge();
+            if (function_exists('opcache_reset')) {
+                opcache_reset();
+            }
+
+            $databaseMayHaveChanged = true;
+            $php = app(Installer::class)->cliPhp();
+            $this->runCommand([$php, 'artisan', 'migrate', '--force'], $root, 600, 'Database migrations failed');
+            $this->runCommand([$php, 'artisan', 'route:list', '--json'], $root, 60, 'The updated application failed its health check');
+
+            if (Artisan::call('optimize:clear') !== 0 || Artisan::call('queue:restart') !== 0) {
+                throw new RuntimeException('Docket could not refresh its caches and queue worker after updating.');
+            }
+            if (Artisan::call('up') !== 0) {
+                throw new RuntimeException('Docket could not leave maintenance mode after updating.');
+            }
+            $maintenance = false;
+            Cache::forget('docket.release-update.latest');
+            $this->cleanupSuccessfulUpdate($work, $archivePath, $checksumPath, $stage);
+        } catch (Throwable $exception) {
+            if ($maintenance) {
+                try {
+                    if ($filesChanged && $codeBackup !== null && $stage !== null && is_file($codeBackup)) {
+                        $this->restoreCode($codeBackup, $stage, $root);
+                    }
+                    if ($databaseMayHaveChanged && $databaseBackup !== null && is_file($databaseBackup)) {
+                        DB::purge();
+                        if (! copy($databaseBackup, $this->databaseFile())) {
+                            throw new RuntimeException('The SQLite database backup could not be restored.');
+                        }
+                    }
+                    if (function_exists('opcache_reset')) {
+                        opcache_reset();
+                    }
+                    if (Artisan::call('optimize:clear') !== 0 || Artisan::call('up') !== 0) {
+                        throw new RuntimeException('The previous version could not be restored to service.');
+                    }
+                    $maintenance = false;
+                } catch (Throwable $restoreError) {
+                    Log::critical('Docket update rollback failed.', ['exception' => $restoreError::class]);
+                    $maintenance = false;
+                    throw new RuntimeException('The update failed and automatic rollback was incomplete. Docket has been left in maintenance mode. Restore the code archive and SQLite backup from storage/app/updates.', 0, $restoreError);
+                }
+            }
+
+            throw $exception;
+        } finally {
+            if ($maintenance) {
+                try {
+                    Artisan::call('up');
+                } catch (Throwable $exception) {
+                    Log::critical('Docket could not leave maintenance mode after an update.', ['exception' => $exception::class]);
+                }
+            }
+            $lock->release();
+        }
+    }
+
+    /** @return array{archive: array<string, mixed>, checksum: array<string, mixed>} */
+    private function assetsFor(string $tag, string $archiveName): array
+    {
+        $response = Http::acceptJson()->timeout(15)->get(self::API);
+        if (! $response->successful()) {
+            throw new RuntimeException('GitHub could not be reached to prepare the update.');
+        }
+
+        $assets = collect($response->json('assets', []))->keyBy('name');
+        $archive = $assets->get($archiveName);
+        $checksum = $assets->get($archiveName.'.sha256');
+        if (! is_array($archive) || ! is_array($checksum)
+            || ! $this->isOfficialAsset($archive, $tag, $archiveName)
+            || ! $this->isOfficialAsset($checksum, $tag, $archiveName.'.sha256')) {
+            throw new RuntimeException('The release assets could not be verified.');
+        }
+
+        return ['archive' => $archive, 'checksum' => $checksum];
+    }
+
+    /** @param array<string, mixed> $asset */
+    private function isOfficialAsset(array $asset, string $tag, string $name): bool
+    {
+        return ($asset['name'] ?? null) === $name
+            && ($asset['state'] ?? 'uploaded') === 'uploaded'
+            && ($asset['browser_download_url'] ?? null) === 'https://github.com/WebberZone/TheDocket/releases/download/'.$tag.'/'.$name;
+    }
+
+    /** @param array<string, mixed> $asset */
+    private function download(array $asset, string $destination, int $maxBytes): void
+    {
+        if (! is_string($asset['browser_download_url'] ?? null)
+            || ! str_starts_with($asset['browser_download_url'], 'https://github.com/WebberZone/TheDocket/releases/download/')) {
+            throw new RuntimeException('GitHub returned an unexpected asset URL.');
+        }
+
+        $response = Http::withOptions([
+            'stream' => true,
+            'allow_redirects' => [
+                'max' => 3,
+                'protocols' => ['https'],
+                'on_redirect' => static function (RequestInterface $request, ResponseInterface $response, UriInterface $uri): void {
+                    if (! in_array(parse_url((string) $uri, PHP_URL_HOST), ['github.com', 'release-assets.githubusercontent.com'], true)) {
+                        throw new RuntimeException('GitHub redirected the update to an unexpected host.');
+                    }
+                },
+            ],
+        ])
+            ->timeout(120)
+            ->get($asset['browser_download_url']);
+
+        if (! $response->successful()) {
+            throw new RuntimeException('The update asset could not be downloaded safely.');
+        }
+
+        $body = $response->toPsrResponse()->getBody();
+        $contentLength = trim((string) $response->header('Content-Length'));
+        if (ctype_digit($contentLength) && (int) $contentLength > $maxBytes) {
+            throw new RuntimeException('The update asset exceeds the allowed download size.');
+        }
+
+        $output = fopen($destination, 'wb');
+        if ($output === false) {
+            throw new RuntimeException('Docket could not write the update asset to its private staging directory.');
+        }
+
+        try {
+            $downloaded = 0;
+            while (! $body->eof()) {
+                $chunk = $body->read(min(8192, $maxBytes - $downloaded + 1));
+                if ($chunk === '') {
+                    throw new RuntimeException('The update asset download was incomplete.');
+                }
+                if ($downloaded + strlen($chunk) > $maxBytes) {
+                    throw new RuntimeException('The update asset exceeds the allowed download size.');
+                }
+
+                $written = 0;
+                while ($written < strlen($chunk)) {
+                    $count = fwrite($output, substr($chunk, $written));
+                    if ($count === false || $count === 0) {
+                        throw new RuntimeException('Docket could not write the update asset to its private staging directory.');
+                    }
+                    $written += $count;
+                }
+                $downloaded += $written;
+            }
+        } catch (Throwable $exception) {
+            fclose($output);
+            @unlink($destination);
+            throw $exception;
+        }
+        fclose($output);
+
+        if ($downloaded === 0) {
+            @unlink($destination);
+            throw new RuntimeException('GitHub returned an empty update asset.');
+        }
+    }
+
+    private function verifyChecksum(string $archive, string $checksumFile, string $archiveName): void
+    {
+        $contents = trim((string) file_get_contents($checksumFile));
+        if (! preg_match('/^([a-f0-9]{64})\s+\*?'.preg_quote($archiveName, '/').'$/i', $contents, $matches)
+            || ! hash_equals(strtolower($matches[1]), hash_file('sha256', $archive))) {
+            throw new RuntimeException('The release checksum did not match. No files were changed.');
+        }
+    }
+
+    private function preflight(int $archiveBytes): void
+    {
+        if (! is_writable($this->root()) || ! is_writable(storage_path()) || ! is_writable(dirname($this->databaseFile()))) {
+            throw new RuntimeException('The application, storage and database directories must be writable by PHP. No permissions were changed.');
+        }
+
+        $freeRoot = disk_free_space($this->root());
+        $freeStorage = disk_free_space(storage_path());
+        if ($freeRoot === false || $freeStorage === false
+            || $freeRoot < ($archiveBytes * 4) || $freeStorage < ($archiveBytes * 4)) {
+            throw new RuntimeException('There is not enough free disk space for staging and rollback files.');
+        }
+    }
+
+    /** @return array{total: int, largest: int} */
+    private function archiveSize(string $archivePath): array
+    {
+        $zip = new ZipArchive();
+        if ($zip->open($archivePath) !== true || $zip->numFiles < 1 || $zip->numFiles > self::MAX_ENTRIES) {
+            throw new RuntimeException('The downloaded release is not a valid Docket ZIP.');
+        }
+
+        $total = 0;
+        $largest = 0;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $size = (int) ($zip->statIndex($i)['size'] ?? 0);
+            $total += $size;
+            $largest = max($largest, $size);
+            if ($total > self::MAX_UNCOMPRESSED_BYTES) {
+                $zip->close();
+                throw new RuntimeException('The release expands beyond the allowed size.');
+            }
+        }
+        $zip->close();
+
+        return ['total' => $total, 'largest' => $largest];
+    }
+
+    private function preflightStaging(int $releaseBytes, int $largestFileBytes): void
+    {
+        $storageFree = disk_free_space(storage_path());
+        $rootFree = disk_free_space($this->root());
+        $needed = $releaseBytes + $this->codeSize($this->root()) + (int) (filesize($this->databaseFile()) ?: 0) + 16_000_000;
+        if ($storageFree === false || $rootFree === false || $storageFree < $needed
+            || $rootFree < ($largestFileBytes + 16_000_000)) {
+            throw new RuntimeException('There is not enough free disk space to stage the release and create rollback backups.');
+        }
+    }
+
+    private function codeSize(string $root): int
+    {
+        $size = 0;
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS)
+        );
+        foreach ($iterator as $entry) {
+            if (! $entry->isFile() || $entry->isLink()) {
+                continue;
+            }
+
+            $relative = str_replace('\\', '/', substr($entry->getPathname(), strlen($root) + 1));
+            if (! $this->isPersistentPath($relative) && ! str_starts_with($relative, '.git/')) {
+                $size += $entry->getSize();
+            }
+        }
+
+        return $size;
+    }
+
+    /** @param list<string> $command */
+    private function runCommand(array $command, string $workingDirectory, int $timeout, string $failure): void
+    {
+        $process = new Process($command, $workingDirectory);
+        $process->setTimeout($timeout);
+        $process->run();
+
+        if (! $process->isSuccessful()) {
+            $output = trim($process->getErrorOutput().$process->getOutput());
+            throw new RuntimeException($failure.': '.mb_substr($output, 0, 2000));
+        }
+    }
+
+    private function backupDatabase(string $work): string
+    {
+        $database = $this->databaseFile();
+        if (! is_file($database)) {
+            throw new RuntimeException('The SQLite database file could not be located for backup.');
+        }
+
+        $backup = $work.'/database-before-'.now()->format('YmdHis').'.sqlite';
+        $pdo = DB::connection()->getPdo();
+        $pdo->exec('PRAGMA wal_checkpoint(FULL)');
+        if ($pdo->exec('VACUUM INTO '.$pdo->quote($backup)) === false) {
+            throw new RuntimeException('The SQLite database backup could not be created.');
+        }
+        DB::disconnect();
+
+        return $backup;
+    }
+
+    private function backupCode(string $root, string $destination): void
+    {
+        $zip = new ZipArchive();
+        if ($zip->open($destination, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            throw new RuntimeException('The code rollback archive could not be created.');
+        }
+
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($root, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::SELF_FIRST
+        );
+        foreach ($iterator as $entry) {
+            $path = str_replace('\\', '/', substr($entry->getPathname(), strlen($root) + 1));
+            if ($this->isPersistentPath($path) || str_starts_with($path, 'storage/app/updates/')) {
+                continue;
+            }
+            if ($entry->isLink()) {
+                continue;
+            }
+            if ($entry->isDir()) {
+                $zip->addEmptyDir($path);
+            } elseif ($entry->isFile()) {
+                $zip->addFile($entry->getPathname(), $path);
+            }
+        }
+
+        if (! $zip->close()) {
+            throw new RuntimeException('The code rollback archive could not be completed.');
+        }
+    }
+
+    private function extractSafely(string $archivePath, string $stage, string $version): void
+    {
+        $zip = new ZipArchive();
+        if ($zip->open($archivePath) !== true || $zip->numFiles < 1 || $zip->numFiles > self::MAX_ENTRIES) {
+            throw new RuntimeException('The downloaded release is not a valid Docket ZIP.');
+        }
+
+        $total = 0;
+        $root = 'docket-'.$version.'/';
+        if (! mkdir($stage, 0700, true) && ! is_dir($stage)) {
+            $zip->close();
+            throw new RuntimeException('The release could not be staged.');
+        }
+
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $stat = $zip->statIndex($i);
+            $name = $stat['name'] ?? '';
+            if ($name === $root) {
+                continue;
+            }
+            if (! str_starts_with($name, $root)
+                || str_contains($name, '\\') || str_contains($name, "\0")
+                || preg_match('#(^|/)\.\.?(/|$)#', $name)
+                || str_starts_with($name, '/')) {
+                $zip->close();
+                throw new RuntimeException('The release contains an unsafe archive path.');
+            }
+
+            $relative = substr($name, strlen($root));
+            if ($relative === '' || preg_match('#(?:^|/)(?:\.env(?:\.|/|$)|\.git(?:/|$))|^(?:tests|tools|services)(?:/|$)#', $relative)) {
+                $zip->close();
+                throw new RuntimeException('The release contains files that must not be installed.');
+            }
+            if ($this->isPersistentPath($relative)) {
+                continue;
+            }
+
+            $mode = 0;
+            if ($zip->getExternalAttributesIndex($i, $opsys, $attributes) && $opsys === ZipArchive::OPSYS_UNIX) {
+                $mode = ($attributes >> 16) & 0170000;
+            }
+            if ($mode === 0120000) {
+                $zip->close();
+                throw new RuntimeException('The release contains a symbolic link.');
+            }
+
+            $total += (int) ($stat['size'] ?? 0);
+            if ($total > self::MAX_UNCOMPRESSED_BYTES) {
+                $zip->close();
+                throw new RuntimeException('The release expands beyond the allowed size.');
+            }
+
+            $target = $stage.'/'.$relative;
+            if (str_ends_with($name, '/')) {
+                if (! is_dir($target) && ! mkdir($target, 0700, true) && ! is_dir($target)) {
+                    $zip->close();
+                    throw new RuntimeException('The release directory could not be staged.');
+                }
+
+                continue;
+            }
+
+            if (! is_dir(dirname($target)) && ! mkdir(dirname($target), 0700, true) && ! is_dir(dirname($target))) {
+                $zip->close();
+                throw new RuntimeException('The release directory could not be staged.');
+            }
+
+            $input = $zip->getStream($name);
+            $output = fopen($target, 'wb');
+            if ($input === false || $output === false) {
+                if (is_resource($input)) {
+                    fclose($input);
+                }
+                if (is_resource($output)) {
+                    fclose($output);
+                }
+                $zip->close();
+                throw new RuntimeException('A release file could not be staged.');
+            }
+            stream_copy_to_stream($input, $output);
+            fclose($input);
+            fclose($output);
+            chmod($target, 0644);
+        }
+
+        $zip->close();
+        $versionFile = $stage.'/app/Support/Docket.php';
+        if (! is_file($versionFile) || ! str_contains((string) file_get_contents($versionFile), "public const VERSION = '".$version."';")) {
+            throw new RuntimeException('The staged archive does not contain the selected Docket version.');
+        }
+    }
+
+    private function applyFiles(string $stage, string $root): void
+    {
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($stage, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::SELF_FIRST
+        );
+
+        foreach ($iterator as $entry) {
+            $relative = str_replace('\\', '/', substr($entry->getPathname(), strlen($stage) + 1));
+            if ($this->isPersistentPath($relative)) {
+                continue;
+            }
+
+            $target = $root.'/'.$relative;
+            if ($entry->isDir()) {
+                if (! is_dir($target) && ! mkdir($target, 0755, true) && ! is_dir($target)) {
+                    throw new RuntimeException('Docket could not create an application directory.');
+                }
+
+                continue;
+            }
+
+            if (! $this->safeParents($root, $relative)
+                || (! is_writable(dirname($target)) && ! is_writable(dirname(dirname($target))))) {
+                throw new RuntimeException('PHP cannot write the application file: '.$relative);
+            }
+
+            $temporary = tempnam(dirname($target), '.docket-update-');
+            if ($temporary === false || ! copy($entry->getPathname(), $temporary) || ! rename($temporary, $target)) {
+                if (is_string($temporary)) {
+                    @unlink($temporary);
+                }
+                throw new RuntimeException('PHP could not replace the application file: '.$relative);
+            }
+            chmod($target, 0644);
+        }
+    }
+
+    private function restoreCode(string $backup, string $stage, string $root): void
+    {
+        $zip = new ZipArchive();
+        if ($zip->open($backup) !== true) {
+            throw new RuntimeException('The rollback archive could not be opened.');
+        }
+
+        $previousFiles = [];
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = $zip->getNameIndex($i);
+            if (! is_string($name) || $name === '' || str_starts_with($name, '/')
+                || str_contains($name, '\\') || preg_match('#(^|/)\.\.?(/|$)#', $name)
+                || $this->isPersistentPath($name)) {
+                continue;
+            }
+
+            $previousFiles[$name] = true;
+            $target = $root.'/'.$name;
+            if (str_ends_with($name, '/')) {
+                if (! is_dir($target)) {
+                    @mkdir($target, 0755, true);
+                }
+
+                continue;
+            }
+
+            if (! is_dir(dirname($target))) {
+                @mkdir(dirname($target), 0755, true);
+            }
+            if (! $this->safeParents($root, $name)) {
+                $zip->close();
+                throw new RuntimeException('The rollback path contains a symbolic link.');
+            }
+            $input = $zip->getStream($name);
+            $output = fopen($target, 'wb');
+            if ($input !== false && $output !== false) {
+                stream_copy_to_stream($input, $output);
+                fclose($input);
+                fclose($output);
+            }
+            if (is_resource($input)) {
+                fclose($input);
+            }
+        }
+        $zip->close();
+
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($stage, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST
+        );
+        foreach ($iterator as $entry) {
+            if (! $entry->isFile()) {
+                continue;
+            }
+            $relative = str_replace('\\', '/', substr($entry->getPathname(), strlen($stage) + 1));
+            if (! isset($previousFiles[$relative]) && ! $this->isPersistentPath($relative)) {
+                @unlink($root.'/'.$relative);
+            }
+        }
+    }
+
+    private function isPersistentPath(string $path): bool
+    {
+        return $path === '.env'
+            || str_starts_with($path, '.env/')
+            || $path === 'storage'
+            || str_starts_with($path, 'storage/')
+            || in_array($path, ['database/database.sqlite', 'database/database.sqlite-wal', 'database/database.sqlite-shm'], true)
+            || $path === 'bootstrap/cache'
+            || str_starts_with($path, 'bootstrap/cache/')
+            || $path === 'public/storage'
+            || str_starts_with($path, 'public/storage/');
+    }
+
+    private function databaseFile(): string
+    {
+        $configured = (string) config('database.connections.sqlite.database');
+
+        return str_starts_with($configured, DIRECTORY_SEPARATOR) ? $configured : $this->root().'/'.$configured;
+    }
+
+    private function root(): string
+    {
+        return rtrim($this->rootPath ?? base_path(), DIRECTORY_SEPARATOR);
+    }
+
+    private function preflightTargets(string $stage, string $root): void
+    {
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($stage, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::SELF_FIRST
+        );
+        foreach ($iterator as $entry) {
+            if (! $entry->isFile()) {
+                continue;
+            }
+            $relative = str_replace('\\', '/', substr($entry->getPathname(), strlen($stage) + 1));
+            if ($this->isPersistentPath($relative)) {
+                continue;
+            }
+            $directory = dirname($root.'/'.$relative);
+            while (! is_dir($directory) && dirname($directory) !== $directory) {
+                $directory = dirname($directory);
+            }
+            if (! is_dir($directory) || ! is_writable($directory) || ! $this->safeParents($root, $relative)) {
+                throw new RuntimeException('PHP cannot write the application directory for: '.$relative);
+            }
+        }
+    }
+
+    private function safeParents(string $root, string $relative): bool
+    {
+        $current = $root;
+        $parts = explode('/', $relative);
+        array_pop($parts);
+        foreach ($parts as $part) {
+            $current .= '/'.$part;
+            if (is_link($current)) {
+                return false;
+            }
+        }
+
+        return ! is_link($root.'/'.$relative);
+    }
+
+    private function removeTree(string $path): void
+    {
+        if (! is_dir($path)) {
+            return;
+        }
+
+        $iterator = new \RecursiveIteratorIterator(
+            new \RecursiveDirectoryIterator($path, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::CHILD_FIRST
+        );
+        foreach ($iterator as $entry) {
+            $entry->isDir() ? @rmdir($entry->getPathname()) : @unlink($entry->getPathname());
+        }
+        @rmdir($path);
+    }
+
+    private function cleanupSuccessfulUpdate(string $work, ?string $archive, ?string $checksum, ?string $stage): void
+    {
+        foreach ([$archive, $checksum] as $file) {
+            if ($file !== null && is_file($file) && ! @unlink($file)) {
+                Log::warning('Docket could not remove a temporary release update file.', ['path' => basename($file)]);
+            }
+        }
+
+        if ($stage !== null && is_dir($stage)) {
+            $this->removeTree($stage);
+            if (is_dir($stage)) {
+                Log::warning('Docket could not remove the temporary release staging directory.');
+            }
+        }
+
+        foreach (['code-before-*.zip', 'database-before-*.sqlite'] as $pattern) {
+            $backups = glob($work.'/'.$pattern) ?: [];
+            usort($backups, static function (string $left, string $right): int {
+                $modified = (filemtime($right) ?: 0) <=> (filemtime($left) ?: 0);
+
+                return $modified !== 0 ? $modified : strcmp(basename($right), basename($left));
+            });
+            foreach (array_slice($backups, 1) as $backup) {
+                if (! @unlink($backup)) {
+                    Log::warning('Docket could not remove an older update rollback backup.', ['path' => basename($backup)]);
+                }
+            }
+        }
+    }
+}

@@ -19,7 +19,7 @@ class ItemController extends Controller
      * Titles for each list view, keyed by the route's "view" default.
      */
     public const VIEWS = [
-        'unread' => 'Unread',
+        'unread' => 'Inbox',
         'archive' => 'Archive',
         'favourites' => 'Favourites',
         'search' => 'Search',
@@ -89,9 +89,9 @@ class ItemController extends Controller
             'sort' => $sort ?? ($q !== '' ? 'relevance' : 'newest'),
             'heading' => $view === 'tag' && $tag !== null ? $tag->name : self::VIEWS[$view],
             'description' => match ($view) {
-                'unread' => 'Links waiting in your reading queue. Archive a link when you have finished with it or no longer need it in the queue.',
-                'archive' => 'Links you have finished with or moved out of your reading queue. You can move any link back to Unread.',
-                'favourites' => 'Links you have marked as favourites. Favourites can be unread or archived.',
+                'unread' => 'Links you save appear here and stay until you archive them. Reading a link does not remove it from your Inbox.',
+                'archive' => 'Links you have finished with or moved out of your Inbox. You can move any link back to the Inbox.',
+                'favourites' => 'Links you have marked as favourites. Favourites can be in your Inbox or Archive.',
                 'search' => 'Search saved links and the text of fetched articles.',
                 default => 'Links carrying this tag. A link can have several tags.',
             },

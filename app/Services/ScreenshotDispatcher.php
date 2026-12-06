@@ -10,13 +10,13 @@ use Throwable;
 class ScreenshotDispatcher
 {
     public function __construct(
-        private readonly ScreenshotRenderer $renderer,
+        private readonly CloudflareBrowserRun $browserRun,
         private readonly SchedulerHeartbeat $heartbeat,
     ) {}
 
     public function dispatch(Item $item): string
     {
-        if (! settings('screenshots.enabled') || ! $this->renderer->configured()) {
+        if (! settings('screenshots.enabled') || ! $this->browserRun->configured()) {
             return 'unavailable';
         }
 

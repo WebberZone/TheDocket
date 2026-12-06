@@ -38,7 +38,10 @@ class ArticleExtractor
         }
 
         $semanticContent = $this->semanticContent($html, $url);
-        if ($semanticContent !== null && $this->isPoorExtraction($content, $semanticContent)) {
+        $linkHeavyLandingPage = $semanticContent !== null && $this->isLinkHeavyLandingPage($semanticContent);
+        if ($linkHeavyLandingPage) {
+            $content = null;
+        } elseif ($semanticContent !== null && $this->isPoorExtraction($content, $semanticContent)) {
             $content = $semanticContent;
         }
 
@@ -53,6 +56,7 @@ class ArticleExtractor
             html: $content !== null && trim(strip_tags($content, '<img>')) !== '' ? $content : null,
             language: $meta['language'],
             publishedAt: $meta['published_at'],
+            linkHeavyLandingPage: $linkHeavyLandingPage,
         );
     }
 
@@ -67,6 +71,32 @@ class ArticleExtractor
         $semanticWords = $this->wordCount(strip_tags($semanticContent));
 
         return $semanticWords >= 80 && $contentWords < (int) ($semanticWords * 0.8);
+    }
+
+    protected function isLinkHeavyLandingPage(string $content): bool
+    {
+        $dom = new DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $loaded = $dom->loadHTML('<?xml encoding="UTF-8">'.$content, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        if (! $loaded) {
+            return false;
+        }
+
+        $xpath = new DOMXPath($dom);
+        $words = $this->wordCount(strip_tags($content));
+        $headingNodes = $xpath->query('//h1 | //h2 | //h3 | //h4 | //h5 | //h6');
+        $headings = $headingNodes === false ? 0 : $headingNodes->length;
+        $links = $xpath->query('//a');
+        $linkedWords = 0;
+
+        foreach ($links ?: [] as $link) {
+            $linkedWords += $this->wordCount($link->textContent);
+        }
+
+        return $words >= 200 && $headings >= 15 && $linkedWords >= (int) ($words * 0.2);
     }
 
     protected function semanticContent(string $html, string $url): ?string

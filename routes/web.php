@@ -79,6 +79,7 @@ Route::middleware('auth')->group(
 
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::patch('settings', [SettingsController::class, 'update'])->name('settings.update');
+        Route::delete('settings/cloudflare-token', [SettingsController::class, 'clearCloudflareToken'])->name('settings.cloudflare-token.destroy');
         Route::post('settings/cron-token', [SettingsController::class, 'regenerateCronToken'])->name('settings.cron-token');
         Route::post('settings/tokens', [ApiTokenController::class, 'store'])->name('tokens.store');
         Route::delete('settings/tokens/{token}', [ApiTokenController::class, 'destroy'])->whereNumber('token')->name('tokens.destroy');
@@ -87,6 +88,12 @@ Route::middleware('auth')->group(
         // never a raw command; unknown keys 404.
         Route::get('tools', [ToolsController::class, 'index'])->name('tools.index');
         Route::post('tools/{tool}', [ToolsController::class, 'run'])->name('tools.run');
+        Route::post('tools/updates/check', [ToolsController::class, 'checkRelease'])
+            ->middleware('throttle:10,1')
+            ->name('tools.updates.check');
+        Route::post('tools/updates/install', [ToolsController::class, 'installRelease'])
+            ->middleware('throttle:2,1')
+            ->name('tools.updates.install');
         Route::post('tools/reset/{mode}', [ToolsController::class, 'reset'])
             ->whereIn('mode', ['content', 'installation'])
             ->middleware('throttle:5,1')

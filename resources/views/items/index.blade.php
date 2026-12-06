@@ -116,7 +116,8 @@
                                         <option value="{{ $value }}">{{ __($label) }}</option>
                                     @endforeach
                                 </select>
-                                <input x-show="tagging" name="tags" type="text" placeholder="{{ __('Tags to add') }}"
+                                <label for="bulk-tags" x-show="tagging" x-cloak class="sr-only">{{ __('Tags to add') }}</label>
+                                <input id="bulk-tags" x-show="tagging" x-cloak name="tags" type="text" placeholder="{{ __('Tags to add') }}"
                                     class="rounded-md border-slate-300 py-1 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
                                 <x-secondary-button type="submit" class="py-1">{{ __('Apply') }}</x-secondary-button>
                             </div>
