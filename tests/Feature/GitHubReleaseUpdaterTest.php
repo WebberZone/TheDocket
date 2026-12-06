@@ -90,6 +90,20 @@ class GitHubReleaseUpdaterTest extends TestCase
             ->assertSessionHas('status', 'Docket was updated successfully. Your links, account, settings and stored images were preserved.');
     }
 
+    public function test_update_route_allows_a_few_retries_without_throttling(): void
+    {
+        $updater = \Mockery::mock(GitHubReleaseUpdater::class);
+        $updater->shouldReceive('install')->times(3)->with('0.12.1');
+        $this->app->instance(GitHubReleaseUpdater::class, $updater);
+        $this->actingAs(User::factory()->create());
+
+        foreach (range(1, 3) as $_) {
+            $this->from('/tools')
+                ->post('/tools/updates/install', ['version' => '0.12.1'])
+                ->assertRedirect('/tools');
+        }
+    }
+
     public function test_checks_latest_stable_release_and_requires_official_archive_and_checksum(): void
     {
         Http::fake([

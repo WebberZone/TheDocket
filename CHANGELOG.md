@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [0.12.3] - 2026-12-06
+
+### Changed
+
+- Allow up to ten in-app update attempts per minute while the updater lock prevents overlapping installations.
+
 ## [0.12.2] - 2026-12-06
 
 ### Fixed
