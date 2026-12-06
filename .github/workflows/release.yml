@@ -87,10 +87,10 @@ jobs:
       - name: Verify the release zip
         run: tools/verify-release.sh "${{ steps.version.outputs.version }}" "build/docket-${{ steps.version.outputs.version }}.zip"
 
-      - name: Build and verify the optional screenshot renderer
+      - name: Create the release checksum
         run: |
-          tools/build-renderer-release.sh "${{ steps.version.outputs.version }}"
-          tools/verify-renderer-release.sh "${{ steps.version.outputs.version }}" "build/docket-renderer-${{ steps.version.outputs.version }}.zip"
+          cd build
+          sha256sum "docket-${{ steps.version.outputs.version }}.zip" > "docket-${{ steps.version.outputs.version }}.zip.sha256"
 
       - name: Create the GitHub release
         env:
@@ -100,10 +100,11 @@ jobs:
             --title "v${{ steps.version.outputs.version }}" \
             --notes-file "build/release-notes.md" \
             "build/docket-${{ steps.version.outputs.version }}.zip" \
-            "build/docket-renderer-${{ steps.version.outputs.version }}.zip" \
+            "build/docket-${{ steps.version.outputs.version }}.zip.sha256" \
             || gh release upload "v${{ steps.version.outputs.version }}" \
             "build/docket-${{ steps.version.outputs.version }}.zip" \
-            "build/docket-renderer-${{ steps.version.outputs.version }}.zip" --clobber
+            "build/docket-${{ steps.version.outputs.version }}.zip.sha256" \
+            --clobber
 
       - name: Update the dist branch
         env:

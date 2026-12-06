@@ -314,6 +314,8 @@ will create a second account.
 
 ## Updating
 
+Release ZIP installations can check for and install stable GitHub releases from **Tools → Docket updates**. The updater verifies the release checksum, backs up the application and SQLite database, preserves the environment file and private storage, then runs migrations. Create a separate backup first. It requires writable application files, SQLite and sufficient free disk space; Git checkouts and read-only installations use the manual steps below.
+
 On a git checkout of the `master` branch, `tools/update.sh` pulls the
 newest code, snapshots the database first, rebuilds dependencies and
 assets when not on `dist`, migrates, warms the caches and brings the
@@ -323,10 +325,10 @@ site back up. Add it to cron for nightly updates:
 15 4 * * * /var/www/docket/tools/update.sh --yes >> /dev/null 2>&1
 ```
 
-On shared hosting (zip install), upload the newest release zip over the
-top (your `.env`, database and saved images are not in the zip, so they
-are kept), then open **Tools** and run **Run migrations** followed by
-**Clear cache**.
+If the in-app updater is unavailable, upload the newest release zip over
+the existing files (your configuration, database and saved images are not
+in the zip, so they are kept), then open **Tools** and run **Run
+migrations** followed by **Clear cache**.
 
 ## Troubleshooting
 

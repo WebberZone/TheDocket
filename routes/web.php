@@ -87,6 +87,12 @@ Route::middleware('auth')->group(
         // never a raw command; unknown keys 404.
         Route::get('tools', [ToolsController::class, 'index'])->name('tools.index');
         Route::post('tools/{tool}', [ToolsController::class, 'run'])->name('tools.run');
+        Route::post('tools/updates/check', [ToolsController::class, 'checkRelease'])
+            ->middleware('throttle:10,1')
+            ->name('tools.updates.check');
+        Route::post('tools/updates/install', [ToolsController::class, 'installRelease'])
+            ->middleware('throttle:2,1')
+            ->name('tools.updates.install');
         Route::post('tools/reset/{mode}', [ToolsController::class, 'reset'])
             ->whereIn('mode', ['content', 'installation'])
             ->middleware('throttle:5,1')

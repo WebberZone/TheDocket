@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Added
+
+- Allow release ZIP installations to check for and install stable updates from GitHub with checksum verification, backups and rollback.
+
 ## [0.11.0] - 2026-12-06
 
 ### Added

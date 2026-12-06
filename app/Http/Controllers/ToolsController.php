@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\GitHubReleaseUpdater;
 use App\Services\InstallationResetter;
 use App\Services\Installer;
 use Illuminate\Http\RedirectResponse;
@@ -94,9 +95,39 @@ class ToolsController extends Controller
         ];
     }
 
-    public function index(): View
+    public function index(Request $request, GitHubReleaseUpdater $updater): View
     {
-        return view('tools.index', ['tools' => self::tools()]);
+        return view('tools.index', [
+            'tools' => self::tools(),
+            'updaterSupported' => $updater->supported(),
+            'releaseUpdate' => $request->session()->get('release_update'),
+        ]);
+    }
+
+    public function checkRelease(GitHubReleaseUpdater $updater): RedirectResponse
+    {
+        try {
+            return redirect('/tools')->with('release_update', $updater->check());
+        } catch (\Throwable $exception) {
+            return redirect('/tools')->with('release_update_error', $exception->getMessage());
+        }
+    }
+
+    public function installRelease(Request $request, GitHubReleaseUpdater $updater): RedirectResponse
+    {
+        $data = $request->validate([
+            'version' => ['required', 'regex:/^\d+\.\d+\.\d+$/'],
+            'password' => ['required', 'string', 'current_password'],
+            'confirmation' => ['required', 'in:UPDATE'],
+        ]);
+
+        try {
+            $updater->install($data['version']);
+
+            return redirect('/tools')->with('status', 'Docket was updated successfully. Your links, account, settings and stored images were preserved.');
+        } catch (\Throwable $exception) {
+            return redirect('/tools')->with('release_update_error', $exception->getMessage());
+        }
     }
 
     /**
