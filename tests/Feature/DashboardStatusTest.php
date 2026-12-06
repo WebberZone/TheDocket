@@ -6,9 +6,12 @@ use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Tag;
 use App\Models\User;
+use App\Services\SchedulerHeartbeat;
+use App\Support\Docket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\File;
 use Spatie\Backup\Events\BackupHasFailed;
 use Spatie\Backup\Events\BackupWasSuccessful;
 use Tests\TestCase;
@@ -54,6 +57,25 @@ class DashboardStatusTest extends TestCase
             ->assertSee('Database')
             ->assertSee('Article storage')
             ->assertDontSee(base_path());
+    }
+
+    public function test_status_page_shows_application_version_runtime_details_and_requirements(): void
+    {
+        config(['docket.scheduler.heartbeat_path' => $this->installState.'/heartbeat']);
+        File::ensureDirectoryExists($this->installState);
+        app(SchedulerHeartbeat::class)->beat();
+
+        $this->actingAs(User::factory()->create())
+            ->get('/status')
+            ->assertOk()
+            ->assertSee('Operational')
+            ->assertSee('Installation details')
+            ->assertSee('Docket version')
+            ->assertSee(Docket::VERSION)
+            ->assertSee('Laravel version')
+            ->assertSee('Timezone')
+            ->assertSee('Runtime requirements')
+            ->assertSee('PHP extension: intl');
     }
 
     public function test_status_page_reports_a_stale_scheduler_without_exposing_paths(): void
