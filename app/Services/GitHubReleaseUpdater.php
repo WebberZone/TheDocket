@@ -36,7 +36,7 @@ class GitHubReleaseUpdater
             && extension_loaded('zip');
     }
 
-    /** @return array{current: string, latest: string, available: bool, name: string, notes: string, published_at: string, download_size: int} */
+    /** @return array{current: string, latest: string, available: bool, current_is_newer: bool, name: string, notes: string, published_at: string, download_size: int} */
     public function check(): array
     {
         if (! $this->supported()) {
@@ -46,7 +46,7 @@ class GitHubReleaseUpdater
         return Cache::remember('docket.release-update.latest', now()->addMinutes(10), fn (): array => $this->fetchLatest());
     }
 
-    /** @return array{current: string, latest: string, available: bool, name: string, notes: string, published_at: string, download_size: int} */
+    /** @return array{current: string, latest: string, available: bool, current_is_newer: bool, name: string, notes: string, published_at: string, download_size: int} */
     private function fetchLatest(): array
     {
         $response = Http::acceptJson()
@@ -66,6 +66,20 @@ class GitHubReleaseUpdater
         }
 
         $version = $matches[1];
+        $available = version_compare($version, Docket::VERSION, '>');
+        if (! $available) {
+            return [
+                'current' => Docket::VERSION,
+                'latest' => $version,
+                'available' => false,
+                'current_is_newer' => version_compare(Docket::VERSION, $version, '>'),
+                'name' => is_string($release['name'] ?? null) ? $release['name'] : $tag,
+                'notes' => is_string($release['body'] ?? null) ? mb_substr($release['body'], 0, 20_000) : '',
+                'published_at' => is_string($release['published_at'] ?? null) ? $release['published_at'] : '',
+                'download_size' => 0,
+            ];
+        }
+
         $assets = collect($release['assets'] ?? [])->keyBy('name');
         $archiveName = 'docket-'.$version.'.zip';
         $checksumName = $archiveName.'.sha256';
@@ -83,7 +97,8 @@ class GitHubReleaseUpdater
         return [
             'current' => Docket::VERSION,
             'latest' => $version,
-            'available' => version_compare($version, Docket::VERSION, '>'),
+            'available' => true,
+            'current_is_newer' => false,
             'name' => is_string($release['name'] ?? null) ? $release['name'] : $tag,
             'notes' => is_string($release['body'] ?? null) ? mb_substr($release['body'], 0, 20_000) : '',
             'published_at' => is_string($release['published_at'] ?? null) ? $release['published_at'] : '',

@@ -97,7 +97,11 @@
                                     </details>
                                 @endif
                             @else
-                                <p class="text-sm text-slate-700" role="status">{{ __('Docket :version is up to date.', ['version' => $releaseUpdate['current']]) }}</p>
+                                @if ($releaseUpdate['current_is_newer'])
+                                    <p class="text-sm text-slate-700" role="status">{{ __('You are running Docket :current, which is newer than the latest stable release (:latest).', ['current' => $releaseUpdate['current'], 'latest' => $releaseUpdate['latest']]) }}</p>
+                                @else
+                                    <p class="text-sm text-slate-700" role="status">{{ __('Docket :version is up to date.', ['version' => $releaseUpdate['current']]) }}</p>
+                                @endif
                             @endif
                         </div>
                     @endif

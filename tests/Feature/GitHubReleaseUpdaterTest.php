@@ -81,6 +81,28 @@ class GitHubReleaseUpdaterTest extends TestCase
         Http::assertSentCount(1);
     }
 
+    public function test_an_older_release_needs_no_checksum_and_is_not_reported_as_a_new_update(): void
+    {
+        Http::fake([
+            'https://api.github.com/repos/WebberZone/TheDocket/releases/latest' => Http::response([
+                'tag_name' => 'v0.11.0',
+                'draft' => false,
+                'prerelease' => false,
+                'name' => 'Docket 0.11.0',
+                'body' => 'Previous release',
+                'published_at' => '2026-12-05T00:00:00Z',
+                'assets' => [],
+            ], 200),
+        ]);
+
+        $release = (new GitHubReleaseUpdater($this->root))->check();
+
+        $this->assertFalse($release['available']);
+        $this->assertTrue($release['current_is_newer']);
+        $this->assertSame('0.11.0', $release['latest']);
+        $this->assertSame(0, $release['download_size']);
+    }
+
     public function test_rejects_prereleases_and_releases_without_checksum_assets(): void
     {
         Http::fake([
