@@ -34,7 +34,7 @@ class ItemStateController extends Controller
     {
         $item->unarchive();
 
-        return $this->respond($request, $item, 'Moved back to unread.');
+        return $this->respond($request, $item, 'Moved back to Inbox.');
     }
 
     public function favourite(Request $request, Item $item): JsonResponse|RedirectResponse

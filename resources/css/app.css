@@ -34,6 +34,31 @@ dialog[open] {
 @source '../../storage/framework/views/*.php';
 @source '../views';
 
+a[href], button:not(:disabled), summary {
+    cursor: pointer;
+}
+
+button {
+    min-height: 24px;
+}
+
+button:disabled {
+    cursor: not-allowed;
+}
+
+:where(a[href], button:not(:disabled), summary, input:not([type='hidden']), select, textarea):focus-visible {
+    outline: 2px solid #0f766e;
+    outline-offset: 2px;
+}
+
+.reader :where(a[href], button:not(:disabled), summary, input:not([type='hidden']), select, textarea):focus-visible {
+    outline-color: var(--reader-link);
+}
+
+input:not([type='hidden']), select, textarea {
+    border-color: #64748b;
+}
+
 @theme {
     --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
     --font-serif: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
@@ -97,6 +122,12 @@ dialog[open] {
     color: var(--reader-muted);
 }
 
+.reader-link {
+    color: var(--reader-link);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+}
+
 .reader-bar {
     background: var(--reader-bar-bg);
     border-color: var(--reader-rule);
@@ -105,6 +136,16 @@ dialog[open] {
 .reader-panel {
     background: var(--reader-bg);
     border-color: var(--reader-rule);
+}
+
+.reader-action {
+    border-color: var(--reader-muted);
+    background: var(--reader-bg);
+    color: var(--reader-fg);
+}
+
+.reader-action:hover {
+    background: var(--reader-code-bg);
 }
 
 .reader-title {
@@ -236,6 +277,10 @@ dialog[open] {
     border-color: var(--reader-rule);
 }
 
+.reader-control {
+    border-color: var(--reader-muted);
+}
+
 .reader-swatch-sepia {
     background: #f6efe0;
     color: #4a3b2a;
@@ -244,4 +289,15 @@ dialog[open] {
 .reader-swatch-dark {
     background: #121417;
     color: #d6d9de;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
 }

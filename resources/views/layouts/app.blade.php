@@ -15,7 +15,8 @@
 </head>
 
 <body class="h-full font-sans antialiased bg-slate-100 text-slate-900">
-    <div x-data="{ mobileMenu: false }" class="min-h-full">
+    <a href="#main-content" class="sr-only fixed left-4 top-4 z-50 rounded-md bg-white px-4 py-3 font-semibold text-slate-900 shadow focus:not-sr-only focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-teal-700">{{ __('Skip to main content') }}</a>
+    <div x-data="navigation" class="min-h-full">
         <x-app-navigation />
 
         {{-- Main column --}}

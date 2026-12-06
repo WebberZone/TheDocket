@@ -19,7 +19,7 @@
                 return;
             }
 
-            summary.textContent = 'These unread articles are saved on this device. Everything else in Docket needs a connection.';
+            summary.textContent = 'These Inbox articles are saved on this device. Everything else in Docket needs a connection.';
 
             index.items.forEach(function (item) {
                 var link = document.createElement('a');

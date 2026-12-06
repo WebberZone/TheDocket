@@ -26,13 +26,18 @@ class OrganisingTest extends TestCase
         $this->user = User::factory()->create();
     }
 
-    public function test_unread_page_shows_the_reading_queue(): void
+    public function test_inbox_page_shows_the_reading_queue(): void
     {
         $unread = Item::factory()->create(['title' => 'Still to read']);
         Item::factory()->archived()->create(['title' => 'Done with this']);
 
+        $this->actingAs($this->user)->get("/items/{$unread->id}")->assertOk();
+
         $this->actingAs($this->user)->get('/unread')
             ->assertOk()
+            ->assertSee('Inbox')
+            ->assertSee('Links you save appear here and stay until you archive them.')
+            ->assertDontSee('Unread')
             ->assertSee('Archive this')
             ->assertSee('cursor-pointer', false)
             ->assertSee($unread->title)
@@ -46,6 +51,7 @@ class OrganisingTest extends TestCase
         Item::factory()->archived()->favourite()->create(['title' => 'Archived favourite']);
 
         $this->actingAs($this->user)->get('/archive')
+            ->assertSee('Move to Inbox')
             ->assertSee('Archived one')
             ->assertSee('Archived favourite')
             ->assertDontSee('Unread one');
@@ -76,7 +82,9 @@ class OrganisingTest extends TestCase
         $this->assertSame(ItemStatus::Archived, $item->refresh()->status);
         $this->assertNotNull($item->archived_at);
 
-        $this->actingAs($this->user)->from('/archive')->delete("/items/{$item->id}/archive")->assertRedirect('/archive');
+        $this->actingAs($this->user)->from('/archive')->delete("/items/{$item->id}/archive")
+            ->assertRedirect('/archive')
+            ->assertSessionHas('status', 'Moved back to Inbox.');
         $this->assertSame(ItemStatus::Unread, $item->refresh()->status);
         $this->assertNull($item->archived_at);
 

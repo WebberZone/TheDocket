@@ -22,16 +22,18 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   attributes are rewritten to point at them. The HTML is sanitised against
   an allow-list before it is stored. Failures are recorded on the item
   with a readable reason, and you can retry.
-- **Organising**: the unread list is the home page; then archive,
-  favourites, tags (many-to-many, case-insensitive), and named lists. A link
-  can belong to several lists; deleting a list keeps its links. Lists sort
-  by newest, oldest or longest, and every item list has bulk actions.
+- **Organising**: Inbox is the working queue; links stay there until
+  archived, even after you have read them. Favourites, tags (many-to-many,
+  case-insensitive), and named lists help organise links without changing
+  their Inbox or Archive status. A link can belong to several lists;
+  deleting a list keeps its links. Lists sort by newest, oldest or longest,
+  and every item list has bulk actions.
 - **Search**: SQLite FTS5 over title, site name and article text, ranked
   with title hits first. Triggers keep the index in step with every write.
 - **Reader**: serif or sans, adjustable size, light, sepia or dark;
   remembered per browser. Your scroll position is saved as you read and
   restored when you come back, on any device.
-- **Offline reading**: the installed app keeps the newest unread articles
+- **Offline reading**: the installed app keeps the newest Inbox articles
   (30 by default), with their stored images, on each device, and refreshes
   them whenever it is opened online.
 - **Optional screenshot previews**: Cloudflare Browser Run can capture page
@@ -39,13 +41,13 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   server. Configure an account ID and encrypted API token in Settings. See
   the [screenshot setup guide](https://thedocket.uk/docs/screenshot-previews/).
 - **Pocket import**: upload Pocket's export CSV, or use
-  `php artisan docket:import-pocket`. Dates, tags and unread/archive status
+  `php artisan docket:import-pocket`. Dates, tags and Inbox/archive status
   are kept; extraction is queued at a gentle rate. Re-running it is safe.
 - **Export**: CSV in Pocket's shape, and a full JSON export including the
   article text and HTML.
 
 Saving a link that is already there works the way Pocket did: no
-duplicate, the item moves back to the top of the unread list, and any new
+duplicate, the item moves back to the top of the Inbox, and any new
 tags are added. Links are de-duplicated on a normalised form of the URL
 (lowercased host, no fragment, no `utm_*`/`fbclid`-style tracking
 parameters, sorted query keys (repeated values keep their original order).
@@ -109,7 +111,7 @@ a hash is stored, and revoking one on the Settings page stops it at once.
 Install Docket on the device (**Add to Home screen** on Android or iOS, or
 the install button in a desktop browser) and open it while online. Every
 time a logged-in page opens with a connection, the service worker updates
-its copies of the newest unread articles (**Settings → Articles kept for
+its copies of the newest Inbox articles (**Settings → Articles kept for
 offline reading**, 30 by default; 0 keeps none) and their stored images.
 
 Offline, those articles open as normal from the list on the offline page or
@@ -120,7 +122,7 @@ images over the per-article limits) have their source removed, so they do
 not load in the reader or offline.
 
 An article leaves the device at the next sync once it is archived or
-deleted, or drops out of the newest unread. Logging out deletes every
+deleted, or drops out of the newest Inbox items. Logging out deletes every
 offline copy in that browser.
 
 ## Coming from Pocket

@@ -35,14 +35,16 @@
 <body class="min-h-full antialiased" x-data="reader"
     data-progress-url="{{ route('items.progress', $item) }}" data-progress="{{ (float) $item->read_progress }}">
 
+    <a href="#main-content" class="sr-only fixed left-4 top-4 z-50 rounded-md bg-white px-4 py-3 font-semibold text-slate-900 shadow focus:not-sr-only focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-teal-700">{{ __('Skip to main content') }}</a>
+
     {{-- Top bar --}}
-    <div x-data="{ mobileMenu: false }" class="min-h-full">
+    <div x-data="navigation" class="min-h-full">
         <x-app-navigation :current-item="$item" />
         <div class="lg:pl-60">
     <section aria-label="Reader controls" class="reader-bar sticky top-0 z-30 border-b font-sans backdrop-blur">
         <div class="mx-auto flex h-14 max-w-3xl items-center justify-between gap-2 px-4">
             <a href="{{ route($item->isArchived() ? 'items.archive' : 'items.index') }}"
-                class="reader-muted flex items-center gap-1 text-sm hover:opacity-80">
+                class="reader-muted flex items-center gap-1 text-sm hover:underline hover:underline-offset-2">
                 <span aria-hidden="true">←</span> {{ __('Back') }}
             </a>
 
@@ -51,13 +53,13 @@
                     <form method="post" action="{{ route('items.archive.destroy', $item) }}">
                         @csrf
                         @method('delete')
-                        <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">{{ __('Move to unread') }}</button>
+                        <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">{{ __('Move to Inbox') }}</button>
                     </form>
                 @else
                     <form method="post" action="{{ route('items.archive.store', $item) }}">
                         @csrf
                         <input type="hidden" name="then" value="list">
-                        <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">{{ __('Archive this') }}</button>
+                        <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">{{ __('Archive this') }}</button>
                     </form>
                 @endif
 
@@ -66,7 +68,7 @@
                     @if ($item->is_favourite)
                         @method('delete')
                     @endif
-                    <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
+                    <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
                         aria-pressed="{{ $item->is_favourite ? 'true' : 'false' }}"
                         title="{{ $item->is_favourite ? __('Remove from favourites') : __('Add to favourites') }}">
                         {{ $item->is_favourite ? '★' : '☆' }}<span class="sr-only">{{ __('Favourite') }}</span>
@@ -75,37 +77,38 @@
 
                 <div class="relative">
                     <button type="button" @click="panel = ! panel" :aria-expanded="panel"
-                        class="cursor-pointer rounded-md px-2.5 py-1.5 font-serif hover:opacity-80 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600" title="{{ __('Appearance') }}">
+                        aria-controls="reader-appearance-panel"
+                        class="cursor-pointer rounded-md px-2.5 py-1.5 font-serif hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600" title="{{ __('Appearance') }}">
                         Aa<span class="sr-only">{{ __('Appearance') }}</span>
                     </button>
 
-                    <div x-show="panel" x-cloak @click.outside="panel = false" @keydown.escape.window="panel = false"
+                    <div id="reader-appearance-panel" x-show="panel" x-cloak @click.outside="panel = false" @keydown.escape.window="closePanel()"
                         class="reader-panel absolute right-0 mt-2 w-64 space-y-4 rounded-lg border p-4 shadow-lg">
                         <div>
                             <p class="reader-muted mb-2 text-xs font-semibold uppercase tracking-wide">{{ __('Text size') }}</p>
                             <div class="flex items-center justify-between">
-                                <button type="button" @click="setSize(-1)" class="reader-border rounded-md border px-3 py-1 text-sm">A−</button>
+                                <button type="button" @click="setSize(-1)" aria-label="{{ __('Decrease text size') }}" class="reader-control rounded-md border px-3 py-1 text-sm">A−</button>
                                 <span class="reader-muted text-sm" x-text="prefs.size + 'px'"></span>
-                                <button type="button" @click="setSize(1)" class="reader-border rounded-md border px-3 py-1 text-lg">A+</button>
+                                <button type="button" @click="setSize(1)" aria-label="{{ __('Increase text size') }}" class="reader-control rounded-md border px-3 py-1 text-lg">A+</button>
                             </div>
                         </div>
                         <div>
                             <p class="reader-muted mb-2 text-xs font-semibold uppercase tracking-wide">{{ __('Typeface') }}</p>
                             <div class="grid grid-cols-2 gap-2">
-                                <button type="button" @click="prefs.family = 'serif'" class="reader-border rounded-md border px-3 py-1.5 font-serif text-sm"
+                                <button type="button" @click="prefs.family = 'serif'" :aria-pressed="prefs.family === 'serif'" class="reader-control rounded-md border px-3 py-1.5 font-serif text-sm"
                                     :class="prefs.family === 'serif' && 'ring-2 ring-teal-600'">{{ __('Serif') }}</button>
-                                <button type="button" @click="prefs.family = 'sans'" class="reader-border rounded-md border px-3 py-1.5 font-sans text-sm"
+                                <button type="button" @click="prefs.family = 'sans'" :aria-pressed="prefs.family === 'sans'" class="reader-control rounded-md border px-3 py-1.5 font-sans text-sm"
                                     :class="prefs.family === 'sans' && 'ring-2 ring-teal-600'">{{ __('Sans') }}</button>
                             </div>
                         </div>
                         <div>
                             <p class="reader-muted mb-2 text-xs font-semibold uppercase tracking-wide">{{ __('Theme') }}</p>
                             <div class="grid grid-cols-3 gap-2">
-                                <button type="button" @click="prefs.theme = 'light'" class="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900"
+                                <button type="button" @click="prefs.theme = 'light'" :aria-pressed="prefs.theme === 'light'" class="reader-control rounded-md border bg-white px-2 py-1.5 text-sm text-slate-900"
                                     :class="prefs.theme === 'light' && 'ring-2 ring-teal-600'">{{ __('Light') }}</button>
-                                <button type="button" @click="prefs.theme = 'sepia'" class="reader-swatch-sepia rounded-md border border-amber-200 px-2 py-1.5 text-sm"
+                                <button type="button" @click="prefs.theme = 'sepia'" :aria-pressed="prefs.theme === 'sepia'" class="reader-control reader-swatch-sepia rounded-md border px-2 py-1.5 text-sm"
                                     :class="prefs.theme === 'sepia' && 'ring-2 ring-teal-600'">{{ __('Sepia') }}</button>
-                                <button type="button" @click="prefs.theme = 'dark'" class="reader-swatch-dark rounded-md border border-slate-700 px-2 py-1.5 text-sm"
+                                <button type="button" @click="prefs.theme = 'dark'" :aria-pressed="prefs.theme === 'dark'" class="reader-control reader-swatch-dark rounded-md border px-2 py-1.5 text-sm"
                                     :class="prefs.theme === 'dark' && 'ring-2 ring-teal-600'">{{ __('Dark') }}</button>
                             </div>
                         </div>
@@ -155,14 +158,14 @@
                         <img src="{{ route('items.image', ['item' => $item, 'filename' => $item->screenshot_path], false) }}"
                             alt="{{ __('Browser screenshot preview of :title', ['title' => $item->displayTitle()]) }}"
                             class="max-h-[32rem] w-full rounded-lg border border-slate-200 object-cover object-top">
-                        <figcaption class="mt-1 text-xs text-slate-500">{{ __('Page screenshot preview') }}</figcaption>
+                        <figcaption class="reader-muted mt-1 text-xs">{{ __('Page screenshot preview') }}</figcaption>
                     </figure>
                 @endif
 
                 @if ($item->tags->isNotEmpty())
                     <p class="mt-3 flex flex-wrap gap-1.5 font-sans">
                         @foreach ($item->tags as $tag)
-                            <a href="{{ route('items.tagged', $tag) }}" class="reader-muted reader-border rounded-full border px-2 py-0.5 text-xs hover:opacity-80">{{ $tag->name }}</a>
+                            <a href="{{ route('items.tagged', $tag) }}" class="reader-link reader-control inline-flex min-h-6 items-center rounded-full border px-2 py-0.5 text-xs">{{ $tag->name }}</a>
                         @endforeach
                     </p>
                 @endif
@@ -173,7 +176,7 @@
                     @if (! $pending)
                         <form method="post" action="{{ route('items.retry', $item) }}" class="m-0">
                             @csrf
-                            <button type="submit" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50">
+                            <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">
                                 {{ $failed ? __('Try again') : __('Refresh article') }}
                             </button>
                         </form>
@@ -182,7 +185,7 @@
                     @if (settings('screenshots.enabled'))
                         <form method="post" action="{{ route('items.screenshot', $item) }}" class="m-0">
                             @csrf
-                            <button type="submit" class="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50">
+                            <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">
                                 {{ __('Capture screenshot preview') }}
                             </button>
                             @if ($item->screenshot_status === 'pending')

@@ -10,13 +10,13 @@ Paste a web address into the save form, or use the bookmarklet, Android share sh
 
 Open a saved article and choose **Refresh article** to fetch its latest readable copy and images again. A failed refresh keeps the previous saved copy available; the reader displays a notice until a later refresh succeeds.
 
-New links appear in **Unread**. Saving a link already in Docket moves it back to the top of Unread and keeps its saved article, favourite and tags.
+New links appear in **Inbox**. Saving a link already in Docket moves it back to the top of the Inbox and keeps its saved article, favourite and tags.
 
 ## What the navigation means
 
-- **Unread** is the reading queue. Opening a link does not archive it automatically.
-- **Archive** contains links you have finished with or want out of the queue. You can move them back to Unread.
-- **Favourites** is a marker for links you want to prioritise or keep close. A favourite can be unread or archived.
+- **Inbox** is your working queue. Links stay there until you archive them; opening or reading a link does not remove it.
+- **Archive** contains links you have finished with or want out of the queue. You can move them back to the Inbox.
+- **Favourites** is a marker for links you want to prioritise or keep close. A favourite can be in your Inbox or Archive.
 - **Tags** are labels such as `WordPress`, `Laravel` or `research`. A link can have several tags.
 - **Lists** are named collections such as `WordPress project`. A link can belong to several lists. Use tags for cross-cutting labels and lists for collections you want to browse together.
 

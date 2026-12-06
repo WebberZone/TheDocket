@@ -4,7 +4,7 @@
     $navigation = [
         ['route' => 'dashboard', 'pattern' => ['dashboard'], 'label' => 'Dashboard',
             'icon' => 'M3.75 3.75h6.75v6.75H3.75V3.75Zm9.75 0h6.75v6.75H13.5V3.75Zm-9.75 9.75h6.75v6.75H3.75V13.5Zm9.75 0h6.75v6.75H13.5V13.5Z'],
-        ['route' => 'items.index', 'pattern' => ['items.index'], 'label' => 'Unread',
+        ['route' => 'items.index', 'pattern' => ['items.index'], 'label' => 'Inbox',
             'count' => \App\Models\Item::query()->unread()->count(),
             'icon' => 'M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25'],
         ['route' => 'items.archive', 'pattern' => ['items.archive'], 'label' => 'Archive',
@@ -78,7 +78,7 @@
         <x-application-logo class="h-7 w-7" />
         <span class="text-base font-bold tracking-tight text-white">Docket</span>
     </a>
-    <button type="button" @click="mobileMenu = !mobileMenu" :aria-expanded="mobileMenu"
+    <button type="button" x-ref="mobileMenuToggle" @click="mobileMenu = !mobileMenu" :aria-expanded="mobileMenu"
         aria-controls="mobile-primary-navigation" aria-label="{{ __('Toggle navigation menu') }}"
         class="cursor-pointer rounded-md p-2 text-slate-300 hover:bg-slate-800 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-400">
         <svg aria-hidden="true" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -88,7 +88,7 @@
     </button>
 </header>
 
-<div id="mobile-primary-navigation" x-show="mobileMenu" x-cloak @click.outside="mobileMenu = false" @keydown.escape.window="mobileMenu = false"
+<div id="mobile-primary-navigation" x-show="mobileMenu" x-cloak @click.outside="mobileMenu = false" @keydown.escape.window="closeMobileMenu()"
     class="fixed inset-x-0 top-14 z-50 border-b border-slate-800 bg-slate-900 px-3 pb-4 pt-2 lg:hidden">
     <nav aria-label="Mobile primary" class="flex flex-col gap-1">
         @foreach ($navigation as $navItem)
