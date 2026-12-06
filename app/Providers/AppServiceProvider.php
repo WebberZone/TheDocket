@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Services\BackupSettings;
 use App\Services\Fetching\HostResolver;
 use App\Services\GdWebpEncoder;
 use App\Services\WebpEncoder;
@@ -10,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Backup\Events\BackupHasFailed;
@@ -32,6 +34,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $installedMarker = rtrim((string) config('docket.install.state_path'), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'installed';
+        if (is_file($installedMarker) && Schema::hasTable('settings')) {
+            app(BackupSettings::class)->apply();
+        }
+
         // Production deployments are HTTPS-only (the PWA install and the
         // share target require it); forcing the scheme keeps every
         // generated URL (redirects, pagination, asset links) on HTTPS even

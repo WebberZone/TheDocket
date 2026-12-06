@@ -36,8 +36,9 @@
         @endunless
 
         <li>
-            Optional off-site backups: fill in the <code>BACKUP_*</code>
-            keys in <code>.env</code> (any S3-compatible bucket).
+            Optional off-site backups: configure an S3-compatible bucket in
+            <a href="{{ route('settings.edit') }}" class="underline">Settings → Off-site backups</a>.
+            Server <code>BACKUP_*</code> environment settings are also supported.
         </li>
         <li>
             Optional: for pages to be fetched the instant they are saved,

@@ -352,7 +352,11 @@ migrations** followed by **Clear cache**.
 
 ## Backups (spatie/laravel-backup)
 
-When an off-site bucket, access key and secret are configured, daily at
+Configure an S3-compatible off-site bucket in **Settings → Off-site backups**
+(server `BACKUP_*` environment variables remain supported). Docket stores
+credentials and the optional archive password encrypted with `APP_KEY`; keep
+a secure copy of the key because the saved values cannot be decrypted without
+it. When a bucket, access key and secret are configured, daily at
 02:00 in APP_TIMEZONE the SQLite database is dumped, zipped with
 `storage/app/private` (the saved article images), verified and shipped to
 the `offsite` disk, an S3-compatible bucket with a different provider from
@@ -362,13 +366,8 @@ more than a day old. This requires the `sqlite3` command-line tool as well
 as PHP's `zip` extension; the installer checks both before enabling backup
 configuration.
 
-```
-BACKUP_ACCESS_KEY_ID=...
-BACKUP_SECRET_ACCESS_KEY=...
-BACKUP_BUCKET=docket-backups
-BACKUP_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
-BACKUP_REGION=auto
-```
+Set an optional archive password in the same settings section to encrypt the
+archive. Keep it separately so you can restore the backup later.
 
 The database in the archive is an SQL dump (`db-dumps/*.sql`, written by
 `sqlite3 .dump`), not a database file: it has to be imported into a new

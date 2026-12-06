@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\BackupSettingsRequest;
 use App\Http\Requests\SettingsRequest;
 use App\Notifications\BackupNotifiable;
+use App\Services\BackupSettings;
 use App\Services\CloudflareBrowserRun;
 use App\Services\EncryptedSetting;
 use App\Services\Installer;
@@ -36,6 +38,7 @@ class SettingsController extends Controller
             'cronUrl' => route('cron.run', $installer->cronToken()),
             'fields' => Settings::fields(),
             'settings' => $this->settings,
+            'backupSettings' => app(BackupSettings::class)->status(),
             'cloudflareTokenConfigured' => app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token') !== null,
             'bookmarklet' => self::bookmarklet(route('save.bookmarklet')),
             'tokens' => $request->user()->tokens()->latest()->get(),
@@ -91,6 +94,20 @@ class SettingsController extends Controller
         app(EncryptedSetting::class)->set('screenshots.cloudflare_api_token', null);
 
         return Redirect::route('settings.edit')->with('status', 'The Cloudflare API token was removed.');
+    }
+
+    public function updateBackups(BackupSettingsRequest $request, BackupSettings $backupSettings): RedirectResponse
+    {
+        $backupSettings->save($request->validated());
+
+        return Redirect::route('settings.edit')->with('status', 'Backup settings saved securely. Run a backup from Tools to confirm the connection.');
+    }
+
+    public function removeBackups(BackupSettings $backupSettings): RedirectResponse
+    {
+        $backupSettings->remove();
+
+        return Redirect::route('settings.edit')->with('status', 'Saved backup credentials were removed. Server environment settings, if present, still apply.');
     }
 
     /**

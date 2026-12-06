@@ -28,6 +28,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(append: SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->dontFlash(['access_key_id', 'secret_access_key', 'archive_password']);
+
         // The API always answers in JSON; elsewhere, the reader's fetch()
         // calls ask for it with an Accept header.
         $exceptions->shouldRenderJsonWhen(
