@@ -92,7 +92,7 @@ Route::middleware('auth')->group(
             ->middleware('throttle:10,1')
             ->name('tools.updates.check');
         Route::post('tools/updates/install', [ToolsController::class, 'installRelease'])
-            ->middleware('throttle:2,1')
+            ->middleware('throttle:10,1')
             ->name('tools.updates.install');
         Route::post('tools/reset/{mode}', [ToolsController::class, 'reset'])
             ->whereIn('mode', ['content', 'installation'])
