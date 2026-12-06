@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Changed
+
+- Install verified in-app updates with one click while signed in.
+
 ## [0.12.0] - 2026-12-06
 
 ### Added

@@ -54,17 +54,40 @@ class GitHubReleaseUpdaterTest extends TestCase
             ->assertSee('Git checkouts and read-only hosts must use the manual update steps.');
     }
 
-    public function test_update_requires_the_current_password_and_typed_confirmation(): void
+    public function test_available_update_is_a_single_click_without_password_or_confirmation_phrase(): void
+    {
+        $response = $this->withSession(['release_update' => [
+            'available' => true,
+            'latest' => '0.12.1',
+            'current' => '0.12.0',
+            'current_is_newer' => false,
+            'name' => 'Docket 0.12.1',
+            'notes' => '',
+            'published_at' => '2026-12-06T00:00:00Z',
+            'download_size' => 1000,
+        ]])->withoutVite()->actingAs(User::factory()->create())->get('/tools');
+
+        $response->assertOk()
+            ->assertSee('Install update')
+            ->assertDontSee('update-password')
+            ->assertDontSee('update-confirmation')
+            ->assertDontSee('Type UPDATE to confirm');
+    }
+
+    public function test_update_installs_without_password_or_confirmation_phrase(): void
     {
         $user = User::factory()->create();
+        $updater = \Mockery::mock(GitHubReleaseUpdater::class);
+        $updater->shouldReceive('install')->once()->with('0.12.1');
+        $this->app->instance(GitHubReleaseUpdater::class, $updater);
+
         $this->actingAs($user)
             ->from('/tools')
             ->post('/tools/updates/install', [
-                'version' => '0.13.0',
-                'password' => 'wrong-password',
-                'confirmation' => 'UPDATE',
+                'version' => '0.12.1',
             ])
-            ->assertSessionHasErrors('password');
+            ->assertRedirect('/tools')
+            ->assertSessionHas('status', 'Docket was updated successfully. Your links, account, settings and stored images were preserved.');
     }
 
     public function test_checks_latest_stable_release_and_requires_official_archive_and_checksum(): void

@@ -80,14 +80,6 @@
                                 <form method="post" action="{{ route('tools.updates.install', [], false) }}" class="mt-4 grid gap-3 sm:max-w-md">
                                     @csrf
                                     <input type="hidden" name="version" value="{{ $releaseUpdate['latest'] }}">
-                                    <div>
-                                        <label for="update-password" class="block text-sm font-medium text-slate-700">{{ __('Current password') }}</label>
-                                        <input id="update-password" name="password" type="password" autocomplete="current-password" required class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-teal-600 focus:ring-teal-600">
-                                    </div>
-                                    <div>
-                                        <label for="update-confirmation" class="block text-sm font-medium text-slate-700">{{ __('Type UPDATE to confirm') }}</label>
-                                        <input id="update-confirmation" name="confirmation" type="text" autocomplete="off" required class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-teal-600 focus:ring-teal-600">
-                                    </div>
                                     <button type="submit" class="w-fit cursor-pointer rounded-md bg-teal-800 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800">{{ __('Install update') }}</button>
                                 </form>
                                 @if (filled($releaseUpdate['notes']))
