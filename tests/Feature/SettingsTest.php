@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\BackupSettings;
 use App\Services\EncryptedSetting;
 use App\Services\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -116,6 +117,107 @@ class SettingsTest extends TestCase
             ->assertRedirect('/settings');
 
         $this->assertNull(app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token'));
+    }
+
+    public function test_backup_credentials_are_encrypted_saved_and_applied_to_runtime_config(): void
+    {
+        $accessKey = 'backup-access-key';
+        $secretKey = 'backup-secret-key';
+        $archivePassword = 'private-archive-password';
+        $user = User::factory()->create();
+
+        $this->actingAs($user)
+            ->put('/settings/backups', [
+                'bucket' => 'docket-backups',
+                'endpoint' => 'https://account.r2.cloudflarestorage.com',
+                'region' => 'auto',
+                'access_key_id' => $accessKey,
+                'secret_access_key' => $secretKey,
+                'archive_password' => $archivePassword,
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/settings');
+
+        foreach (['access_key_id' => $accessKey, 'secret_access_key' => $secretKey, 'archive_password' => $archivePassword] as $key => $value) {
+            $stored = Setting::query()->where('key', 'backup.'.$key)->firstOrFail()->value;
+            $this->assertNotSame($value, $stored['encrypted']);
+            $this->assertSame($value, app(EncryptedSetting::class)->get('backup.'.$key));
+        }
+
+        app(BackupSettings::class)->apply();
+
+        $this->assertSame('docket-backups', config('filesystems.disks.offsite.bucket'));
+        $this->assertSame($accessKey, config('filesystems.disks.offsite.key'));
+        $this->assertSame($secretKey, config('filesystems.disks.offsite.secret'));
+        $this->assertSame($archivePassword, config('backup.backup.password'));
+
+        $this->actingAs($user)->get('/settings')->assertOk()
+            ->assertDontSee($accessKey)
+            ->assertDontSee($secretKey)
+            ->assertDontSee($archivePassword);
+    }
+
+    public function test_backup_settings_keep_saved_credentials_when_secret_fields_are_blank(): void
+    {
+        $user = User::factory()->create();
+        app(EncryptedSetting::class)->set('backup.access_key_id', 'existing-access-key');
+        app(EncryptedSetting::class)->set('backup.secret_access_key', 'existing-secret-key');
+        app(BackupSettings::class)->apply();
+
+        $this->actingAs($user)
+            ->put('/settings/backups', [
+                'bucket' => 'new-bucket',
+                'endpoint' => 'https://account.r2.cloudflarestorage.com',
+                'region' => 'auto',
+                'access_key_id' => '',
+                'secret_access_key' => '',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/settings');
+
+        $this->assertSame('existing-access-key', app(EncryptedSetting::class)->get('backup.access_key_id'));
+        $this->assertSame('existing-secret-key', app(EncryptedSetting::class)->get('backup.secret_access_key'));
+        $this->assertSame('new-bucket', app(EncryptedSetting::class)->get('backup.bucket'));
+    }
+
+    public function test_invalid_backup_settings_do_not_flash_secrets_back_to_the_session(): void
+    {
+        $response = $this->actingAs(User::factory()->create())
+            ->from('/settings')
+            ->put('/settings/backups', [
+                'bucket' => 'docket-backups',
+                'endpoint' => 'http://localhost:9000',
+                'region' => 'auto',
+                'access_key_id' => 'submitted-access-key',
+                'secret_access_key' => 'submitted-secret-key',
+                'archive_password' => 'submitted-archive-password',
+            ]);
+
+        $response->assertSessionHasErrors(['endpoint']);
+        $response->assertSessionMissing('_old_input.access_key_id');
+        $response->assertSessionMissing('_old_input.secret_access_key');
+        $response->assertSessionMissing('_old_input.archive_password');
+    }
+
+    public function test_backup_credentials_can_be_removed_without_affecting_environment_fallback(): void
+    {
+        config([
+            'filesystems.disks.offsite.key' => 'environment-key',
+            'filesystems.disks.offsite.secret' => 'environment-secret',
+            'filesystems.disks.offsite.bucket' => 'environment-bucket',
+        ]);
+        app(EncryptedSetting::class)->set('backup.access_key_id', 'saved-key');
+        app(EncryptedSetting::class)->set('backup.secret_access_key', 'saved-secret');
+        app(EncryptedSetting::class)->set('backup.bucket', 'saved-bucket');
+
+        $this->actingAs(User::factory()->create())
+            ->delete('/settings/backups')
+            ->assertRedirect('/settings');
+
+        $this->assertNull(app(EncryptedSetting::class)->get('backup.access_key_id'));
+        $this->assertNull(app(EncryptedSetting::class)->get('backup.secret_access_key'));
+        $this->assertNull(app(EncryptedSetting::class)->get('backup.bucket'));
+        $this->assertSame('environment-key', config('filesystems.disks.offsite.key'));
     }
 
     public function test_generic_settings_writer_also_encrypts_secret_fields(): void

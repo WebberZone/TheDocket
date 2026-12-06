@@ -79,6 +79,8 @@ Route::middleware('auth')->group(
 
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::patch('settings', [SettingsController::class, 'update'])->name('settings.update');
+        Route::put('settings/backups', [SettingsController::class, 'updateBackups'])->name('settings.backups.update');
+        Route::delete('settings/backups', [SettingsController::class, 'removeBackups'])->name('settings.backups.destroy');
         Route::delete('settings/cloudflare-token', [SettingsController::class, 'clearCloudflareToken'])->name('settings.cloudflare-token.destroy');
         Route::post('settings/cron-token', [SettingsController::class, 'regenerateCronToken'])->name('settings.cron-token');
         Route::post('settings/tokens', [ApiTokenController::class, 'store'])->name('tokens.store');

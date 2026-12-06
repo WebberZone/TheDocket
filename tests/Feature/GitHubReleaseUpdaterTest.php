@@ -114,7 +114,7 @@ class GitHubReleaseUpdaterTest extends TestCase
         $release = (new GitHubReleaseUpdater($this->root))->check();
 
         $this->assertTrue($release['available']);
-        $this->assertSame('0.14.0', $release['latest']);
+        $this->assertSame('0.15.0', $release['latest']);
         $this->assertSame(2048, $release['download_size']);
         Http::assertSentCount(1);
     }
@@ -383,25 +383,25 @@ class GitHubReleaseUpdaterTest extends TestCase
     private function release(bool $prerelease = false, bool $withChecksum = true): array
     {
         $assets = [[
-            'name' => 'docket-0.14.0.zip',
+            'name' => 'docket-0.15.0.zip',
             'state' => 'uploaded',
             'size' => 2048,
-            'browser_download_url' => 'https://github.com/WebberZone/TheDocket/releases/download/v0.14.0/docket-0.14.0.zip',
+            'browser_download_url' => 'https://github.com/WebberZone/TheDocket/releases/download/v0.15.0/docket-0.15.0.zip',
         ]];
         if ($withChecksum) {
             $assets[] = [
-                'name' => 'docket-0.14.0.zip.sha256',
+                'name' => 'docket-0.15.0.zip.sha256',
                 'state' => 'uploaded',
                 'size' => 90,
-                'browser_download_url' => 'https://github.com/WebberZone/TheDocket/releases/download/v0.14.0/docket-0.14.0.zip.sha256',
+                'browser_download_url' => 'https://github.com/WebberZone/TheDocket/releases/download/v0.15.0/docket-0.15.0.zip.sha256',
             ];
         }
 
         return [
-            'tag_name' => 'v0.14.0',
+            'tag_name' => 'v0.15.0',
             'draft' => false,
             'prerelease' => $prerelease,
-            'name' => 'Docket 0.14.0',
+            'name' => 'Docket 0.15.0',
             'body' => 'Release notes',
             'published_at' => '2026-12-06T00:00:00Z',
             'assets' => $assets,
