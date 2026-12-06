@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [0.12.2] - 2026-12-06
+
+### Fixed
+
+- Allow the release ZIP's root `.env.example` through the in-app updater while continuing to reject environment secrets.
+
 ## [0.12.1] - 2026-12-06
 
 ### Changed

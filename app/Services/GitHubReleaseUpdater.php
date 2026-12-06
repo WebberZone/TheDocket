@@ -491,7 +491,10 @@ class GitHubReleaseUpdater
             }
 
             $relative = substr($name, strlen($root));
-            if ($relative === '' || preg_match('#(?:^|/)(?:\.env(?:\.|/|$)|\.git(?:/|$))|^(?:tests|tools|services)(?:/|$)#', $relative)) {
+            $environmentFile = preg_match('#(?:^|/)\.env(?:\.[^/]+)?(?:/|$)#', $relative) === 1;
+            $allowedEnvironmentTemplate = $relative === '.env.example';
+            if ($relative === '' || ($environmentFile && ! $allowedEnvironmentTemplate)
+                || preg_match('#(?:^|/)\.git(?:/|$)|^(?:tests|tools|services)(?:/|$)#', $relative)) {
                 $zip->close();
                 throw new RuntimeException('The release contains files that must not be installed.');
             }
