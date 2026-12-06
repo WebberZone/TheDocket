@@ -421,6 +421,7 @@ class GitHubReleaseUpdater
         }
 
         $backup = $work.'/database-before-'.now()->format('YmdHis').'.sqlite';
+        DB::reconnect();
         $pdo = DB::connection()->getPdo();
         $pdo->exec('PRAGMA wal_checkpoint(FULL)');
         if ($pdo->exec('VACUUM INTO '.$pdo->quote($backup)) === false) {
