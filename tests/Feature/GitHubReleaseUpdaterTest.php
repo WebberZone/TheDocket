@@ -175,6 +175,38 @@ class GitHubReleaseUpdaterTest extends TestCase
         $this->assertSame('image', file_get_contents($this->root.'/storage/app/items/image.webp'));
     }
 
+    public function test_allows_the_release_environment_example_but_rejects_environment_secrets(): void
+    {
+        $method = new \ReflectionMethod(GitHubReleaseUpdater::class, 'extractSafely');
+        $archive = $this->makeArchive([
+            'docket-0.12.2/' => null,
+            'docket-0.12.2/.env.example' => 'APP_ENV=production',
+            'docket-0.12.2/app/Support/Docket.php' => "<?php public const VERSION = '0.12.2';",
+        ]);
+        $stage = $this->temporary.'/environment-example-stage';
+        $method->invoke(new GitHubReleaseUpdater($this->root), $archive, $stage, '0.12.2');
+
+        $this->assertFileExists($stage.'/.env.example');
+
+        foreach ([
+            'docket-0.12.2/.env' => 'secret',
+            'docket-0.12.2/.env.production' => 'secret',
+            'docket-0.12.2/config/.env.example' => 'secret',
+        ] as $path => $contents) {
+            $archive = $this->makeArchive([$path => $contents]);
+            $stage = $this->temporary.'/rejected-'.bin2hex(random_bytes(4));
+
+            try {
+                $method->invoke(new GitHubReleaseUpdater($this->root), $archive, $stage, '0.12.2');
+                $this->fail('Environment secrets and nested environment templates must be rejected.');
+            } catch (\ReflectionException $exception) {
+                throw $exception;
+            } catch (\Throwable $exception) {
+                $this->assertStringContainsString('must not be installed', $exception->getMessage());
+            }
+        }
+    }
+
     public function test_rejects_archive_path_traversal_before_extracting_files(): void
     {
         $archive = $this->makeArchive([
