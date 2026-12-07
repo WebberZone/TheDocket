@@ -8,11 +8,35 @@ use Illuminate\Support\Facades\Mail;
 
 class MailSettings
 {
-    public const DRIVERS = ['log', 'smtp'];
+    public const DRIVERS = ['log', 'smtp', 'sendmail'];
 
     public const ENCRYPTIONS = ['none', 'tls', 'ssl'];
 
     private const PLAIN = ['driver', 'host', 'port', 'encryption', 'username', 'from_address', 'from_name'];
+
+    private const SENDMAIL_CANDIDATES = ['/usr/sbin/sendmail', '/usr/lib/sendmail', '/usr/bin/sendmail', '/usr/local/sbin/sendmail', '/usr/local/bin/sendmail'];
+
+    /**
+     * The sendmail binary this server provides, or null when mail cannot
+     * be handed to the server (no binary, or process functions disabled).
+     */
+    public function sendmailBinary(): ?string
+    {
+        if (! function_exists('proc_open')) {
+            return null;
+        }
+
+        $configured = strtok((string) config('mail.mailers.sendmail.path'), ' ');
+        $candidates = array_values(array_unique(array_filter([$configured ?: null, ...self::SENDMAIL_CANDIDATES])));
+
+        foreach ($candidates as $candidate) {
+            if (@is_file($candidate) && @is_executable($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
 
     public function hasSaved(): bool
     {
@@ -26,7 +50,15 @@ class MailSettings
         }
 
         $saved = $this->saved();
-        $changes = ['mail.default' => $saved['driver'] === 'smtp' ? 'smtp' : 'log'];
+        $changes = ['mail.default' => $saved['driver']];
+
+        if ($saved['driver'] === 'sendmail') {
+            $binary = $this->sendmailBinary();
+            $changes['mail.default'] = $binary === null ? 'log' : 'sendmail';
+            if ($binary !== null) {
+                $changes['mail.mailers.sendmail.path'] = $binary.' -bs -i';
+            }
+        }
 
         if ($saved['driver'] === 'smtp') {
             $encryption = $saved['encryption'];
@@ -124,7 +156,7 @@ class MailSettings
         $port = (int) ($smtp['port'] ?? 587);
 
         return [
-            'driver' => config('mail.default') === 'smtp' ? 'smtp' : 'log',
+            'driver' => in_array(config('mail.default'), ['smtp', 'sendmail'], true) ? (string) config('mail.default') : 'log',
             'host' => (string) ($smtp['host'] ?? ''),
             'port' => (string) $port,
             'encryption' => $scheme === 'smtps' || $port === 465 ? 'ssl' : 'tls',

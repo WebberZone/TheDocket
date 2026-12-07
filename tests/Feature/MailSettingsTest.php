@@ -182,4 +182,62 @@ class MailSettingsTest extends TestCase
         $this->assertSame('ssl', $form['encryption']);
         $this->assertFalse($form['saved']);
     }
+
+    private function withoutSendmail(): void
+    {
+        $this->app->instance(MailSettings::class, new class() extends MailSettings
+        {
+            public function sendmailBinary(): ?string
+            {
+                return null;
+            }
+        });
+    }
+
+    public function test_server_mail_uses_the_detected_sendmail_binary(): void
+    {
+        config(['mail.mailers.sendmail.path' => PHP_BINARY.' -bs -i']);
+
+        $this->actingAs(User::factory()->create())
+            ->put('/settings/mail', ['driver' => 'sendmail', 'encryption' => 'tls', 'from_address' => 'docket@example.test'])
+            ->assertSessionHasNoErrors();
+
+        config(['mail.mailers.sendmail.path' => '/nonexistent/sendmail -bs -i']);
+        app(MailSettings::class)->apply();
+
+        $this->assertSame('sendmail', config('mail.default'));
+        $this->assertStringEndsWith(' -bs -i', config('mail.mailers.sendmail.path'));
+        $this->assertNotNull(app(MailSettings::class)->sendmailBinary());
+    }
+
+    public function test_server_mail_is_rejected_when_the_server_has_no_sendmail(): void
+    {
+        $this->withoutSendmail();
+
+        $this->actingAs(User::factory()->create())
+            ->put('/settings/mail', ['driver' => 'sendmail', 'encryption' => 'tls', 'from_address' => 'docket@example.test'])
+            ->assertSessionHasErrors('driver');
+
+        $this->assertFalse(app(MailSettings::class)->hasSaved());
+    }
+
+    public function test_settings_page_marks_server_mail_unavailable_when_sendmail_is_missing(): void
+    {
+        $this->withoutSendmail();
+
+        $this->actingAs(User::factory()->create())->get('/settings')->assertOk()
+            ->assertSee('Server mail (not available on this server)');
+    }
+
+    public function test_a_saved_server_mail_choice_falls_back_to_log_if_sendmail_disappears(): void
+    {
+        config(['mail.mailers.sendmail.path' => PHP_BINARY.' -bs -i']);
+        $this->actingAs(User::factory()->create())
+            ->put('/settings/mail', ['driver' => 'sendmail', 'encryption' => 'tls', 'from_address' => 'docket@example.test']);
+
+        $this->withoutSendmail();
+        app(MailSettings::class)->apply();
+
+        $this->assertSame('log', config('mail.default'));
+    }
 }

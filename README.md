@@ -335,7 +335,7 @@ migrations** followed by **Clear cache**.
 
 ## Email
 
-Docket sends password resets and backup failure alerts. Configure SMTP in **Settings → Email** (no `.env` editing needed) and use **Send a test email** to confirm. Server `MAIL_*` values remain supported until settings are saved. See `docs/email.md`.
+Docket sends password resets and backup failure alerts. Configure SMTP, or the server's own mail program where available, in **Settings → Email** (no `.env` editing needed) and use **Send a test email** to confirm. Server `MAIL_*` values remain supported until settings are saved. See `docs/email.md`.
 
 ## Troubleshooting
 

@@ -5,6 +5,16 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Added
+
+- Add a "Server mail" option to Settings → Email that uses the server's own mail program when one is available, with no SMTP details needed. It is hidden as unavailable and rejected on servers without one.
+
+### Changed
+
+- Expand the email documentation with provider-by-provider SMTP pointers, guidance on choosing between SMTP and server mail, and troubleshooting for failed test emails.
+
 ## [0.15.0] - 2026-12-07
 
 ### Added
