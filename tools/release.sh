@@ -6,11 +6,12 @@
 # skipped when it is already done.
 #
 # Usage:
-#   tools/release.sh <version> [--dry-run] [--yes] [--no-watch]
+#   tools/release.sh <version> [--dry-run] [--yes] [--no-watch] [--no-site]
 #
 #   --dry-run   Run every check and show what would change; write nothing.
 #   --yes       Skip the confirmation before tagging and pushing.
 #   --no-watch  Do not wait for the GitHub Actions run.
+#   --no-site   Do not deploy the docs site (tools/deploy-site.sh) afterwards.
 #
 set -euo pipefail
 
@@ -21,13 +22,15 @@ VERSION=""
 DRY_RUN=false
 YES=false
 WATCH=true
+SITE=true
 
 for arg in "$@"; do
     case "$arg" in
         --dry-run) DRY_RUN=true ;;
         --yes) YES=true ;;
         --no-watch) WATCH=false ;;
-        -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        --no-site) SITE=false ;;
+        -h|--help) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         -*) echo "Unknown option: $arg" >&2; exit 2 ;;
         *) VERSION="$arg" ;;
     esac
@@ -160,6 +163,7 @@ fi
 step "Tag and release"
 if [[ "$DRY_RUN" == true ]]; then
     would "tag $TAG on $(git rev-parse --short HEAD) and push it; the Release workflow then publishes"
+    [[ "$SITE" == true ]] && tools/deploy-site.sh --dry-run
     echo; echo "Dry run complete. Nothing was changed."
     exit 0
 fi
@@ -196,4 +200,15 @@ git log -1 --format=%s origin/dist | grep -q "dist: build $TAG" || die "dist bra
 
 echo
 echo "Released $TAG: $(gh release view "$TAG" --json url --jq .url)"
-echo "Remember: redeploy the docs site if docs changed (cd site && npm run deploy)."
+
+step "Docs site"
+if [[ "$SITE" == true ]]; then
+    if tools/deploy-site.sh; then
+        :
+    else
+        echo "WARNING: the release is out, but the docs site deploy failed. Fix it, then run tools/deploy-site.sh." >&2
+        exit 1
+    fi
+else
+    note "skipped (--no-site); run tools/deploy-site.sh when ready"
+fi
