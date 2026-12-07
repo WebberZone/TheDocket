@@ -75,9 +75,9 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
         $archive = $this->releaseArchive($this->artisanScript());
         $this->fakeRelease($archive);
 
-        (new GitHubReleaseUpdater($this->root))->install('0.16.0');
+        (new GitHubReleaseUpdater($this->root))->install('99.0.0');
 
-        $this->assertStringContainsString("VERSION = '0.16.0'", file_get_contents($this->root.'/app/Support/Docket.php'));
+        $this->assertStringContainsString("VERSION = '99.0.0'", file_get_contents($this->root.'/app/Support/Docket.php'));
         $this->assertFileExists($this->root.'/app/Support/added-by-update.php');
         $this->assertSame('preserve environment', file_get_contents($this->root.'/.env'));
         $this->assertSame('before', DB::table('preserved')->value('value'));
@@ -92,7 +92,7 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
         $this->fakeRelease($archive);
 
         try {
-            (new GitHubReleaseUpdater($this->root))->install('0.16.0');
+            (new GitHubReleaseUpdater($this->root))->install('99.0.0');
             $this->fail('The failing health check should abort the update.');
         } catch (RuntimeException $exception) {
             $this->assertStringContainsString('health check', $exception->getMessage());
@@ -108,14 +108,14 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
 
     private function fakeRelease(string $archive): void
     {
-        $archiveName = 'docket-0.16.0.zip';
+        $archiveName = 'docket-99.0.0.zip';
         $checksumName = $archiveName.'.sha256';
-        $tag = 'v0.16.0';
+        $tag = 'v99.0.0';
         $release = [
             'tag_name' => $tag,
             'draft' => false,
             'prerelease' => false,
-            'name' => 'Docket 0.16.0',
+            'name' => 'Docket 99.0.0',
             'body' => 'Integration fixture',
             'published_at' => '2026-12-06T00:00:00Z',
             'assets' => [
@@ -151,10 +151,10 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
         $path = $this->temporary.'/release.zip';
         $zip = new ZipArchive();
         $zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE);
-        $zip->addFromString('docket-0.16.0/app/Support/Docket.php', "<?php public const VERSION = '0.16.0';");
-        $zip->addFromString('docket-0.16.0/app/Support/added-by-update.php', '<?php');
-        $zip->addFromString('docket-0.16.0/artisan', $artisan);
-        $zip->addFromString('docket-0.16.0/public/index.php', '<?php');
+        $zip->addFromString('docket-99.0.0/app/Support/Docket.php', "<?php public const VERSION = '99.0.0';");
+        $zip->addFromString('docket-99.0.0/app/Support/added-by-update.php', '<?php');
+        $zip->addFromString('docket-99.0.0/artisan', $artisan);
+        $zip->addFromString('docket-99.0.0/public/index.php', '<?php');
         $zip->close();
 
         return (string) file_get_contents($path);
