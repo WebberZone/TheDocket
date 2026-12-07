@@ -249,8 +249,10 @@
 
                         @if ($mailSettings['driver'] === 'smtp')
                             <p class="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{{ __('Email is set to send through SMTP.') }}</p>
+                        @elseif ($mailSettings['driver'] === 'sendmail')
+                            <p class="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{{ __('Email is set to use this server’s own mail program. For reliable delivery, SMTP through an email provider is better.') }}</p>
                         @else
-                            <p class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ __('Email is not being sent: messages are only written to a log file. Choose SMTP below to send real email.') }}</p>
+                            <p class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ __('Email is not being sent: messages are only written to a log file. Choose SMTP (best) or Server mail below to send real email.') }}</p>
                         @endif
 
                         <form method="post" action="{{ route('settings.mail.update') }}" class="mt-6 space-y-5">
@@ -260,10 +262,12 @@
                                 <x-input-label for="mail_driver" :value="__('Send email using')" />
                                 <select id="mail_driver" name="driver" class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500">
                                     <option value="smtp" @selected(old('driver', $mailSettings['driver']) === 'smtp')>{{ __('SMTP (recommended)') }}</option>
+                                    <option value="sendmail" @selected(old('driver', $mailSettings['driver']) === 'sendmail') @disabled(! $sendmailAvailable)>{{ $sendmailAvailable ? __('Server mail (no setup, may land in spam)') : __('Server mail (not available on this server)') }}</option>
                                     <option value="log" @selected(old('driver', $mailSettings['driver']) === 'log')>{{ __('Log only (nothing is sent)') }}</option>
                                 </select>
                                 <x-input-error class="mt-2" :messages="$errors->get('driver')" />
                             </div>
+                            <p class="text-sm text-slate-500">{{ __('SMTP details below are only needed for SMTP. Server mail needs just the From address.') }}</p>
                             <div>
                                 <x-input-label for="mail_host" :value="__('SMTP host')" />
                                 <x-text-input id="mail_host" name="host" type="text" class="mt-1 block w-full" :value="old('host', $mailSettings['host'])" maxlength="255" placeholder="smtp.example.com" autocomplete="off" />

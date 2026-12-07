@@ -13,6 +13,17 @@ class MailSettingsRequest extends FormRequest
         return true;
     }
 
+    public function after(): array
+    {
+        return [
+            function ($validator): void {
+                if ($this->input('driver') === 'sendmail' && app(MailSettings::class)->sendmailBinary() === null) {
+                    $validator->errors()->add('driver', __('This server has no built-in mail program Docket can use. Choose SMTP and enter your email provider’s details instead.'));
+                }
+            },
+        ];
+    }
+
     public function rules(): array
     {
         $smtp = $this->input('driver') === 'smtp';

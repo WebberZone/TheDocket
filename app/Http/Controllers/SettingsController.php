@@ -44,6 +44,7 @@ class SettingsController extends Controller
             'settings' => $this->settings,
             'backupSettings' => app(BackupSettings::class)->status(),
             'mailSettings' => app(MailSettings::class)->form(),
+            'sendmailAvailable' => app(MailSettings::class)->sendmailBinary() !== null,
             'cloudflareTokenConfigured' => app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token') !== null,
             'bookmarklet' => self::bookmarklet(route('save.bookmarklet')),
             'tokens' => $request->user()->tokens()->latest()->get(),
@@ -136,7 +137,7 @@ class SettingsController extends Controller
 
         if (config('mail.default') === 'log') {
             return Redirect::to(route('settings.edit').'#mail-heading')
-                ->with('mail_test_error', 'The email method is set to "Log only", which writes messages to a file instead of sending them. Choose SMTP and save first.');
+                ->with('mail_test_error', 'Email is set to "Log only" (or the server mail program is missing), so nothing is sent. Choose SMTP or Server mail, save, then try again.');
         }
 
         try {
