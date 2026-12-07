@@ -333,6 +333,10 @@ the existing files (your configuration, database and saved images are not
 in the zip, so they are kept), then open **Tools** and run **Run
 migrations** followed by **Clear cache**.
 
+## Email
+
+Docket sends password resets and backup failure alerts. Configure SMTP in **Settings → Email** (no `.env` editing needed) and use **Send a test email** to confirm. Server `MAIL_*` values remain supported until settings are saved. See `docs/email.md`.
+
 ## Troubleshooting
 
 - **Warning banner about backups not running** — off-site backups are

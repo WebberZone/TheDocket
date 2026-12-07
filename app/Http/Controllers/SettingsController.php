@@ -3,18 +3,22 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\BackupSettingsRequest;
+use App\Http\Requests\MailSettingsRequest;
 use App\Http\Requests\SettingsRequest;
 use App\Notifications\BackupNotifiable;
 use App\Services\BackupSettings;
 use App\Services\CloudflareBrowserRun;
 use App\Services\EncryptedSetting;
 use App\Services\Installer;
+use App\Services\MailSettings;
 use App\Services\SchedulerHeartbeat;
 use App\Services\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\View\View;
+use Throwable;
 
 class SettingsController extends Controller
 {
@@ -39,6 +43,7 @@ class SettingsController extends Controller
             'fields' => Settings::fields(),
             'settings' => $this->settings,
             'backupSettings' => app(BackupSettings::class)->status(),
+            'mailSettings' => app(MailSettings::class)->form(),
             'cloudflareTokenConfigured' => app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token') !== null,
             'bookmarklet' => self::bookmarklet(route('save.bookmarklet')),
             'tokens' => $request->user()->tokens()->latest()->get(),
@@ -108,6 +113,43 @@ class SettingsController extends Controller
         $backupSettings->remove();
 
         return Redirect::route('settings.edit')->with('status', 'Saved backup credentials were removed. Server environment settings, if present, still apply.');
+    }
+
+    public function updateMail(MailSettingsRequest $request, MailSettings $mail): RedirectResponse
+    {
+        $mail->save($request->validated());
+
+        return Redirect::route('settings.edit')->with('status', 'Email settings saved. Send a test email to confirm they work.');
+    }
+
+    public function resetMail(MailSettings $mail): RedirectResponse
+    {
+        $mail->reset();
+
+        return Redirect::route('settings.edit')->with('status', 'Saved email settings were removed. Server environment settings, if present, now apply.');
+    }
+
+    public function testMail(Request $request, MailSettings $mail): RedirectResponse
+    {
+        $mail->apply();
+        $to = $request->user()->email;
+
+        if (config('mail.default') === 'log') {
+            return Redirect::to(route('settings.edit').'#mail-heading')
+                ->with('mail_test_error', 'The email method is set to "Log only", which writes messages to a file instead of sending them. Choose SMTP and save first.');
+        }
+
+        try {
+            Mail::raw('This is a test email from Docket. If you can read it, your email settings work.', function ($message) use ($to): void {
+                $message->to($to)->subject('Docket test email');
+            });
+        } catch (Throwable $e) {
+            return Redirect::to(route('settings.edit').'#mail-heading')
+                ->with('mail_test_error', 'The test email could not be sent: '.str($e->getMessage())->limit(300));
+        }
+
+        return Redirect::to(route('settings.edit').'#mail-heading')
+            ->with('mail_test_status', 'Test email sent to '.$to.'. Check your inbox (and spam folder).');
     }
 
     /**
