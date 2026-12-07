@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Added
+
+- Configure outgoing email (SMTP host, port, encryption, login and From address) in Settings, with an encrypted password and a "Send a test email" button. Existing `MAIL_*` environment settings keep working until settings are saved.
+
 ## [0.14.0] - 2026-12-07
 
 ### Added

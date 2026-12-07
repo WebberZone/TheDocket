@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Services\BackupSettings;
 use App\Services\Fetching\HostResolver;
 use App\Services\GdWebpEncoder;
+use App\Services\MailSettings;
 use App\Services\WebpEncoder;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -37,6 +38,7 @@ class AppServiceProvider extends ServiceProvider
         $installedMarker = rtrim((string) config('docket.install.state_path'), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'installed';
         if (is_file($installedMarker) && Schema::hasTable('settings')) {
             app(BackupSettings::class)->apply();
+            app(MailSettings::class)->apply();
         }
 
         // Production deployments are HTTPS-only (the PWA install and the
