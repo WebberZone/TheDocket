@@ -202,12 +202,11 @@ class MailSettingsTest extends TestCase
             ->put('/settings/mail', ['driver' => 'sendmail', 'encryption' => 'tls', 'from_address' => 'docket@example.test'])
             ->assertSessionHasNoErrors();
 
-        config(['mail.mailers.sendmail.path' => '/nonexistent/sendmail -bs -i']);
+        config(['mail.default' => 'array']);
         app(MailSettings::class)->apply();
 
         $this->assertSame('sendmail', config('mail.default'));
-        $this->assertStringEndsWith(' -bs -i', config('mail.mailers.sendmail.path'));
-        $this->assertNotNull(app(MailSettings::class)->sendmailBinary());
+        $this->assertSame(PHP_BINARY.' -bs -i', config('mail.mailers.sendmail.path'));
     }
 
     public function test_server_mail_is_rejected_when_the_server_has_no_sendmail(): void
