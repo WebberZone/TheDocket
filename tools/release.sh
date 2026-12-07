@@ -152,6 +152,22 @@ else
     fi
 fi
 
+step "CI on master"
+if [[ "$DRY_RUN" == true ]]; then
+    would "wait for the CI run on $(git rev-parse --short HEAD) to pass before tagging"
+else
+    head_sha="$(git rev-parse HEAD)"
+    ci_id=""
+    for _ in $(seq 1 30); do
+        ci_id="$(gh run list --workflow=ci.yml --commit "$head_sha" --limit 1 --json databaseId --jq '.[0].databaseId // empty' 2>/dev/null || true)"
+        [[ -n "$ci_id" ]] && break
+        sleep 2
+    done
+    [[ -n "$ci_id" ]] || die "no CI run found for $head_sha; check: gh run list --workflow=ci.yml"
+    gh run watch "$ci_id" --exit-status >/dev/null || die "CI failed on master, so nothing was tagged: gh run view $ci_id --log-failed"
+    note "CI passed on $(git rev-parse --short HEAD)"
+fi
+
 step "Build and verify the release zip"
 if [[ "$DRY_RUN" == true ]]; then
     would "tools/build-release.sh $VERSION && tools/verify-release.sh"
