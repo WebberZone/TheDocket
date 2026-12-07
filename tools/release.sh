@@ -199,7 +199,7 @@ note "pushed $TAG"
 step "Release workflow"
 run_id=""
 for _ in $(seq 1 30); do
-    run_id="$(gh run list --workflow=release.yml --branch "$TAG" --limit 1 --json databaseId --jq '.[0].databaseId // empty' 2>/dev/null || true)"
+    run_id="$(gh run list --workflow=release.yml --commit "$(git rev-parse "$TAG^{commit}")" --limit 1 --json databaseId --jq '.[0].databaseId // empty' 2>/dev/null || true)"
     [[ -n "$run_id" ]] && break
     sleep 2
 done
