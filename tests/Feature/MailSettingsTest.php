@@ -196,7 +196,7 @@ class MailSettingsTest extends TestCase
 
     public function test_server_mail_uses_the_detected_sendmail_binary(): void
     {
-        config(['mail.mailers.sendmail.path' => PHP_BINARY.' -bs -i']);
+        config(['mail.mailers.sendmail.path' => '/bin/sh -bs -i']);
 
         $this->actingAs(User::factory()->create())
             ->put('/settings/mail', ['driver' => 'sendmail', 'encryption' => 'tls', 'from_address' => 'docket@example.test'])
@@ -206,7 +206,7 @@ class MailSettingsTest extends TestCase
         app(MailSettings::class)->apply();
 
         $this->assertSame('sendmail', config('mail.default'));
-        $this->assertSame(PHP_BINARY.' -bs -i', config('mail.mailers.sendmail.path'));
+        $this->assertSame('/bin/sh -bs -i', config('mail.mailers.sendmail.path'));
     }
 
     public function test_server_mail_is_rejected_when_the_server_has_no_sendmail(): void
@@ -230,7 +230,7 @@ class MailSettingsTest extends TestCase
 
     public function test_a_saved_server_mail_choice_falls_back_to_log_if_sendmail_disappears(): void
     {
-        config(['mail.mailers.sendmail.path' => PHP_BINARY.' -bs -i']);
+        config(['mail.mailers.sendmail.path' => '/bin/sh -bs -i']);
         $this->actingAs(User::factory()->create())
             ->put('/settings/mail', ['driver' => 'sendmail', 'encryption' => 'tls', 'from_address' => 'docket@example.test']);
 
