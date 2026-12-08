@@ -27,8 +27,7 @@ class SettingsController extends Controller
     ) {}
 
     /**
-     * Settings: the editable knobs, the ways to save links (bookmarklet,
-     * share target, API tokens) and read-only info.
+     * Settings: editable app configuration, API tokens and read-only info.
      */
     public function edit(Request $request): View
     {
@@ -46,10 +45,8 @@ class SettingsController extends Controller
             'mailSettings' => app(MailSettings::class)->form(),
             'sendmailAvailable' => app(MailSettings::class)->sendmailBinary() !== null,
             'cloudflareTokenConfigured' => app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token') !== null,
-            'bookmarklet' => self::bookmarklet(route('save.bookmarklet')),
             'tokens' => $request->user()->tokens()->latest()->get(),
             'plainToken' => $request->session()->get('plain_token'),
-            'apiUrl' => route('api.items.store'),
             // Read-only values displayed for context (not editable here).
             'info' => [
                 'Environment' => config('app.env'),
@@ -161,21 +158,5 @@ class SettingsController extends Controller
         app(Installer::class)->regenerateCronToken();
 
         return Redirect::route('settings.edit')->with('status', 'The cron URL was regenerated. Update any pinger using the old one.');
-    }
-
-    /**
-     * The bookmarklet: opens a small window on /save with the current
-     * page's URL and title, or navigates there if a popup blocker
-     * interferes.
-     */
-    public static function bookmarklet(string $saveUrl): string
-    {
-        $js = sprintf(
-            "(function(){var u=%s+'?url='+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title);"
-            ."if(!window.open(u,'docket','width=440,height=320,menubar=no,toolbar=no')){location.href=u;}})();",
-            json_encode($saveUrl, JSON_UNESCAPED_SLASHES)
-        );
-
-        return 'javascript:'.$js;
     }
 }

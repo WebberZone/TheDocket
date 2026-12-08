@@ -29,7 +29,7 @@ The URL must use HTTP or HTTPS. Tags are optional and can be supplied as an arra
 
 ## Bookmarklet and mobile sharing
 
-The bookmarklet opens a small confirmation flow before saving the current page. On supported browsers, install Docket as a PWA and share a link to it from the device share sheet. Both flows require you to be signed in to your Docket instance.
+The bookmarklet and Android PWA share target use your signed-in session and show a confirmation before saving. On iPhone and iPad, use the [Share to Docket guide](/docs/ios-shortcut/); it opens the same confirmation page in your browser and does not use an API token.
 
 ## Chrome and Firefox add-ons
 

@@ -6,7 +6,7 @@ order: 2
 
 ## Save a link
 
-Paste a web address into the save form, or use the bookmarklet, Android share sheet, or API token. Chrome and Firefox add-ons are coming soon. Docket accepts HTTP and HTTPS links. It checks the address before fetching, then stores the extracted article on your server.
+Paste a web address into the save form, or use the bookmarklet, Android PWA share target, iPhone/iPad Shortcut, or API. Chrome and Firefox add-ons are in development and are not available from their official stores yet. Docket accepts HTTP and HTTPS links. It checks the address before fetching, then stores the extracted article on your server. Android sharing and the Apple Shortcut use your signed-in session and show a confirmation before saving. See [the iPhone and iPad guide](/docs/ios-shortcut/) for setup.
 
 Open a saved article and choose **Refresh article** to fetch its latest readable copy and images again. A failed refresh keeps the previous saved copy available; the reader displays a notice until a later refresh succeeds.
 
