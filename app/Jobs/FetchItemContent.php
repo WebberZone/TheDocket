@@ -142,8 +142,8 @@ class FetchItemContent implements ShouldQueue
                     'word_count' => 0,
                     'reading_time' => 0,
                     'excerpt' => $article->excerpt ?? $item->excerpt,
-                    'fetch_status' => FetchStatus::Failed,
-                    'fetch_error' => 'This page looks like a link-heavy landing page. Docket could not find an article to save; open the original link instead.',
+                    'fetch_status' => FetchStatus::NoArticle,
+                    'fetch_error' => null,
                 ]);
 
                 if ($this->shouldReplaceTitle($item) && $article->title !== null) {

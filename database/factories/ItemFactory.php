@@ -73,4 +73,12 @@ class ItemFactory extends Factory
             'fetch_attempts' => 1,
         ]);
     }
+
+    public function noArticle(): static
+    {
+        return $this->state(fn (): array => [
+            'fetch_status' => FetchStatus::NoArticle,
+            'fetch_error' => null,
+        ]);
+    }
 }

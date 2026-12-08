@@ -6,7 +6,7 @@ order: 6
 
 ## Dashboard
 
-The dashboard is the home page after you sign in. It summarises Inbox links, articles waiting to be fetched, fetch failures, recently opened articles, tags and lists. Choose a section to open the related links or manage its tags and lists. Use the **+** button to save a link from any page.
+The dashboard is the home page after you sign in. It summarises Inbox links, articles waiting to be fetched, recently opened articles, tags and lists. Genuine fetch errors appear in a quieter section below your reading and organisation lists. Link-only pages are not counted as fetch errors. Choose a section to open the related links or manage its tags and lists. Use the **+** button to save a link from any page.
 
 The dashboard does not display saved article text. Its lists show a small number of recent items so the page stays quick to load.
 

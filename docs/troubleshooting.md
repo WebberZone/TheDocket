@@ -18,9 +18,9 @@ Single-link saves can fetch inline if the queue driver is synchronous. Otherwise
 
 ## A site cannot be fetched
 
-Some sites block automated requests, require sign-in, or return formats Docket cannot extract. The link remains saved even if its article cannot be fetched. Open the original site or use **Try again** later if the failure was temporary.
+Some sites block automated requests, require sign-in, or return formats Docket cannot extract. The link remains saved even if its article cannot be fetched. Open the original site or use **Try again** later if the failure was temporary. Docket labels genuine fetch problems as errors; link-heavy homepages it intentionally leaves as links are marked **Link only** instead.
 
-If a refresh completes but the extracted page is still wrong, the source may have unusual markup or mostly client-rendered content. Docket uses its Readability parser and a cleaned semantic `<main>` or `<article>` fallback. It rejects pages that look like link-heavy landing pages instead of saving the whole page as an article. The saved link and its excerpt remain available; use **Open the original** to read that page.
+If a refresh completes but the extracted page is still wrong, the source may have unusual markup or mostly client-rendered content. Docket uses its Readability parser and a cleaned semantic `<main>` or `<article>` fallback. It rejects pages that look like link-heavy landing pages instead of saving the whole page as an article. The saved link and its excerpt remain available; its **Link only** status means the page was reached but Docket did not find an article to save. Use **Open the original** to read that page.
 
 ## An article image is missing
 
