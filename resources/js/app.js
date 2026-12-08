@@ -5,6 +5,7 @@
 import Alpine from '@alpinejs/csp';
 import behaviours from './behaviours';
 import bulkSelection from './bulk-selection';
+import { initCaptureShare } from './capture-share';
 import dialogs from './dialogs';
 import navigation from './navigation';
 import offline from './offline';
@@ -21,5 +22,6 @@ Alpine.data('scrollToTop', scrollToTop);
 behaviours(document);
 dialogs(document);
 offline(document);
+initCaptureShare(document, window);
 
 Alpine.start();

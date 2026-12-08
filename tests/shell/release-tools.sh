@@ -5,6 +5,7 @@ repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/tools" "$work/docket-1.2.3/vendor" "$work/docket-1.2.3/public/build" \
+    "$work/docket-1.2.3/resources/downloads" \
     "$work/docket-1.2.3/app/Support" "$work/docket-1.2.3/config" "$work/docket-1.2.3/database/migrations"
 cp "$repo/tools/release-notes.sh" "$repo/tools/verify-release.sh" "$work/tools/"
 cp "$repo/tools/build-release.sh" "$work/tools/"
@@ -55,6 +56,7 @@ rebuild_release_zip() {
 touch "$root/artisan" "$root/vendor/autoload.php" "$root/public/index.php" \
     "$root/public/build/manifest.json" "$root/app/Support/Docket.php" \
     "$root/.env.example" "$root/config/app.php" "$root/database/migrations/001.php"
+cp "$repo/resources/downloads/Share to Docket.shortcut" "$root/resources/downloads/Share to Docket.shortcut"
 mkdir -p "$root/storage/logs"
 touch "$root/storage/logs/.gitignore"
 mkdir -p "$root/vendor/aws/aws-sdk-php/src/data/s3/2006-03-01"
@@ -63,6 +65,26 @@ touch "$root/vendor/aws/aws-sdk-php/src/data/s3/2006-03-01/api-2.json.php" \
     "$root/vendor/aws/aws-sdk-php/src/S3/S3Client.php"
 rebuild_release_zip
 (cd "$work" && tools/verify-release.sh 1.2.3 release.zip)
+unzip -p "$work/release.zip" "docket-1.2.3/resources/downloads/Share to Docket.shortcut" \
+    | cmp - "$repo/resources/downloads/Share to Docket.shortcut"
+
+for stale in save-to-docket.shortcut Share-to-Docket.shortcut; do
+    cp "$repo/resources/downloads/Share to Docket.shortcut" "$root/resources/downloads/$stale"
+    rebuild_release_zip
+    if (cd "$work" && tools/verify-release.sh 1.2.3 release.zip); then
+        echo "Release verifier accepted the stale Shortcut filename: $stale" >&2
+        exit 1
+    fi
+    rm "$root/resources/downloads/$stale"
+done
+
+rm "$root/resources/downloads/Share to Docket.shortcut"
+rebuild_release_zip
+if (cd "$work" && tools/verify-release.sh 1.2.3 release.zip); then
+    echo 'Release verifier accepted an archive without the iPhone Shortcut.' >&2
+    exit 1
+fi
+cp "$repo/resources/downloads/Share to Docket.shortcut" "$root/resources/downloads/Share to Docket.shortcut"
 
 mkdir -p "$root/vendor/aws/aws-sdk-php/src/data/unneeded"
 touch "$root/vendor/aws/aws-sdk-php/src/data/unneeded/api-2.json.php"

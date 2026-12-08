@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 /**
- * POST /api/items with a personal access token: the iOS Shortcut path.
+ * POST /api/items with a personal access token for scripts and integrations.
  */
 class ApiItemsTest extends TestCase
 {

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\BulkItemController;
+use App\Http\Controllers\CaptureController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ImportController;
@@ -22,6 +23,8 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth')->group(
     function () {
         Route::get('/', DashboardController::class)->name('dashboard');
+        Route::get('capture', CaptureController::class)->name('capture.index');
+        Route::get('downloads/Share to Docket.shortcut', [CaptureController::class, 'download'])->name('capture.shortcut.download');
         Route::get('status', StatusController::class)->name('status');
         // The lists. The route default picks the view (the tag list has
         // its own action), and ?sort= / ?q= refine it.

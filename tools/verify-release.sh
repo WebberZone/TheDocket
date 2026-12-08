@@ -85,4 +85,17 @@ for required in artisan vendor/autoload.php public/index.php public/build/manife
     fi
 done
 
+shortcut="$root/resources/downloads/Share to Docket.shortcut"
+if ! grep -F -x -q -- "$shortcut" "$listing"; then
+    echo "Required release file is missing: $shortcut" >&2
+    exit 1
+fi
+
+for stale in resources/downloads/save-to-docket.shortcut resources/downloads/Share-to-Docket.shortcut; do
+    if grep -F -x -q -- "$root/$stale" "$listing"; then
+        echo "Stale Shortcut filename must not ship: $root/$stale" >&2
+        exit 1
+    fi
+done
+
 echo "Release zip verified: $archive"
