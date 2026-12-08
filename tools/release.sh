@@ -135,6 +135,7 @@ else
     if ! grep -Eq '^APP_KEY=base64:.+' .env; then
         php artisan key:generate --ansi
     fi
+    npm run build
     composer lint:test
     composer stan
     composer test
