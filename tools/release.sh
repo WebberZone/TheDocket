@@ -129,6 +129,12 @@ step "Local gates (same as CI)"
 if [[ "$DRY_RUN" == true && "$changed" == true ]]; then
     would "composer lint:test, composer stan, composer test (skipped: files not yet stamped)"
 else
+    if [[ ! -f .env ]]; then
+        cp .env.example .env
+    fi
+    if ! grep -Eq '^APP_KEY=base64:.+' .env; then
+        php artisan key:generate --ansi
+    fi
     composer lint:test
     composer stan
     composer test
