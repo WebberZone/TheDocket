@@ -580,30 +580,36 @@ mark::before {
     margin: 0;
 }
 
-/* The Android share sheet, in miniature: app circles, Docket's filled. */
+/* A simple Android share-sheet illustration with Docket as the selected app. */
 .share-sheet {
     display: flex;
-    gap: var(--s2);
+    align-items: center;
+    gap: var(--s4);
+    width: fit-content;
+    min-height: 4.25rem;
+    padding: var(--s3) var(--s4);
+    border: 1px solid var(--line);
+    border-radius: var(--r-card);
+    background: var(--paper);
 }
 
-.share-app {
+.share-sheet-heading {
+    color: var(--ink-soft);
+    font-size: var(--text-xs);
+}
+
+.share-target {
     display: inline-flex;
     align-items: center;
-    justify-content: center;
-    width: var(--s9);
-    height: var(--s9);
-    border-radius: 50%;
-    border: 1px solid var(--line-strong);
-    background: var(--paper-deep);
-    color: var(--ink-soft);
+    gap: var(--s2);
+    color: var(--ink);
     font-size: var(--text-sm);
     font-weight: 600;
 }
 
-.share-docket {
-    background: var(--teal-deep);
-    border-color: var(--teal-deep);
-    color: var(--white);
+.share-target img {
+    display: block;
+    border-radius: 0.6rem;
 }
 
 /* The Shortcut, as a three-step flow. */

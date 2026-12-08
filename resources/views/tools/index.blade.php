@@ -85,7 +85,7 @@
                                 @if (filled($releaseUpdate['notes']))
                                     <details class="mt-4">
                                         <summary class="cursor-pointer text-sm font-medium text-slate-700">{{ __('Release notes') }}</summary>
-                                        <pre class="mt-2 whitespace-pre-wrap text-sm text-slate-600">{{ $releaseUpdate['notes'] }}</pre>
+                                        <div class="release-notes mt-2 text-sm text-slate-600">{!! \Illuminate\Support\Str::markdown($releaseUpdate['notes'], ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>
                                     </details>
                                 @endif
                             @else

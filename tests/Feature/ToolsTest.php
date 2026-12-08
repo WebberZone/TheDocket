@@ -31,6 +31,28 @@ class ToolsTest extends TestCase
         $this->post('/tools/clear-cache')->assertRedirect('/login');
     }
 
+    public function test_release_notes_render_as_safe_markdown(): void
+    {
+        $notes = "### Added\n\n- Add **Share to Docket** and [read the guide](https://example.test/docs).\n\n<script>alert(1)</script>\n\n[unsafe](javascript:alert(1))";
+
+        $this->actingAs(User::factory()->create())
+            ->withSession(['release_update' => [
+                'available' => true,
+                'latest' => '0.18.0',
+                'current' => '0.17.0',
+                'download_size' => 1_000_000,
+                'notes' => $notes,
+                'current_is_newer' => false,
+            ]])
+            ->get('/tools')
+            ->assertOk()
+            ->assertSee('<h3>Added</h3>', false)
+            ->assertSee('<strong>Share to Docket</strong>', false)
+            ->assertSee('<a href="https://example.test/docs">read the guide</a>', false)
+            ->assertDontSee('<script>', false)
+            ->assertDontSee('href="javascript:', false);
+    }
+
     public function test_quick_add_is_a_native_modal_dialog(): void
     {
         $this->actingAs(User::factory()->create())
