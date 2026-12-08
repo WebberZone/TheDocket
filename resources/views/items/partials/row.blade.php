@@ -5,6 +5,7 @@
     // has one still has its saved copy (lists don't load article bodies).
     $refreshFailed = $failed && $item->fetched_at !== null;
     $pending = $item->fetch_status === \App\Enums\FetchStatus::Pending;
+    $noArticle = $item->fetch_status === \App\Enums\FetchStatus::NoArticle;
 $previewPath = $item->screenshot_path ?: $item->lead_image_path;
 @endphp
 <li class="flex gap-3 px-4 py-4 sm:px-5">
@@ -39,6 +40,8 @@ $previewPath = $item->screenshot_path ?: $item->lead_image_path;
                 <span class="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-800" title="{{ $item->fetch_error }}">
                     {{ $refreshFailed ? __('Refresh failed') : __('Could not fetch') }}
                 </span>
+            @elseif ($noArticle)
+                <span class="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600">{{ __('Link only') }}</span>
             @endif
             @if ($item->isArchived())
                 <span class="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600">{{ __('Archived') }}</span>

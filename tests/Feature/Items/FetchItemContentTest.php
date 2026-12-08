@@ -288,7 +288,7 @@ class FetchItemContentTest extends TestCase
         FetchItemContent::dispatchSync($item);
         $item->refresh();
 
-        $this->assertSame(FetchStatus::Failed, $item->fetch_status);
+        $this->assertSame(FetchStatus::NoArticle, $item->fetch_status);
         $this->assertNull($item->content_html);
         $this->assertNull($item->content_text);
         $this->assertSame(0, $item->word_count);
@@ -296,7 +296,7 @@ class FetchItemContentTest extends TestCase
         $this->assertNull($item->lead_image_url);
         $this->assertNull($item->lead_image_path);
         Storage::disk(Item::DISK)->assertMissing("items/{$item->id}/".str_repeat('a', 64).'.webp');
-        $this->assertStringContainsString('link-heavy landing page', (string) $item->fetch_error);
+        $this->assertNull($item->fetch_error);
     }
 
     public function test_a_legacy_charset_is_converted_to_utf8(): void

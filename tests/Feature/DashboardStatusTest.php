@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\FetchStatus;
 use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Tag;
@@ -34,6 +35,48 @@ class DashboardStatusTest extends TestCase
             ->assertSee('Research')
             ->assertSee('WordPress')
             ->assertDontSee('body secret');
+    }
+
+    public function test_dashboard_shows_real_fetch_errors_quietly_and_excludes_link_only_pages(): void
+    {
+        Item::factory()->failed('Connection timed out')->create(['title' => 'Genuine fetch error']);
+        Item::factory()->noArticle()->archived()->create(['title' => 'Link-only homepage']);
+
+        $this->actingAs(User::factory()->create())
+            ->get('/')
+            ->assertOk()
+            ->assertSee('Fetch errors')
+            ->assertSee('Genuine fetch error')
+            ->assertSee('View all (1)')
+            ->assertDontSee('Link-only homepage')
+            ->assertDontSee('Fetch failures');
+    }
+
+    public function test_dashboard_hides_fetch_error_section_when_no_items_failed(): void
+    {
+        Item::factory()->noArticle()->create(['title' => 'A site homepage']);
+
+        $this->actingAs(User::factory()->create())
+            ->get('/')
+            ->assertOk()
+            ->assertSee('A site homepage')
+            ->assertDontSee('Fetch errors')
+            ->assertDontSee('Fetch failures');
+    }
+
+    public function test_migration_reclassifies_previously_recorded_link_heavy_pages(): void
+    {
+        $legacy = Item::factory()->failed('This page looks like a link-heavy landing page. Docket could not find an article to save; open the original link instead.')
+            ->create();
+        $realFailure = Item::factory()->failed('The site responded with HTTP 503.')->create();
+        $migration = require database_path('migrations/2026_12_08_000001_classify_link_heavy_landing_pages.php');
+
+        $migration->up();
+
+        $this->assertSame(FetchStatus::NoArticle, $legacy->refresh()->fetch_status);
+        $this->assertNull($legacy->fetch_error);
+        $this->assertSame(FetchStatus::Failed, $realFailure->refresh()->fetch_status);
+        $this->assertSame('The site responded with HTTP 503.', $realFailure->fetch_error);
     }
 
     public function test_dashboard_failure_filter_includes_failed_items_with_a_retry_action(): void

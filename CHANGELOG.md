@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Changed
+
+- Distinguish link-heavy landing pages from genuine fetch failures and reduce fetch-error prominence on the dashboard.
+
 ## [0.17.1] - 2026-12-08
 
 ### Changed

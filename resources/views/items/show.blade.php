@@ -2,6 +2,7 @@
     /** @var \App\Models\Item $item */
     $failed = $item->fetch_status === \App\Enums\FetchStatus::Failed;
     $pending = $item->fetch_status === \App\Enums\FetchStatus::Pending;
+    $noArticle = $item->fetch_status === \App\Enums\FetchStatus::NoArticle;
 @endphp
 <!DOCTYPE html>
 <html lang="{{ $item->language ?: str_replace('_', '-', app()->getLocale()) }}" class="reader theme-light font-family-serif">
@@ -216,6 +217,8 @@
                         <p>{{ __('Docket is fetching this article. Reload this page in about a minute to check for it; some sites take longer.') }}</p>
                     @elseif ($failed)
                         <p>{{ $item->fetch_error ?: __('The article could not be fetched.') }}</p>
+                    @elseif ($noArticle)
+                        <p>{{ __('This page looks like a homepage or landing page rather than an article. Docket kept the link without marking it as a fetch failure.') }}</p>
                     @endif
 
                     @if ($item->excerpt)

@@ -79,6 +79,29 @@ class ReaderTest extends TestCase
             ->assertSee('Try again');
     }
 
+    public function test_link_only_items_are_explained_without_a_failure_or_retry_message(): void
+    {
+        $item = Item::factory()->noArticle()->create([
+            'title' => 'WebberZone homepage',
+            'url' => 'https://webberzone.com/',
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->get('/unread')
+            ->assertOk()
+            ->assertSee('WebberZone homepage')
+            ->assertSee('Link only')
+            ->assertDontSee('Could not fetch')
+            ->assertDontSee('Try again');
+
+        $this->actingAs(User::factory()->create())
+            ->get("/items/{$item->id}")
+            ->assertOk()
+            ->assertSee('This page looks like a homepage or landing page rather than an article.')
+            ->assertSee('Open the original')
+            ->assertDontSee('Try again');
+    }
+
     public function test_a_fetched_article_can_be_refreshed(): void
     {
         Queue::fake();
