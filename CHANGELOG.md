@@ -5,6 +5,17 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Added
+
+- Add a **Save to Docket** page with a draggable bookmarklet, the confirmation-first iPhone/iPad Shortcut, Android PWA sharing instructions and clear browser add-on availability.
+
+### Changed
+
+- Let iPhone and iPad users preview shared links in Docket before explicitly saving them, with first-run address setup and recovery instructions.
+- Expand the saving guides with setup steps for the Apple Shortcut and Android share target.
+
 ## [0.16.0] - 2026-12-07
 
 ### Added

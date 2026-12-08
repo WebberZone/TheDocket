@@ -10,11 +10,11 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 
 ## What it does
 
-- **Saving links** four ways today: a bookmarklet, the PWA share target
-  (Android "Share → Docket"), `POST /api/items` with a personal API token
-  (for an iOS Shortcut or script), or pasting a URL into the
-  app.
-  Chrome and Firefox add-ons are coming soon.
+- **Saving links** from the bookmarklet, Android PWA share target, iPhone/iPad
+  Shortcut, API (`POST /api/items`) or by pasting a URL into the app. Each
+  browser and share-sheet capture opens a confirmation before saving.
+  Chrome, Firefox and Safari extensions are in development and are not yet
+  available from their official stores.
 - **Extraction**: a queued job fetches the page and runs it through
   [readability.php](https://github.com/fivefilters/readability.php). It
   stores the title, author, site name, excerpt, lead image, clean HTML,
@@ -71,24 +71,11 @@ Home screen**). Docket then shows up in the share sheet of every app.
 Sharing works out where the link is: most apps put it in the shared text,
 some in the URL field. HTTPS is required for the install.
 
-### iOS Shortcut
+### iPhone and iPad Shortcut
 
-1. In Docket, **Settings → API tokens**: create a token (for example
-   "iPhone") and copy it. It is shown once.
-2. In the Shortcuts app, create a shortcut called **Save to Docket**. In
-   its details, turn on **Show in Share Sheet** and set it to receive
-   **URLs** (and Safari web pages).
-3. Add **Get Contents of URL**:
-   - URL: `https://your-domain/api/items`
-   - Method: **POST**
-   - Headers: `Authorization` = `Bearer <your token>`, and
-     `Accept` = `application/json`
-   - Request Body: **JSON**, with one field: `url` (Text) = **Shortcut
-     Input**. Add `tags` (Text, comma-separated) if you want a fixed tag.
-4. Optionally add **Show Notification** with "Saved to Docket".
+On iPhone or iPad, open **Save to Docket** in Docket and tap **Share to Docket**. Choose **Shortcuts** from the share sheet if it is offered; otherwise use **Download Share to Docket**. The first time you run it on iOS 27 or iPadOS 27 and later, enter your Docket HTTPS address. It is stored as `docket_url` and reused on later runs. The Shortcut uses your normal Docket sign-in session and no API token. Safari opens a preview; nothing reaches Inbox until you choose **Save link**.
 
-Share any page or link to **Save to Docket**. If the shortcut reports a
-401, the token is wrong or has been revoked.
+If it saved the wrong address, open Shortcuts → **Share Sheet** → **…** beside **Share to Docket** → **Details** → **Storage** → **docket_url**. Replace only the URL value with your correct HTTPS address, such as `https://read.example.com`, or delete that value to be asked again. Keep the stored name `docket_url` unchanged; do not edit the blue key in **Get Stored Content**. Then return to Safari and use **Share** → **Share to Docket** to try again. Reinstalling is not needed. See the [iPhone and iPad guide](https://thedocket.uk/docs/ios-shortcut/).
 
 ### API
 

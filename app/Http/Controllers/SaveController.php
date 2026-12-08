@@ -52,11 +52,14 @@ class SaveController extends Controller
 
     public function share(Request $request, UrlNormaliser $normaliser): Response|RedirectResponse
     {
-        $url = $this->sharedUrl(
-            $request->string('url')->toString(),
-            $request->string('text')->toString(),
-            $request->string('title')->toString(),
-        );
+        $url = $request->string('url')->toString();
+
+        if ($url === '') {
+            $url = $this->sharedUrl(
+                $request->string('text')->toString(),
+                $request->string('title')->toString(),
+            );
+        }
 
         if ($url === null) {
             return redirect()->route('items.index')->with('error', 'Nothing to save: the share did not include a link.');

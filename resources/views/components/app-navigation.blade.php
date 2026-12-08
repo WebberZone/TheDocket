@@ -7,6 +7,8 @@
         ['route' => 'items.index', 'pattern' => ['items.index'], 'label' => 'Inbox',
             'count' => \App\Models\Item::query()->unread()->count(),
             'icon' => 'M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25'],
+        ['route' => 'capture.index', 'pattern' => ['capture.*'], 'label' => 'Save to Docket',
+            'icon' => 'M12 4.5v15m7.5-7.5h-15'],
         ['route' => 'items.archive', 'pattern' => ['items.archive'], 'label' => 'Archive',
             'icon' => 'm20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z'],
         ['route' => 'items.favourites', 'pattern' => ['items.favourites'], 'label' => 'Favourites',

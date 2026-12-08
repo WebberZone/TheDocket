@@ -126,6 +126,91 @@ class SaveFromBookmarkletAndShareTest extends TestCase
         $this->assertSame('https://example.com/direct', Item::query()->sole()->url);
     }
 
+    public function test_iphone_share_preview_encodes_url_query_values_and_saves_only_after_confirmation(): void
+    {
+        $user = User::factory()->create();
+        $url = 'https://example.com/story?one=first&two=second';
+        $previewPath = '/share?url='.urlencode($url);
+
+        $this->actingAs($user)
+            ->get($previewPath)
+            ->assertOk()
+            ->assertSee('Save link')
+            ->assertSee(e($url), false)
+            ->assertSee('Cancel');
+
+        $this->assertSame(0, Item::query()->count());
+
+        $this->actingAs($user)
+            ->post('/share', ['url' => $url])
+            ->assertRedirect('/unread');
+
+        $this->assertSame(1, Item::query()->count());
+
+        $this->actingAs($user)
+            ->post('/share', ['url' => $url])
+            ->assertRedirect('/unread');
+
+        $this->assertSame(1, Item::query()->count());
+    }
+
+    public function test_iphone_share_preview_preserves_valid_url_suffixes_and_reserved_characters(): void
+    {
+        $user = User::factory()->create();
+        $urls = [
+            'https://en.wikipedia.org/wiki/Jeopardy!',
+            'https://en.wikipedia.org/wiki/Help!_(film)',
+            'https://example.com/search?q=one+two&next=%2F#part!_(film)',
+        ];
+
+        foreach ($urls as $url) {
+            $this->actingAs($user)
+                ->get('/share?url='.rawurlencode($url))
+                ->assertOk()
+                ->assertSee(e($url), false);
+        }
+
+        $this->assertSame(0, Item::query()->count());
+    }
+
+    public function test_iphone_share_text_with_multiple_links_previews_only_the_first_link(): void
+    {
+        $first = 'https://example.com/first?x=1&y=2';
+        $second = 'https://example.org/second';
+
+        $this->actingAs(User::factory()->create())
+            ->get('/share?text='.urlencode("Read this: {$first} and also {$second}"))
+            ->assertOk()
+            ->assertSee(e($first), false)
+            ->assertDontSee($second);
+
+        $this->assertSame(0, Item::query()->count());
+    }
+
+    public function test_iphone_share_with_invalid_input_does_not_save(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get('/share?url='.urlencode('file:///private/document.pdf'))
+            ->assertRedirect('/unread')
+            ->assertSessionHas('error');
+
+        $this->assertSame(0, Item::query()->count());
+    }
+
+    public function test_iphone_share_resumes_confirmation_after_login(): void
+    {
+        $url = 'https://example.com/story?first=one&second=two';
+        $previewPath = '/share?url='.urlencode($url);
+        $user = User::factory()->create(['password' => 'password']);
+
+        $this->get($previewPath)->assertRedirect('/login');
+        $this->post('/login', ['email' => $user->email, 'password' => 'password'])
+            ->assertRedirect($previewPath);
+        $this->get($previewPath)->assertOk()->assertSee(e($url), false)->assertSee('Save link');
+
+        $this->assertSame(0, Item::query()->count());
+    }
+
     public function test_android_share_without_a_link_saves_nothing(): void
     {
         $this->actingAs(User::factory()->create())
