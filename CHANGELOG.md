@@ -5,6 +5,13 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Changed
+
+- Render in-app updater release notes as formatted, safe Markdown.
+- Replace the generic Android app initials with a Docket-branded share-sheet illustration.
+
 ## [0.17.0] - 2026-12-08
 
 ### Added
