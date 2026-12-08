@@ -33,9 +33,99 @@ class PocketImporter
     public function __construct(protected UrlNormaliser $normaliser) {}
 
     /**
+     * Import a whole file in one go (the docket:import-pocket command).
+     *
      * @throws RuntimeException when the file is unreadable or has no url column
      */
     public function import(string $path): ImportResult
+    {
+        [$columns, $offset] = $this->header($path);
+        $result = new ImportResult();
+
+        $this->importRows($path, $offset, $columns, $result);
+
+        return $result;
+    }
+
+    /**
+     * Read and check the header row.
+     *
+     * @return array{0: array<string, int>, 1: int} the column map, and the
+     *                                              byte offset of the first row
+     *
+     * @throws RuntimeException when the file is unreadable or has no url column
+     */
+    public function header(string $path): array
+    {
+        $handle = $this->open($path);
+
+        try {
+            $columns = $this->columns(fgetcsv($handle, null, ',', '"', '') ?: []);
+
+            if (! isset($columns['url'])) {
+                throw new RuntimeException('That file has no "url" column. Upload the CSV from Pocket\'s export (title, url, time_added, tags, status).');
+            }
+
+            return [$columns, (int) ftell($handle)];
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    /**
+     * Import rows from a byte offset, adding to $result, a chunk at a time.
+     * With a deadline (a microtime), it stops at the first chunk boundary
+     * past it, so a queued import can carry on in a fresh job.
+     *
+     * @param  array<string, int>  $columns  from header()
+     * @return int|null the offset to resume from, or null once the file is done
+     *
+     * @throws RuntimeException when the file is unreadable
+     */
+    public function importRows(string $path, int $offset, array $columns, ImportResult $result, ?float $deadline = null): ?int
+    {
+        $handle = $this->open($path);
+
+        try {
+            fseek($handle, $offset);
+
+            $spacing = max(0, (int) settings('import.spacing_seconds'));
+            $seen = [];
+            $chunk = [];
+
+            while (($row = fgetcsv($handle, null, ',', '"', '')) !== false) {
+                if ($row === [null]) {
+                    continue;
+                }
+
+                $chunk[] = $row;
+
+                if (count($chunk) >= self::CHUNK) {
+                    $this->importChunk($chunk, $columns, $result, $seen, $spacing);
+                    $chunk = [];
+
+                    if ($deadline !== null && microtime(true) >= $deadline) {
+                        $next = (int) ftell($handle);
+
+                        return fgetcsv($handle, null, ',', '"', '') === false ? null : $next;
+                    }
+                }
+            }
+
+            if ($chunk !== []) {
+                $this->importChunk($chunk, $columns, $result, $seen, $spacing);
+            }
+
+            return null;
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    /**
+     * @return resource
+     */
+    protected function open(string $path)
     {
         $handle = is_readable($path) ? fopen($path, 'r') : false;
 
@@ -43,47 +133,7 @@ class PocketImporter
             throw new RuntimeException('Could not read the import file.');
         }
 
-        try {
-            return $this->importFrom($handle);
-        } finally {
-            fclose($handle);
-        }
-    }
-
-    /**
-     * @param  resource  $handle
-     */
-    protected function importFrom($handle): ImportResult
-    {
-        $columns = $this->columns(fgetcsv($handle, null, ',', '"', '') ?: []);
-
-        if (! isset($columns['url'])) {
-            throw new RuntimeException('That file has no "url" column. Upload the CSV from Pocket\'s export (title, url, time_added, tags, status).');
-        }
-
-        $result = new ImportResult();
-        $spacing = max(0, (int) settings('import.spacing_seconds'));
-        $seen = [];
-        $chunk = [];
-
-        while (($row = fgetcsv($handle, null, ',', '"', '')) !== false) {
-            if ($row === [null]) {
-                continue;
-            }
-
-            $chunk[] = $row;
-
-            if (count($chunk) >= self::CHUNK) {
-                $this->importChunk($chunk, $columns, $result, $seen, $spacing);
-                $chunk = [];
-            }
-        }
-
-        if ($chunk !== []) {
-            $this->importChunk($chunk, $columns, $result, $seen, $spacing);
-        }
-
-        return $result;
+        return $handle;
     }
 
     /**

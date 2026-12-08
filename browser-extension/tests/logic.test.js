@@ -1,7 +1,28 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { apiEndpoint, isSupportedPageUrl, normaliseDocketUrl, permissionPattern, saveResultMessage } from '../logic.js';
+import { apiEndpoint, fetchWithTimeout, isSupportedPageUrl, normaliseDocketUrl, permissionPattern, SaveTimeoutError, saveResultMessage } from '../logic.js';
+
+test('gives up on a request that gets no response in time', async () => {
+    const hangingFetch = (url, { signal }) => new Promise((resolve, reject) => {
+        signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+    });
+
+    await assert.rejects(
+        fetchWithTimeout('https://docket.example/api/items', {}, 20, hangingFetch),
+        (error) => error instanceof SaveTimeoutError && /did not respond in time/.test(error.message),
+    );
+});
+
+test('passes through responses and network errors that arrive in time', async () => {
+    const response = await fetchWithTimeout('https://docket.example/api/items', {}, 1000, async () => ({ status: 201 }));
+    assert.equal(response.status, 201);
+
+    await assert.rejects(
+        fetchWithTimeout('https://docket.example/api/items', {}, 1000, async () => { throw new TypeError('Failed to fetch'); }),
+        (error) => error instanceof TypeError,
+    );
+});
 
 test('accepts Docket site URLs and builds the API endpoint, including a path prefix', () => {
     assert.equal(

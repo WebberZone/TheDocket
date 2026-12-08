@@ -32,7 +32,9 @@ class PocketImportTest extends TestCase
     {
         parent::setUp();
 
-        Queue::fake();
+        // Browser uploads import through a job, which runs on the test's
+        // sync queue; only the article fetches are held back.
+        Queue::fake([FetchItemContent::class]);
     }
 
     public function test_the_command_imports_dates_tags_and_status(): void

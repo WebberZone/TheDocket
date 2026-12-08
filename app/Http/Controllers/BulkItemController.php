@@ -3,9 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Enums\FetchStatus;
+use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\Tag;
-use App\Services\FetchDispatcher;
+use App\Services\SchedulerHeartbeat;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -39,13 +40,14 @@ class BulkItemController extends Controller
 
         $tags = Tag::parseList($data['tags'] ?? null);
         $count = 0;
+        $spacing = max(0, (int) settings('import.spacing_seconds'));
 
         // In batches, without the article bodies: a thousand ticked items
         // must not mean a thousand full articles in memory at once.
         Item::query()
             ->withoutBodies()
             ->whereIn('items.id', $data['ids'])
-            ->chunkById(100, function ($items) use ($data, $tags, &$count): void {
+            ->chunkById(100, function ($items) use ($data, $tags, $spacing, &$count): void {
                 foreach ($items as $item) {
                     $count++;
 
@@ -66,7 +68,7 @@ class BulkItemController extends Controller
                             $item->attachTagNames($tags);
                             break;
                         case 'retry':
-                            $this->retry($item);
+                            $this->retry($item, ($count - 1) * $spacing);
                             break;
                         case 'delete':
                             // One by one, so each item's stored images go too.
@@ -76,15 +78,28 @@ class BulkItemController extends Controller
                 }
             }, 'items.id', 'id');
 
-        return back()->with('status', sprintf(
+        $status = sprintf(
             '%s: %d %s.',
             self::ACTIONS[$data['action']],
             $count,
             $count === 1 ? 'item' : 'items'
-        ));
+        );
+
+        if ($data['action'] === 'retry' && config('queue.default') !== 'sync' && ! app(SchedulerHeartbeat::class)->isHealthy()) {
+            $status .= ' The scheduler is not running, so they will be fetched once it is. See Status for details.';
+        }
+
+        return back()->with('status', $status);
     }
 
-    protected function retry(Item $item): void
+    /**
+     * Queue a fresh fetch. Like the Pocket import and docket:refetch, this
+     * is bulk work, so it always goes on the queue, spaced apart, rather
+     * than through FetchDispatcher: with no working cron that would run up
+     * to a thousand fetches one after another in the web request that
+     * asked for them.
+     */
+    protected function retry(Item $item, int $delaySeconds): void
     {
         $item->forceFill([
             'fetch_status' => FetchStatus::Pending,
@@ -92,6 +107,6 @@ class BulkItemController extends Controller
             'fetch_attempts' => 0,
         ])->save();
 
-        app(FetchDispatcher::class)->dispatch($item);
+        FetchItemContent::dispatch($item)->delay(now()->addSeconds($delaySeconds));
     }
 }

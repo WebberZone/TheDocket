@@ -86,6 +86,16 @@ class InstallController extends Controller
             }
 
             $this->installer->ensureEnvFile();
+
+            // A non-local install is hardened to production values (debug
+            // off, Secure session cookie over HTTPS) before anything that
+            // can fail: .env.example ships with debug on, and an install
+            // that stops part-way on a public host must not leave debug
+            // pages behind. Localhost keeps the developer defaults.
+            if (! $this->installer->isLocalUrl($data['url'])) {
+                $this->installer->writeEnvValues($this->installer->productionEnvValues($data['url']));
+            }
+
             $this->installer->ensureAppKey();
             $this->installer->ensureSqliteDatabase();
 
@@ -95,28 +105,19 @@ class InstallController extends Controller
 
             $this->installer->createOwner($data['name'], $data['email'], $data['password']);
 
-            // Configuration changes only once the account exists, so a
-            // failed or refused install leaves .env as it was. Neither the
-            // name nor the password is written to .env: the owner's
-            // identity lives only in the database. A non-local install is
-            // hardened to production values (debug off, Secure session
-            // cookie over HTTPS); localhost keeps the developer defaults.
-            $envValues = [
+            // The site's address and time zone are written only once the
+            // account exists. Neither the name nor the password is written
+            // to .env: the owner's identity lives only in the database.
+            $this->installer->writeEnvValues([
                 'APP_URL' => $data['url'],
                 'APP_TIMEZONE' => $data['timezone'],
-            ];
-
-            if (! $this->installer->isLocalUrl($data['url'])) {
-                $envValues += $this->installer->productionEnvValues($data['url']);
-            }
-
-            $this->installer->writeEnvValues($envValues);
+            ]);
 
             $this->installer->markInstalled();
         } catch (Throwable $e) {
             report($e);
 
-            return $this->setupView($safeInput, new MessageBag(), $e->getMessage(), 500);
+            return $this->setupView($safeInput, new MessageBag(), $this->failureMessage($e), 500);
         } finally {
             $this->installer->releaseLock($lock);
         }
@@ -132,6 +133,23 @@ class InstallController extends Controller
             ->withSecure($request->isSecure())
             ->withHttpOnly(true)
             ->withSameSite(Cookie::SAMESITE_STRICT));
+    }
+
+    /**
+     * What an anonymous visitor is told when installation fails. Docket's
+     * own messages are written for them; anything else (a database driver
+     * or filesystem error) can carry server paths and SQL, so it goes only
+     * to the log.
+     */
+    protected function failureMessage(Throwable $e): string
+    {
+        // Plain RuntimeExceptions are the installer's own; subclasses such
+        // as PDOException or Symfony's process errors are not.
+        if ($e::class === RuntimeException::class) {
+            return $e->getMessage();
+        }
+
+        return 'Installation failed. The details are in storage/logs/laravel.log.';
     }
 
     /**

@@ -57,6 +57,37 @@ export function isSupportedPageUrl(value) {
     }
 }
 
+// How long the popup waits for Docket before giving up.
+export const SAVE_TIMEOUT_MS = 15000;
+
+export const TIMEOUT_MESSAGE = 'Docket did not respond in time. Check that your site is up, then try again.';
+
+export class SaveTimeoutError extends Error {
+    constructor() {
+        super(TIMEOUT_MESSAGE);
+        this.name = 'SaveTimeoutError';
+    }
+}
+
+// fetch() with a deadline: aborts the request and rejects with
+// SaveTimeoutError if no response arrives within timeoutMs.
+export async function fetchWithTimeout(url, options = {}, timeoutMs = SAVE_TIMEOUT_MS, fetchImpl = globalThis.fetch) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+    try {
+        return await fetchImpl(url, { ...options, signal: controller.signal });
+    } catch (error) {
+        if (controller.signal.aborted) {
+            throw new SaveTimeoutError();
+        }
+
+        throw error;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
 export function saveResultMessage(status, created) {
     if (status === 401 || status === 403) {
         return 'Docket rejected this token. Check it in the add-on settings or create a new token.';

@@ -1,0 +1,104 @@
+<?php
+
+namespace App\Jobs;
+
+use App\Services\ImportResult;
+use App\Services\ImportStatus;
+use App\Services\PocketImporter;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Jobs\SyncJob;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
+
+/**
+ * A Pocket CSV uploaded in the browser, imported in the background so a
+ * large file cannot run into the web server's or the proxy's time limit.
+ *
+ * On a real queue each job works for at most WORK_SECONDS, then queues the
+ * rest of the file as a fresh job starting from where it stopped, so no
+ * single job comes near $timeout (or the queue's retry_after). Run any
+ * other way (the sync queue, or after the response on a host with no
+ * working cron), it imports the whole file in one go.
+ *
+ * Re-running rows is harmless: links already in Docket only gain tags.
+ */
+class ImportPocketCsv implements ShouldQueue
+{
+    use Queueable;
+
+    /**
+     * Seconds of importing per queued job before handing over.
+     */
+    public const WORK_SECONDS = 120;
+
+    public int $timeout = 300;
+
+    /**
+     * A failure is recorded on the Import page rather than retried: the
+     * owner can upload the file again, which skips what already arrived.
+     */
+    public int $tries = 1;
+
+    /**
+     * @param  string  $path  the upload, on the private disk
+     * @param  array<string, int>  $columns  header name => column position
+     * @param  array<string, int>  $counts  the running ImportResult
+     */
+    public function __construct(
+        public string $path,
+        public int $offset,
+        public array $columns,
+        public array $counts = [],
+    ) {}
+
+    public function handle(PocketImporter $importer, ImportStatus $status): void
+    {
+        @set_time_limit($this->timeout + 30);
+        ignore_user_abort(true);
+
+        $result = ImportResult::fromArray($this->counts);
+        $deadline = $this->onRealQueue() ? microtime(true) + self::WORK_SECONDS : null;
+
+        try {
+            $next = $importer->importRows(Storage::disk('local')->path($this->path), $this->offset, $this->columns, $result, $deadline);
+        } catch (Throwable $exception) {
+            $this->recordFailure($status, $result, $exception);
+
+            return;
+        }
+
+        if ($next === null) {
+            Storage::disk('local')->delete($this->path);
+            $status->finish($result);
+
+            return;
+        }
+
+        $status->progress($result);
+        self::dispatch($this->path, $next, $this->columns, $result->toArray());
+    }
+
+    /**
+     * Something outside handle() (a timeout) ended the job.
+     */
+    public function failed(?Throwable $exception): void
+    {
+        $this->recordFailure(app(ImportStatus::class), ImportResult::fromArray($this->counts), $exception);
+    }
+
+    protected function recordFailure(ImportStatus $status, ImportResult $result, ?Throwable $exception): void
+    {
+        if ($exception !== null) {
+            report($exception);
+        }
+
+        Storage::disk('local')->delete($this->path);
+        $status->fail($result, 'The import stopped before the end of the file. Upload it again to carry on: links already imported are skipped.');
+    }
+
+    protected function onRealQueue(): bool
+    {
+        return $this->job !== null && ! $this->job instanceof SyncJob;
+    }
+}

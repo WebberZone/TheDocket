@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ContentSecurityPolicy;
 use App\Http\Middleware\EnsureNotInstalled;
+use App\Http\Middleware\RequirePassword;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -24,6 +25,14 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Which proxies to trust is config/trustedproxy.php
+        // (DOCKET_TRUSTED_PROXIES). From them, only the client address and
+        // scheme are taken: X-Forwarded-Host can come straight from the
+        // visitor through a CDN and would poison generated URLs.
+        $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
+
+        $middleware->alias(['password.confirm' => RequirePassword::class]);
+
         $middleware->web(append: [SecurityHeaders::class, ContentSecurityPolicy::class]);
         $middleware->api(append: SecurityHeaders::class);
     })

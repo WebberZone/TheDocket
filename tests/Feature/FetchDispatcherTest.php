@@ -76,6 +76,37 @@ class FetchDispatcherTest extends TestCase
         Bus::assertNotDispatchedSync(FetchItemContent::class);
     }
 
+    public function test_bulk_fetch_again_is_queued_spaced_out_even_with_a_dead_cron_over_http(): void
+    {
+        config(['queue.default' => 'database']);
+        Bus::fake();
+        settings()->set('import.spacing_seconds', 10);
+        $items = Item::factory()->count(3)->failed()->create();
+
+        $console = new \ReflectionProperty($this->app, 'isRunningInConsole');
+        $console->setValue($this->app, false);
+
+        $this->actingAs(User::factory()->create())
+            ->withSession(['_token' => 'test-token'])
+            ->from('/unread')
+            ->post('/items/bulk', ['action' => 'retry', 'ids' => $items->pluck('id')->all(), '_token' => 'test-token'])
+            ->assertRedirect('/unread')
+            ->assertSessionHas('status', fn (string $status): bool => str_contains($status, 'The scheduler is not running'));
+
+        Bus::assertDispatchedTimes(FetchItemContent::class, 3);
+        Bus::assertNotDispatchedAfterResponse(FetchItemContent::class);
+        Bus::assertNotDispatchedSync(FetchItemContent::class);
+
+        $delays = [];
+        Bus::assertDispatched(FetchItemContent::class, function (FetchItemContent $job) use (&$delays): bool {
+            $delays[] = (int) round(now()->diffInSeconds($job->delay));
+
+            return true;
+        });
+        sort($delays);
+        $this->assertSame([0, 10, 20], $delays);
+    }
+
     public function test_a_dead_cron_in_console_runs_the_fetch_inline(): void
     {
         config(['queue.default' => 'database']);

@@ -5,6 +5,27 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Changed
+
+- Import Pocket CSV uploads in the background in time-boxed slices, with progress and the result shown on the **Import & export** page.
+- Queue bulk **Fetch again** with the import spacing instead of fetching every link in the request.
+- Use SQLite's write-ahead log, a busy timeout and immediate transactions by default, so the queue worker and web requests no longer trip over database locks.
+- Generate the docs site sitemap at build time so it lists every docs page, and add a `robots.txt`.
+- Pin GitHub Actions to commit SHAs and let Dependabot keep them current.
+
+### Security
+
+- Ask for the password again before settings, tools, profile and export pages, and rate-limit the confirmation form.
+- Trust forwarded client IP and scheme headers only from proxies listed in `DOCKET_TRUSTED_PROXIES` (`cloudflare` expands to Cloudflare's ranges).
+- Write production settings before the web installer migrates, so a failed install no longer leaves debug mode on, and log unexpected installer errors instead of showing them.
+
+### Fixed
+
+- Restore the database correctly when an update rolls back while newer rows sit in the write-ahead log.
+- Time out the browser add-on's save request after 15 seconds instead of leaving the popup waiting.
+
 ## [0.17.2] - 2026-12-08
 
 ### Changed

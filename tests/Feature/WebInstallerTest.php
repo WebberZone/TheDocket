@@ -279,6 +279,36 @@ class WebInstallerTest extends TestCase
         $this->assertSame(['jane@example.com'], User::query()->pluck('email')->all());
     }
 
+    public function test_a_failed_public_install_does_not_leave_debug_mode_on(): void
+    {
+        $installer = Mockery::mock(Installer::class, [$this->app])->makePartial();
+        $installer->shouldReceive('migrate')->andReturn(false);
+        $this->app->instance(Installer::class, $installer);
+
+        $this->post('/install/setup', $this->validPayload())
+            ->assertStatus(500)
+            ->assertSee('Database migrations failed');
+
+        $env = (string) file_get_contents($this->envDir.'/.env');
+        $this->assertMatchesRegularExpression('/^APP_ENV=production$/m', $env);
+        $this->assertMatchesRegularExpression('/^APP_DEBUG=false$/m', $env);
+        $this->assertDoesNotMatchRegularExpression('/^APP_URL=https:\/\/docket\.example\.com$/m', $env);
+        $this->assertSame(0, User::query()->count());
+    }
+
+    public function test_an_unexpected_install_error_is_logged_not_shown(): void
+    {
+        $installer = Mockery::mock(Installer::class, [$this->app])->makePartial();
+        $installer->shouldReceive('migrate')
+            ->andThrow(new \PDOException('SQLSTATE[HY000]: unable to open database file /srv/secret/path/database.sqlite'));
+        $this->app->instance(Installer::class, $installer);
+
+        $this->post('/install/setup', $this->validPayload())
+            ->assertStatus(500)
+            ->assertSee('Installation failed. The details are in storage/logs/laravel.log.')
+            ->assertDontSee('/srv/secret/path');
+    }
+
     public function test_a_second_owner_is_never_created_even_past_the_checks(): void
     {
         User::factory()->create();

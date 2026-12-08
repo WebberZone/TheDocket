@@ -21,6 +21,21 @@
                     </div>
                 @endunless
 
+                @if ($import)
+                    <div class="mt-3 rounded-md border p-3 text-sm {{ $import['state'] === 'failed' ? 'border-red-200 bg-red-50 text-red-800' : 'border-slate-200 bg-slate-50 text-slate-700' }}" role="status">
+                        @if ($import['state'] === 'running')
+                            <p class="font-medium">{{ __('Import in progress.') }}</p>
+                            <p>{{ __('So far: :summary', ['summary' => $importSummary]) }} {{ __('Reload this page to see how it is getting on.') }}</p>
+                        @elseif ($import['state'] === 'failed')
+                            <p class="font-medium">{{ $import['message'] }}</p>
+                            <p>{{ __('Before it stopped: :summary', ['summary' => $importSummary]) }}</p>
+                        @else
+                            <p class="font-medium">{{ __('Last import finished :when.', ['when' => \Illuminate\Support\Carbon::parse($import['updated_at'])->diffForHumans()]) }}</p>
+                            <p>{{ $importSummary }}</p>
+                        @endif
+                    </div>
+                @endif
+
                 <form method="post" action="{{ route('import.store') }}" enctype="multipart/form-data" class="mt-5 space-y-4">
                     @csrf
                     <div>

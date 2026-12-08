@@ -190,14 +190,13 @@ class GitHubReleaseUpdater
                         $this->restoreCode($codeBackup, $stage, $root);
                     }
                     if ($databaseMayHaveChanged && $databaseBackup !== null && is_file($databaseBackup)) {
-                        DB::purge();
-                        if (! copy($databaseBackup, $this->databaseFile())) {
-                            throw new RuntimeException('The SQLite database backup could not be restored.');
-                        }
+                        $this->restoreDatabase($databaseBackup);
                     }
                     if (function_exists('opcache_reset')) {
                         opcache_reset();
                     }
+                    // Workers still hold connections to the replaced files.
+                    Artisan::call('queue:restart');
                     if (Artisan::call('optimize:clear') !== 0 || Artisan::call('up') !== 0) {
                         throw new RuntimeException('The previous version could not be restored to service.');
                     }
@@ -430,6 +429,38 @@ class GitHubReleaseUpdater
         DB::disconnect();
 
         return $backup;
+    }
+
+    /**
+     * Put the pre-update database back. The database runs in WAL mode, so
+     * the write-ahead log is first checkpointed and truncated: copying the
+     * backup over the main file while the log still held newer frames would
+     * let SQLite replay them onto the restored copy. If another connection
+     * keeps the checkpoint from finishing, the restore stops rather than
+     * risk that. The backup is copied beside the database and renamed into
+     * place, so the swap is atomic.
+     */
+    private function restoreDatabase(string $backup): void
+    {
+        $database = $this->databaseFile();
+
+        DB::purge();
+        try {
+            $checkpoint = DB::connection()->getPdo()->query('PRAGMA wal_checkpoint(TRUNCATE)');
+            $busy = $checkpoint === false ? 1 : (int) $checkpoint->fetchColumn();
+        } finally {
+            DB::purge();
+        }
+
+        if ($busy !== 0) {
+            throw new RuntimeException('The SQLite write-ahead log could not be emptied, so the database backup was not restored.');
+        }
+
+        $incoming = $database.'.restore';
+        if (! copy($backup, $incoming) || ! rename($incoming, $database)) {
+            @unlink($incoming);
+            throw new RuntimeException('The SQLite database backup could not be restored.');
+        }
     }
 
     private function backupCode(string $root, string $destination): void

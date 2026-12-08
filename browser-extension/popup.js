@@ -1,4 +1,4 @@
-import { apiEndpoint, isSupportedPageUrl, normaliseDocketUrl, permissionPattern, saveResultMessage } from './logic.js';
+import { apiEndpoint, fetchWithTimeout, isSupportedPageUrl, normaliseDocketUrl, permissionPattern, SaveTimeoutError, saveResultMessage } from './logic.js';
 
 const isFirefox = typeof globalThis.browser?.runtime?.getBrowserInfo === 'function';
 const extensionApi = isFirefox ? globalThis.browser : globalThis.chrome ?? globalThis.browser;
@@ -64,7 +64,7 @@ async function saveCurrentPage() {
     }
 
     try {
-        const response = await fetch(apiEndpoint(docketUrl), {
+        const response = await fetchWithTimeout(apiEndpoint(docketUrl), {
             method: 'POST',
             redirect: 'error',
             headers: {
@@ -88,7 +88,12 @@ async function saveCurrentPage() {
 
         const message = saveResultMessage(response.status, data.created === true);
         showStatus(message, !response.ok);
-    } catch {
+    } catch (error) {
+        if (error instanceof SaveTimeoutError) {
+            showStatus(error.message, true);
+            return;
+        }
+
         showStatus('Could not reach Docket. Check the site URL, connection and browser site permission.', true);
     }
 }
