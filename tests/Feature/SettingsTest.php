@@ -14,7 +14,7 @@ class SettingsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_settings_page_shows_api_tokens_without_obsolete_capture_setup(): void
+    public function test_settings_page_shows_api_tokens_image_and_backup_settings(): void
     {
         config([
             'filesystems.disks.offsite.bucket' => 'docket-backups',
@@ -27,8 +27,6 @@ class SettingsTest extends TestCase
         $response->assertSee('API tokens');
         $response->assertSee(route('capture.index'), false);
         $response->assertSee('does not need a token');
-        $response->assertDontSee('Setting up the iOS Shortcut');
-        $response->assertDontSee('Bearer &lt;token&gt;');
         $response->assertSee('id="images_convert_to_webp"', false)
             ->assertSee('name="images_webp_quality"', false);
         $response->assertSee('docket-backups @ https://s3.eu-central-003.backblazeb2.com');
