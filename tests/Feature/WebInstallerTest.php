@@ -288,6 +288,28 @@ class WebInstallerTest extends TestCase
         $this->assertTrue((bool) settings('network.behind_cloudflare'));
     }
 
+    public function test_the_setup_form_pre_ticks_cloudflare_only_when_reached_through_it(): void
+    {
+        $this->withServerVariables(['REMOTE_ADDR' => '172.70.1.1'])
+            ->get('/install/setup')
+            ->assertOk()
+            ->assertSee('name="behind_cloudflare" value="1" checked', false);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.20'])
+            ->get('/install/setup')
+            ->assertOk()
+            ->assertDontSee('name="behind_cloudflare" value="1" checked', false);
+    }
+
+    public function test_the_cloudflare_tick_box_decides_over_detection(): void
+    {
+        $this->withServerVariables(['REMOTE_ADDR' => '172.70.1.1'])
+            ->post('/install/setup', [...$this->validPayload(), 'behind_cloudflare' => '0'])
+            ->assertOk();
+
+        $this->assertFalse((bool) settings('network.behind_cloudflare'));
+    }
+
     public function test_a_direct_install_leaves_the_cloudflare_setting_off(): void
     {
         $this->post('/install/setup', $this->validPayload())->assertOk();

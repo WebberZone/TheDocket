@@ -17,18 +17,13 @@ class SensitiveActionConfirmationTest extends TestCase
     public static function guardedRoutes(): array
     {
         return [
-            'settings page' => ['get', '/settings'],
-            'tools page' => ['get', '/tools'],
-            'profile page' => ['get', '/profile'],
             'CSV export' => ['get', '/export/csv'],
             'JSON export' => ['get', '/export/json'],
             'API token' => ['post', '/settings/tokens'],
             'release install' => ['post', '/tools/updates/install'],
-            'maintenance tool' => ['post', '/tools/migrate'],
-            'cron token' => ['post', '/settings/cron-token'],
+            'content reset' => ['post', '/tools/reset/content'],
             'backup credentials' => ['put', '/settings/backups'],
             'mail credentials' => ['put', '/settings/mail'],
-            'profile change' => ['patch', '/profile'],
         ];
     }
 
@@ -60,14 +55,14 @@ class SensitiveActionConfirmationTest extends TestCase
         $this->assertSame(1, $user->tokens()->count());
     }
 
-    public function test_a_page_returns_to_itself_after_confirming(): void
+    public function test_an_export_returns_to_itself_after_confirming(): void
     {
         $this->be(User::factory()->create());
 
-        $this->get('/tools')->assertRedirect(route('password.confirm'));
+        $this->get('/export/json')->assertRedirect(route('password.confirm'));
 
         $this->post('/confirm-password', ['password' => 'password'])
-            ->assertRedirect('/tools');
+            ->assertRedirect('/export/json');
     }
 
     public function test_a_stopped_form_never_returns_to_another_site(): void
@@ -99,5 +94,43 @@ class SensitiveActionConfirmationTest extends TestCase
 
         $this->get('/unread')->assertOk();
         $this->get('/import')->assertOk();
+    }
+
+    public function test_settings_tools_and_profile_pages_open_without_confirmation(): void
+    {
+        $this->be(User::factory()->create());
+
+        $this->get('/settings')->assertOk();
+        $this->get('/tools')->assertOk();
+        $this->get('/profile')->assertOk();
+        $this->patch('/settings', ['per_page' => 30])->assertRedirect(route('settings.edit'));
+        $this->post('/settings/cron-token')->assertRedirect();
+    }
+
+    public function test_changing_the_name_needs_no_password(): void
+    {
+        $user = User::factory()->create();
+        $this->be($user);
+
+        $this->patch('/profile', ['name' => 'New Name', 'email' => $user->email])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('New Name', $user->fresh()->name);
+    }
+
+    public function test_changing_the_email_needs_the_current_password(): void
+    {
+        $user = User::factory()->create();
+        $this->be($user);
+
+        $this->patch('/profile', ['name' => $user->name, 'email' => 'taken-over@example.com'])
+            ->assertSessionHasErrors(['current_password' => 'Enter your current password to change your email address.']);
+        $this->patch('/profile', ['name' => $user->name, 'email' => 'taken-over@example.com', 'current_password' => 'wrong'])
+            ->assertSessionHasErrors('current_password');
+        $this->assertNotSame('taken-over@example.com', $user->fresh()->email);
+
+        $this->patch('/profile', ['name' => $user->name, 'email' => 'new@example.com', 'current_password' => 'password'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('new@example.com', $user->fresh()->email);
     }
 }

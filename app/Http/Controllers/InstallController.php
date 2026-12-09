@@ -44,7 +44,11 @@ class InstallController extends Controller
             return redirect()->route('install.requirements');
         }
 
-        return $this->setupView(['url' => $request->getSchemeAndHttpHost()], new MessageBag(), null);
+        return $this->setupView([
+            'url' => $request->getSchemeAndHttpHost(),
+            // Pre-ticked when this very request came through Cloudflare.
+            'behind_cloudflare' => Cloudflare::isEdge($request->server->get('REMOTE_ADDR')) ? '1' : '0',
+        ], new MessageBag(), null);
     }
 
     /**
@@ -62,6 +66,7 @@ class InstallController extends Controller
             'email' => ['required', 'string', 'email', 'max:255'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'timezone' => ['required', 'string', 'timezone'],
+            'behind_cloudflare' => ['nullable', 'boolean'],
         ]);
 
         $safeInput = $request->except(['password', 'password_confirmation']);
@@ -114,9 +119,13 @@ class InstallController extends Controller
                 'APP_TIMEZONE' => $data['timezone'],
             ]);
 
-            // Installed through Cloudflare's proxy: trust its edges from
-            // the start, so nobody has to find the setting afterwards.
-            if (Cloudflare::isEdge($request->server->get('REMOTE_ADDR'))) {
+            // The form's tick box, pre-ticked when the installer was
+            // reached through Cloudflare; without it, the same detection.
+            $behindCloudflare = $request->has('behind_cloudflare')
+                ? $request->boolean('behind_cloudflare')
+                : Cloudflare::isEdge($request->server->get('REMOTE_ADDR'));
+
+            if ($behindCloudflare) {
                 settings()->set('network.behind_cloudflare', true);
             }
 
