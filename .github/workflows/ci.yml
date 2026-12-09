@@ -55,6 +55,12 @@ jobs:
       - name: PHPStan
         run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
 
+      - name: Download frontend assets
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: vite-build
+          path: public/build
+
       - name: Tests
         run: php artisan test
 
@@ -86,6 +92,13 @@ jobs:
 
       - name: Build frontend
         run: npm run build
+
+      - name: Upload frontend assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vite-build
+          path: public/build
+          if-no-files-found: error
 
       - name: Test service worker
         run: npm run test:offline
