@@ -127,6 +127,6 @@ class TrustedProxiesTest extends TestCase
                 'X-Forwarded-Proto' => 'https',
                 'X-Forwarded-Host' => 'evil.example',
             ])
-            ->getJson('/__proxy-probe');
+            ->getJson('http://localhost/__proxy-probe');
     }
 }

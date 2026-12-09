@@ -118,7 +118,10 @@ class PocketImportQueueTest extends TestCase
 
     public function test_a_failed_write_while_unpacking_is_an_error_not_a_short_file(): void
     {
-        $this->assertFileExists('/dev/full');
+        if (! file_exists('/dev/full')) {
+            $this->markTestSkipped('This test requires the /dev/full device.');
+        }
+
         $zip = $this->zipFile(['part_000000.csv' => $this->csv(50)]);
         $folder = sys_get_temp_dir().'/docket-zip-'.Str::random(8);
         $this->beforeApplicationDestroyed(fn () => File::deleteDirectory($folder));
