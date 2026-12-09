@@ -30,31 +30,58 @@ jobs:
           coverage: none
           tools: composer:v2
 
-      - name: Set up Node
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: '22.23.4'
-
       - name: Show SQLite version and FTS5 support
         run: php -r '$p = new PDO("sqlite::memory:"); echo $p->query("select sqlite_version()")->fetchColumn(), PHP_EOL; $p->exec("create virtual table t using fts5(a)"); echo "FTS5 available", PHP_EOL;'
 
       - name: Composer install
         run: composer install --no-interaction --prefer-dist --no-progress
 
-      - name: npm ci
-        run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
-
-      # Lockfiles are committed, but if either is missing (or drifts from
-      # its manifest) the resolved copy is kept here so it can be committed.
       - name: Upload lockfiles
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: lockfiles
+          name: composer-lockfile
+          path: composer.lock
+          if-no-files-found: warn
+
+      - name: Prepare environment
+        run: |
+          cp .env.example .env
+          php artisan key:generate --ansi
+
+      - name: Pint
+        run: vendor/bin/pint --test
+
+      - name: PHPStan
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+      - name: Tests
+        run: php artisan test
+
+  frontend:
+    name: Frontend and site
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.23.4'
+
+      - name: npm ci
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+
+      - name: Upload lockfiles
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: npm-lockfiles
           path: |
-            composer.lock
             package-lock.json
+            site/package-lock.json
           if-no-files-found: warn
 
       - name: Build frontend
@@ -72,17 +99,3 @@ jobs:
       - name: Build marketing site
         run: npm ci && npm run build
         working-directory: site
-
-      - name: Prepare environment
-        run: |
-          cp .env.example .env
-          php artisan key:generate --ansi
-
-      - name: Pint
-        run: vendor/bin/pint --test
-
-      - name: PHPStan
-        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
-
-      - name: Tests
-        run: php artisan test
