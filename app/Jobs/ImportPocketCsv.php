@@ -2,10 +2,10 @@
 
 namespace App\Jobs;
 
+use App\Http\Controllers\ImportController;
 use App\Services\ImportResult;
 use App\Services\ImportStatus;
 use App\Services\PocketImporter;
-use App\Services\SchedulerHeartbeat;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Jobs\SyncJob;
@@ -21,11 +21,15 @@ use Throwable;
  * harmless: links already in Docket only gain tags.
  *
  * - On a real queue a slice lasts WORK_SECONDS, well inside $timeout and
- *   the queue's retry_after, then queues the next one.
- * - With no working queue (no cron), a slice runs after the response for
- *   SLICE_SECONDS, short enough for a shared host's request limit, and
- *   the Import page starts the next one each time it refreshes.
- * - On the sync queue, the whole upload is imported at once.
+ *   the queue's retry_after, then queues the next one; SLICE_SECONDS when
+ *   that queue is drained inside a web request (the cron URL). A queued
+ *   slice that is killed resumes from the checkpoint (see failed()).
+ * - With no queue worker (no cron, or the sync queue), a slice runs after
+ *   the response for SLICE_SECONDS, short enough for a shared host's
+ *   request limit, and the Import page starts the next one each time it
+ *   refreshes.
+ * - Dispatched synchronously with neither (only tests do this), the whole
+ *   upload is imported at once.
  */
 class ImportPocketCsv implements ShouldQueue
 {
@@ -45,6 +49,11 @@ class ImportPocketCsv implements ShouldQueue
      * Only one slice works at a time.
      */
     public const LOCK = 'docket:import-work';
+
+    /**
+     * Restarts from the same checkpoint before the import is given up.
+     */
+    public const MAX_RESTARTS = 3;
 
     public int $timeout = 300;
 
@@ -93,8 +102,20 @@ class ImportPocketCsv implements ShouldQueue
     public function failed(?Throwable $exception): void
     {
         $status = app(ImportStatus::class);
+        $current = $status->current();
+        $sequence = $status->resumableSequence();
 
-        $this->recordFailure($status, ImportResult::fromArray($status->current()['counts'] ?? []), $exception);
+        // Killed or timed out (a worker restart, a host's request limit on
+        // the cron URL): the checkpoint is intact, so carry on from it, up
+        // to MAX_RESTARTS times in a row without getting any further.
+        if ($current !== null && $sequence !== null && $status->restarts() < self::MAX_RESTARTS) {
+            $status->advance($sequence + 1, $current['checkpoint'], ImportResult::fromArray($current['counts']), $status->restarts() + 1);
+            dispatch(new self($sequence + 1));
+
+            return;
+        }
+
+        $this->recordFailure($status, ImportResult::fromArray($current['counts'] ?? []), $exception);
     }
 
     protected function work(PocketImporter $importer, ImportStatus $status): void
@@ -106,9 +127,11 @@ class ImportPocketCsv implements ShouldQueue
         }
 
         $current = (array) $status->current();
+        // A queue drained inside a web request (the cron URL on hosts
+        // without crontab) is under the host's request limit too.
         $seconds = match (true) {
-            $this->onRealQueue() => self::WORK_SECONDS,
-            $this->afterResponse => self::SLICE_SECONDS,
+            $this->onRealQueue() && app()->runningInConsole() => self::WORK_SECONDS,
+            $this->onRealQueue(), $this->afterResponse => self::SLICE_SECONDS,
             default => null,
         };
 
@@ -153,7 +176,7 @@ class ImportPocketCsv implements ShouldQueue
         $status->advance($this->sequence + 1, ['file' => $file, 'remaining' => $remaining], $result);
 
         // Hand on through the queue only where a worker is known to run.
-        if ($this->onRealQueue() || app(SchedulerHeartbeat::class)->isHealthy()) {
+        if ($this->onRealQueue() || ImportController::hasQueueWorker()) {
             dispatch(new self($this->sequence + 1));
         }
     }

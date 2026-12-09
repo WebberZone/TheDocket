@@ -144,6 +144,37 @@ class PocketImportQueueTest extends TestCase
         $archive->extractCsvFiles($zip, $folder);
     }
 
+    public function test_on_the_sync_queue_the_upload_request_does_not_import(): void
+    {
+        // QUEUE_CONNECTION=sync, as in the test environment.
+        $this->assertSame('sync', config('queue.default'));
+        Bus::fake();
+
+        $this->actingAs(User::factory()->create())
+            ->post('/import', ['file' => $this->upload(3)])
+            ->assertRedirect('/import');
+
+        Bus::assertDispatchedAfterResponse(ImportPocketCsv::class, fn (ImportPocketCsv $job): bool => $job->afterResponse);
+        Bus::assertNotDispatchedSync(ImportPocketCsv::class);
+        $this->assertSame(0, Item::query()->count());
+    }
+
+    public function test_on_the_sync_queue_the_import_page_carries_an_import_on(): void
+    {
+        Queue::fake([FetchItemContent::class]);
+        $path = 'imports/big.csv';
+        Storage::disk('local')->put($path, (string) file_get_contents($this->csvFile(3)));
+        [$columns, $offset] = app(PocketImporter::class)->header(Storage::disk('local')->path($path));
+        app(ImportStatus::class)->start([['path' => $path, 'offset' => $offset, 'columns' => $columns]]);
+
+        $this->actingAs(User::factory()->create())->get('/import')
+            ->assertOk()
+            ->assertSee('leave it open until it finishes');
+
+        $this->assertSame(3, Item::query()->count());
+        $this->assertSame('finished', app(ImportStatus::class)->current()['state']);
+    }
+
     public function test_the_import_page_shows_progress_and_the_last_result(): void
     {
         $user = User::factory()->create();
@@ -308,6 +339,39 @@ class PocketImportQueueTest extends TestCase
         $this->assertSame('finished', app(ImportStatus::class)->current()['state']);
     }
 
+    public function test_a_killed_queued_slice_resumes_from_its_checkpoint(): void
+    {
+        Queue::fake([ImportPocketCsv::class]);
+        Storage::disk('local')->put('imports/big.csv', 'unused');
+        app(ImportStatus::class)->start([$this->checkpointFile('imports/big.csv')]);
+
+        // The worker or the cron URL's request was killed mid-slice; the
+        // queue gives up on the job and calls failed().
+        (new ImportPocketCsv(1))->failed(new RuntimeException('Killed'));
+
+        $status = app(ImportStatus::class);
+        $this->assertSame('running', $status->current()['state']);
+        $this->assertSame(2, $status->current()['sequence']);
+        $this->assertSame(1, $status->restarts());
+        Storage::disk('local')->assertExists('imports/big.csv');
+        Queue::assertPushed(ImportPocketCsv::class, fn (ImportPocketCsv $job): bool => $job->sequence === 2);
+    }
+
+    public function test_an_import_killed_repeatedly_without_progress_is_given_up(): void
+    {
+        Queue::fake([ImportPocketCsv::class]);
+        Storage::disk('local')->put('imports/big.csv', 'unused');
+        app(ImportStatus::class)->start([$this->checkpointFile('imports/big.csv')]);
+
+        foreach (range(1, ImportPocketCsv::MAX_RESTARTS + 1) as $attempt) {
+            (new ImportPocketCsv($attempt))->failed(new RuntimeException('Killed'));
+        }
+
+        $this->assertSame('failed', app(ImportStatus::class)->current()['state']);
+        Storage::disk('local')->assertMissing('imports/big.csv');
+        Queue::assertPushed(ImportPocketCsv::class, ImportPocketCsv::MAX_RESTARTS);
+    }
+
     public function test_an_overtaken_slice_does_nothing(): void
     {
         Storage::disk('local')->put('imports/big.csv', 'unused');
@@ -373,7 +437,7 @@ class PocketImportQueueTest extends TestCase
 
         $this->actingAs(User::factory()->create())
             ->post('/import', ['file' => $this->upload(3)])
-            ->assertSessionHas('status', 'Imported 3 new links; 0 already saved; 0 skipped as invalid. 3 queued for extraction.');
+            ->assertSessionHas('status', ImportController::STARTED);
 
         $this->assertSame([], Storage::disk('local')->allFiles('imports'));
         $this->assertSame('finished', app(ImportStatus::class)->current()['state']);
@@ -393,7 +457,7 @@ class PocketImportQueueTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->post('/import', ['file' => UploadedFile::fake()->createWithContent('pocket.zip', (string) file_get_contents($zip))])
             ->assertSessionHasNoErrors()
-            ->assertSessionHas('status', 'Imported 5 new links; 0 already saved; 0 skipped as invalid. 5 queued for extraction.');
+            ->assertSessionHas('status', ImportController::STARTED);
 
         $this->assertSame(5, Item::query()->count());
         $this->assertSame([], Storage::disk('local')->allFiles('imports'));

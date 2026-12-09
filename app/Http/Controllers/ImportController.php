@@ -22,6 +22,8 @@ class ImportController extends Controller
 {
     public const UPLOAD_LOCK = 'docket:import-upload';
 
+    public const STARTED = 'Your import has started. Links appear in your Inbox as it works through the file; this page shows its progress.';
+
     protected const ALREADY_RUNNING = 'An import is already running. Wait for it to finish, then upload the next file.';
 
     public function index(ImportStatus $status): View
@@ -33,6 +35,7 @@ class ImportController extends Controller
             'itemCount' => Item::query()->count(),
             'maxKb' => (int) config('docket.import.max_kb'),
             'schedulerHealthy' => app(SchedulerHeartbeat::class)->isHealthy(),
+            'importNeedsPage' => ! self::hasQueueWorker(),
             'import' => $import,
             'importSummary' => $import !== null ? ImportResult::fromArray($import['counts'])->summary() : null,
         ]);
@@ -109,11 +112,7 @@ class ImportController extends Controller
         $status->start($files);
         $this->queueImport();
 
-        $import = $status->current();
-
-        return redirect()->route('import.index')->with('status', $import !== null && $import['state'] === 'finished'
-            ? ImportResult::fromArray($import['counts'])->summary()
-            : 'Your import has started. Links appear in your Inbox as it works through the file; this page shows its progress.');
+        return redirect()->route('import.index')->with('status', self::STARTED);
     }
 
     /**
@@ -144,12 +143,14 @@ class ImportController extends Controller
     }
 
     /**
-     * Queued where a queue is being worked; otherwise a short slice after
-     * the response, and the Import page carries on from there.
+     * Queued where a queue worker runs; otherwise (no cron, or the sync
+     * queue) a short slice after the response, and the Import page
+     * carries on from there. Never the whole import inside the upload
+     * request, which a host's request limit could cut off.
      */
     protected function queueImport(): void
     {
-        if (config('queue.default') === 'sync' || app(SchedulerHeartbeat::class)->isHealthy()) {
+        if ($this->hasQueueWorker()) {
             dispatch(new ImportPocketCsv(1));
 
             return;
@@ -159,7 +160,16 @@ class ImportController extends Controller
     }
 
     /**
-     * With no queue worker, each visit to this page (it refreshes itself
+     * A queue that something works through: not the sync driver, and the
+     * scheduler (which drains it) is alive.
+     */
+    public static function hasQueueWorker(): bool
+    {
+        return config('queue.default') !== 'sync' && app(SchedulerHeartbeat::class)->isHealthy();
+    }
+
+    /**
+     * With no queue worker (no cron, or the sync queue), each visit to this page (it refreshes itself
      * while an import runs) works one more slice after the response. The
      * same happens when a queued import has not moved for five minutes,
      * in case its worker died. The checkpoint's sequence number and the
@@ -169,11 +179,11 @@ class ImportController extends Controller
     {
         $sequence = $status->resumableSequence();
 
-        if ($sequence === null || config('queue.default') === 'sync') {
+        if ($sequence === null) {
             return;
         }
 
-        if (! app(SchedulerHeartbeat::class)->isHealthy() || $status->secondsSinceUpdate() > 300) {
+        if (! self::hasQueueWorker() || $status->secondsSinceUpdate() > 300) {
             dispatch(new ImportPocketCsv($sequence, afterResponse: true))->afterResponse();
         }
     }

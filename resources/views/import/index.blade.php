@@ -33,9 +33,9 @@
                         @if ($import['state'] === 'running')
                             <p class="font-medium">{{ __('Import in progress.') }}</p>
                             <p>{{ __('So far: :summary', ['summary' => $importSummary]) }} {{ __('This page refreshes itself every 15 seconds.') }}
-                            @unless ($schedulerHealthy)
-                                {{ __('Background tasks are not running on this server, so the import moves on while this page is open: leave it open until it finishes. Closing it pauses the import; opening it again carries on.') }}
-                            @endunless</p>
+                            @if ($importNeedsPage)
+                                {{ __('This server has no queue worker running, so the import moves on while this page is open: leave it open until it finishes. Closing it pauses the import; opening it again carries on.') }}
+                            @endif</p>
                         @elseif ($import['state'] === 'failed')
                             <p class="font-medium">{{ $import['message'] }}</p>
                             <p>{{ __('Before it stopped: :summary', ['summary' => $importSummary]) }}</p>

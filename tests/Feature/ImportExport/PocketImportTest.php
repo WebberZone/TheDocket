@@ -4,10 +4,13 @@ namespace Tests\Feature\ImportExport;
 
 use App\Enums\ItemSource;
 use App\Enums\ItemStatus;
+use App\Http\Controllers\ImportController;
 use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\Tag;
 use App\Models\User;
+use App\Services\ImportResult;
+use App\Services\ImportStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
@@ -132,9 +135,14 @@ class PocketImportTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->post('/import', ['file' => $file])
             ->assertRedirect('/import')
-            ->assertSessionHas('status', 'Imported 4 new links; 1 already saved; 2 skipped as invalid. 4 queued for extraction.');
+            ->assertSessionHas('status', ImportController::STARTED);
 
+        // Imported after the response, in slices the Import page drives.
         $this->assertSame(4, Item::query()->count());
+        $this->assertSame(
+            'Imported 4 new links; 1 already saved; 2 skipped as invalid. 4 queued for extraction.',
+            ImportResult::fromArray(app(ImportStatus::class)->current()['counts'])->summary(),
+        );
     }
 
     public function test_a_csv_without_a_url_column_is_rejected(): void

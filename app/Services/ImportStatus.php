@@ -52,9 +52,18 @@ class ImportStatus
      *
      * @param  Checkpoint  $checkpoint
      */
-    public function advance(int $sequence, array $checkpoint, ImportResult $result): void
+    public function advance(int $sequence, array $checkpoint, ImportResult $result, int $restarts = 0): void
     {
-        $this->write('running', $result, checkpoint: $checkpoint, sequence: $sequence);
+        $this->write('running', $result, checkpoint: $checkpoint, sequence: $sequence, restarts: $restarts);
+    }
+
+    /**
+     * How many times in a row a slice was stopped from outside (killed,
+     * timed out) without moving the checkpoint on.
+     */
+    public function restarts(): int
+    {
+        return (int) ($this->current()['restarts'] ?? 0);
     }
 
     public function finish(ImportResult $result): void
@@ -70,7 +79,7 @@ class ImportStatus
     }
 
     /**
-     * @return array{state: string, counts: array<string, int>, message: string|null, updated_at: string, checkpoint?: Checkpoint|null, sequence?: int}|null
+     * @return array{state: string, counts: array<string, int>, message: string|null, updated_at: string, checkpoint?: Checkpoint|null, sequence?: int, restarts?: int}|null
      */
     public function current(): ?array
     {
@@ -137,7 +146,7 @@ class ImportStatus
     /**
      * @param  Checkpoint|null  $checkpoint
      */
-    protected function write(string $state, ImportResult $result, ?string $message = null, ?array $checkpoint = null, int $sequence = 0): void
+    protected function write(string $state, ImportResult $result, ?string $message = null, ?array $checkpoint = null, int $sequence = 0, int $restarts = 0): void
     {
         Setting::query()->updateOrCreate(['key' => self::KEY], ['value' => [
             'state' => $state,
@@ -146,6 +155,7 @@ class ImportStatus
             'updated_at' => now()->toIso8601String(),
             'checkpoint' => $checkpoint,
             'sequence' => $sequence,
+            'restarts' => $restarts,
         ]]);
     }
 }
