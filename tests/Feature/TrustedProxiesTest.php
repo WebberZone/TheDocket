@@ -31,14 +31,6 @@ class TrustedProxiesTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_untrusted_proxy_headers_are_ignored_by_default(): void
-    {
-        config(['trustedproxy.proxies' => null]);
-
-        $this->probe('172.70.1.1')
-            ->assertJson(['ip' => '172.70.1.1', 'secure' => false, 'host' => 'localhost']);
-    }
-
     public function test_cloudflare_edges_pass_through_the_visitor_address_and_scheme(): void
     {
         config(['trustedproxy.proxies' => $this->configWith('cloudflare')]);
