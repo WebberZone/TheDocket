@@ -16,7 +16,7 @@ Docket keeps supported links, tags, original save dates and archive state. Inval
 
 Without a working scheduler, the import itself still runs: it works in short slices while the **Import & export** page is open, which refreshes itself every 15 seconds. Leave the page open until it finishes; closing it pauses the import and opening it again carries on. If an import fails part-way, upload the same file again: links already imported are skipped.
 
-Fetching the articles is separate. New articles are fetched in the background with a configurable gap between jobs, so a large library can take hours to process, and that needs the scheduler (the cron line or cron URL in **Settings**). Failed fetches remain in your library and can be retried from **Tools**.
+Fetching the articles is separate. New articles are fetched in the background with a configurable gap between jobs, so a large library can take hours to process, and that needs the scheduler (the cron line or cron URL in **Settings**). On a server set to `QUEUE_CONNECTION=sync`, the fetches are put on the database queue and wait there until you switch to `QUEUE_CONNECTION=database` with the scheduler running. Failed fetches remain in your library and can be retried from **Tools**.
 
 ## Export from Docket
 

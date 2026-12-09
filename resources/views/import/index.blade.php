@@ -23,7 +23,7 @@
                 @if ($syncQueue)
                     <div class="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
                         <p class="text-sm text-amber-800">
-                            {{ __('This server runs background jobs immediately (QUEUE_CONNECTION=sync), so an import saves its links without fetching the articles. Fetch them afterwards with php artisan docket:refetch, or switch to QUEUE_CONNECTION=database with the cron line or cron URL from Settings before importing.') }}
+                            {{ __('Fetching is deferred: this server runs background jobs immediately (QUEUE_CONNECTION=sync), so imported articles are queued on the database queue rather than fetched during the import, and wait there until a queue worker runs. Set QUEUE_CONNECTION=database in .env and set up the cron line or cron URL from Settings; the queued fetches then run.') }}
                         </p>
                     </div>
                 @endif

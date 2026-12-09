@@ -49,11 +49,6 @@ final class ImportResult
             $this->invalid,
         );
 
-        // New links saved without queueing their fetch (the sync queue).
-        if ($this->created > 0 && $this->queued === 0) {
-            return $summary.' Their articles are not fetched yet: run php artisan docket:refetch.';
-        }
-
         return $summary.sprintf(' %d queued for extraction.', $this->queued);
     }
 }

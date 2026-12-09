@@ -179,10 +179,11 @@ class PocketImportQueueTest extends TestCase
         $this->assertSame('finished', app(ImportStatus::class)->current()['state']);
     }
 
-    public function test_on_the_sync_queue_an_import_slice_never_fetches_articles(): void
+    public function test_on_the_sync_queue_an_import_defers_fetches_to_the_database_queue(): void
     {
+        // Not faked: on sync, a fetch dispatched normally would run here,
+        // inside the slice, and reach for the network.
         $this->assertSame('sync', config('queue.default'));
-        Queue::fake([FetchItemContent::class]);
         $path = 'imports/big.csv';
         Storage::disk('local')->put($path, (string) file_get_contents($this->csvFile(3)));
         [$columns, $offset] = app(PocketImporter::class)->header(Storage::disk('local')->path($path));
@@ -190,11 +191,31 @@ class PocketImportQueueTest extends TestCase
 
         (new ImportPocketCsv(1, afterResponse: true))->handle(app(PocketImporter::class), app(ImportStatus::class));
 
-        Queue::assertNotPushed(FetchItemContent::class);
+        // Every link saved, none fetched, and each has its fetch waiting.
         $this->assertSame(3, Item::query()->where('fetch_status', FetchStatus::Pending)->count());
-        $this->assertSame(0, app(ImportStatus::class)->current()['counts']['queued']);
+        $this->assertSame(3, DB::table('jobs')->where('payload', 'like', '%FetchItemContent%')->count());
+        $this->assertSame(3, app(ImportStatus::class)->current()['counts']['queued']);
         $this->actingAs(User::factory()->create())->get('/import')
-            ->assertSee('so an import saves its links without fetching the articles');
+            ->assertSee('Fetching is deferred')
+            ->assertSee('3 queued for extraction.');
+    }
+
+    public function test_on_the_sync_queue_a_link_is_never_saved_without_its_fetch(): void
+    {
+        // Queueing fails, as a process killed after saving would leave it.
+        Schema::drop('jobs');
+
+        $path = 'imports/big.csv';
+        Storage::disk('local')->put($path, (string) file_get_contents($this->csvFile(3)));
+        [$columns, $offset] = app(PocketImporter::class)->header(Storage::disk('local')->path($path));
+
+        try {
+            app(PocketImporter::class)->importRows(Storage::disk('local')->path($path), $offset, $columns, new ImportResult(), null, 'database');
+            $this->fail('Queueing the fetch should have failed.');
+        } catch (QueryException) {
+        }
+
+        $this->assertSame(0, Item::query()->count());
     }
 
     public function test_on_a_real_queue_an_import_slice_queues_the_fetches(): void
@@ -210,7 +231,75 @@ class PocketImportQueueTest extends TestCase
 
         Queue::assertPushed(FetchItemContent::class, 3);
         $this->actingAs(User::factory()->create())->get('/import')
-            ->assertDontSee('so an import saves its links without fetching the articles');
+            ->assertDontSee('Fetching is deferred');
+    }
+
+    public function test_the_upload_request_checks_a_zip_but_does_not_unpack_it(): void
+    {
+        Bus::fake();
+        $zip = $this->zipFile(['part_000000.csv' => $this->csv(3), 'part_000001.csv' => $this->csv(2, 100)]);
+
+        $this->actingAs(User::factory()->create())
+            ->post('/import', ['file' => UploadedFile::fake()->createWithContent('pocket.zip', (string) file_get_contents($zip))])
+            ->assertSessionHasNoErrors();
+
+        $files = Storage::disk('local')->allFiles('imports');
+        $this->assertCount(1, $files);
+        $this->assertStringEndsWith('/export.zip', $files[0]);
+
+        $checkpoint = app(ImportStatus::class)->current()['checkpoint'];
+        $this->assertSame('part_000000.csv', $checkpoint['file']['entry']);
+        $this->assertSame('part_000001.csv', $checkpoint['remaining'][0]['entry']);
+        Bus::assertDispatchedAfterResponse(ImportPocketCsv::class);
+    }
+
+    public function test_an_unpack_interrupted_part_way_is_redone_on_the_next_visit(): void
+    {
+        Queue::fake([FetchItemContent::class]);
+        $files = $this->storedZipImport(['part_000000.csv' => $this->csv(3), 'part_000001.csv' => $this->csv(2, 100)]);
+
+        // A slice was killed while writing the first part: a cut-off file
+        // on disk, the checkpoint still naming the ZIP entry, the status
+        // left at "running".
+        Storage::disk('local')->put($files[0]['path'], "title,url,time_added,cursor,tags,status\nArticle 1,https://exam");
+
+        $this->actingAs(User::factory()->create())->get('/import')->assertOk();
+
+        $this->assertSame('finished', app(ImportStatus::class)->current()['state']);
+        $this->assertSame(5, Item::query()->count());
+        $this->assertNull(Item::query()->where('url', 'like', '%exam')->where('url', 'not like', '%example%')->first());
+        $this->assertSame([], Storage::disk('local')->allFiles('imports'));
+    }
+
+    public function test_the_size_cap_holds_while_unpacking_in_the_background(): void
+    {
+        $files = $this->storedZipImport(['part_000000.csv' => $this->csv(3), 'part_000001.csv' => $this->csv(30, 100)]);
+        $archive = app(PocketExportArchive::class);
+
+        // Earlier slices have already unpacked nearly the whole allowance.
+        app(ImportStatus::class)->advance(1, ['file' => $files[0], 'remaining' => [$files[1]], 'unpacked' => $archive->budget() - 10], new ImportResult());
+
+        (new ImportPocketCsv(1, afterResponse: true))->handle(app(PocketImporter::class), app(ImportStatus::class));
+
+        $current = app(ImportStatus::class)->current();
+        $this->assertSame('failed', $current['state']);
+        $this->assertStringContainsString('That zip unpacks to more than', (string) $current['message']);
+        $this->assertSame(0, Item::query()->count());
+        $this->assertSame([], Storage::disk('local')->allFiles('imports'));
+    }
+
+    public function test_a_new_upload_cleans_up_an_abandoned_unpack(): void
+    {
+        Bus::fake();
+        $old = $this->storedZipImport(['part_000000.csv' => $this->csv(3)]);
+        Storage::disk('local')->put($old[0]['path'], 'cut off');
+        $this->travel(20)->minutes();
+
+        $this->actingAs(User::factory()->create())
+            ->post('/import', ['file' => $this->upload(3)])
+            ->assertSessionHasNoErrors();
+
+        $this->assertFalse(Storage::disk('local')->exists(dirname($old[0]['path'])));
     }
 
     public function test_the_import_page_shows_progress_and_the_last_result(): void
@@ -696,6 +785,27 @@ class PocketImportQueueTest extends TestCase
         }
 
         return implode("\n", $lines)."\n";
+    }
+
+    /**
+     * Store a ZIP and start an import of it, as the upload request does.
+     *
+     * @param  array<string, string>  $entries
+     * @return list<array{path: string, offset: int, columns: array<string, int>, zip: string, entry: string}>
+     */
+    private function storedZipImport(array $entries): array
+    {
+        $zip = 'imports/z1/export.zip';
+        Storage::disk('local')->put($zip, (string) file_get_contents($this->zipFile($entries)));
+        $files = [];
+
+        foreach (app(PocketExportArchive::class)->inspect(Storage::disk('local')->path($zip)) as $position => $entry) {
+            $files[] = ['path' => "imports/z1/part-000{$position}.csv", 'offset' => 0, 'columns' => [], 'zip' => $zip, 'entry' => $entry];
+        }
+
+        app(ImportStatus::class)->start($files);
+
+        return $files;
     }
 
     /**

@@ -5,12 +5,14 @@ namespace App\Jobs;
 use App\Http\Controllers\ImportController;
 use App\Services\ImportResult;
 use App\Services\ImportStatus;
+use App\Services\PocketExportArchive;
 use App\Services\PocketImporter;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Throwable;
 
 /**
@@ -141,14 +143,20 @@ class ImportPocketCsv implements ShouldQueue
         $deadline = $seconds === null ? null : microtime(true) + $seconds;
         $result = ImportResult::fromArray($current['counts']);
         ['file' => $file, 'remaining' => $remaining] = $current['checkpoint'];
+        $unpacked = (int) ($current['checkpoint']['unpacked'] ?? 0);
         $disk = Storage::disk('local');
 
-        // On the sync queue a queued fetch would run inside this slice.
-        $queueFetches = config('queue.default') !== 'sync';
+        // On the sync queue a "queued" fetch would run inside this slice:
+        // the fetches wait on the database queue instead, for a worker.
+        $fetchConnection = config('queue.default') === 'sync' ? 'database' : null;
 
         try {
             while (true) {
-                $next = $importer->importRows($disk->path($file['path']), $file['offset'], $file['columns'], $result, $deadline, $queueFetches);
+                if (isset($file['entry'])) {
+                    [$file, $unpacked] = $this->unpack($file, $remaining, $unpacked, $result, $importer, $status);
+                }
+
+                $next = $importer->importRows($disk->path($file['path']), $file['offset'], $file['columns'], $result, $deadline, $fetchConnection);
 
                 if ($next !== null) {
                     $file['offset'] = $next;
@@ -169,7 +177,7 @@ class ImportPocketCsv implements ShouldQueue
                 // this slice's own: it is still the one working.
                 $finished = $file['path'];
                 $file = array_shift($remaining);
-                $status->advance($this->sequence, ['file' => $file, 'remaining' => $remaining], $result);
+                $status->advance($this->sequence, ['file' => $file, 'remaining' => $remaining, 'unpacked' => $unpacked], $result);
                 $disk->delete($finished);
 
                 if ($deadline !== null && microtime(true) >= $deadline) {
@@ -182,12 +190,42 @@ class ImportPocketCsv implements ShouldQueue
             return;
         }
 
-        $status->advance($this->sequence + 1, ['file' => $file, 'remaining' => $remaining], $result);
+        $status->advance($this->sequence + 1, ['file' => $file, 'remaining' => $remaining, 'unpacked' => $unpacked], $result);
 
         // Hand on through the queue only where a worker is known to run.
         if ($this->onRealQueue() || ImportController::hasQueueWorker()) {
             dispatch(new self($this->sequence + 1));
         }
+    }
+
+    /**
+     * Unpack a file from Pocket's ZIP and read its header, then save the
+     * checkpoint so the work is not repeated. A slice killed part-way
+     * through leaves the checkpoint still naming the ZIP entry, so the
+     * next one unpacks that file again from the start.
+     *
+     * @param  array{path: string, offset: int, columns: array<string, int>, zip?: string, entry?: string}  $file
+     * @param  list<array{path: string, offset: int, columns: array<string, int>, zip?: string, entry?: string}>  $remaining
+     * @return array{0: array{path: string, offset: int, columns: array<string, int>}, 1: int}
+     */
+    protected function unpack(array $file, array $remaining, int $unpacked, ImportResult $result, PocketImporter $importer, ImportStatus $status): array
+    {
+        $disk = Storage::disk('local');
+        $archive = app(PocketExportArchive::class);
+        $zip = (string) ($file['zip'] ?? '');
+
+        $unpacked += $archive->extractEntry($disk->path($zip), (string) $file['entry'], $disk->path($file['path']), $archive->budget() - $unpacked);
+        [$columns, $offset] = $importer->header($disk->path($file['path']));
+        $file = ['path' => $file['path'], 'offset' => $offset, 'columns' => $columns];
+
+        $status->advance($this->sequence, ['file' => $file, 'remaining' => $remaining, 'unpacked' => $unpacked], $result);
+
+        // The ZIP goes once every file has been taken out of it.
+        if (array_filter($remaining, fn (array $next): bool => isset($next['entry'])) === []) {
+            $disk->delete($zip);
+        }
+
+        return [$file, $unpacked];
     }
 
     protected function recordFailure(ImportStatus $status, ImportResult $result, ?Throwable $exception): void
@@ -196,7 +234,11 @@ class ImportPocketCsv implements ShouldQueue
             report($exception);
         }
 
-        $status->fail($result, 'The import stopped before the end of the file. Upload it again to carry on: links already imported are skipped.');
+        // Docket's own explanations (a ZIP past the size cap, a full disk)
+        // are shown; anything else stays in the log.
+        $reason = $exception !== null && $exception::class === RuntimeException::class ? $exception->getMessage().' ' : '';
+
+        $status->fail($result, $reason.'The import stopped before the end of the file. Upload it again to carry on: links already imported are skipped.');
     }
 
     protected function onRealQueue(): bool

@@ -47,7 +47,77 @@ class PocketExportArchive
     }
 
     /**
-     * Write the archive's CSV files into $directory, in Pocket's part order.
+     * Check the archive without unpacking it, cheap enough for the upload
+     * request: it opens, holds at least one CSV file, and each CSV's first
+     * line has a url column. The unpacking itself happens in the import's
+     * background slices, one file at a time (extractEntry()).
+     *
+     * @return list<string> the CSV files' names in the archive, in Pocket's part order
+     *
+     * @throws RuntimeException naming what is wrong with the upload
+     */
+    public function inspect(string $zipPath): array
+    {
+        return $this->withArchive($zipPath, function (ZipArchive $zip): array {
+            $entries = $this->csvEntries($zip);
+            $claimed = 0;
+
+            foreach ($entries as $name => $index) {
+                $claimed += (int) ($zip->statIndex($index)['size'] ?? 0);
+                $stream = $zip->getStreamIndex($index);
+
+                if ($stream === false) {
+                    throw new RuntimeException(sprintf('Docket could not read %s in that zip.', basename($name)));
+                }
+
+                try {
+                    app(PocketImporter::class)->readHeader($stream);
+                } catch (RuntimeException) {
+                    throw new RuntimeException(sprintf('%s in that zip is not a Pocket export CSV: it has no "url" column.', basename($name)));
+                } finally {
+                    fclose($stream);
+                }
+            }
+
+            // What the archive claims; extractEntry() counts what it writes.
+            if ($claimed > $this->budget()) {
+                throw new RuntimeException($this->tooLargeMessage());
+            }
+
+            return array_keys($entries);
+        });
+    }
+
+    /**
+     * Unpack one CSV file from the archive to $target.
+     *
+     * @param  int  $budget  bytes it may still unpack to
+     * @return int the bytes written
+     *
+     * @throws RuntimeException when it cannot be read or written, or passes $budget
+     */
+    public function extractEntry(string $zipPath, string $entry, string $target, int $budget): int
+    {
+        return $this->withArchive($zipPath, function (ZipArchive $zip) use ($entry, $target, $budget): int {
+            $index = $zip->locateName($entry);
+
+            if ($index === false) {
+                throw new RuntimeException(sprintf('Docket could not find %s in the uploaded zip.', basename($entry)));
+            }
+
+            $directory = dirname($target);
+
+            if (! is_dir($directory) && ! mkdir($directory, 0755, true) && ! is_dir($directory)) {
+                throw new RuntimeException(self::WRITE_FAILED);
+            }
+
+            return $this->copyEntry($zip, $index, $target, $budget);
+        });
+    }
+
+    /**
+     * Write all of the archive's CSV files into $directory, in Pocket's part
+     * order (the docket:import-pocket command, which has no time limit).
      *
      * @return array<string, string> the name in the archive => the path written
      *
@@ -55,6 +125,34 @@ class PocketExportArchive
      *                          CSV file or unpacks past the size cap
      */
     public function extractCsvFiles(string $zipPath, string $directory): array
+    {
+        $budget = $this->budget();
+        $paths = [];
+
+        foreach ($this->inspect($zipPath) as $position => $name) {
+            $target = $directory.'/part-'.str_pad((string) $position, 4, '0', STR_PAD_LEFT).'.csv';
+            $budget -= $this->extractEntry($zipPath, $name, $target, $budget);
+            $paths[$name] = $target;
+        }
+
+        return $paths;
+    }
+
+    /**
+     * The most bytes an upload may unpack to.
+     */
+    public function budget(): int
+    {
+        return (int) config('docket.import.max_unzipped_kb') * 1024;
+    }
+
+    /**
+     * @template T
+     *
+     * @param  callable(ZipArchive): T  $callback
+     * @return T
+     */
+    protected function withArchive(string $zipPath, callable $callback): mixed
     {
         if (! self::supported()) {
             throw new RuntimeException('This server\'s PHP has no zip extension. Unzip the Pocket export and upload its CSV files one at a time.');
@@ -67,45 +165,46 @@ class PocketExportArchive
         }
 
         try {
-            if ($zip->numFiles > self::MAX_ENTRIES) {
-                throw new RuntimeException('That zip holds too many files to be a Pocket export.');
-            }
-
-            $entries = [];
-
-            for ($index = 0; $index < $zip->numFiles; $index++) {
-                $name = (string) $zip->getNameIndex($index);
-
-                if ($this->isPocketCsv($name)) {
-                    $entries[$name] = $index;
-                }
-            }
-
-            if ($entries === []) {
-                throw new RuntimeException('That zip has no CSV file in it. Upload the zip from Pocket\'s export.');
-            }
-
-            uksort($entries, 'strnatcasecmp');
-
-            if (! is_dir($directory) && ! mkdir($directory, 0755, true) && ! is_dir($directory)) {
-                throw new RuntimeException('Docket could not unpack the upload. Check that storage/app is writable.');
-            }
-
-            $budget = (int) config('docket.import.max_unzipped_kb') * 1024;
-            $paths = [];
-
-            $position = 0;
-
-            foreach ($entries as $name => $index) {
-                $target = $directory.'/part-'.str_pad((string) $position++, 4, '0', STR_PAD_LEFT).'.csv';
-                $budget -= $this->copyEntry($zip, $index, $target, $budget);
-                $paths[(string) $name] = $target;
-            }
-
-            return $paths;
+            return $callback($zip);
         } finally {
             $zip->close();
         }
+    }
+
+    /**
+     * @return array<string, int> name => index, in Pocket's part order
+     */
+    protected function csvEntries(ZipArchive $zip): array
+    {
+        if ($zip->numFiles > self::MAX_ENTRIES) {
+            throw new RuntimeException('That zip holds too many files to be a Pocket export.');
+        }
+
+        $entries = [];
+
+        for ($index = 0; $index < $zip->numFiles; $index++) {
+            $name = (string) $zip->getNameIndex($index);
+
+            if ($this->isPocketCsv($name)) {
+                $entries[$name] = $index;
+            }
+        }
+
+        if ($entries === []) {
+            throw new RuntimeException('That zip has no CSV file in it. Upload the zip from Pocket\'s export.');
+        }
+
+        uksort($entries, 'strnatcasecmp');
+
+        return $entries;
+    }
+
+    protected function tooLargeMessage(): string
+    {
+        return sprintf(
+            'That zip unpacks to more than %d MB of CSV. Unzip it and upload the CSV files one at a time.',
+            intdiv((int) config('docket.import.max_unzipped_kb'), 1024),
+        );
     }
 
     /**
@@ -144,10 +243,7 @@ class PocketExportArchive
                 $written += strlen($chunk);
 
                 if ($written > $budget) {
-                    throw new RuntimeException(sprintf(
-                        'That zip unpacks to more than %d MB of CSV. Unzip it and upload the CSV files one at a time.',
-                        intdiv((int) config('docket.import.max_unzipped_kb'), 1024),
-                    ));
+                    throw new RuntimeException($this->tooLargeMessage());
                 }
 
                 // A full disk or quota would otherwise leave a cut-off CSV

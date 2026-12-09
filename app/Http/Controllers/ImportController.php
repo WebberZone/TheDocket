@@ -90,8 +90,28 @@ class ImportController extends Controller
 
         try {
             if (PocketExportArchive::isZip($upload)) {
+                // Only checked here (cheap: each CSV's first line). The
+                // CSV files are unpacked by the import's background slices,
+                // one at a time, so a large ZIP never holds this request.
+                $entries = $archive->inspect($upload);
                 $folder = 'imports/'.Str::uuid();
-                $files = $this->checked($importer, $archive->extractCsvFiles($upload, $disk->path($folder)), $folder);
+                $zip = $file->storeAs($folder, 'export.zip', 'local');
+
+                if ($zip === false || ! $disk->exists($zip)) {
+                    throw new RuntimeException('Docket could not store the upload. Check that storage/app is writable.');
+                }
+
+                $files = [];
+
+                foreach ($entries as $position => $entry) {
+                    $files[] = [
+                        'path' => $folder.'/part-'.str_pad((string) $position, 4, '0', STR_PAD_LEFT).'.csv',
+                        'offset' => 0,
+                        'columns' => [],
+                        'zip' => $zip,
+                        'entry' => $entry,
+                    ];
+                }
             } else {
                 [$columns, $offset] = $importer->header($upload);
                 $path = $file->storeAs('imports', Str::uuid().'.csv', 'local');
@@ -114,33 +134,6 @@ class ImportController extends Controller
         $this->queueImport();
 
         return redirect()->route('import.index')->with('status', self::STARTED);
-    }
-
-    /**
-     * Check every unpacked CSV's header before anything is imported.
-     *
-     * @param  array<string, string>  $paths  name in the zip => absolute path under $folder
-     * @return non-empty-list<array{path: string, offset: int, columns: array<string, int>}>
-     */
-    protected function checked(PocketImporter $importer, array $paths, string $folder): array
-    {
-        $files = [];
-
-        foreach ($paths as $name => $path) {
-            try {
-                [$columns, $offset] = $importer->header($path);
-            } catch (RuntimeException) {
-                throw new RuntimeException(sprintf('%s in that zip is not a Pocket export CSV: it has no "url" column.', basename((string) $name)));
-            }
-
-            $files[] = ['path' => $folder.'/'.basename($path), 'offset' => $offset, 'columns' => $columns];
-        }
-
-        if ($files === []) {
-            throw new RuntimeException('That zip has no CSV file in it. Upload the zip from Pocket\'s export.');
-        }
-
-        return $files;
     }
 
     /**

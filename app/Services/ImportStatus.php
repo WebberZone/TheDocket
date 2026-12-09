@@ -18,8 +18,12 @@ use Illuminate\Support\Facades\Storage;
  * The sequence number goes up with each checkpoint: a slice that was
  * handed an older number has been overtaken and stops without working.
  *
- * @phpstan-type FileToImport array{path: string, offset: int, columns: array<string, int>}
- * @phpstan-type Checkpoint array{file: FileToImport, remaining: list<FileToImport>}
+ * A file from Pocket's ZIP also names the uploaded ZIP and its entry there
+ * until a slice has unpacked it; "unpacked" counts the bytes written so
+ * far against the size cap.
+ *
+ * @phpstan-type FileToImport array{path: string, offset: int, columns: array<string, int>, zip?: string, entry?: string}
+ * @phpstan-type Checkpoint array{file: FileToImport, remaining: list<FileToImport>, unpacked?: int}
  */
 class ImportStatus
 {
@@ -165,7 +169,7 @@ class ImportStatus
         $disk = Storage::disk('local');
 
         foreach ([$checkpoint['file'], ...$checkpoint['remaining']] as $file) {
-            $disk->delete($file['path']);
+            $disk->delete(array_filter([$file['path'], $file['zip'] ?? null]));
             $folder = dirname($file['path']);
 
             // A ZIP's CSV files sit in a folder of their own.

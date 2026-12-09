@@ -60,16 +60,30 @@ class PocketImporter
         $handle = $this->open($path);
 
         try {
-            $columns = $this->columns(fgetcsv($handle, null, ',', '"', '') ?: []);
-
-            if (! isset($columns['url'])) {
-                throw new RuntimeException('That file has no "url" column. Upload the CSV from Pocket\'s export (title, url, time_added, tags, status).');
-            }
-
-            return [$columns, (int) ftell($handle)];
+            return [$this->readHeader($handle), (int) ftell($handle)];
         } finally {
             fclose($handle);
         }
+    }
+
+    /**
+     * Read and check the header row from an open stream (a file, or an
+     * entry inside Pocket's ZIP).
+     *
+     * @param  resource  $handle
+     * @return array<string, int> header name => column position
+     *
+     * @throws RuntimeException when there is no url column
+     */
+    public function readHeader($handle): array
+    {
+        $columns = $this->columns(fgetcsv($handle, null, ',', '"', '') ?: []);
+
+        if (! isset($columns['url'])) {
+            throw new RuntimeException('That file has no "url" column. Upload the CSV from Pocket\'s export (title, url, time_added, tags, status).');
+        }
+
+        return $columns;
     }
 
     /**
@@ -77,23 +91,25 @@ class PocketImporter
      * With a deadline (a microtime), it stops at the first chunk boundary
      * past it, so a queued import can carry on in a fresh job.
      *
-     * Without $queueFetches the links are saved as pending and no fetch is
-     * queued: on the sync queue a "queued" fetch runs there and then, and
-     * a chunk of them would blow through a slice's time.
+     * $fetchConnection overrides the queue the fetches go on: a browser
+     * import on the sync queue puts them on the database queue, because a
+     * sync "queued" fetch runs there and then, and a chunk of them would
+     * blow through a slice's time.
      *
      * @param  array<string, int>  $columns  from header()
      * @return int|null the offset to resume from, or null once the file is done
      *
      * @throws RuntimeException when the file is unreadable
      */
-    public function importRows(string $path, int $offset, array $columns, ImportResult $result, ?float $deadline = null, bool $queueFetches = true): ?int
+    public function importRows(string $path, int $offset, array $columns, ImportResult $result, ?float $deadline = null, ?string $fetchConnection = null): ?int
     {
         $handle = $this->open($path);
 
         try {
             fseek($handle, $offset);
 
-            $spacing = $queueFetches ? max(0, (int) settings('import.spacing_seconds')) : null;
+            $spacing = max(0, (int) settings('import.spacing_seconds'));
+            $connection = $fetchConnection ?? (string) config('queue.default');
             $seen = [];
             $chunk = [];
 
@@ -105,7 +121,7 @@ class PocketImporter
                 $chunk[] = $row;
 
                 if (count($chunk) >= self::CHUNK) {
-                    $this->importChunk($chunk, $columns, $result, $seen, $spacing);
+                    $this->importChunk($chunk, $columns, $result, $seen, $spacing, $connection);
                     $chunk = [];
 
                     if ($deadline !== null && microtime(true) >= $deadline) {
@@ -117,7 +133,7 @@ class PocketImporter
             }
 
             if ($chunk !== []) {
-                $this->importChunk($chunk, $columns, $result, $seen, $spacing);
+                $this->importChunk($chunk, $columns, $result, $seen, $spacing, $connection);
             }
 
             return null;
@@ -144,19 +160,20 @@ class PocketImporter
      * @param  list<array<int, string|null>>  $rows
      * @param  array<string, int>  $columns
      * @param  array<string, int>  $seen
-     * @param  int|null  $spacing  seconds between queued fetches; null queues none
+     * @param  int  $spacing  seconds between queued fetches
+     * @param  string  $connection  the queue connection fetches go on
      */
-    protected function importChunk(array $rows, array $columns, ImportResult $result, array &$seen, ?int $spacing): void
+    protected function importChunk(array $rows, array $columns, ImportResult $result, array &$seen, int $spacing, string $connection): void
     {
         // On the database queue the fetch job is written in the same
         // transaction as its link, so a process killed part-way leaves both
         // or neither: never a saved link that nothing will fetch. Any other
         // queue is only told after the commit, so the sync queue never
         // fetches inside the transaction.
-        $atomic = $spacing !== null && $this->queueSharesDatabase();
+        $atomic = $this->queueSharesDatabase($connection);
 
         /** @var list<Item> $created */
-        $created = DB::transaction(function () use ($rows, $columns, $result, &$seen, $atomic, $spacing): array {
+        $created = DB::transaction(function () use ($rows, $columns, $result, &$seen, $atomic, $spacing, $connection): array {
             $created = [];
 
             foreach ($rows as $row) {
@@ -207,12 +224,8 @@ class PocketImporter
                 $seen[$normalised] = $item->id;
                 $result->created++;
 
-                if ($spacing === null) {
-                    continue;
-                }
-
                 if ($atomic) {
-                    $this->queueFetch($item, $result, $spacing);
+                    $this->queueFetch($item, $result, $spacing, $connection);
                 } else {
                     $created[] = $item;
                 }
@@ -222,25 +235,25 @@ class PocketImporter
         });
 
         foreach ($created as $item) {
-            $this->queueFetch($item, $result, (int) $spacing);
+            $this->queueFetch($item, $result, $spacing, $connection);
         }
     }
 
-    protected function queueFetch(Item $item, ImportResult $result, int $spacing): void
+    protected function queueFetch(Item $item, ImportResult $result, int $spacing, string $connection): void
     {
-        FetchItemContent::dispatch($item)->delay(now()->addSeconds($result->queued * $spacing));
+        FetchItemContent::dispatch($item)
+            ->onConnection($connection)
+            ->delay(now()->addSeconds($result->queued * $spacing));
         $result->queued++;
     }
 
     /**
      * Whether queued jobs are rows in the application's own database.
      */
-    protected function queueSharesDatabase(): bool
+    protected function queueSharesDatabase(string $connection): bool
     {
-        $default = config('queue.default');
-
-        return config("queue.connections.{$default}.driver") === 'database'
-            && (config("queue.connections.{$default}.connection") ?? config('database.default')) === config('database.default');
+        return config("queue.connections.{$connection}.driver") === 'database'
+            && (config("queue.connections.{$connection}.connection") ?? config('database.default')) === config('database.default');
     }
 
     /**
