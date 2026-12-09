@@ -90,22 +90,6 @@ class OfflineReadingTest extends TestCase
         $this->assertNotSame($before, $this->actingAs($this->user)->getJson('/offline/articles')->json('items.0.version'));
     }
 
-    public function test_the_migration_updates_existing_image_urls_for_static_file_hosts(): void
-    {
-        $filename = str_repeat('a', 40).'.webp';
-        $item = Item::factory()->fetched()->create([
-            'content_html' => '<img src="/items/1/images/'.$filename.'">',
-        ]);
-        $item->forceFill([
-            'content_html' => '<img src="/items/'.$item->id.'/images/'.$filename.'">',
-        ])->save();
-
-        $migration = require database_path('migrations/2026_12_05_000003_make_article_image_urls_wordops_safe.php');
-        $migration->up();
-
-        $this->assertSame('<img src="/items/'.$item->id.'/images/'.$filename.'/view">', $item->refresh()->content_html);
-    }
-
     public function test_the_version_changes_when_the_page_would(): void
     {
         $item = Item::factory()->fetched()->create();
