@@ -105,6 +105,14 @@ return [
         'time_budget' => 120,
     ],
 
+    /*
+    | Turned on in Settings (or by the web installer) when visitors reach
+    | Docket through Cloudflare's proxy. See App\Http\Middleware\TrustCloudflare.
+    */
+    'network' => [
+        'behind_cloudflare' => false,
+    ],
+
     'screenshots' => [
         'enabled' => false,
         'cloudflare_account_id' => '',

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Services\Installer;
+use App\Support\Cloudflare;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -112,6 +113,12 @@ class InstallController extends Controller
                 'APP_URL' => $data['url'],
                 'APP_TIMEZONE' => $data['timezone'],
             ]);
+
+            // Installed through Cloudflare's proxy: trust its edges from
+            // the start, so nobody has to find the setting afterwards.
+            if (Cloudflare::isEdge($request->server->get('REMOTE_ADDR'))) {
+                settings()->set('network.behind_cloudflare', true);
+            }
 
             $this->installer->markInstalled();
         } catch (Throwable $e) {

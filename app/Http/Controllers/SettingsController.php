@@ -13,6 +13,7 @@ use App\Services\Installer;
 use App\Services\MailSettings;
 use App\Services\SchedulerHeartbeat;
 use App\Services\Settings;
+use App\Support\Cloudflare;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -40,6 +41,11 @@ class SettingsController extends Controller
             'cronLine' => $installer->cronLine(),
             'cronUrl' => route('cron.run', $installer->cronToken()),
             'fields' => Settings::fields(),
+            // Reached through Cloudflare but not yet told so: every visitor
+            // shares Cloudflare's address until the setting is ticked.
+            'cloudflareUnconfigured' => Cloudflare::isEdge($request->server->get('REMOTE_ADDR'))
+                && ! $this->settings->get('network.behind_cloudflare')
+                && config('trustedproxy.proxies') === null,
             'settings' => $this->settings,
             'backupSettings' => app(BackupSettings::class)->status(),
             'mailSettings' => app(MailSettings::class)->form(),

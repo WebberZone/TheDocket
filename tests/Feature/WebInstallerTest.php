@@ -279,6 +279,22 @@ class WebInstallerTest extends TestCase
         $this->assertSame(['jane@example.com'], User::query()->pluck('email')->all());
     }
 
+    public function test_an_install_through_cloudflare_turns_on_the_cloudflare_setting(): void
+    {
+        $this->withServerVariables(['REMOTE_ADDR' => '172.70.1.1'])
+            ->post('/install/setup', $this->validPayload())
+            ->assertOk();
+
+        $this->assertTrue((bool) settings('network.behind_cloudflare'));
+    }
+
+    public function test_a_direct_install_leaves_the_cloudflare_setting_off(): void
+    {
+        $this->post('/install/setup', $this->validPayload())->assertOk();
+
+        $this->assertFalse((bool) settings('network.behind_cloudflare'));
+    }
+
     public function test_a_failed_public_install_does_not_leave_debug_mode_on(): void
     {
         $installer = Mockery::mock(Installer::class, [$this->app])->makePartial();

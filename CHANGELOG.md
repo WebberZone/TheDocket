@@ -18,7 +18,7 @@ notes: the release workflow extracts a version's section from it
 ### Security
 
 - Ask for the password again before settings, tools, profile and export pages, and rate-limit the confirmation form.
-- Trust forwarded client IP and scheme headers only from proxies listed in `DOCKET_TRUSTED_PROXIES` (`cloudflare` expands to Cloudflare's ranges).
+- Add a **Docket is behind Cloudflare** setting so sign-in limits see each visitor's real address. Installing through Cloudflare turns it on, and Settings points it out when Docket notices Cloudflare. Other reverse proxies are set with `DOCKET_TRUSTED_PROXIES`.
 - Write production settings before the web installer migrates, so a failed install no longer leaves debug mode on, and log unexpected installer errors instead of showing them.
 
 ### Fixed
