@@ -60,10 +60,21 @@ class PocketExportArchive
     {
         return $this->withArchive($zipPath, function (ZipArchive $zip): array {
             $entries = $this->csvEntries($zip);
+
+            // The sizes the archive declares are checked before any entry
+            // is opened, so an oversized one is never decompressed here.
+            // extractEntry() counts what it actually writes as well.
             $claimed = 0;
 
-            foreach ($entries as $name => $index) {
+            foreach ($entries as $index) {
                 $claimed += (int) ($zip->statIndex($index)['size'] ?? 0);
+            }
+
+            if ($claimed > $this->budget()) {
+                throw new RuntimeException($this->tooLargeMessage());
+            }
+
+            foreach ($entries as $name => $index) {
                 $stream = $zip->getStreamIndex($index);
 
                 if ($stream === false) {
@@ -71,17 +82,13 @@ class PocketExportArchive
                 }
 
                 try {
+                    // Bounded: reads at most the header's length limit.
                     app(PocketImporter::class)->readHeader($stream);
                 } catch (RuntimeException) {
                     throw new RuntimeException(sprintf('%s in that zip is not a Pocket export CSV: it has no "url" column.', basename($name)));
                 } finally {
                     fclose($stream);
                 }
-            }
-
-            // What the archive claims; extractEntry() counts what it writes.
-            if ($claimed > $this->budget()) {
-                throw new RuntimeException($this->tooLargeMessage());
             }
 
             return array_keys($entries);

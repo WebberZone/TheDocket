@@ -30,6 +30,11 @@ class PocketImporter
      */
     protected const CHUNK = 250;
 
+    /**
+     * Longest header line read, in bytes.
+     */
+    public const MAX_HEADER_BYTES = 8192;
+
     public function __construct(protected UrlNormaliser $normaliser) {}
 
     /**
@@ -77,7 +82,16 @@ class PocketImporter
      */
     public function readHeader($handle): array
     {
-        $columns = $this->columns(fgetcsv($handle, null, ',', '"', '') ?: []);
+        // A header line is a handful of short column names. Reading at most
+        // MAX_HEADER_BYTES keeps a file whose "first line" runs on for
+        // megabytes from being read into memory to find out.
+        $line = fgets($handle, self::MAX_HEADER_BYTES + 1);
+
+        if (is_string($line) && strlen($line) >= self::MAX_HEADER_BYTES && ! str_ends_with($line, "\n")) {
+            throw new RuntimeException('That file\'s first line is too long to be a Pocket export header.');
+        }
+
+        $columns = $this->columns(is_string($line) ? str_getcsv(rtrim($line, "\r\n"), ',', '"', '') : []);
 
         if (! isset($columns['url'])) {
             throw new RuntimeException('That file has no "url" column. Upload the CSV from Pocket\'s export (title, url, time_added, tags, status).');

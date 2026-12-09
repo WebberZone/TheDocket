@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\FetchStatus;
 use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\User;
@@ -9,6 +10,7 @@ use App\Services\FetchDispatcher;
 use App\Services\SchedulerHeartbeat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -74,6 +76,24 @@ class FetchDispatcherTest extends TestCase
 
         Bus::assertDispatchedAfterResponse(FetchItemContent::class);
         Bus::assertNotDispatchedSync(FetchItemContent::class);
+    }
+
+    public function test_bulk_fetch_again_on_the_sync_queue_defers_fetches_instead_of_running_them_inline(): void
+    {
+        // Not faked: on sync a normal dispatch would fetch each page right
+        // here, and the test environment refuses stray HTTP requests.
+        $this->assertSame('sync', config('queue.default'));
+        $items = Item::factory()->count(3)->failed()->create();
+
+        $this->actingAs(User::factory()->create())
+            ->withSession(['_token' => 'test-token'])
+            ->from('/unread')
+            ->post('/items/bulk', ['action' => 'retry', 'ids' => $items->pluck('id')->all(), '_token' => 'test-token'])
+            ->assertRedirect('/unread')
+            ->assertSessionHas('status', fn (string $status): bool => str_contains($status, 'Fetching is deferred'));
+
+        $this->assertSame(3, DB::table('jobs')->where('payload', 'like', '%FetchItemContent%')->count());
+        $this->assertSame(3, Item::query()->where('fetch_status', FetchStatus::Pending)->whereNull('fetched_at')->count());
     }
 
     public function test_bulk_fetch_again_is_queued_spaced_out_even_with_a_dead_cron_over_http(): void

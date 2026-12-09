@@ -10,9 +10,9 @@ notes: the release workflow extracts a version's section from it
 ### Changed
 
 - Import Pocket uploads in the background in short slices that each save a checkpoint, so an import whose process is stopped carries on from where it was. Progress and the result show on the **Import & export** page, which keeps the import moving while it is open on servers without a working scheduler.
-- Accept Pocket's export ZIP as it downloaded, on the Import page and in `docket:import-pocket`, importing every CSV inside it in order. The upload only checks the ZIP; its CSV files are unpacked one at a time in the background.
+- Accept Pocket's export ZIP as it downloaded, on the Import page and in `docket:import-pocket`, importing every CSV inside it in order. The upload only checks the ZIP (declared sizes first, then a bounded read of each CSV's header line); its CSV files are unpacked one at a time in the background.
 - On `QUEUE_CONNECTION=sync`, a browser import puts its article fetches on the database queue instead of fetching during the import, and the Import page says they wait for a queue worker.
-- Queue bulk **Fetch again** with the import spacing instead of fetching every link in the request.
+- Queue bulk **Fetch again** with the import spacing instead of fetching every link in the request. On `QUEUE_CONNECTION=sync` the fetches wait on the database queue, and the confirmation says so.
 - Use SQLite's write-ahead log, a busy timeout and immediate transactions by default, so the queue worker and web requests no longer trip over database locks.
 - Generate the docs site sitemap at build time so it lists every docs page, and add a `robots.txt`.
 - Pin GitHub Actions to commit SHAs and let Dependabot keep them current.

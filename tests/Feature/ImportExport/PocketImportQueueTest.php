@@ -719,6 +719,43 @@ class PocketImportQueueTest extends TestCase
             ->assertSessionHasErrors(['file' => 'That zip has no CSV file in it. Upload the zip from Pocket\'s export.']);
     }
 
+    public function test_an_oversized_zip_entry_is_refused_before_its_header_is_read(): void
+    {
+        config(['docket.import.max_unzipped_kb' => 1]);
+        // One enormous "first line", a few hundred bytes once compressed.
+        $zip = $this->zipFile(['part_000000.csv' => str_repeat('a', 64 * 1024)."\n"]);
+
+        $importer = Mockery::mock(PocketImporter::class);
+        $importer->shouldNotReceive('readHeader');
+        $this->app->instance(PocketImporter::class, $importer);
+
+        $this->expectExceptionMessage('That zip unpacks to more than');
+        app(PocketExportArchive::class)->inspect($zip);
+    }
+
+    public function test_a_header_line_is_read_only_up_to_its_limit(): void
+    {
+        // Within the size cap, but a first line far longer than any header.
+        $zip = $this->zipFile(['part_000000.csv' => 'url,'.str_repeat('a', 4 * PocketImporter::MAX_HEADER_BYTES)."\n"]);
+
+        $this->actingAs(User::factory()->create())
+            ->from('/import')
+            ->post('/import', ['file' => UploadedFile::fake()->createWithContent('pocket.zip', (string) file_get_contents($zip))])
+            ->assertSessionHasErrors(['file' => 'part_000000.csv in that zip is not a Pocket export CSV: it has no "url" column.']);
+
+        $handle = fopen('php://memory', 'r+');
+        fwrite($handle, 'url,'.str_repeat('a', 4 * PocketImporter::MAX_HEADER_BYTES)."\nrow\n");
+        rewind($handle);
+
+        try {
+            app(PocketImporter::class)->readHeader($handle);
+            $this->fail('An over-long header line should be refused.');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('first line is too long', $e->getMessage());
+            $this->assertLessThanOrEqual(PocketImporter::MAX_HEADER_BYTES, ftell($handle));
+        }
+    }
+
     public function test_a_zip_that_unpacks_past_the_cap_is_refused(): void
     {
         config(['docket.import.max_unzipped_kb' => 1]);

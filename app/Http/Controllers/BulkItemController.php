@@ -9,6 +9,7 @@ use App\Models\Tag;
 use App\Services\SchedulerHeartbeat;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -85,7 +86,9 @@ class BulkItemController extends Controller
             $count === 1 ? 'item' : 'items'
         );
 
-        if ($data['action'] === 'retry' && config('queue.default') !== 'sync' && ! app(SchedulerHeartbeat::class)->isHealthy()) {
+        if ($data['action'] === 'retry' && config('queue.default') === 'sync') {
+            $status .= ' Fetching is deferred: this server runs background jobs immediately (QUEUE_CONNECTION=sync), so they wait on the database queue until a queue worker runs. Set QUEUE_CONNECTION=database and set up the cron line or cron URL from Settings.';
+        } elseif ($data['action'] === 'retry' && ! app(SchedulerHeartbeat::class)->isHealthy()) {
             $status .= ' The scheduler is not running, so they will be fetched once it is. See Status for details.';
         }
 
@@ -101,12 +104,23 @@ class BulkItemController extends Controller
      */
     protected function retry(Item $item, int $delaySeconds): void
     {
-        $item->forceFill([
-            'fetch_status' => FetchStatus::Pending,
-            'fetch_error' => null,
-            'fetch_attempts' => 0,
-        ])->save();
+        // On the sync queue a "queued" fetch runs at once and ignores the
+        // delay, so a large selection would be fetched one by one inside
+        // this request. Those fetches wait on the database queue instead,
+        // written with the item's reset so neither is saved without the
+        // other.
+        $connection = config('queue.default') === 'sync' ? 'database' : null;
 
-        FetchItemContent::dispatch($item)->delay(now()->addSeconds($delaySeconds));
+        DB::transaction(function () use ($item, $delaySeconds, $connection): void {
+            $item->forceFill([
+                'fetch_status' => FetchStatus::Pending,
+                'fetch_error' => null,
+                'fetch_attempts' => 0,
+            ])->save();
+
+            FetchItemContent::dispatch($item)
+                ->onConnection($connection)
+                ->delay(now()->addSeconds($delaySeconds));
+        });
     }
 }
