@@ -5,6 +5,29 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Changed
+
+- Import Pocket uploads in the background in short slices that each save a checkpoint, so an import whose process is stopped carries on from where it was. Progress and the result show on the **Import & export** page, which keeps the import moving while it is open on servers without a working scheduler.
+- Accept Pocket's export ZIP as it downloaded, on the Import page and in `docket:import-pocket`, importing every CSV inside it in order. The upload only checks the ZIP (declared sizes first, then a bounded read of each CSV's header line); its CSV files are unpacked one at a time in the background.
+- On `QUEUE_CONNECTION=sync`, a browser import puts its article fetches on the database queue instead of fetching during the import, and the Import page says they wait for a queue worker.
+- Queue bulk **Fetch again** with the import spacing instead of fetching every link in the request. On `QUEUE_CONNECTION=sync` the fetches wait on the database queue, and the confirmation says so.
+- Use SQLite's write-ahead log, a busy timeout and immediate transactions by default, so the queue worker and web requests no longer trip over database locks.
+- Generate the docs site sitemap at build time so it lists every docs page, and add a `robots.txt`.
+- Pin GitHub Actions to commit SHAs and let Dependabot keep them current.
+
+### Security
+
+- Ask for the password again (at most every three hours) before exporting the library, creating an API token, changing or removing backup or mail settings, or resetting data, and rate-limit the confirmation form. Changing the account email now needs the current password.
+- Add a **Docket is behind Cloudflare** setting so sign-in limits see each visitor's real address. The installer has the same tick box, pre-ticked when it is reached through Cloudflare, and Settings points it out when Docket notices Cloudflare. Other reverse proxies are set with `DOCKET_TRUSTED_PROXIES`.
+- Write production settings before the web installer migrates, so a failed install no longer leaves debug mode on, and log unexpected installer errors instead of showing them.
+
+### Fixed
+
+- Restore the database correctly when an update rolls back while newer rows sit in the write-ahead log.
+- Time out the browser add-on's save request after 15 seconds, including reading Docket's reply, instead of leaving the popup waiting.
+
 ## [0.17.2] - 2026-12-08
 
 ### Changed

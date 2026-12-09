@@ -3,6 +3,7 @@
 namespace Tests;
 
 use App\Services\Fetching\HostResolver;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -33,6 +34,18 @@ abstract class TestCase extends BaseTestCase
 
         $this->installState = sys_get_temp_dir().'/docket-install-state-'.Str::random(10);
         config(['docket.install.state_path' => $this->installState]);
+    }
+
+    /**
+     * Signed in as someone who confirmed their password moments ago, so
+     * tests of the settings, tools and export pages reach them. Tests of
+     * the confirmation itself sign in with be() instead.
+     */
+    public function actingAs(Authenticatable $user, $guard = null)
+    {
+        $this->withSession(['auth.password_confirmed_at' => time()]);
+
+        return parent::actingAs($user, $guard);
     }
 
     protected function tearDown(): void

@@ -38,10 +38,18 @@ return [
             'database' => env('DB_DATABASE', database_path('database.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => null,
-            'journal_mode' => null,
-            'synchronous' => null,
-            'transaction_mode' => 'DEFERRED',
+            // Docket keeps sessions, cache, the queue and the library in one
+            // SQLite file, written by web requests and the queue worker at
+            // the same time. WAL lets readers carry on while one connection
+            // writes; IMMEDIATE takes the write lock at BEGIN, so a
+            // read-then-write transaction (the database queue's job pop)
+            // waits for the busy timeout instead of failing at once with
+            // "database is locked". Set DB_JOURNAL_MODE=delete where the
+            // database sits on a network filesystem, which WAL does not support.
+            'busy_timeout' => (int) env('DB_BUSY_TIMEOUT', 15000),
+            'journal_mode' => env('DB_JOURNAL_MODE', 'wal'),
+            'synchronous' => env('DB_SYNCHRONOUS', 'normal'),
+            'transaction_mode' => env('DB_TRANSACTION_MODE', 'IMMEDIATE'),
         ],
 
         'mysql' => [

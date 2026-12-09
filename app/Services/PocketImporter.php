@@ -30,12 +30,136 @@ class PocketImporter
      */
     protected const CHUNK = 250;
 
+    /**
+     * Longest header line read, in bytes.
+     */
+    public const MAX_HEADER_BYTES = 8192;
+
     public function __construct(protected UrlNormaliser $normaliser) {}
 
     /**
+     * Import a whole file in one go (the docket:import-pocket command).
+     *
      * @throws RuntimeException when the file is unreadable or has no url column
      */
     public function import(string $path): ImportResult
+    {
+        [$columns, $offset] = $this->header($path);
+        $result = new ImportResult();
+
+        $this->importRows($path, $offset, $columns, $result);
+
+        return $result;
+    }
+
+    /**
+     * Read and check the header row.
+     *
+     * @return array{0: array<string, int>, 1: int} the column map, and the
+     *                                              byte offset of the first row
+     *
+     * @throws RuntimeException when the file is unreadable or has no url column
+     */
+    public function header(string $path): array
+    {
+        $handle = $this->open($path);
+
+        try {
+            return [$this->readHeader($handle), (int) ftell($handle)];
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    /**
+     * Read and check the header row from an open stream (a file, or an
+     * entry inside Pocket's ZIP).
+     *
+     * @param  resource  $handle
+     * @return array<string, int> header name => column position
+     *
+     * @throws RuntimeException when there is no url column
+     */
+    public function readHeader($handle): array
+    {
+        // A header line is a handful of short column names. Reading at most
+        // MAX_HEADER_BYTES keeps a file whose "first line" runs on for
+        // megabytes from being read into memory to find out.
+        $line = fgets($handle, self::MAX_HEADER_BYTES + 1);
+
+        if (is_string($line) && strlen($line) >= self::MAX_HEADER_BYTES && ! str_ends_with($line, "\n")) {
+            throw new RuntimeException('That file\'s first line is too long to be a Pocket export header.');
+        }
+
+        $columns = $this->columns(is_string($line) ? str_getcsv(rtrim($line, "\r\n"), ',', '"', '') : []);
+
+        if (! isset($columns['url'])) {
+            throw new RuntimeException('That file has no "url" column. Upload the CSV from Pocket\'s export (title, url, time_added, tags, status).');
+        }
+
+        return $columns;
+    }
+
+    /**
+     * Import rows from a byte offset, adding to $result, a chunk at a time.
+     * With a deadline (a microtime), it stops at the first chunk boundary
+     * past it, so a queued import can carry on in a fresh job.
+     *
+     * $fetchConnection overrides the queue the fetches go on: a browser
+     * import on the sync queue puts them on the database queue, because a
+     * sync "queued" fetch runs there and then, and a chunk of them would
+     * blow through a slice's time.
+     *
+     * @param  array<string, int>  $columns  from header()
+     * @return int|null the offset to resume from, or null once the file is done
+     *
+     * @throws RuntimeException when the file is unreadable
+     */
+    public function importRows(string $path, int $offset, array $columns, ImportResult $result, ?float $deadline = null, ?string $fetchConnection = null): ?int
+    {
+        $handle = $this->open($path);
+
+        try {
+            fseek($handle, $offset);
+
+            $spacing = max(0, (int) settings('import.spacing_seconds'));
+            $connection = $fetchConnection ?? (string) config('queue.default');
+            $seen = [];
+            $chunk = [];
+
+            while (($row = fgetcsv($handle, null, ',', '"', '')) !== false) {
+                if ($row === [null]) {
+                    continue;
+                }
+
+                $chunk[] = $row;
+
+                if (count($chunk) >= self::CHUNK) {
+                    $this->importChunk($chunk, $columns, $result, $seen, $spacing, $connection);
+                    $chunk = [];
+
+                    if ($deadline !== null && microtime(true) >= $deadline) {
+                        $next = (int) ftell($handle);
+
+                        return fgetcsv($handle, null, ',', '"', '') === false ? null : $next;
+                    }
+                }
+            }
+
+            if ($chunk !== []) {
+                $this->importChunk($chunk, $columns, $result, $seen, $spacing, $connection);
+            }
+
+            return null;
+        } finally {
+            fclose($handle);
+        }
+    }
+
+    /**
+     * @return resource
+     */
+    protected function open(string $path)
     {
         $handle = is_readable($path) ? fopen($path, 'r') : false;
 
@@ -43,58 +167,27 @@ class PocketImporter
             throw new RuntimeException('Could not read the import file.');
         }
 
-        try {
-            return $this->importFrom($handle);
-        } finally {
-            fclose($handle);
-        }
-    }
-
-    /**
-     * @param  resource  $handle
-     */
-    protected function importFrom($handle): ImportResult
-    {
-        $columns = $this->columns(fgetcsv($handle, null, ',', '"', '') ?: []);
-
-        if (! isset($columns['url'])) {
-            throw new RuntimeException('That file has no "url" column. Upload the CSV from Pocket\'s export (title, url, time_added, tags, status).');
-        }
-
-        $result = new ImportResult();
-        $spacing = max(0, (int) settings('import.spacing_seconds'));
-        $seen = [];
-        $chunk = [];
-
-        while (($row = fgetcsv($handle, null, ',', '"', '')) !== false) {
-            if ($row === [null]) {
-                continue;
-            }
-
-            $chunk[] = $row;
-
-            if (count($chunk) >= self::CHUNK) {
-                $this->importChunk($chunk, $columns, $result, $seen, $spacing);
-                $chunk = [];
-            }
-        }
-
-        if ($chunk !== []) {
-            $this->importChunk($chunk, $columns, $result, $seen, $spacing);
-        }
-
-        return $result;
+        return $handle;
     }
 
     /**
      * @param  list<array<int, string|null>>  $rows
      * @param  array<string, int>  $columns
      * @param  array<string, int>  $seen
+     * @param  int  $spacing  seconds between queued fetches
+     * @param  string  $connection  the queue connection fetches go on
      */
-    protected function importChunk(array $rows, array $columns, ImportResult $result, array &$seen, int $spacing): void
+    protected function importChunk(array $rows, array $columns, ImportResult $result, array &$seen, int $spacing, string $connection): void
     {
+        // On the database queue the fetch job is written in the same
+        // transaction as its link, so a process killed part-way leaves both
+        // or neither: never a saved link that nothing will fetch. Any other
+        // queue is only told after the commit, so the sync queue never
+        // fetches inside the transaction.
+        $atomic = $this->queueSharesDatabase($connection);
+
         /** @var list<Item> $created */
-        $created = DB::transaction(function () use ($rows, $columns, $result, &$seen): array {
+        $created = DB::transaction(function () use ($rows, $columns, $result, &$seen, $atomic, $spacing, $connection): array {
             $created = [];
 
             foreach ($rows as $row) {
@@ -143,19 +236,38 @@ class PocketImporter
 
                 $item->attachTagNames($tags);
                 $seen[$normalised] = $item->id;
-                $created[] = $item;
                 $result->created++;
+
+                if ($atomic) {
+                    $this->queueFetch($item, $result, $spacing, $connection);
+                } else {
+                    $created[] = $item;
+                }
             }
 
             return $created;
         });
 
-        // Queued after the commit, so a sync queue never fetches inside
-        // the transaction.
         foreach ($created as $item) {
-            FetchItemContent::dispatch($item)->delay(now()->addSeconds($result->queued * $spacing));
-            $result->queued++;
+            $this->queueFetch($item, $result, $spacing, $connection);
         }
+    }
+
+    protected function queueFetch(Item $item, ImportResult $result, int $spacing, string $connection): void
+    {
+        FetchItemContent::dispatch($item)
+            ->onConnection($connection)
+            ->delay(now()->addSeconds($result->queued * $spacing));
+        $result->queued++;
+    }
+
+    /**
+     * Whether queued jobs are rows in the application's own database.
+     */
+    protected function queueSharesDatabase(string $connection): bool
+    {
+        return config("queue.connections.{$connection}.driver") === 'database'
+            && (config("queue.connections.{$connection}.connection") ?? config('database.default')) === config('database.default');
     }
 
     /**

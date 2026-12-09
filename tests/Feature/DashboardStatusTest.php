@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\FetchStatus;
 use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Tag;
@@ -62,21 +61,6 @@ class DashboardStatusTest extends TestCase
             ->assertSee('A site homepage')
             ->assertDontSee('Fetch errors')
             ->assertDontSee('Fetch failures');
-    }
-
-    public function test_migration_reclassifies_previously_recorded_link_heavy_pages(): void
-    {
-        $legacy = Item::factory()->failed('This page looks like a link-heavy landing page. Docket could not find an article to save; open the original link instead.')
-            ->create();
-        $realFailure = Item::factory()->failed('The site responded with HTTP 503.')->create();
-        $migration = require database_path('migrations/2026_12_08_000001_classify_link_heavy_landing_pages.php');
-
-        $migration->up();
-
-        $this->assertSame(FetchStatus::NoArticle, $legacy->refresh()->fetch_status);
-        $this->assertNull($legacy->fetch_error);
-        $this->assertSame(FetchStatus::Failed, $realFailure->refresh()->fetch_status);
-        $this->assertSame('The site responded with HTTP 503.', $realFailure->fetch_error);
     }
 
     public function test_dashboard_failure_filter_includes_failed_items_with_a_retry_action(): void

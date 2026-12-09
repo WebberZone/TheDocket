@@ -106,6 +106,43 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
         $this->assertCount(1, glob($this->root.'/storage/app/updates/database-before-*.sqlite') ?: []);
     }
 
+    public function test_rollback_restores_the_database_while_newer_rows_sit_in_the_write_ahead_log(): void
+    {
+        // Migrations write a row; the open connection below keeps SQLite
+        // from checkpointing it on close, so it stays in the -wal file.
+        $script = <<<'PHP'
+            <?php
+            $command = $argv[1] ?? '';
+            if ($command === 'migrate') {
+                $pdo = new PDO('sqlite:database/database.sqlite');
+                $pdo->exec('PRAGMA journal_mode = wal');
+                $pdo->exec("UPDATE preserved SET value = 'after'");
+                exit(0);
+            }
+            exit($command === 'route:list' ? 1 : 0);
+            PHP;
+        $archive = $this->releaseArchive($script);
+        $this->fakeRelease($archive);
+
+        $holder = new \PDO('sqlite:'.$this->database);
+        $holder->exec('PRAGMA journal_mode = wal');
+        $holder->exec('PRAGMA wal_autocheckpoint = 0');
+        $holder->query('SELECT count(*) FROM preserved')->fetchAll();
+
+        try {
+            (new GitHubReleaseUpdater($this->root))->install('99.0.0');
+            $this->fail('The failing health check should abort the update.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('health check', $exception->getMessage());
+        } finally {
+            unset($holder);
+        }
+
+        DB::purge('sqlite');
+        $this->assertSame('before', DB::table('preserved')->value('value'));
+        $this->assertSame('ok', DB::selectOne('PRAGMA integrity_check')->integrity_check);
+    }
+
     private function fakeRelease(string $archive): void
     {
         $archiveName = 'docket-99.0.0.zip';

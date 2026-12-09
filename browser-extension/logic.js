@@ -57,6 +57,62 @@ export function isSupportedPageUrl(value) {
     }
 }
 
+// How long the popup waits for Docket before giving up.
+export const SAVE_TIMEOUT_MS = 15000;
+
+export const TIMEOUT_MESSAGE = 'Docket did not respond in time. Check that your site is up, then try again.';
+
+export class SaveTimeoutError extends Error {
+    constructor() {
+        super(TIMEOUT_MESSAGE);
+        this.name = 'SaveTimeoutError';
+    }
+}
+
+// fetch() with one deadline for the whole exchange: the response and its
+// JSON body. Aborts the request and rejects with SaveTimeoutError if both
+// have not arrived within timeoutMs. A body that is not JSON reads as {}.
+export async function fetchJsonWithTimeout(url, options = {}, timeoutMs = SAVE_TIMEOUT_MS, fetchImpl = globalThis.fetch) {
+    const controller = new AbortController();
+    let timer;
+    const deadline = new Promise((resolve, reject) => {
+        timer = setTimeout(() => {
+            controller.abort();
+            reject(new SaveTimeoutError());
+        }, timeoutMs);
+    });
+
+    // A stalled body does not always notice the abort, so the read races
+    // the deadline as well.
+    const exchange = (async () => {
+        const response = await fetchImpl(url, { ...options, signal: controller.signal });
+        let data = {};
+
+        try {
+            data = await response.json();
+        } catch (error) {
+            if (controller.signal.aborted) {
+                throw error;
+            }
+        }
+
+        return { status: response.status, ok: response.ok, data: data ?? {} };
+    })();
+
+    try {
+        return await Promise.race([exchange, deadline]);
+    } catch (error) {
+        if (controller.signal.aborted) {
+            throw new SaveTimeoutError();
+        }
+
+        throw error;
+    } finally {
+        clearTimeout(timer);
+        exchange.catch(() => {});
+    }
+}
+
 export function saveResultMessage(status, created) {
     if (status === 401 || status === 403) {
         return 'Docket rejected this token. Check it in the add-on settings or create a new token.';

@@ -1,7 +1,51 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { apiEndpoint, isSupportedPageUrl, normaliseDocketUrl, permissionPattern, saveResultMessage } from '../logic.js';
+import { apiEndpoint, fetchJsonWithTimeout, isSupportedPageUrl, normaliseDocketUrl, permissionPattern, SaveTimeoutError, saveResultMessage } from '../logic.js';
+
+test('gives up on a request that gets no response in time', async () => {
+    const hangingFetch = (url, { signal }) => new Promise((resolve, reject) => {
+        signal.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+    });
+
+    await assert.rejects(
+        fetchJsonWithTimeout('https://docket.example/api/items', {}, 20, hangingFetch),
+        (error) => error instanceof SaveTimeoutError && /did not respond in time/.test(error.message),
+    );
+});
+
+test('gives up when the response arrives but its body stalls', async () => {
+    let aborted = false;
+    const stallingBody = async (url, { signal }) => {
+        signal.addEventListener('abort', () => { aborted = true; });
+
+        // Headers in time, then a body that never finishes and ignores the abort.
+        return { status: 201, ok: true, json: () => new Promise(() => {}) };
+    };
+
+    await assert.rejects(
+        fetchJsonWithTimeout('https://docket.example/api/items', {}, 20, stallingBody),
+        (error) => error instanceof SaveTimeoutError,
+    );
+    assert.equal(aborted, true);
+});
+
+test('returns the status and JSON body, and passes network errors through', async () => {
+    const result = await fetchJsonWithTimeout('https://docket.example/api/items', {}, 1000, async () => ({
+        status: 201, ok: true, json: async () => ({ created: true }),
+    }));
+    assert.deepEqual(result, { status: 201, ok: true, data: { created: true } });
+
+    const notJson = await fetchJsonWithTimeout('https://docket.example/api/items', {}, 1000, async () => ({
+        status: 502, ok: false, json: async () => { throw new SyntaxError('Unexpected token <'); },
+    }));
+    assert.deepEqual(notJson, { status: 502, ok: false, data: {} });
+
+    await assert.rejects(
+        fetchJsonWithTimeout('https://docket.example/api/items', {}, 1000, async () => { throw new TypeError('Failed to fetch'); }),
+        (error) => error instanceof TypeError,
+    );
+});
 
 test('accepts Docket site URLs and builds the API endpoint, including a path prefix', () => {
     assert.equal(

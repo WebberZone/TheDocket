@@ -48,7 +48,10 @@ Route::middleware('auth')->group(
         Route::get('confirm-password', [ConfirmablePasswordController::class, 'show'])
             ->name('password.confirm');
 
-        Route::post('confirm-password', [ConfirmablePasswordController::class, 'store']);
+        // Throttled: a stolen session must not be able to guess its way
+        // past the confirmation.
+        Route::post('confirm-password', [ConfirmablePasswordController::class, 'store'])
+            ->middleware('throttle:6,1');
 
         Route::put('password', [PasswordController::class, 'update'])->name('password.update');
 

@@ -72,6 +72,14 @@
                             <p class="mt-1 text-sm text-slate-600">{{ __('Docket uses Cloudflare Browser Run to capture a visual preview. No browser software needs to be installed on your server. The saved page URL is sent to Cloudflare, and the resulting image is stored privately in Docket.') }}</p>
                         </header>
 
+                        @if ($cloudflareUnconfigured)
+                            <div class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3">
+                                <p class="text-sm text-amber-800">
+                                    {{ __('Docket is being reached through Cloudflare. Tick “Docket is behind Cloudflare” below and save, so Docket sees each visitor’s real address.') }}
+                                </p>
+                            </div>
+                        @endif
+
                         <form method="post" action="{{ route('settings.update') }}" class="mt-6 space-y-6">
                             @csrf
                             @method('patch')

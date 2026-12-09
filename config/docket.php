@@ -105,6 +105,14 @@ return [
         'time_budget' => 120,
     ],
 
+    /*
+    | Turned on in Settings (or by the web installer) when visitors reach
+    | Docket through Cloudflare's proxy. See App\Http\Middleware\TrustCloudflare.
+    */
+    'network' => [
+        'behind_cloudflare' => false,
+    ],
+
     'screenshots' => [
         'enabled' => false,
         'cloudflare_account_id' => '',
@@ -139,8 +147,10 @@ return [
     */
     'import' => [
         'spacing_seconds' => 10,
-        // Upload cap for the CSV, in kilobytes (20 MB).
+        // Upload cap for the CSV or Pocket's ZIP, in kilobytes (20 MB).
         'max_kb' => 20480,
+        // The most CSV a ZIP may unpack to, in kilobytes (500 MB).
+        'max_unzipped_kb' => 512000,
     ],
 
 ];

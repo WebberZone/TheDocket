@@ -26,6 +26,23 @@ class ProfileUpdateRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($this->user()->id),
             ],
+            // A new email address receives password resets, so changing it
+            // takes the current password; a name change does not.
+            'current_password' => [
+                Rule::requiredIf(fn (): bool => strtolower((string) $this->input('email')) !== strtolower((string) $this->user()->email)),
+                'nullable',
+                'current_password',
+            ],
+        ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'current_password.required' => 'Enter your current password to change your email address.',
         ];
     }
 }

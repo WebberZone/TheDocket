@@ -9,6 +9,7 @@ Docket is designed for self-hosting. Saved URLs and article content stay in your
 ## Protect the installation
 
 - Use HTTPS and keep PHP, the operating system and Docket updated.
+- Behind Cloudflare's proxy, tick **Docket is behind Cloudflare** in **Settings**. The installer offers the same tick box, ticked for you when it is reached through Cloudflare, and Settings points it out if Docket notices Cloudflare later. Behind another reverse proxy, set `DOCKET_TRUSTED_PROXIES` in `.env` (`*` when only the proxy can reach the server, or a list of IPs and CIDR ranges). Without either, every visitor appears to come from the proxy's address, so login throttling is shared by everyone and HTTPS at the proxy looks like plain HTTP.
 - Keep the document root pointed at `public/`; never expose the app root, `.env`, SQLite database or `storage/` over the web.
 - Use a strong owner password and keep API and web-cron tokens private.
 - Restrict filesystem write permissions to the app's required directories.
