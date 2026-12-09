@@ -69,14 +69,38 @@ export class SaveTimeoutError extends Error {
     }
 }
 
-// fetch() with a deadline: aborts the request and rejects with
-// SaveTimeoutError if no response arrives within timeoutMs.
-export async function fetchWithTimeout(url, options = {}, timeoutMs = SAVE_TIMEOUT_MS, fetchImpl = globalThis.fetch) {
+// fetch() with one deadline for the whole exchange: the response and its
+// JSON body. Aborts the request and rejects with SaveTimeoutError if both
+// have not arrived within timeoutMs. A body that is not JSON reads as {}.
+export async function fetchJsonWithTimeout(url, options = {}, timeoutMs = SAVE_TIMEOUT_MS, fetchImpl = globalThis.fetch) {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let timer;
+    const deadline = new Promise((resolve, reject) => {
+        timer = setTimeout(() => {
+            controller.abort();
+            reject(new SaveTimeoutError());
+        }, timeoutMs);
+    });
+
+    // A stalled body does not always notice the abort, so the read races
+    // the deadline as well.
+    const exchange = (async () => {
+        const response = await fetchImpl(url, { ...options, signal: controller.signal });
+        let data = {};
+
+        try {
+            data = await response.json();
+        } catch (error) {
+            if (controller.signal.aborted) {
+                throw error;
+            }
+        }
+
+        return { status: response.status, ok: response.ok, data: data ?? {} };
+    })();
 
     try {
-        return await fetchImpl(url, { ...options, signal: controller.signal });
+        return await Promise.race([exchange, deadline]);
     } catch (error) {
         if (controller.signal.aborted) {
             throw new SaveTimeoutError();
@@ -85,6 +109,7 @@ export async function fetchWithTimeout(url, options = {}, timeoutMs = SAVE_TIMEO
         throw error;
     } finally {
         clearTimeout(timer);
+        exchange.catch(() => {});
     }
 }
 

@@ -143,9 +143,12 @@ class ImportPocketCsv implements ShouldQueue
         ['file' => $file, 'remaining' => $remaining] = $current['checkpoint'];
         $disk = Storage::disk('local');
 
+        // On the sync queue a queued fetch would run inside this slice.
+        $queueFetches = config('queue.default') !== 'sync';
+
         try {
             while (true) {
-                $next = $importer->importRows($disk->path($file['path']), $file['offset'], $file['columns'], $result, $deadline);
+                $next = $importer->importRows($disk->path($file['path']), $file['offset'], $file['columns'], $result, $deadline, $queueFetches);
 
                 if ($next !== null) {
                     $file['offset'] = $next;

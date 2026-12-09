@@ -41,13 +41,19 @@ final class ImportResult
 
     public function summary(): string
     {
-        return sprintf(
-            'Imported %d new %s; %d already saved; %d skipped as invalid. %d queued for extraction.',
+        $summary = sprintf(
+            'Imported %d new %s; %d already saved; %d skipped as invalid.',
             $this->created,
             $this->created === 1 ? 'link' : 'links',
             $this->existing,
             $this->invalid,
-            $this->queued,
         );
+
+        // New links saved without queueing their fetch (the sync queue).
+        if ($this->created > 0 && $this->queued === 0) {
+            return $summary.' Their articles are not fetched yet: run php artisan docket:refetch.';
+        }
+
+        return $summary.sprintf(' %d queued for extraction.', $this->queued);
     }
 }

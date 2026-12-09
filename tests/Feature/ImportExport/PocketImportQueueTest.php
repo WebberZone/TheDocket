@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\ImportExport;
 
+use App\Enums\FetchStatus;
 use App\Http\Controllers\ImportController;
 use App\Jobs\FetchItemContent;
 use App\Jobs\ImportPocketCsv;
@@ -176,6 +177,40 @@ class PocketImportQueueTest extends TestCase
 
         $this->assertSame(3, Item::query()->count());
         $this->assertSame('finished', app(ImportStatus::class)->current()['state']);
+    }
+
+    public function test_on_the_sync_queue_an_import_slice_never_fetches_articles(): void
+    {
+        $this->assertSame('sync', config('queue.default'));
+        Queue::fake([FetchItemContent::class]);
+        $path = 'imports/big.csv';
+        Storage::disk('local')->put($path, (string) file_get_contents($this->csvFile(3)));
+        [$columns, $offset] = app(PocketImporter::class)->header(Storage::disk('local')->path($path));
+        app(ImportStatus::class)->start([['path' => $path, 'offset' => $offset, 'columns' => $columns]]);
+
+        (new ImportPocketCsv(1, afterResponse: true))->handle(app(PocketImporter::class), app(ImportStatus::class));
+
+        Queue::assertNotPushed(FetchItemContent::class);
+        $this->assertSame(3, Item::query()->where('fetch_status', FetchStatus::Pending)->count());
+        $this->assertSame(0, app(ImportStatus::class)->current()['counts']['queued']);
+        $this->actingAs(User::factory()->create())->get('/import')
+            ->assertSee('so an import saves its links without fetching the articles');
+    }
+
+    public function test_on_a_real_queue_an_import_slice_queues_the_fetches(): void
+    {
+        config(['queue.default' => 'database']);
+        Queue::fake([FetchItemContent::class]);
+        $path = 'imports/big.csv';
+        Storage::disk('local')->put($path, (string) file_get_contents($this->csvFile(3)));
+        [$columns, $offset] = app(PocketImporter::class)->header(Storage::disk('local')->path($path));
+        app(ImportStatus::class)->start([['path' => $path, 'offset' => $offset, 'columns' => $columns]]);
+
+        (new ImportPocketCsv(1, afterResponse: true))->handle(app(PocketImporter::class), app(ImportStatus::class));
+
+        Queue::assertPushed(FetchItemContent::class, 3);
+        $this->actingAs(User::factory()->create())->get('/import')
+            ->assertDontSee('so an import saves its links without fetching the articles');
     }
 
     public function test_the_import_page_shows_progress_and_the_last_result(): void

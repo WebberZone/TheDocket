@@ -139,8 +139,10 @@ class PocketImportTest extends TestCase
 
         // Imported after the response, in slices the Import page drives.
         $this->assertSame(4, Item::query()->count());
+        // The test queue is sync, where a browser import saves links
+        // without fetching them inline.
         $this->assertSame(
-            'Imported 4 new links; 1 already saved; 2 skipped as invalid. 4 queued for extraction.',
+            'Imported 4 new links; 1 already saved; 2 skipped as invalid. Their articles are not fetched yet: run php artisan docket:refetch.',
             ImportResult::fromArray(app(ImportStatus::class)->current()['counts'])->summary(),
         );
     }

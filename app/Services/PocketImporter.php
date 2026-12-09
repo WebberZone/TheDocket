@@ -77,19 +77,23 @@ class PocketImporter
      * With a deadline (a microtime), it stops at the first chunk boundary
      * past it, so a queued import can carry on in a fresh job.
      *
+     * Without $queueFetches the links are saved as pending and no fetch is
+     * queued: on the sync queue a "queued" fetch runs there and then, and
+     * a chunk of them would blow through a slice's time.
+     *
      * @param  array<string, int>  $columns  from header()
      * @return int|null the offset to resume from, or null once the file is done
      *
      * @throws RuntimeException when the file is unreadable
      */
-    public function importRows(string $path, int $offset, array $columns, ImportResult $result, ?float $deadline = null): ?int
+    public function importRows(string $path, int $offset, array $columns, ImportResult $result, ?float $deadline = null, bool $queueFetches = true): ?int
     {
         $handle = $this->open($path);
 
         try {
             fseek($handle, $offset);
 
-            $spacing = max(0, (int) settings('import.spacing_seconds'));
+            $spacing = $queueFetches ? max(0, (int) settings('import.spacing_seconds')) : null;
             $seen = [];
             $chunk = [];
 
@@ -140,15 +144,16 @@ class PocketImporter
      * @param  list<array<int, string|null>>  $rows
      * @param  array<string, int>  $columns
      * @param  array<string, int>  $seen
+     * @param  int|null  $spacing  seconds between queued fetches; null queues none
      */
-    protected function importChunk(array $rows, array $columns, ImportResult $result, array &$seen, int $spacing): void
+    protected function importChunk(array $rows, array $columns, ImportResult $result, array &$seen, ?int $spacing): void
     {
         // On the database queue the fetch job is written in the same
         // transaction as its link, so a process killed part-way leaves both
         // or neither: never a saved link that nothing will fetch. Any other
         // queue is only told after the commit, so the sync queue never
         // fetches inside the transaction.
-        $atomic = $this->queueSharesDatabase();
+        $atomic = $spacing !== null && $this->queueSharesDatabase();
 
         /** @var list<Item> $created */
         $created = DB::transaction(function () use ($rows, $columns, $result, &$seen, $atomic, $spacing): array {
@@ -202,6 +207,10 @@ class PocketImporter
                 $seen[$normalised] = $item->id;
                 $result->created++;
 
+                if ($spacing === null) {
+                    continue;
+                }
+
                 if ($atomic) {
                     $this->queueFetch($item, $result, $spacing);
                 } else {
@@ -213,7 +222,7 @@ class PocketImporter
         });
 
         foreach ($created as $item) {
-            $this->queueFetch($item, $result, $spacing);
+            $this->queueFetch($item, $result, (int) $spacing);
         }
     }
 

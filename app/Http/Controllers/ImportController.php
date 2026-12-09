@@ -36,6 +36,7 @@ class ImportController extends Controller
             'maxKb' => (int) config('docket.import.max_kb'),
             'schedulerHealthy' => app(SchedulerHeartbeat::class)->isHealthy(),
             'importNeedsPage' => ! self::hasQueueWorker(),
+            'syncQueue' => config('queue.default') === 'sync',
             'import' => $import,
             'importSummary' => $import !== null ? ImportResult::fromArray($import['counts'])->summary() : null,
         ]);

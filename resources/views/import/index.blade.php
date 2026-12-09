@@ -20,6 +20,13 @@
                 <p class="mt-2 text-sm text-slate-600">
                     {{ __('Articles are fetched in the background, one every :seconds seconds, so a big import takes a while to fill in.', ['seconds' => settings('import.spacing_seconds')]) }}
                 </p>
+                @if ($syncQueue)
+                    <div class="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
+                        <p class="text-sm text-amber-800">
+                            {{ __('This server runs background jobs immediately (QUEUE_CONNECTION=sync), so an import saves its links without fetching the articles. Fetch them afterwards with php artisan docket:refetch, or switch to QUEUE_CONNECTION=database with the cron line or cron URL from Settings before importing.') }}
+                        </p>
+                    </div>
+                @endif
                 @unless ($schedulerHealthy)
                     <div class="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
                         <p class="text-sm text-amber-800">

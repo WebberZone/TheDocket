@@ -1,4 +1,4 @@
-import { apiEndpoint, fetchWithTimeout, isSupportedPageUrl, normaliseDocketUrl, permissionPattern, SaveTimeoutError, saveResultMessage } from './logic.js';
+import { apiEndpoint, fetchJsonWithTimeout, isSupportedPageUrl, normaliseDocketUrl, permissionPattern, SaveTimeoutError, saveResultMessage } from './logic.js';
 
 const isFirefox = typeof globalThis.browser?.runtime?.getBrowserInfo === 'function';
 const extensionApi = isFirefox ? globalThis.browser : globalThis.chrome ?? globalThis.browser;
@@ -64,7 +64,7 @@ async function saveCurrentPage() {
     }
 
     try {
-        const response = await fetchWithTimeout(apiEndpoint(docketUrl), {
+        const { status, ok, data } = await fetchJsonWithTimeout(apiEndpoint(docketUrl), {
             method: 'POST',
             redirect: 'error',
             headers: {
@@ -78,16 +78,8 @@ async function saveCurrentPage() {
             }),
         });
 
-        let data = {};
-
-        try {
-            data = await response.json();
-        } catch {
-            data = {};
-        }
-
-        const message = saveResultMessage(response.status, data.created === true);
-        showStatus(message, !response.ok);
+        const message = saveResultMessage(status, data.created === true);
+        showStatus(message, !ok);
     } catch (error) {
         if (error instanceof SaveTimeoutError) {
             showStatus(error.message, true);
