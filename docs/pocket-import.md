@@ -14,7 +14,9 @@ Pocket has shut down. Docket cannot retrieve your Pocket data; you need the Pock
 
 Docket keeps supported links, tags, original save dates and archive state. Invalid or non-HTTP(S) rows are skipped. The import is idempotent: importing the same file again does not duplicate links; existing items can gain tags they were missing.
 
-New articles are fetched in the background with a configurable gap between jobs, so a large library can take hours to process. The scheduler must be running for queued imports to finish. Failed fetches remain in your library and can be retried from **Tools**. If an import stops part-way, upload the same file again: links already imported are skipped.
+Without a working scheduler, the import itself still runs: it works in short slices while the **Import & export** page is open, which refreshes itself every 15 seconds. Leave the page open until it finishes; closing it pauses the import and opening it again carries on. If an import fails part-way, upload the same file again: links already imported are skipped.
+
+Fetching the articles is separate. New articles are fetched in the background with a configurable gap between jobs, so a large library can take hours to process, and that needs the scheduler (the cron line or cron URL in **Settings**). Failed fetches remain in your library and can be retried from **Tools**.
 
 ## Export from Docket
 

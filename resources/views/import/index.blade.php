@@ -1,4 +1,11 @@
 <x-app-layout>
+    @if (($import['state'] ?? null) === 'running')
+        {{-- Shows progress and, with no queue worker, carries the import on. --}}
+        @push('head')
+            <meta http-equiv="refresh" content="15">
+        @endpush
+    @endif
+
     <x-slot name="header">
         <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Import & export') }}</h1>
     </x-slot>
@@ -25,7 +32,10 @@
                     <div class="mt-3 rounded-md border p-3 text-sm {{ $import['state'] === 'failed' ? 'border-red-200 bg-red-50 text-red-800' : 'border-slate-200 bg-slate-50 text-slate-700' }}" role="status">
                         @if ($import['state'] === 'running')
                             <p class="font-medium">{{ __('Import in progress.') }}</p>
-                            <p>{{ __('So far: :summary', ['summary' => $importSummary]) }} {{ __('Reload this page to see how it is getting on.') }}</p>
+                            <p>{{ __('So far: :summary', ['summary' => $importSummary]) }} {{ __('This page refreshes itself every 15 seconds.') }}
+                            @unless ($schedulerHealthy)
+                                {{ __('Background tasks are not running on this server, so the import moves on while this page is open: leave it open until it finishes. Closing it pauses the import; opening it again carries on.') }}
+                            @endunless</p>
                         @elseif ($import['state'] === 'failed')
                             <p class="font-medium">{{ $import['message'] }}</p>
                             <p>{{ __('Before it stopped: :summary', ['summary' => $importSummary]) }}</p>

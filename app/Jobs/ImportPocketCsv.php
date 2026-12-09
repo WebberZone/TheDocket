@@ -5,24 +5,27 @@ namespace App\Jobs;
 use App\Services\ImportResult;
 use App\Services\ImportStatus;
 use App\Services\PocketImporter;
+use App\Services\SchedulerHeartbeat;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Jobs\SyncJob;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
- * A Pocket CSV uploaded in the browser (or each CSV from Pocket's ZIP, one
- * after another), imported in the background so a
- * large file cannot run into the web server's or the proxy's time limit.
+ * Imports a Pocket upload (a CSV, or each CSV from Pocket's ZIP in turn)
+ * in the background, a slice at a time, from the checkpoint ImportStatus
+ * keeps. Each slice saves a new checkpoint before it ends, so a process
+ * killed part-way loses at most one slice, and re-reading those rows is
+ * harmless: links already in Docket only gain tags.
  *
- * On a real queue each job works for at most WORK_SECONDS, then queues the
- * rest of the file as a fresh job starting from where it stopped, so no
- * single job comes near $timeout (or the queue's retry_after). Run any
- * other way (the sync queue, or after the response on a host with no
- * working cron), it imports the whole file in one go.
- *
- * Re-running rows is harmless: links already in Docket only gain tags.
+ * - On a real queue a slice lasts WORK_SECONDS, well inside $timeout and
+ *   the queue's retry_after, then queues the next one.
+ * - With no working queue (no cron), a slice runs after the response for
+ *   SLICE_SECONDS, short enough for a shared host's request limit, and
+ *   the Import page starts the next one each time it refreshes.
+ * - On the sync queue, the whole upload is imported at once.
  */
 class ImportPocketCsv implements ShouldQueue
 {
@@ -33,6 +36,16 @@ class ImportPocketCsv implements ShouldQueue
      */
     public const WORK_SECONDS = 120;
 
+    /**
+     * Seconds of importing per after-response slice.
+     */
+    public const SLICE_SECONDS = 20;
+
+    /**
+     * Only one slice works at a time.
+     */
+    public const LOCK = 'docket:import-work';
+
     public int $timeout = 300;
 
     /**
@@ -42,74 +55,36 @@ class ImportPocketCsv implements ShouldQueue
     public int $tries = 1;
 
     /**
-     * @param  string  $path  the upload, on the private disk
-     * @param  array<string, int>  $columns  header name => column position
-     * @param  array<string, int>  $counts  the running ImportResult
-     * @param  list<array{path: string, offset: int, columns: array<string, int>}>  $remaining  the ZIP's other CSV files, already checked
+     * @param  int  $sequence  the checkpoint this slice starts from
+     * @param  bool  $afterResponse  running after a web response, with no queue worker
      */
     public function __construct(
-        public string $path,
-        public int $offset,
-        public array $columns,
-        public array $counts = [],
-        public array $remaining = [],
+        public int $sequence,
+        public bool $afterResponse = false,
     ) {}
 
     public function handle(PocketImporter $importer, ImportStatus $status): void
     {
-        // On a real queue the worker's --timeout governs; run any other way
-        // (after the response, with no working cron) the job does the
-        // whole upload itself, so PHP's own limit must not cut it short.
-        @set_time_limit($this->onRealQueue() ? $this->timeout + 30 : 0);
-        ignore_user_abort(true);
+        // Held a minute past the longest slice this one may run, so a
+        // slice killed by the host frees it soon after.
+        $lock = Cache::lock(self::LOCK, ($this->afterResponse ? self::SLICE_SECONDS : $this->timeout) + 60);
 
-        $result = ImportResult::fromArray($this->counts);
-        $deadline = $this->onRealQueue() ? microtime(true) + self::WORK_SECONDS : null;
-
-        try {
-            $next = $importer->importRows(Storage::disk('local')->path($this->path), $this->offset, $this->columns, $result, $deadline);
-        } catch (Throwable $exception) {
-            $this->recordFailure($status, $result, $exception);
-
-            return;
-        }
-
-        if ($next === null) {
-            Storage::disk('local')->delete($this->path);
-
-            if ($this->remaining !== []) {
-                $status->progress($result);
-                [$file, $rest] = [$this->remaining[0], array_slice($this->remaining, 1)];
-                $this->continueWith(new self($file['path'], $file['offset'], $file['columns'], $result->toArray(), $rest));
-
-                return;
+        if (! $lock->get()) {
+            // Another slice is working. A queued slice looks again shortly
+            // (and stops if that one moved the checkpoint on); the Import
+            // page starts after-response slices again as it refreshes.
+            if ($this->onRealQueue()) {
+                dispatch(new self($this->sequence))->delay(30);
             }
 
-            $this->removeUploadFolder();
-            $status->finish($result);
-
             return;
         }
 
-        $status->progress($result);
-        $this->continueWith(new self($this->path, $next, $this->columns, $result->toArray(), $this->remaining));
-    }
-
-    /**
-     * Hand the rest of the upload on. Queued only when this job itself
-     * came off a real queue, so a worker is known to exist; otherwise
-     * (after the response, with no working cron) it carries on here, or
-     * the rest would wait on a queue that nothing is working.
-     */
-    protected function continueWith(self $next): void
-    {
-        if ($this->onRealQueue()) {
-            dispatch($next);
-
-            return;
+        try {
+            $this->work($importer, $status);
+        } finally {
+            $lock->release();
         }
-
-        dispatch_sync($next);
     }
 
     /**
@@ -117,7 +92,70 @@ class ImportPocketCsv implements ShouldQueue
      */
     public function failed(?Throwable $exception): void
     {
-        $this->recordFailure(app(ImportStatus::class), ImportResult::fromArray($this->counts), $exception);
+        $status = app(ImportStatus::class);
+
+        $this->recordFailure($status, ImportResult::fromArray($status->current()['counts'] ?? []), $exception);
+    }
+
+    protected function work(PocketImporter $importer, ImportStatus $status): void
+    {
+        // Finished, failed, replaced by a newer upload, or overtaken by
+        // another slice that already moved the checkpoint on.
+        if ($status->resumableSequence() !== $this->sequence) {
+            return;
+        }
+
+        $current = (array) $status->current();
+        $seconds = match (true) {
+            $this->onRealQueue() => self::WORK_SECONDS,
+            $this->afterResponse => self::SLICE_SECONDS,
+            default => null,
+        };
+
+        @set_time_limit($seconds === null ? 0 : $seconds + 60);
+        ignore_user_abort(true);
+
+        $deadline = $seconds === null ? null : microtime(true) + $seconds;
+        $result = ImportResult::fromArray($current['counts']);
+        ['file' => $file, 'remaining' => $remaining] = $current['checkpoint'];
+        $disk = Storage::disk('local');
+
+        try {
+            while (true) {
+                $next = $importer->importRows($disk->path($file['path']), $file['offset'], $file['columns'], $result, $deadline);
+
+                if ($next !== null) {
+                    $file['offset'] = $next;
+
+                    break;
+                }
+
+                $disk->delete($file['path']);
+
+                if ($remaining === []) {
+                    $status->finish($result);
+
+                    return;
+                }
+
+                $file = array_shift($remaining);
+
+                if ($deadline !== null && microtime(true) >= $deadline) {
+                    break;
+                }
+            }
+        } catch (Throwable $exception) {
+            $this->recordFailure($status, $result, $exception);
+
+            return;
+        }
+
+        $status->advance($this->sequence + 1, ['file' => $file, 'remaining' => $remaining], $result);
+
+        // Hand on through the queue only where a worker is known to run.
+        if ($this->onRealQueue() || app(SchedulerHeartbeat::class)->isHealthy()) {
+            dispatch(new self($this->sequence + 1));
+        }
     }
 
     protected function recordFailure(ImportStatus $status, ImportResult $result, ?Throwable $exception): void
@@ -126,22 +164,7 @@ class ImportPocketCsv implements ShouldQueue
             report($exception);
         }
 
-        Storage::disk('local')->delete([$this->path, ...array_column($this->remaining, 'path')]);
-        $this->removeUploadFolder();
         $status->fail($result, 'The import stopped before the end of the file. Upload it again to carry on: links already imported are skipped.');
-    }
-
-    /**
-     * A ZIP's CSV files are unpacked into a folder of their own under
-     * imports/; a single CSV upload sits in imports/ itself.
-     */
-    protected function removeUploadFolder(): void
-    {
-        $folder = dirname($this->path);
-
-        if ($folder !== 'imports' && str_starts_with($folder, 'imports/')) {
-            Storage::disk('local')->deleteDirectory($folder);
-        }
     }
 
     protected function onRealQueue(): bool

@@ -9,7 +9,7 @@ notes: the release workflow extracts a version's section from it
 
 ### Changed
 
-- Import Pocket uploads in the background in time-boxed slices, with progress and the result shown on the **Import & export** page.
+- Import Pocket uploads in the background in short slices that each save a checkpoint, so an import whose process is stopped carries on from where it was. Progress and the result show on the **Import & export** page, which keeps the import moving while it is open on servers without a working scheduler.
 - Accept Pocket's export ZIP as it downloaded, on the Import page and in `docket:import-pocket`, importing every CSV inside it in order.
 - Queue bulk **Fetch again** with the import spacing instead of fetching every link in the request.
 - Use SQLite's write-ahead log, a busy timeout and immediate transactions by default, so the queue worker and web requests no longer trip over database locks.

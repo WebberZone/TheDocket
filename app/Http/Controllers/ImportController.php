@@ -26,6 +26,7 @@ class ImportController extends Controller
 
     public function index(ImportStatus $status): View
     {
+        $this->resumeStalledImport($status);
         $import = $status->current();
 
         return view('import.index', [
@@ -105,9 +106,8 @@ class ImportController extends Controller
             return back()->withErrors(['file' => $e->getMessage()]);
         }
 
-        $status->start();
-        $first = array_shift($files);
-        $this->queueImport(new ImportPocketCsv($first['path'], $first['offset'], $first['columns'], [], $files));
+        $status->start($files);
+        $this->queueImport();
 
         $import = $status->current();
 
@@ -144,17 +144,37 @@ class ImportController extends Controller
     }
 
     /**
-     * Queued where a queue is being worked; otherwise after the response,
-     * the same choice FetchDispatcher makes for a single fetch.
+     * Queued where a queue is being worked; otherwise a short slice after
+     * the response, and the Import page carries on from there.
      */
-    protected function queueImport(ImportPocketCsv $job): void
+    protected function queueImport(): void
     {
         if (config('queue.default') === 'sync' || app(SchedulerHeartbeat::class)->isHealthy()) {
-            dispatch($job);
+            dispatch(new ImportPocketCsv(1));
 
             return;
         }
 
-        dispatch($job)->afterResponse();
+        dispatch(new ImportPocketCsv(1, afterResponse: true))->afterResponse();
+    }
+
+    /**
+     * With no queue worker, each visit to this page (it refreshes itself
+     * while an import runs) works one more slice after the response. The
+     * same happens when a queued import has not moved for five minutes,
+     * in case its worker died. The checkpoint's sequence number and the
+     * job's lock keep two slices from doing the same work.
+     */
+    protected function resumeStalledImport(ImportStatus $status): void
+    {
+        $sequence = $status->resumableSequence();
+
+        if ($sequence === null || config('queue.default') === 'sync') {
+            return;
+        }
+
+        if (! app(SchedulerHeartbeat::class)->isHealthy() || $status->secondsSinceUpdate() > 300) {
+            dispatch(new ImportPocketCsv($sequence, afterResponse: true))->afterResponse();
+        }
     }
 }

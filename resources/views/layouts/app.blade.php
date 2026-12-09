@@ -9,6 +9,7 @@
     <title>{{ config('app.name', 'Docket') }}</title>
 
     @include('partials.pwa')
+    @stack('head')
 
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])

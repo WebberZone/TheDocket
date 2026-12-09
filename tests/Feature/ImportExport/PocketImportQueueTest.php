@@ -68,7 +68,11 @@ class PocketImportQueueTest extends TestCase
         $this->assertSame('running', app(ImportStatus::class)->current()['state']);
 
         Queue::assertPushed(ImportPocketCsv::class, function (ImportPocketCsv $job): bool {
-            return Storage::disk('local')->exists($job->path) && $job->offset > 0 && isset($job->columns['url']);
+            $checkpoint = app(ImportStatus::class)->current()['checkpoint'];
+
+            return $job->sequence === 1 && ! $job->afterResponse
+                && Storage::disk('local')->exists($checkpoint['file']['path'])
+                && $checkpoint['file']['offset'] > 0 && isset($checkpoint['file']['columns']['url']);
         });
     }
 
@@ -146,7 +150,7 @@ class PocketImportQueueTest extends TestCase
         $status = app(ImportStatus::class);
         $counts = ImportResult::fromArray(['created' => 120, 'existing' => 3, 'invalid' => 1, 'queued' => 120]);
 
-        $status->progress($counts);
+        $status->advance(2, ['file' => $this->checkpointFile('imports/big.csv'), 'remaining' => []], $counts);
         $this->actingAs($user)->get('/import')
             ->assertSee('Import in progress.')
             ->assertSee('Imported 120 new links; 3 already saved; 1 skipped as invalid.');
@@ -158,7 +162,7 @@ class PocketImportQueueTest extends TestCase
     public function test_a_second_upload_waits_for_a_running_import(): void
     {
         Queue::fake();
-        app(ImportStatus::class)->start();
+        app(ImportStatus::class)->start([$this->checkpointFile('imports/other.csv')]);
 
         $this->actingAs(User::factory()->create())
             ->from('/import')
@@ -172,7 +176,7 @@ class PocketImportQueueTest extends TestCase
     public function test_an_import_that_died_long_ago_does_not_block_a_new_one(): void
     {
         Queue::fake();
-        app(ImportStatus::class)->start();
+        app(ImportStatus::class)->start([$this->checkpointFile('imports/other.csv')]);
         $this->travel(ImportStatus::STALE_AFTER_MINUTES + 1)->minutes();
 
         $this->actingAs(User::factory()->create())
@@ -206,10 +210,11 @@ class PocketImportQueueTest extends TestCase
         Queue::assertPushed(FetchItemContent::class, 600);
     }
 
-    public function test_a_queued_slice_hands_the_rest_of_the_file_to_a_new_job(): void
+    public function test_a_queued_slice_saves_a_checkpoint_and_queues_the_next(): void
     {
         Queue::fake([ImportPocketCsv::class]);
         Storage::disk('local')->put('imports/big.csv', 'unused');
+        app(ImportStatus::class)->start([$this->checkpointFile('imports/big.csv')]);
 
         $importer = Mockery::mock(PocketImporter::class);
         $importer->shouldReceive('importRows')->once()->andReturnUsing(function (string $path, int $offset, array $columns, ImportResult $result): int {
@@ -218,47 +223,144 @@ class PocketImportQueueTest extends TestCase
             return 4096;
         });
 
-        $job = new ImportPocketCsv('imports/big.csv', 40, ['url' => 1]);
-        $job->setJob(Mockery::mock(Job::class));
-        $job->handle($importer, app(ImportStatus::class));
+        $this->onQueue(new ImportPocketCsv(1))->handle($importer, app(ImportStatus::class));
 
-        Queue::assertPushed(ImportPocketCsv::class, fn (ImportPocketCsv $next): bool => $next->offset === 4096 && $next->counts['created'] === 250);
-        $this->assertSame('running', app(ImportStatus::class)->current()['state']);
+        $current = app(ImportStatus::class)->current();
+        $this->assertSame(2, $current['sequence']);
+        $this->assertSame(4096, $current['checkpoint']['file']['offset']);
+        $this->assertSame(250, $current['counts']['created']);
+        Queue::assertPushed(ImportPocketCsv::class, fn (ImportPocketCsv $next): bool => $next->sequence === 2);
         Storage::disk('local')->assertExists('imports/big.csv');
     }
 
-    public function test_a_finished_part_hands_over_to_the_next_part_of_the_zip(): void
+    public function test_a_slice_carries_on_into_the_next_part_of_the_zip(): void
     {
         Queue::fake([ImportPocketCsv::class]);
         Storage::disk('local')->put('imports/abc/part-0000.csv', 'unused');
         Storage::disk('local')->put('imports/abc/part-0001.csv', 'unused');
+        app(ImportStatus::class)->start([
+            $this->checkpointFile('imports/abc/part-0000.csv'),
+            $this->checkpointFile('imports/abc/part-0001.csv'),
+        ]);
 
         $importer = Mockery::mock(PocketImporter::class);
-        $importer->shouldReceive('importRows')->once()->andReturnUsing(function (string $path, int $offset, array $columns, ImportResult $result): ?int {
-            $result->created = 300;
+        $importer->shouldReceive('importRows')->twice()->andReturnUsing(function (string $path, int $offset, array $columns, ImportResult $result): ?int {
+            $result->created += 300;
 
-            return null;
+            return str_ends_with($path, 'part-0000.csv') ? null : 8192;
         });
 
-        $next = ['path' => 'imports/abc/part-0001.csv', 'offset' => 40, 'columns' => ['url' => 1]];
-        $job = new ImportPocketCsv('imports/abc/part-0000.csv', 40, ['url' => 1], [], [$next]);
-        $job->setJob(Mockery::mock(Job::class));
-        $job->handle($importer, app(ImportStatus::class));
+        $this->onQueue(new ImportPocketCsv(1))->handle($importer, app(ImportStatus::class));
 
-        Queue::assertPushed(ImportPocketCsv::class, fn (ImportPocketCsv $job): bool => $job->path === $next['path'] && $job->remaining === [] && $job->counts['created'] === 300);
+        $checkpoint = app(ImportStatus::class)->current()['checkpoint'];
+        $this->assertSame('imports/abc/part-0001.csv', $checkpoint['file']['path']);
+        $this->assertSame(8192, $checkpoint['file']['offset']);
+        $this->assertSame([], $checkpoint['remaining']);
         Storage::disk('local')->assertMissing('imports/abc/part-0000.csv');
-        Storage::disk('local')->assertExists('imports/abc/part-0001.csv');
-        $this->assertSame('running', app(ImportStatus::class)->current()['state']);
+        Queue::assertPushed(ImportPocketCsv::class, fn (ImportPocketCsv $next): bool => $next->sequence === 2);
+    }
+
+    public function test_with_no_cron_a_slice_stops_at_its_checkpoint_and_the_import_page_carries_on(): void
+    {
+        config(['queue.default' => 'database']);
+        Queue::fake([FetchItemContent::class]);
+        $path = 'imports/big.csv';
+        Storage::disk('local')->put($path, (string) file_get_contents($this->csvFile(3)));
+        [$columns, $offset] = app(PocketImporter::class)->header(Storage::disk('local')->path($path));
+        app(ImportStatus::class)->start([['path' => $path, 'offset' => $offset, 'columns' => $columns]]);
+
+        // A slice that runs out of time before the end: checkpoint, no queue.
+        $importer = Mockery::mock(PocketImporter::class);
+        $importer->shouldReceive('importRows')->once()->andReturn($offset);
+        (new ImportPocketCsv(1, afterResponse: true))->handle($importer, app(ImportStatus::class));
+
+        $this->assertSame(2, app(ImportStatus::class)->current()['sequence']);
+        $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%ImportPocketCsv%')->count());
+
+        // Opening the Import page works the next slice after the response.
+        $this->actingAs(User::factory()->create())->get('/import')
+            ->assertOk()
+            ->assertSee('<meta http-equiv="refresh" content="15">', false)
+            ->assertSee('leave it open until it finishes');
+
+        $this->assertSame(3, Item::query()->count());
+        $this->assertSame('finished', app(ImportStatus::class)->current()['state']);
+        $this->assertSame([], Storage::disk('local')->allFiles('imports'));
+    }
+
+    public function test_a_slice_killed_by_the_host_is_resumed_from_its_checkpoint(): void
+    {
+        config(['queue.default' => 'database']);
+        Queue::fake([FetchItemContent::class]);
+        $path = 'imports/big.csv';
+        Storage::disk('local')->put($path, (string) file_get_contents($this->csvFile(4)));
+        [$columns, $offset] = app(PocketImporter::class)->header(Storage::disk('local')->path($path));
+        app(ImportStatus::class)->start([['path' => $path, 'offset' => $offset, 'columns' => $columns]]);
+
+        // The process running the first slice was killed: no cleanup ran,
+        // the lock it held expired and the status still says running.
+        $this->travel(20)->minutes();
+        $this->assertFalse(app(ImportStatus::class)->isRunning());
+
+        $this->actingAs(User::factory()->create())->get('/import')->assertOk();
+
+        $this->assertSame(4, Item::query()->count());
+        $this->assertSame('finished', app(ImportStatus::class)->current()['state']);
+    }
+
+    public function test_an_overtaken_slice_does_nothing(): void
+    {
+        Storage::disk('local')->put('imports/big.csv', 'unused');
+        app(ImportStatus::class)->start([$this->checkpointFile('imports/big.csv')]);
+        app(ImportStatus::class)->advance(5, ['file' => $this->checkpointFile('imports/big.csv'), 'remaining' => []], new ImportResult());
+
+        $importer = Mockery::mock(PocketImporter::class);
+        $importer->shouldNotReceive('importRows');
+
+        (new ImportPocketCsv(4, afterResponse: true))->handle($importer, app(ImportStatus::class));
+
+        $this->assertSame(5, app(ImportStatus::class)->current()['sequence']);
+    }
+
+    public function test_a_slice_waits_while_another_holds_the_lock(): void
+    {
+        Storage::disk('local')->put('imports/big.csv', 'unused');
+        app(ImportStatus::class)->start([$this->checkpointFile('imports/big.csv')]);
+        $held = Cache::lock(ImportPocketCsv::LOCK, 60);
+        $this->assertTrue($held->get());
+
+        $importer = Mockery::mock(PocketImporter::class);
+        $importer->shouldNotReceive('importRows');
+
+        (new ImportPocketCsv(1, afterResponse: true))->handle($importer, app(ImportStatus::class));
+
+        $this->assertSame(1, app(ImportStatus::class)->current()['sequence']);
+        $held->release();
+    }
+
+    public function test_a_new_upload_after_an_abandoned_import_removes_its_files(): void
+    {
+        Queue::fake();
+        Storage::disk('local')->put('imports/old/part-0000.csv', 'unused');
+        app(ImportStatus::class)->start([$this->checkpointFile('imports/old/part-0000.csv')]);
+        $this->travel(20)->minutes();
+
+        $this->actingAs(User::factory()->create())
+            ->post('/import', ['file' => $this->upload(3)])
+            ->assertSessionHasNoErrors();
+
+        $this->assertFalse(Storage::disk('local')->exists('imports/old'));
     }
 
     public function test_a_failed_import_is_reported_on_the_page_and_its_upload_removed(): void
     {
         Storage::disk('local')->put('imports/broken.csv', 'unused');
+        app(ImportStatus::class)->start([$this->checkpointFile('imports/broken.csv')]);
 
         $importer = Mockery::mock(PocketImporter::class);
         $importer->shouldReceive('importRows')->andThrow(new RuntimeException('Could not read the import file.'));
 
-        (new ImportPocketCsv('imports/broken.csv', 0, ['url' => 1]))->handle($importer, app(ImportStatus::class));
+        (new ImportPocketCsv(1))->handle($importer, app(ImportStatus::class));
 
         $this->assertSame('failed', app(ImportStatus::class)->current()['state']);
         Storage::disk('local')->assertMissing('imports/broken.csv');
@@ -393,6 +495,21 @@ class PocketImportQueueTest extends TestCase
         }
 
         return implode("\n", $lines)."\n";
+    }
+
+    /**
+     * @return array{path: string, offset: int, columns: array<string, int>}
+     */
+    private function checkpointFile(string $path): array
+    {
+        return ['path' => $path, 'offset' => 40, 'columns' => ['url' => 1]];
+    }
+
+    private function onQueue(ImportPocketCsv $job): ImportPocketCsv
+    {
+        $job->setJob(Mockery::mock(Job::class));
+
+        return $job;
     }
 
     private function upload(int $rows): UploadedFile
