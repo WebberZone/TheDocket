@@ -23,6 +23,8 @@ class SensitiveActionConfirmationTest extends TestCase
             'content reset' => ['post', '/tools/reset/content'],
             'backup credentials' => ['put', '/settings/backups'],
             'mail credentials' => ['put', '/settings/mail'],
+            'removing backups' => ['delete', '/settings/backups'],
+            'resetting mail' => ['delete', '/settings/mail'],
         ];
     }
 

@@ -79,8 +79,6 @@ Route::middleware('auth')->group(
 
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::patch('settings', [SettingsController::class, 'update'])->name('settings.update');
-        Route::delete('settings/backups', [SettingsController::class, 'removeBackups'])->name('settings.backups.destroy');
-        Route::delete('settings/mail', [SettingsController::class, 'resetMail'])->name('settings.mail.destroy');
         Route::post('settings/mail/test', [SettingsController::class, 'testMail'])->middleware('throttle:5,1')->name('settings.mail.test');
         Route::delete('settings/cloudflare-token', [SettingsController::class, 'clearCloudflareToken'])->name('settings.cloudflare-token.destroy');
         Route::post('settings/cron-token', [SettingsController::class, 'regenerateCronToken'])->name('settings.cron-token');
@@ -104,15 +102,17 @@ Route::middleware('auth')->group(
         // Password confirmed within auth.password_timeout (three hours),
         // only for actions that someone at an unlocked, signed-in browser
         // could use to take the library or keep access to the account:
-        // exporting everything, issuing an API token, pointing backups or
-        // mail (and so password-reset emails) somewhere else, and wiping
-        // data.
+        // exporting everything, issuing an API token, changing or removing
+        // backups or mail (which carries password-reset emails), and
+        // wiping data.
         Route::middleware('password.confirm')->group(function (): void {
             Route::get('export/csv', [ExportController::class, 'csv'])->name('export.csv');
             Route::get('export/json', [ExportController::class, 'json'])->name('export.json');
 
             Route::put('settings/backups', [SettingsController::class, 'updateBackups'])->name('settings.backups.update');
+            Route::delete('settings/backups', [SettingsController::class, 'removeBackups'])->name('settings.backups.destroy');
             Route::put('settings/mail', [SettingsController::class, 'updateMail'])->name('settings.mail.update');
+            Route::delete('settings/mail', [SettingsController::class, 'resetMail'])->name('settings.mail.destroy');
             Route::post('settings/tokens', [ApiTokenController::class, 'store'])->name('tokens.store');
 
             Route::post('tools/reset/{mode}', [ToolsController::class, 'reset'])

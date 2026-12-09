@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\ImportExport;
 
+use App\Http\Controllers\ImportController;
 use App\Jobs\FetchItemContent;
 use App\Jobs\ImportPocketCsv;
 use App\Models\Item;
@@ -15,6 +16,8 @@ use Illuminate\Contracts\Queue\Job;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -79,6 +82,62 @@ class PocketImportQueueTest extends TestCase
             ->assertRedirect('/import');
 
         Bus::assertDispatchedAfterResponse(ImportPocketCsv::class);
+    }
+
+    public function test_with_no_working_cron_every_part_of_a_zip_is_imported_after_the_response(): void
+    {
+        // A database queue that nothing works: only the after-response run.
+        config(['queue.default' => 'database']);
+
+        $zip = $this->zipFile([
+            'part_000000.csv' => $this->csv(3),
+            'part_000001.csv' => $this->csv(2, 100),
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->post('/import', ['file' => UploadedFile::fake()->createWithContent('pocket.zip', (string) file_get_contents($zip))])
+            ->assertRedirect('/import');
+
+        $this->assertSame(5, Item::query()->count());
+        $this->assertSame('finished', app(ImportStatus::class)->current()['state']);
+        $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%ImportPocketCsv%')->count());
+        $this->assertSame([], Storage::disk('local')->directories('imports'));
+    }
+
+    public function test_an_upload_waits_while_another_is_being_started(): void
+    {
+        Queue::fake();
+        $held = Cache::lock(ImportController::UPLOAD_LOCK, 60);
+        $this->assertTrue($held->get());
+
+        $this->actingAs(User::factory()->create())
+            ->from('/import')
+            ->post('/import', ['file' => $this->upload(3)])
+            ->assertSessionHasErrors(['file' => 'An import is already running. Wait for it to finish, then upload the next file.']);
+
+        Queue::assertNothingPushed();
+        $this->assertNull(app(ImportStatus::class)->current());
+        $held->release();
+    }
+
+    public function test_a_failed_write_while_unpacking_is_an_error_not_a_short_file(): void
+    {
+        $this->assertFileExists('/dev/full');
+        $zip = $this->zipFile(['part_000000.csv' => $this->csv(50)]);
+        $folder = sys_get_temp_dir().'/docket-zip-'.Str::random(8);
+        $this->beforeApplicationDestroyed(fn () => File::deleteDirectory($folder));
+
+        // Every write fails as it would on a full disk.
+        $archive = new class() extends PocketExportArchive
+        {
+            protected function openTarget(string $target)
+            {
+                return fopen('/dev/full', 'wb');
+            }
+        };
+
+        $this->expectExceptionMessage('the server may be out of disk space');
+        $archive->extractCsvFiles($zip, $folder);
     }
 
     public function test_the_import_page_shows_progress_and_the_last_result(): void

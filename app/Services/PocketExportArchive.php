@@ -22,6 +22,8 @@ class PocketExportArchive
      */
     public const MAX_ENTRIES = 2000;
 
+    protected const WRITE_FAILED = 'Docket could not unpack the whole upload: the server may be out of disk space. Free some space, then upload it again.';
+
     public static function supported(): bool
     {
         return class_exists(ZipArchive::class);
@@ -128,7 +130,7 @@ class PocketExportArchive
     protected function copyEntry(ZipArchive $zip, int $index, string $target, int $budget): int
     {
         $source = $zip->getStreamIndex($index);
-        $output = @fopen($target, 'wb');
+        $output = $this->openTarget($target);
 
         if ($source === false || $output === false) {
             throw new RuntimeException('Docket could not unpack the upload. Check that storage/app is writable.');
@@ -148,7 +150,15 @@ class PocketExportArchive
                     ));
                 }
 
-                fwrite($output, $chunk);
+                // A full disk or quota would otherwise leave a cut-off CSV
+                // that imports as if it were the whole export.
+                if ($chunk !== '' && @fwrite($output, $chunk) !== strlen($chunk)) {
+                    throw new RuntimeException(self::WRITE_FAILED);
+                }
+            }
+
+            if (! @fflush($output)) {
+                throw new RuntimeException(self::WRITE_FAILED);
             }
         } finally {
             fclose($source);
@@ -156,5 +166,13 @@ class PocketExportArchive
         }
 
         return $written;
+    }
+
+    /**
+     * @return resource|false
+     */
+    protected function openTarget(string $target)
+    {
+        return @fopen($target, 'wb');
     }
 }

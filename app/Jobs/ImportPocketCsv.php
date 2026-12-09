@@ -57,7 +57,10 @@ class ImportPocketCsv implements ShouldQueue
 
     public function handle(PocketImporter $importer, ImportStatus $status): void
     {
-        @set_time_limit($this->timeout + 30);
+        // On a real queue the worker's --timeout governs; run any other way
+        // (after the response, with no working cron) the job does the
+        // whole upload itself, so PHP's own limit must not cut it short.
+        @set_time_limit($this->onRealQueue() ? $this->timeout + 30 : 0);
         ignore_user_abort(true);
 
         $result = ImportResult::fromArray($this->counts);
@@ -77,7 +80,7 @@ class ImportPocketCsv implements ShouldQueue
             if ($this->remaining !== []) {
                 $status->progress($result);
                 [$file, $rest] = [$this->remaining[0], array_slice($this->remaining, 1)];
-                self::dispatch($file['path'], $file['offset'], $file['columns'], $result->toArray(), $rest);
+                $this->continueWith(new self($file['path'], $file['offset'], $file['columns'], $result->toArray(), $rest));
 
                 return;
             }
@@ -89,7 +92,24 @@ class ImportPocketCsv implements ShouldQueue
         }
 
         $status->progress($result);
-        self::dispatch($this->path, $next, $this->columns, $result->toArray(), $this->remaining);
+        $this->continueWith(new self($this->path, $next, $this->columns, $result->toArray(), $this->remaining));
+    }
+
+    /**
+     * Hand the rest of the upload on. Queued only when this job itself
+     * came off a real queue, so a worker is known to exist; otherwise
+     * (after the response, with no working cron) it carries on here, or
+     * the rest would wait on a queue that nothing is working.
+     */
+    protected function continueWith(self $next): void
+    {
+        if ($this->onRealQueue()) {
+            dispatch($next);
+
+            return;
+        }
+
+        dispatch_sync($next);
     }
 
     /**

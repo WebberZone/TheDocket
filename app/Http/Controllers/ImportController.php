@@ -12,6 +12,7 @@ use App\Services\SchedulerHeartbeat;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -19,6 +20,10 @@ use RuntimeException;
 
 class ImportController extends Controller
 {
+    public const UPLOAD_LOCK = 'docket:import-upload';
+
+    protected const ALREADY_RUNNING = 'An import is already running. Wait for it to finish, then upload the next file.';
+
     public function index(ImportStatus $status): View
     {
         $import = $status->current();
@@ -54,8 +59,25 @@ class ImportController extends Controller
             return back()->withErrors(['file' => 'Upload one file.']);
         }
 
+        // Checking for a running import and starting one happen under one
+        // lock, so two uploads sent together cannot both start.
+        $lock = Cache::lock(self::UPLOAD_LOCK, 600);
+
+        if (! $lock->get()) {
+            return back()->withErrors(['file' => self::ALREADY_RUNNING]);
+        }
+
+        try {
+            return $this->startImport($file, $importer, $archive, $status);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    protected function startImport(UploadedFile $file, PocketImporter $importer, PocketExportArchive $archive, ImportStatus $status): RedirectResponse
+    {
         if ($status->isRunning()) {
-            return back()->withErrors(['file' => 'An import is already running. Wait for it to finish, then upload the next file.']);
+            return back()->withErrors(['file' => self::ALREADY_RUNNING]);
         }
 
         $disk = Storage::disk('local');
