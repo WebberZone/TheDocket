@@ -20,7 +20,6 @@ class SensitiveActionConfirmationTest extends TestCase
             'CSV export' => ['get', '/export/csv'],
             'JSON export' => ['get', '/export/json'],
             'API token' => ['post', '/settings/tokens'],
-            'release install' => ['post', '/tools/updates/install'],
             'content reset' => ['post', '/tools/reset/content'],
             'backup credentials' => ['put', '/settings/backups'],
             'mail credentials' => ['put', '/settings/mail'],

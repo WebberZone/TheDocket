@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Storage;
 use Throwable;
 
 /**
- * A Pocket CSV uploaded in the browser, imported in the background so a
+ * A Pocket CSV uploaded in the browser (or each CSV from Pocket's ZIP, one
+ * after another), imported in the background so a
  * large file cannot run into the web server's or the proxy's time limit.
  *
  * On a real queue each job works for at most WORK_SECONDS, then queues the
@@ -44,12 +45,14 @@ class ImportPocketCsv implements ShouldQueue
      * @param  string  $path  the upload, on the private disk
      * @param  array<string, int>  $columns  header name => column position
      * @param  array<string, int>  $counts  the running ImportResult
+     * @param  list<array{path: string, offset: int, columns: array<string, int>}>  $remaining  the ZIP's other CSV files, already checked
      */
     public function __construct(
         public string $path,
         public int $offset,
         public array $columns,
         public array $counts = [],
+        public array $remaining = [],
     ) {}
 
     public function handle(PocketImporter $importer, ImportStatus $status): void
@@ -70,13 +73,23 @@ class ImportPocketCsv implements ShouldQueue
 
         if ($next === null) {
             Storage::disk('local')->delete($this->path);
+
+            if ($this->remaining !== []) {
+                $status->progress($result);
+                [$file, $rest] = [$this->remaining[0], array_slice($this->remaining, 1)];
+                self::dispatch($file['path'], $file['offset'], $file['columns'], $result->toArray(), $rest);
+
+                return;
+            }
+
+            $this->removeUploadFolder();
             $status->finish($result);
 
             return;
         }
 
         $status->progress($result);
-        self::dispatch($this->path, $next, $this->columns, $result->toArray());
+        self::dispatch($this->path, $next, $this->columns, $result->toArray(), $this->remaining);
     }
 
     /**
@@ -93,8 +106,22 @@ class ImportPocketCsv implements ShouldQueue
             report($exception);
         }
 
-        Storage::disk('local')->delete($this->path);
+        Storage::disk('local')->delete([$this->path, ...array_column($this->remaining, 'path')]);
+        $this->removeUploadFolder();
         $status->fail($result, 'The import stopped before the end of the file. Upload it again to carry on: links already imported are skipped.');
+    }
+
+    /**
+     * A ZIP's CSV files are unpacked into a folder of their own under
+     * imports/; a single CSV upload sits in imports/ itself.
+     */
+    protected function removeUploadFolder(): void
+    {
+        $folder = dirname($this->path);
+
+        if ($folder !== 'imports' && str_starts_with($folder, 'imports/')) {
+            Storage::disk('local')->deleteDirectory($folder);
+        }
     }
 
     protected function onRealQueue(): bool

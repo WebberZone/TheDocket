@@ -147,8 +147,10 @@ return [
     */
     'import' => [
         'spacing_seconds' => 10,
-        // Upload cap for the CSV, in kilobytes (20 MB).
+        // Upload cap for the CSV or Pocket's ZIP, in kilobytes (20 MB).
         'max_kb' => 20480,
+        // The most CSV a ZIP may unpack to, in kilobytes (500 MB).
+        'max_unzipped_kb' => 512000,
     ],
 
 ];

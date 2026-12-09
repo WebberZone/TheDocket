@@ -6,6 +6,7 @@ use App\Jobs\ImportPocketCsv;
 use App\Models\Item;
 use App\Services\ImportResult;
 use App\Services\ImportStatus;
+use App\Services\PocketExportArchive;
 use App\Services\PocketImporter;
 use App\Services\SchedulerHeartbeat;
 use Illuminate\Http\RedirectResponse;
@@ -35,45 +36,89 @@ class ImportController extends Controller
      * Check the file's header here, so a wrong file is refused at once,
      * then import the rows in the background: a large export has tens of
      * thousands of them, more than one web request should try to handle.
+     *
+     * Pocket's ZIP is accepted as it downloaded: its CSV files are
+     * unpacked and checked here, then imported one after another.
      */
-    public function store(Request $request, PocketImporter $importer, ImportStatus $status): RedirectResponse
+    public function store(Request $request, PocketImporter $importer, PocketExportArchive $archive, ImportStatus $status): RedirectResponse
     {
         $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt', 'max:'.(int) config('docket.import.max_kb')],
+            'file' => ['required', 'file', 'mimes:csv,txt,zip', 'max:'.(int) config('docket.import.max_kb')],
         ], [
-            'file.mimes' => 'Upload the .csv file from Pocket\'s export.',
+            'file.mimes' => 'Upload the zip from Pocket\'s export, or the CSV inside it.',
         ]);
 
         $file = $request->file('file');
 
         if (! $file instanceof UploadedFile) {
-            return back()->withErrors(['file' => 'Upload one CSV file.']);
+            return back()->withErrors(['file' => 'Upload one file.']);
         }
 
         if ($status->isRunning()) {
             return back()->withErrors(['file' => 'An import is already running. Wait for it to finish, then upload the next file.']);
         }
 
+        $disk = Storage::disk('local');
+        $upload = (string) $file->getRealPath();
+
         try {
-            [$columns, $offset] = $importer->header((string) $file->getRealPath());
+            if (PocketExportArchive::isZip($upload)) {
+                $folder = 'imports/'.Str::uuid();
+                $files = $this->checked($importer, $archive->extractCsvFiles($upload, $disk->path($folder)), $folder);
+            } else {
+                [$columns, $offset] = $importer->header($upload);
+                $path = $file->storeAs('imports', Str::uuid().'.csv', 'local');
+
+                if ($path === false || ! $disk->exists($path)) {
+                    return back()->withErrors(['file' => 'Docket could not store the upload. Check that storage/app is writable.']);
+                }
+
+                $files = [['path' => $path, 'offset' => $offset, 'columns' => $columns]];
+            }
         } catch (RuntimeException $e) {
+            if (isset($folder)) {
+                $disk->deleteDirectory($folder);
+            }
+
             return back()->withErrors(['file' => $e->getMessage()]);
         }
 
-        $path = $file->storeAs('imports', Str::uuid().'.csv', 'local');
-
-        if ($path === false || ! Storage::disk('local')->exists($path)) {
-            return back()->withErrors(['file' => 'Docket could not store the upload. Check that storage/app is writable.']);
-        }
-
         $status->start();
-        $this->queueImport(new ImportPocketCsv($path, $offset, $columns));
+        $first = array_shift($files);
+        $this->queueImport(new ImportPocketCsv($first['path'], $first['offset'], $first['columns'], [], $files));
 
         $import = $status->current();
 
         return redirect()->route('import.index')->with('status', $import !== null && $import['state'] === 'finished'
             ? ImportResult::fromArray($import['counts'])->summary()
             : 'Your import has started. Links appear in your Inbox as it works through the file; this page shows its progress.');
+    }
+
+    /**
+     * Check every unpacked CSV's header before anything is imported.
+     *
+     * @param  array<string, string>  $paths  name in the zip => absolute path under $folder
+     * @return non-empty-list<array{path: string, offset: int, columns: array<string, int>}>
+     */
+    protected function checked(PocketImporter $importer, array $paths, string $folder): array
+    {
+        $files = [];
+
+        foreach ($paths as $name => $path) {
+            try {
+                [$columns, $offset] = $importer->header($path);
+            } catch (RuntimeException) {
+                throw new RuntimeException(sprintf('%s in that zip is not a Pocket export CSV: it has no "url" column.', basename((string) $name)));
+            }
+
+            $files[] = ['path' => $folder.'/'.basename($path), 'offset' => $offset, 'columns' => $columns];
+        }
+
+        if ($files === []) {
+            throw new RuntimeException('That zip has no CSV file in it. Upload the zip from Pocket\'s export.');
+        }
+
+        return $files;
     }
 
     /**

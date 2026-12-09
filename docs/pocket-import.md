@@ -4,12 +4,12 @@ description: Export your Pocket library and import saved links, tags, dates and 
 order: 3
 ---
 
-Pocket has shut down. Docket cannot retrieve your Pocket data; you need a Pocket CSV export that you already downloaded and saved elsewhere.
+Pocket has shut down. Docket cannot retrieve your Pocket data; you need the Pocket export that you already downloaded and saved elsewhere: the ZIP, or a CSV from inside it.
 
 ## Import into Docket
 
 1. Open **Import & export** in Docket.
-2. Choose your Pocket CSV export and start the import.
+2. Choose the ZIP from Pocket's export as it downloaded (no need to unzip it) and start the import. A large library may be split across several CSV files in the ZIP; Docket imports them all, in order. The annotations in the ZIP are not imported.
 3. Docket reads the file in the background. The **Import & export** page shows its progress and, once it finishes, the imported and skipped counts.
 
 Docket keeps supported links, tags, original save dates and archive state. Invalid or non-HTTP(S) rows are skipped. The import is idempotent: importing the same file again does not duplicate links; existing items can gain tags they were missing.

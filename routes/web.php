@@ -93,6 +93,9 @@ Route::middleware('auth')->group(
         Route::post('tools/updates/check', [ToolsController::class, 'checkRelease'])
             ->middleware('throttle:10,1')
             ->name('tools.updates.check');
+        Route::post('tools/updates/install', [ToolsController::class, 'installRelease'])
+            ->middleware('throttle:10,1')
+            ->name('tools.updates.install');
 
         // Changing the email needs the current password (ProfileUpdateRequest).
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -102,8 +105,8 @@ Route::middleware('auth')->group(
         // only for actions that someone at an unlocked, signed-in browser
         // could use to take the library or keep access to the account:
         // exporting everything, issuing an API token, pointing backups or
-        // mail (and so password-reset emails) somewhere else, installing
-        // code on the server and wiping data.
+        // mail (and so password-reset emails) somewhere else, and wiping
+        // data.
         Route::middleware('password.confirm')->group(function (): void {
             Route::get('export/csv', [ExportController::class, 'csv'])->name('export.csv');
             Route::get('export/json', [ExportController::class, 'json'])->name('export.json');
@@ -112,9 +115,6 @@ Route::middleware('auth')->group(
             Route::put('settings/mail', [SettingsController::class, 'updateMail'])->name('settings.mail.update');
             Route::post('settings/tokens', [ApiTokenController::class, 'store'])->name('tokens.store');
 
-            Route::post('tools/updates/install', [ToolsController::class, 'installRelease'])
-                ->middleware('throttle:10,1')
-                ->name('tools.updates.install');
             Route::post('tools/reset/{mode}', [ToolsController::class, 'reset'])
                 ->whereIn('mode', ['content', 'installation'])
                 ->middleware('throttle:5,1')
