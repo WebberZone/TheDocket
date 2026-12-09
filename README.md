@@ -41,7 +41,7 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   previews. It is off by default; no browser software is installed on your
   server. Configure an account ID and encrypted API token in Settings. See
   the [screenshot setup guide](https://thedocket.uk/docs/screenshot-previews/).
-- **Pocket import**: upload Pocket's export CSV, or use
+- **Pocket import**: upload Pocket's export ZIP (or a CSV from it), or use
   `php artisan docket:import-pocket`. Dates, tags and Inbox/archive status
   are kept; extraction is queued at a gentle rate. Re-running it is safe.
 - **Export**: CSV in Pocket's shape, and a full JSON export including the
@@ -116,12 +116,15 @@ offline copy in that browser.
 ## Coming from Pocket
 
 Pocket's export is a ZIP with one or more CSV files (`part_000000.csv`,
-…) with the columns `title, url, time_added, tags, status`. Either upload
-each CSV on **Import & export**, or:
+…) with the columns `title, url, time_added, tags, status`. Upload the
+ZIP as it downloaded on **Import & export** (every CSV in it is imported,
+in order), or:
 
 ```sh
-php artisan docket:import-pocket /path/to/part_000000.csv
+php artisan docket:import-pocket /path/to/pocket.zip
 ```
+
+A single CSV from the ZIP works too.
 
 Each link keeps its saved date, its tags (Pocket separates them with `|`)
 and its status (`archive` becomes archived). Links Pocket never parsed

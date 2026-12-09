@@ -1,4 +1,11 @@
 <x-app-layout>
+    @if (($import['state'] ?? null) === 'running')
+        {{-- Shows progress and, with no queue worker, carries the import on. --}}
+        @push('head')
+            <meta http-equiv="refresh" content="15">
+        @endpush
+    @endif
+
     <x-slot name="header">
         <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Import & export') }}</h1>
     </x-slot>
@@ -8,11 +15,18 @@
             <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 class="text-lg font-medium text-slate-900">{{ __('Import from Pocket') }}</h2>
                 <p class="mt-1 text-sm text-slate-600">
-                    {{ __('Upload the CSV from Pocket\'s export (columns: title, url, time_added, tags, status). Each link keeps its saved date, tags and Inbox or archived status. Importing the same file again is safe: links already here are skipped, apart from gaining any tags they were missing.') }}
+                    {{ __('Upload the zip from Pocket\'s export as it downloaded, or a CSV from inside it (columns: title, url, time_added, tags, status). Every CSV in the zip is imported; the annotations are not. Each link keeps its saved date, tags and Inbox or archived status. Importing the same file again is safe: links already here are skipped, apart from gaining any tags they were missing.') }}
                 </p>
                 <p class="mt-2 text-sm text-slate-600">
                     {{ __('Articles are fetched in the background, one every :seconds seconds, so a big import takes a while to fill in.', ['seconds' => settings('import.spacing_seconds')]) }}
                 </p>
+                @if ($syncQueue)
+                    <div class="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
+                        <p class="text-sm text-amber-800">
+                            {{ __('Fetching is deferred: this server runs background jobs immediately (QUEUE_CONNECTION=sync), so imported articles are queued on the database queue rather than fetched during the import, and wait there until a queue worker runs. Set QUEUE_CONNECTION=database in .env and set up the cron line or cron URL from Settings; the queued fetches then run.') }}
+                        </p>
+                    </div>
+                @endif
                 @unless ($schedulerHealthy)
                     <div class="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
                         <p class="text-sm text-amber-800">
@@ -21,13 +35,31 @@
                     </div>
                 @endunless
 
+                @if ($import)
+                    <div class="mt-3 rounded-md border p-3 text-sm {{ $import['state'] === 'failed' ? 'border-red-200 bg-red-50 text-red-800' : 'border-slate-200 bg-slate-50 text-slate-700' }}" role="status">
+                        @if ($import['state'] === 'running')
+                            <p class="font-medium">{{ __('Import in progress.') }}</p>
+                            <p>{{ __('So far: :summary', ['summary' => $importSummary]) }} {{ __('This page refreshes itself every 15 seconds.') }}
+                            @if ($importNeedsPage)
+                                {{ __('This server has no queue worker running, so the import moves on while this page is open: leave it open until it finishes. Closing it pauses the import; opening it again carries on.') }}
+                            @endif</p>
+                        @elseif ($import['state'] === 'failed')
+                            <p class="font-medium">{{ $import['message'] }}</p>
+                            <p>{{ __('Before it stopped: :summary', ['summary' => $importSummary]) }}</p>
+                        @else
+                            <p class="font-medium">{{ __('Last import finished :when.', ['when' => \Illuminate\Support\Carbon::parse($import['updated_at'])->diffForHumans()]) }}</p>
+                            <p>{{ $importSummary }}</p>
+                        @endif
+                    </div>
+                @endif
+
                 <form method="post" action="{{ route('import.store') }}" enctype="multipart/form-data" class="mt-5 space-y-4">
                     @csrf
                     <div>
-                        <label for="file" class="block text-sm font-medium text-slate-700">{{ __('Pocket CSV') }}</label>
-                        <input id="file" name="file" type="file" accept=".csv,text/csv" required
+                        <label for="file" class="block text-sm font-medium text-slate-700">{{ __('Pocket export (zip or CSV)') }}</label>
+                        <input id="file" name="file" type="file" accept=".zip,.csv,application/zip,text/csv" required
                             class="mt-1 block w-full text-sm text-slate-700 file:mr-4 file:rounded-md file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-medium hover:file:bg-slate-200">
-                        <p class="mt-1 text-xs text-slate-500">{{ __('Up to :size MB. Command-line alternative: php artisan docket:import-pocket path/to/file.csv', ['size' => round($maxKb / 1024)]) }}</p>
+                        <p class="mt-1 text-xs text-slate-500">{{ __('Up to :size MB. Command-line alternative: php artisan docket:import-pocket path/to/pocket.zip', ['size' => round($maxKb / 1024)]) }}</p>
                         <x-input-error class="mt-2" :messages="$errors->get('file')" />
                     </div>
                     <x-primary-button>{{ __('Import') }}</x-primary-button>

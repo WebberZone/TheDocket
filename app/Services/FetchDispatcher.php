@@ -14,8 +14,8 @@ use App\Models\Item;
  *  - nothing running   → run it after the HTTP response so the reader still
  *    gets fetched pages with no cron at all; in console, run it inline.
  *
- * Spaced bulk work (Pocket import, refetch) does NOT go through here —
- * it always needs a working queue, and the UI says so.
+ * Spaced bulk work (Pocket import, refetch, bulk "Fetch again") does NOT
+ * go through here — it always needs a working queue, and the UI says so.
  */
 class FetchDispatcher
 {

@@ -4,17 +4,19 @@ description: Export your Pocket library and import saved links, tags, dates and 
 order: 3
 ---
 
-Pocket has shut down. Docket cannot retrieve your Pocket data; you need a Pocket CSV export that you already downloaded and saved elsewhere.
+Pocket has shut down. Docket cannot retrieve your Pocket data; you need the Pocket export that you already downloaded and saved elsewhere: the ZIP, or a CSV from inside it.
 
 ## Import into Docket
 
 1. Open **Import & export** in Docket.
-2. Choose your Pocket CSV export and start the import.
-3. Review the imported and skipped counts when the import completes.
+2. Choose the ZIP from Pocket's export as it downloaded (no need to unzip it) and start the import. A large library may be split across several CSV files in the ZIP; Docket imports them all, in order. The annotations in the ZIP are not imported.
+3. Docket reads the file in the background. The **Import & export** page shows its progress and, once it finishes, the imported and skipped counts.
 
 Docket keeps supported links, tags, original save dates and archive state. Invalid or non-HTTP(S) rows are skipped. The import is idempotent: importing the same file again does not duplicate links; existing items can gain tags they were missing.
 
-New articles are fetched in the background with a configurable gap between jobs, so a large library can take hours to process. The scheduler must be running for queued imports to finish. Failed fetches remain in your library and can be retried from **Tools**.
+Without a working scheduler, the import itself still runs: it works in short slices while the **Import & export** page is open, which refreshes itself every 15 seconds. Leave the page open until it finishes; closing it pauses the import and opening it again carries on. If an import fails part-way, upload the same file again: links already imported are skipped.
+
+Fetching the articles is separate. New articles are fetched in the background with a configurable gap between jobs, so a large library can take hours to process, and that needs the scheduler (the cron line or cron URL in **Settings**). On a server set to `QUEUE_CONNECTION=sync`, the fetches are put on the database queue and wait there until you switch to `QUEUE_CONNECTION=database` with the scheduler running. Failed fetches remain in your library and can be retried from **Tools**.
 
 ## Export from Docket
 

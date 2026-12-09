@@ -77,19 +77,11 @@ Route::middleware('auth')->group(
         Route::get('import', [ImportController::class, 'index'])->name('import.index');
         Route::post('import', [ImportController::class, 'store'])->name('import.store');
 
-        Route::get('export/csv', [ExportController::class, 'csv'])->name('export.csv');
-        Route::get('export/json', [ExportController::class, 'json'])->name('export.json');
-
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::patch('settings', [SettingsController::class, 'update'])->name('settings.update');
-        Route::put('settings/backups', [SettingsController::class, 'updateBackups'])->name('settings.backups.update');
-        Route::delete('settings/backups', [SettingsController::class, 'removeBackups'])->name('settings.backups.destroy');
-        Route::put('settings/mail', [SettingsController::class, 'updateMail'])->name('settings.mail.update');
-        Route::delete('settings/mail', [SettingsController::class, 'resetMail'])->name('settings.mail.destroy');
         Route::post('settings/mail/test', [SettingsController::class, 'testMail'])->middleware('throttle:5,1')->name('settings.mail.test');
         Route::delete('settings/cloudflare-token', [SettingsController::class, 'clearCloudflareToken'])->name('settings.cloudflare-token.destroy');
         Route::post('settings/cron-token', [SettingsController::class, 'regenerateCronToken'])->name('settings.cron-token');
-        Route::post('settings/tokens', [ApiTokenController::class, 'store'])->name('tokens.store');
         Route::delete('settings/tokens/{token}', [ApiTokenController::class, 'destroy'])->whereNumber('token')->name('tokens.destroy');
 
         // Maintenance tools: {tool} is a key into ToolsController::tools(),
@@ -102,13 +94,32 @@ Route::middleware('auth')->group(
         Route::post('tools/updates/install', [ToolsController::class, 'installRelease'])
             ->middleware('throttle:10,1')
             ->name('tools.updates.install');
-        Route::post('tools/reset/{mode}', [ToolsController::class, 'reset'])
-            ->whereIn('mode', ['content', 'installation'])
-            ->middleware('throttle:5,1')
-            ->name('tools.reset');
 
+        // Changing the email needs the current password (ProfileUpdateRequest).
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+
+        // Password confirmed within auth.password_timeout (three hours),
+        // only for actions that someone at an unlocked, signed-in browser
+        // could use to take the library or keep access to the account:
+        // exporting everything, issuing an API token, changing or removing
+        // backups or mail (which carries password-reset emails), and
+        // wiping data.
+        Route::middleware('password.confirm')->group(function (): void {
+            Route::get('export/csv', [ExportController::class, 'csv'])->name('export.csv');
+            Route::get('export/json', [ExportController::class, 'json'])->name('export.json');
+
+            Route::put('settings/backups', [SettingsController::class, 'updateBackups'])->name('settings.backups.update');
+            Route::delete('settings/backups', [SettingsController::class, 'removeBackups'])->name('settings.backups.destroy');
+            Route::put('settings/mail', [SettingsController::class, 'updateMail'])->name('settings.mail.update');
+            Route::delete('settings/mail', [SettingsController::class, 'resetMail'])->name('settings.mail.destroy');
+            Route::post('settings/tokens', [ApiTokenController::class, 'store'])->name('tokens.store');
+
+            Route::post('tools/reset/{mode}', [ToolsController::class, 'reset'])
+                ->whereIn('mode', ['content', 'installation'])
+                ->middleware('throttle:5,1')
+                ->name('tools.reset');
+        });
     }
 );
 

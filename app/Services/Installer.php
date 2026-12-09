@@ -45,7 +45,7 @@ class Installer
         }
 
         try {
-            $installed = Schema::hasTable('users') && User::query()->exists();
+            return Schema::hasTable('users') && User::query()->exists();
         } catch (Throwable $e) {
             if ($this->databaseIsMissing()) {
                 return false;
@@ -56,13 +56,6 @@ class Installer
                 previous: $e,
             );
         }
-
-        if ($installed) {
-            // Installs from before the marker existed get one now.
-            $this->markInstalled();
-        }
-
-        return $installed;
     }
 
     /**

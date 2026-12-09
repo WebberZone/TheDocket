@@ -2,12 +2,15 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\RequirePassword;
 use App\Services\BackupSettings;
 use App\Services\Fetching\HostResolver;
 use App\Services\GdWebpEncoder;
 use App\Services\MailSettings;
 use App\Services\WebpEncoder;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Routing\ResponseFactory;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -28,6 +31,14 @@ class AppServiceProvider extends ServiceProvider
         // One resolver per process; tests swap it for a fixed host map.
         $this->app->singleton(HostResolver::class);
         $this->app->bind(WebpEncoder::class, GdWebpEncoder::class);
+
+        // As the framework binds its own RequirePassword, so the
+        // auth.password_timeout setting applies to Docket's subclass too.
+        $this->app->bind(RequirePassword::class, fn ($app) => new RequirePassword(
+            $app[ResponseFactory::class],
+            $app[UrlGenerator::class],
+            $app['config']->get('auth.password_timeout'),
+        ));
     }
 
     /**

@@ -93,6 +93,12 @@ class Settings
                 'type' => 'int',
                 'rules' => ['required', 'integer', 'min:40', 'max:95'],
             ],
+            'network.behind_cloudflare' => [
+                'label' => 'Docket is behind Cloudflare',
+                'help' => 'Turn on when visitors reach Docket through Cloudflare’s proxy (the orange cloud in Cloudflare DNS). Docket then sees each visitor’s real address, so sign-in limits apply per visitor, and recognises HTTPS that ends at Cloudflare.',
+                'type' => 'boolean',
+                'rules' => ['required', 'boolean'],
+            ],
             'screenshots.enabled' => [
                 'label' => 'Capture browser screenshot previews',
                 'help' => 'Optional. When configured, Docket sends saved page URLs to Cloudflare Browser Run and stores the returned screenshot privately. Otherwise, featured images and the placeholder remain in use.',

@@ -51,6 +51,12 @@
             <p class="field-error">{{ $errors->first('timezone') }}</p>
         @endif
 
+        <input type="hidden" name="behind_cloudflare" value="0">
+        <label class="checkbox-row" for="behind_cloudflare">
+            <input type="checkbox" id="behind_cloudflare" name="behind_cloudflare" value="1" @checked(($input['behind_cloudflare'] ?? '0') === '1')>
+            <span>Docket is behind Cloudflare. Tick this when the site's DNS record is proxied (the orange cloud), so Docket sees each visitor's real address. Ticked for you when this page came through Cloudflare; you can change it later in Settings.</span>
+        </label>
+
         <label for="password">Password (minimum 8 characters)</label>
         <input type="password" id="password" name="password" required minlength="8" autocomplete="new-password">
         @if ($errors->has('password'))
