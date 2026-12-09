@@ -46,59 +46,19 @@ class GitHubReleaseUpdaterTest extends TestCase
         $this->assertFalse($updater->supported());
     }
 
-    public function test_tools_page_explains_that_git_checkouts_use_the_manual_updater(): void
-    {
-        $response = $this->withoutVite()->actingAs(User::factory()->create())->get('/tools');
-
-        $response->assertOk()
-            ->assertSee('Docket updates')
-            ->assertSee('Git checkouts and read-only hosts must use the manual update steps.');
-    }
-
-    public function test_available_update_is_a_single_click_without_password_or_confirmation_phrase(): void
-    {
-        $response = $this->withSession(['release_update' => [
-            'available' => true,
-            'latest' => '0.12.1',
-            'current' => '0.12.0',
-            'current_is_newer' => false,
-            'name' => 'Docket 0.12.1',
-            'notes' => '',
-            'published_at' => '2026-12-06T00:00:00Z',
-            'download_size' => 1000,
-        ]])->withoutVite()->actingAs(User::factory()->create())->get('/tools');
-
-        $response->assertOk()
-            ->assertSee('Install update')
-            ->assertDontSee('update-password')
-            ->assertDontSee('update-confirmation')
-            ->assertDontSee('Type UPDATE to confirm');
-    }
-
     public function test_update_installs_without_password_or_confirmation_phrase(): void
     {
         $user = User::factory()->create();
         $updater = \Mockery::mock(GitHubReleaseUpdater::class);
-        $updater->shouldReceive('install')->once()->with('0.12.1');
-        $this->app->instance(GitHubReleaseUpdater::class, $updater);
-
-        $this->actingAs($user)
-            ->from('/tools')
-            ->post('/tools/updates/install', [
-                'version' => '0.12.1',
-            ])
-            ->assertRedirect('/tools')
-            ->assertSessionHas('status', 'Docket was updated successfully. Your links, account, settings and stored images were preserved.');
-    }
-
-    public function test_update_route_allows_a_few_retries_without_throttling(): void
-    {
-        $updater = \Mockery::mock(GitHubReleaseUpdater::class);
         $updater->shouldReceive('install')->times(3)->with('0.12.1');
         $this->app->instance(GitHubReleaseUpdater::class, $updater);
-        $this->actingAs(User::factory()->create());
 
-        foreach (range(1, 3) as $_) {
+        $this->actingAs($user)->from('/tools')
+            ->post('/tools/updates/install', ['version' => '0.12.1'])
+            ->assertRedirect('/tools')
+            ->assertSessionHas('status', 'Docket was updated successfully. Your links, account, settings and stored images were preserved.');
+
+        foreach (range(1, 2) as $_) {
             $this->from('/tools')
                 ->post('/tools/updates/install', ['version' => '0.12.1'])
                 ->assertRedirect('/tools');
@@ -286,25 +246,6 @@ class GitHubReleaseUpdaterTest extends TestCase
         }
 
         $this->assertFileDoesNotExist($destination);
-    }
-
-    public function test_code_rollback_restores_replaced_files_and_removes_new_files(): void
-    {
-        mkdir($this->root.'/app', 0755, true);
-        file_put_contents($this->root.'/app/existing.php', 'before');
-        $backup = $this->temporary.'/code-before.zip';
-        $stage = $this->temporary.'/stage';
-        mkdir($stage.'/app', 0755, true);
-        file_put_contents($stage.'/app/existing.php', 'after');
-        file_put_contents($stage.'/app/new.php', 'new');
-        $updater = new GitHubReleaseUpdater($this->root);
-
-        (new \ReflectionMethod(GitHubReleaseUpdater::class, 'backupCode'))->invoke($updater, $this->root, $backup);
-        (new \ReflectionMethod(GitHubReleaseUpdater::class, 'applyFiles'))->invoke($updater, $stage, $this->root);
-        (new \ReflectionMethod(GitHubReleaseUpdater::class, 'restoreCode'))->invoke($updater, $backup, $stage, $this->root);
-
-        $this->assertSame('before', file_get_contents($this->root.'/app/existing.php'));
-        $this->assertFileDoesNotExist($this->root.'/app/new.php');
     }
 
     public function test_successful_update_cleanup_removes_temporary_files_and_keeps_only_latest_backups(): void

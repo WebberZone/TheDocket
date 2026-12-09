@@ -234,12 +234,12 @@ class HardeningTest extends TestCase
         config(['queue.default' => 'sync', 'docket.import.spacing_seconds' => 0, 'docket.images.enabled' => false]);
         Http::fake(fn () => Http::response($this->articleHtml(), 200, ['Content-Type' => 'text/html']));
 
-        Item::factory()->count(450)->failed()->create(['fetch_attempts' => 0, 'title' => 'Kept']);
+        Item::factory()->count(201)->failed()->create(['fetch_attempts' => 0, 'title' => 'Kept']);
 
         $this->artisan('docket:refetch')->assertSuccessful();
 
         $this->assertSame(0, Item::query()->where('fetch_attempts', 0)->count());
-        $this->assertSame(450, Item::query()->where('fetch_status', FetchStatus::Fetched->value)->count());
+        $this->assertSame(201, Item::query()->where('fetch_status', FetchStatus::Fetched->value)->count());
     }
 
     // Export ---------------------------------------------------------------

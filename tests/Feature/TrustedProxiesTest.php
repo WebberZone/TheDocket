@@ -36,14 +36,7 @@ class TrustedProxiesTest extends TestCase
         config(['trustedproxy.proxies' => $this->configWith('cloudflare')]);
 
         $this->probe('172.70.1.1')
-            ->assertJson(['ip' => '203.0.113.9', 'secure' => true]);
-    }
-
-    public function test_forwarded_host_is_never_trusted_even_from_a_trusted_proxy(): void
-    {
-        config(['trustedproxy.proxies' => $this->configWith('cloudflare')]);
-
-        $this->probe('172.70.1.1')->assertJson(['host' => 'localhost']);
+            ->assertJson(['ip' => '203.0.113.9', 'secure' => true, 'host' => 'localhost']);
     }
 
     public function test_a_spoofed_forwarded_for_from_an_untrusted_address_is_ignored(): void

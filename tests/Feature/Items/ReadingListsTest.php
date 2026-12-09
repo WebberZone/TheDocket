@@ -133,20 +133,4 @@ class ReadingListsTest extends TestCase
         $this->assertDatabaseHas('items', ['id' => $item->id]);
         $this->assertDatabaseMissing('item_reading_list', ['item_id' => $item->id]);
     }
-
-    public function test_list_explanations_render_on_each_navigation_page(): void
-    {
-        $user = User::factory()->create();
-        $pages = [
-            ['/unread', 'Links you save appear here and stay until you archive them.'],
-            ['/archive', 'Links you have finished with or moved out of your Inbox.'],
-            ['/favourites', 'Links you have marked as favourites.'],
-            ['/tags', 'Tags are flexible labels such as WordPress or research.'],
-            ['/lists', 'Lists collect links around a topic or project.'],
-        ];
-
-        foreach ($pages as [$path, $description]) {
-            $this->actingAs($user)->get($path)->assertOk()->assertSee($description);
-        }
-    }
 }

@@ -39,26 +39,20 @@ class SettingsTest extends TestCase
         // arrives with fetch_timeout etc. The dotted names never reach the
         // server. This posts exactly what a browser would deliver.
         $this->actingAs(User::factory()->create())
-            ->patch('/settings', $this->validSettingsPayload(['fetch_timeout' => '45', 'fetch_backoff' => '5, 50']))
-            ->assertSessionHasNoErrors()
-            ->assertRedirect('/settings');
-
-        $this->assertSame(45, settings('fetch.timeout'));
-        $this->assertSame([5, 50], settings('fetch.backoff'));
-    }
-
-    public function test_webp_conversion_setting_is_saved_as_a_boolean_with_a_quality_value(): void
-    {
-        $this->actingAs(User::factory()->create())
             ->patch('/settings', $this->validSettingsPayload([
+                'fetch_timeout' => '45',
+                'fetch_backoff' => '5, 50',
                 'images_convert_to_webp' => '1',
                 'images_webp_quality' => '67',
             ]))
             ->assertSessionHasNoErrors()
             ->assertRedirect('/settings');
 
+        $this->assertSame(45, settings('fetch.timeout'));
+        $this->assertSame([5, 50], settings('fetch.backoff'));
         $this->assertTrue(settings('images.convert_to_webp'));
         $this->assertSame(67, settings('images.webp_quality'));
+        $this->assertFalse(settings('screenshots.enabled'));
     }
 
     public function test_cloudflare_api_token_is_encrypted_and_never_rendered_back(): void
@@ -94,16 +88,6 @@ class SettingsTest extends TestCase
         $this->assertTrue(settings('screenshots.enabled'));
         $this->assertSame(str_repeat('a', 32), settings('screenshots.cloudflare_account_id'));
         $this->assertSame('short-token', app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token'));
-    }
-
-    public function test_general_settings_form_can_be_saved_without_screenshot_fields(): void
-    {
-        $this->actingAs(User::factory()->create())
-            ->patch('/settings', $this->validSettingsPayload())
-            ->assertSessionHasNoErrors()
-            ->assertRedirect('/settings');
-
-        $this->assertFalse(settings('screenshots.enabled'));
     }
 
     public function test_cloudflare_api_token_can_be_removed(): void

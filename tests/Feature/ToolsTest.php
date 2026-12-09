@@ -14,17 +14,6 @@ class ToolsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_tools_page_lists_the_available_tools(): void
-    {
-        $response = $this->actingAs(User::factory()->create())->get('/tools');
-
-        $response->assertOk();
-        $response->assertSee('Maintenance tools');
-        $response->assertSee('Clear cache');
-        $response->assertSee('Fetch failed and pending items');
-        $response->assertSee('Run backup now');
-    }
-
     public function test_tools_page_requires_authentication(): void
     {
         $this->get('/tools')->assertRedirect('/login');

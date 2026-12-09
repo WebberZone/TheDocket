@@ -117,6 +117,7 @@ class SensitiveActionConfirmationTest extends TestCase
             ->assertSessionHasNoErrors();
 
         $this->assertSame('New Name', $user->fresh()->name);
+        $this->assertNotNull($user->fresh()->email_verified_at);
     }
 
     public function test_changing_the_email_needs_the_current_password(): void
@@ -133,5 +134,6 @@ class SensitiveActionConfirmationTest extends TestCase
         $this->patch('/profile', ['name' => $user->name, 'email' => 'new@example.com', 'current_password' => 'password'])
             ->assertSessionHasNoErrors();
         $this->assertSame('new@example.com', $user->fresh()->email);
+        $this->assertNull($user->fresh()->email_verified_at);
     }
 }

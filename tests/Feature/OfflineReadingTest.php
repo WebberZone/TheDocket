@@ -145,6 +145,8 @@ class OfflineReadingTest extends TestCase
         $this->actingAs($this->user)->post('/logout')
             ->assertRedirect('/')
             ->assertHeader('Clear-Site-Data', '"cache", "storage"');
+
+        $this->assertGuest();
     }
 
     public function test_the_service_worker_asks_for_the_route_the_app_serves(): void

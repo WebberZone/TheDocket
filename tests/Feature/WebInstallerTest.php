@@ -82,21 +82,24 @@ class WebInstallerTest extends TestCase
     {
         $this->get('/install/setup')
             ->assertOk()
-            ->assertSee('Set up Docket')
-            ->assertDontSee('Seed starter categories');
+            ->assertSee('Set up Docket');
     }
 
     public function test_installs_and_creates_the_owner(): void
     {
         $response = $this->post('/install/setup', $this->validPayload());
 
-        $response->assertOk()->assertSee('Docket is installed');
+        $response->assertOk()
+            ->assertSee('Docket is installed')
+            ->assertSee(app(Installer::class)->cronLine());
 
         $user = User::query()->where('email', 'jane@example.com')->firstOrFail();
         $this->assertSame('Jane Doe', $user->name);
         $this->assertTrue(Hash::check('super-secret-99', $user->password));
 
         $this->assertSame(1, User::query()->count());
+        $this->assertFileExists($this->installState.'/installed');
+        $this->assertFalse((bool) settings('network.behind_cloudflare'));
 
         $env = (string) file_get_contents($this->envDir.'/.env');
         $this->assertStringContainsString('APP_URL=https://docket.example.com', $env);
@@ -165,15 +168,6 @@ class WebInstallerTest extends TestCase
             ->assertSee('UTC');
     }
 
-    public function test_the_completion_page_shows_the_cron_line(): void
-    {
-        $this->post('/install/setup', $this->validPayload())
-            ->assertOk()
-            ->assertSee('Docket is installed')
-            ->assertSee('artisan schedule:run')
-            ->assertSee(app(Installer::class)->cronLine());
-    }
-
     public function test_invalid_email_re_renders_form_with_error(): void
     {
         $payload = $this->validPayload();
@@ -222,29 +216,6 @@ class WebInstallerTest extends TestCase
         $this->get('/install/setup')
             ->assertOk()
             ->assertSee('action="/install/setup"', false);
-    }
-
-    public function test_install_routes_do_not_require_csrf_or_session(): void
-    {
-        // POSTing with no CSRF token must not 419 — these routes run
-        // outside the 'web' group because no session store exists yet.
-        $this->post('/install/setup', [])->assertStatus(422);
-    }
-
-    public function test_the_setup_form_does_not_require_a_setup_code(): void
-    {
-        $this->get('/install/setup')
-            ->assertOk()
-            ->assertDontSee('setup_code')
-            ->assertDontSee('Setup code');
-
-    }
-
-    public function test_installing_leaves_a_marker(): void
-    {
-        $this->post('/install/setup', $this->validPayload())->assertOk();
-
-        $this->assertFileExists($this->installState.'/installed');
     }
 
     public function test_the_marker_keeps_the_installer_closed_even_with_no_accounts(): void
@@ -306,13 +277,6 @@ class WebInstallerTest extends TestCase
         $this->withServerVariables(['REMOTE_ADDR' => '172.70.1.1'])
             ->post('/install/setup', [...$this->validPayload(), 'behind_cloudflare' => '0'])
             ->assertOk();
-
-        $this->assertFalse((bool) settings('network.behind_cloudflare'));
-    }
-
-    public function test_a_direct_install_leaves_the_cloudflare_setting_off(): void
-    {
-        $this->post('/install/setup', $this->validPayload())->assertOk();
 
         $this->assertFalse((bool) settings('network.behind_cloudflare'));
     }

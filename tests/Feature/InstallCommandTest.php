@@ -51,7 +51,7 @@ class InstallCommandTest extends TestCase
             '--name' => 'Jane Doe',
             '--email' => 'jane@example.com',
             '--password' => 'super-secret-99',
-            '--timezone' => 'UTC',
+            '--timezone' => 'Europe/Dublin',
         ])->assertSuccessful();
 
         $user = User::query()->where('email', 'jane@example.com')->firstOrFail();
@@ -67,21 +67,9 @@ class InstallCommandTest extends TestCase
         // fine to carry through).
         $this->assertDoesNotMatchRegularExpression('/^DOCKET_USER_/m', $env);
         $this->assertMatchesRegularExpression('/^APP_KEY="?base64:/m', $env);
-        $this->assertStringContainsString('APP_TIMEZONE=UTC', $env);
+        $this->assertStringContainsString('APP_TIMEZONE=Europe/Dublin', $env);
         $this->assertStringNotContainsString('super-secret-99', $env);
-    }
-
-    public function test_the_timezone_option_is_written_to_env(): void
-    {
-        $this->artisan('docket:install', [
-            '--url' => 'https://docket.example.com',
-            '--name' => 'Jane Doe',
-            '--email' => 'jane@example.com',
-            '--password' => 'super-secret-99',
-            '--timezone' => 'Europe/Dublin',
-        ])->assertSuccessful();
-
-        $this->assertStringContainsString('APP_TIMEZONE=Europe/Dublin', $this->envContents());
+        $this->assertFileExists($this->installState.'/installed');
     }
 
     public function test_a_non_local_install_writes_production_env_values(): void
@@ -251,17 +239,5 @@ class InstallCommandTest extends TestCase
 
         $this->assertSame(['owner@example.com'], User::query()->pluck('email')->all());
         $this->assertStringNotContainsString('someone@example.com', $this->envContents());
-    }
-
-    public function test_installing_leaves_the_installed_marker(): void
-    {
-        $this->artisan('docket:install', [
-            '--url' => 'http://localhost',
-            '--email' => 'jane@example.com',
-            '--password' => 'super-secret-99',
-            '--no-interaction' => true,
-        ])->assertSuccessful();
-
-        $this->assertFileExists($this->installState.'/installed');
     }
 }
