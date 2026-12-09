@@ -18,6 +18,7 @@ return new class() extends Migration
             $table->foreignId('item_id')->constrained()->cascadeOnDelete();
             $table->foreignId('reading_list_id')->constrained()->cascadeOnDelete();
             $table->primary(['item_id', 'reading_list_id']);
+            $table->index('reading_list_id');
         });
     }
 

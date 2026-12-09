@@ -53,11 +53,17 @@ return new class() extends Migration
             // web | bookmarklet | share | api | pocket
             $table->string('source', 16)->default('web');
 
-            // pending | fetched | failed
+            // pending | fetched | no_article | failed
             $table->string('fetch_status', 16)->default('pending');
             $table->text('fetch_error')->nullable();
             $table->unsignedInteger('fetch_attempts')->default(0);
             $table->timestamp('fetched_at')->nullable();
+
+            // Optional browser screenshot preview, on the private disk.
+            $table->string('screenshot_path')->nullable();
+            $table->string('screenshot_status', 16)->nullable();
+            $table->timestamp('screenshot_requested_at')->nullable();
+            $table->timestamp('screenshot_at')->nullable();
 
             // When the link was saved. Separate from created_at so a Pocket
             // import keeps the original date while created_at records when
