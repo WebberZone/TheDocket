@@ -39,7 +39,7 @@ class ImportStatus
      */
     public function start(array $files): void
     {
-        $this->discardFiles();
+        $this->discardOtherUploads(array_column($files, 'path'));
 
         $this->write('running', new ImportResult(), checkpoint: [
             'file' => $files[0],
@@ -66,16 +66,22 @@ class ImportStatus
         return (int) ($this->current()['restarts'] ?? 0);
     }
 
+    /**
+     * Marked finished before its files go, so a process killed between
+     * the two never leaves "running" pointing at deleted files.
+     */
     public function finish(ImportResult $result): void
     {
-        $this->discardFiles();
+        $checkpoint = $this->current()['checkpoint'] ?? null;
         $this->write('finished', $result);
+        $this->discardFiles($checkpoint);
     }
 
     public function fail(ImportResult $result, string $message): void
     {
-        $this->discardFiles();
+        $checkpoint = $this->current()['checkpoint'] ?? null;
         $this->write('failed', $result, $message);
+        $this->discardFiles($checkpoint);
     }
 
     /**
@@ -120,12 +126,38 @@ class ImportStatus
     }
 
     /**
-     * Delete the uploaded files the current checkpoint still refers to.
+     * One browser import runs at a time, so anything else in imports/ is
+     * left over from one that was abandoned or killed before it started
+     * (a ZIP unpacked, then the request cut off). The command line
+     * unpacks into imports/cli-* folders of its own and cleans up itself.
+     *
+     * @param  list<string>  $keep
      */
-    protected function discardFiles(): void
+    protected function discardOtherUploads(array $keep): void
     {
-        $checkpoint = $this->current()['checkpoint'] ?? null;
+        $disk = Storage::disk('local');
+        $keepFolders = array_map('dirname', $keep);
 
+        foreach ($disk->files('imports') as $path) {
+            if (! in_array($path, $keep, true)) {
+                $disk->delete($path);
+            }
+        }
+
+        foreach ($disk->directories('imports') as $folder) {
+            if (! in_array($folder, $keepFolders, true) && ! str_starts_with(basename($folder), 'cli-')) {
+                $disk->deleteDirectory($folder);
+            }
+        }
+    }
+
+    /**
+     * Delete the uploaded files a checkpoint refers to.
+     *
+     * @param  Checkpoint|null  $checkpoint
+     */
+    protected function discardFiles(?array $checkpoint): void
+    {
         if (! is_array($checkpoint)) {
             return;
         }

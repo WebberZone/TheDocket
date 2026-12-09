@@ -6,6 +6,7 @@ use App\Http\Controllers\ImportController;
 use App\Jobs\FetchItemContent;
 use App\Jobs\ImportPocketCsv;
 use App\Models\Item;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\ImportResult;
 use App\Services\ImportStatus;
@@ -13,6 +14,7 @@ use App\Services\PocketExportArchive;
 use App\Services\PocketImporter;
 use App\Services\SchedulerHeartbeat;
 use Illuminate\Contracts\Queue\Job;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
@@ -20,6 +22,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Mockery;
@@ -289,6 +292,105 @@ class PocketImportQueueTest extends TestCase
         $this->assertSame([], $checkpoint['remaining']);
         Storage::disk('local')->assertMissing('imports/abc/part-0000.csv');
         Queue::assertPushed(ImportPocketCsv::class, fn (ImportPocketCsv $next): bool => $next->sequence === 2);
+    }
+
+    public function test_a_slice_killed_while_moving_between_zip_parts_leaves_a_usable_checkpoint(): void
+    {
+        Queue::fake([FetchItemContent::class]);
+        $disk = Storage::disk('local');
+        $files = [];
+
+        foreach ([0, 1] as $part) {
+            $path = "imports/abc/part-000{$part}.csv";
+            $disk->put($path, $this->csv(2, $part * 100 + 1));
+            [$columns, $offset] = app(PocketImporter::class)->header($disk->path($path));
+            $files[] = ['path' => $path, 'offset' => $offset, 'columns' => $columns];
+        }
+
+        app(ImportStatus::class)->start($files);
+
+        // The host kills the slice as it starts reading the second part. A
+        // kill cannot be caught, so record exactly what it would leave
+        // behind (the saved status and the files on disk) at that moment.
+        $secondPart = (string) $disk->get('imports/abc/part-0001.csv');
+        $importer = Mockery::mock(PocketImporter::class);
+        $importer->shouldReceive('importRows')->andReturnUsing(function (string $path, int $offset, array $columns, ImportResult $result, ?float $deadline) use (&$snapshot, &$filesLeft): ?int {
+            if (str_ends_with($path, 'part-0001.csv')) {
+                $snapshot = app(ImportStatus::class)->current();
+                $filesLeft = Storage::disk('local')->allFiles('imports');
+
+                throw new RuntimeException('Killed');
+            }
+
+            return app(PocketImporter::class)->importRows($path, $offset, $columns, $result, $deadline);
+        });
+
+        (new ImportPocketCsv(1, afterResponse: true))->handle($importer, app(ImportStatus::class));
+
+        $this->assertSame('imports/abc/part-0001.csv', $snapshot['checkpoint']['file']['path']);
+        $this->assertSame(1, $snapshot['sequence']);
+        $this->assertSame(['imports/abc/part-0001.csv'], $filesLeft);
+
+        // Put back what the kill left and resume from it: nothing is lost.
+        $disk->put('imports/abc/part-0001.csv', $secondPart);
+        Setting::query()->where('key', ImportStatus::KEY)->update(['value' => $snapshot]);
+        (new ImportPocketCsv(1, afterResponse: true))->handle(app(PocketImporter::class), app(ImportStatus::class));
+
+        $this->assertSame('finished', app(ImportStatus::class)->current()['state']);
+        $this->assertSame(4, Item::query()->count());
+    }
+
+    public function test_on_the_database_queue_a_link_is_never_saved_without_its_fetch(): void
+    {
+        config(['queue.default' => 'database']);
+        // Queueing fails, as a process killed after saving would leave it.
+        Schema::drop('jobs');
+
+        try {
+            app(PocketImporter::class)->import($this->csvFile(3));
+            $this->fail('Queueing the fetch should have failed.');
+        } catch (QueryException) {
+        }
+
+        $this->assertSame(0, Item::query()->count());
+    }
+
+    public function test_an_import_is_marked_finished_before_its_files_are_deleted(): void
+    {
+        Queue::fake([FetchItemContent::class]);
+        $path = 'imports/abc/part-0000.csv';
+        Storage::disk('local')->put($path, $this->csv(2));
+        [$columns, $offset] = app(PocketImporter::class)->header(Storage::disk('local')->path($path));
+        app(ImportStatus::class)->start([['path' => $path, 'offset' => $offset, 'columns' => $columns]]);
+
+        // Record whether the file still existed when each state was saved.
+        $fileThere = [];
+        Setting::saved(function (Setting $setting) use (&$fileThere, $path): void {
+            if ($setting->key === ImportStatus::KEY) {
+                $fileThere[$setting->value['state']] = Storage::disk('local')->exists($path);
+            }
+        });
+
+        (new ImportPocketCsv(1, afterResponse: true))->handle(app(PocketImporter::class), app(ImportStatus::class));
+
+        $this->assertTrue($fileThere['finished']);
+        Storage::disk('local')->assertMissing($path);
+    }
+
+    public function test_starting_an_import_clears_files_left_by_an_earlier_one(): void
+    {
+        $disk = Storage::disk('local');
+        $disk->put('imports/orphan/part-0000.csv', 'left by a killed upload');
+        $disk->put('imports/old.csv', 'left by a killed upload');
+        $disk->put('imports/cli-abc/part-0000.csv', 'a command-line import running now');
+        $disk->put('imports/new/part-0000.csv', 'this upload');
+
+        app(ImportStatus::class)->start([$this->checkpointFile('imports/new/part-0000.csv')]);
+
+        $this->assertFalse($disk->exists('imports/orphan'));
+        $disk->assertMissing('imports/old.csv');
+        $disk->assertExists('imports/cli-abc/part-0000.csv');
+        $disk->assertExists('imports/new/part-0000.csv');
     }
 
     public function test_with_no_cron_a_slice_stops_at_its_checkpoint_and_the_import_page_carries_on(): void

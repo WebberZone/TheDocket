@@ -153,15 +153,21 @@ class ImportPocketCsv implements ShouldQueue
                     break;
                 }
 
-                $disk->delete($file['path']);
-
                 if ($remaining === []) {
+                    // Removes the last file with the checkpoint.
                     $status->finish($result);
 
                     return;
                 }
 
+                // Save the move to the next part before deleting the one
+                // just finished, so a slice killed between the two leaves
+                // a checkpoint whose file still exists. The sequence stays
+                // this slice's own: it is still the one working.
+                $finished = $file['path'];
                 $file = array_shift($remaining);
+                $status->advance($this->sequence, ['file' => $file, 'remaining' => $remaining], $result);
+                $disk->delete($finished);
 
                 if ($deadline !== null && microtime(true) >= $deadline) {
                     break;

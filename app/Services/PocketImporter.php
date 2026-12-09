@@ -143,8 +143,15 @@ class PocketImporter
      */
     protected function importChunk(array $rows, array $columns, ImportResult $result, array &$seen, int $spacing): void
     {
+        // On the database queue the fetch job is written in the same
+        // transaction as its link, so a process killed part-way leaves both
+        // or neither: never a saved link that nothing will fetch. Any other
+        // queue is only told after the commit, so the sync queue never
+        // fetches inside the transaction.
+        $atomic = $this->queueSharesDatabase();
+
         /** @var list<Item> $created */
-        $created = DB::transaction(function () use ($rows, $columns, $result, &$seen): array {
+        $created = DB::transaction(function () use ($rows, $columns, $result, &$seen, $atomic, $spacing): array {
             $created = [];
 
             foreach ($rows as $row) {
@@ -193,19 +200,38 @@ class PocketImporter
 
                 $item->attachTagNames($tags);
                 $seen[$normalised] = $item->id;
-                $created[] = $item;
                 $result->created++;
+
+                if ($atomic) {
+                    $this->queueFetch($item, $result, $spacing);
+                } else {
+                    $created[] = $item;
+                }
             }
 
             return $created;
         });
 
-        // Queued after the commit, so a sync queue never fetches inside
-        // the transaction.
         foreach ($created as $item) {
-            FetchItemContent::dispatch($item)->delay(now()->addSeconds($result->queued * $spacing));
-            $result->queued++;
+            $this->queueFetch($item, $result, $spacing);
         }
+    }
+
+    protected function queueFetch(Item $item, ImportResult $result, int $spacing): void
+    {
+        FetchItemContent::dispatch($item)->delay(now()->addSeconds($result->queued * $spacing));
+        $result->queued++;
+    }
+
+    /**
+     * Whether queued jobs are rows in the application's own database.
+     */
+    protected function queueSharesDatabase(): bool
+    {
+        $default = config('queue.default');
+
+        return config("queue.connections.{$default}.driver") === 'database'
+            && (config("queue.connections.{$default}.connection") ?? config('database.default')) === config('database.default');
     }
 
     /**
