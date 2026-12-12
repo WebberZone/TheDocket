@@ -22,8 +22,21 @@
                         @if ($plainToken)
                             <div class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-4">
                                 <p class="text-sm font-medium text-amber-900">{{ __('Your new token. Copy it now: it will not be shown again.') }}</p>
-                                <input type="text" readonly value="{{ $plainToken }}" data-select-on-click
-                                    class="mt-2 block w-full rounded-md border-amber-300 bg-white font-mono text-sm shadow-sm">
+                                <label for="new-api-token" class="sr-only">{{ __('New API token') }}</label>
+                                <div class="mt-2 flex items-center gap-2">
+                                    <input id="new-api-token" type="text" readonly value="{{ $plainToken }}" data-select-on-click
+                                        class="block min-w-0 w-full rounded-md border-amber-300 bg-white font-mono text-sm shadow-sm">
+                                    <button type="button" data-copy-target="#new-api-token" data-copy-feedback="#new-api-token-copy-feedback"
+                                        aria-label="{{ __('Copy API token') }}"
+                                        class="shrink-0 cursor-pointer rounded-md border border-amber-300 bg-white p-2 text-amber-900 hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700">
+                                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                                            <rect x="8" y="8" width="12" height="12" rx="2" />
+                                            <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
+                                        </svg>
+                                        <span class="sr-only">{{ __('Copy API token') }}</span>
+                                    </button>
+                                </div>
+                                <p id="new-api-token-copy-feedback" class="mt-2 text-sm text-amber-900" role="status" aria-live="polite" aria-atomic="true"></p>
                             </div>
                         @endif
 

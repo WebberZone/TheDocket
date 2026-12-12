@@ -34,7 +34,15 @@ export default function behaviours(root) {
             if (text) {
                 const label = copyButton.dataset.copyLabel ?? copyButton.textContent;
                 copyButton.dataset.copyLabel = label;
+                const feedback = copyButton.dataset.copyFeedback
+                    ? document.querySelector(copyButton.dataset.copyFeedback)
+                    : null;
                 const show = (message) => {
+                    if (feedback instanceof HTMLElement) {
+                        feedback.textContent = message;
+                        setTimeout(() => { feedback.textContent = ''; }, 3000);
+                        return;
+                    }
                     copyButton.textContent = message;
                     setTimeout(() => { copyButton.textContent = label; }, 3000);
                 };
@@ -53,7 +61,8 @@ export default function behaviours(root) {
                     } catch {
                         copied = false;
                     }
-                    show(copied ? 'Copied' : (/Mac|iPhone|iPad/.test(navigator.userAgent) ? 'Press ⌘C' : 'Press Ctrl+C'));
+                    const shortcut = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘C' : 'Ctrl+C';
+                    show(copied ? 'Copied' : `Couldn’t copy automatically. The text is selected; press ${shortcut}.`);
                 };
                 if (navigator.clipboard?.writeText) {
                     navigator.clipboard.writeText(text).then(() => show('Copied'), fallback);
