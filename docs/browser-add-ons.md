@@ -1,10 +1,10 @@
 ---
 title: Browser add-ons coming soon
-description: Chrome and Firefox add-ons for saving pages to your own self-hosted Docket library are coming soon.
+description: Chrome, Firefox and Safari add-ons for saving pages to your own self-hosted Docket library are coming soon.
 order: 4
 ---
 
-The Docket add-ons for Chrome and Firefox are coming soon. Each person will connect an add-on to their own self-hosted Docket site; there is no shared Docket service or account. The store links will be added after their listings are approved.
+The Docket add-ons for Chrome, Firefox and Safari are coming soon. Each person will connect an add-on to their own self-hosted Docket site; there is no shared Docket service or account. Store links will be added after the listings are approved. Safari requires a containing app for installation on macOS and iOS; the browser-extension source package alone is not an installable Safari app.
 
 ## Set it up after installation
 

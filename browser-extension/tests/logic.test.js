@@ -94,8 +94,9 @@ test('formats save, duplicate, authentication and API errors', () => {
 test('browser manifests use narrow invocation permissions and Firefox data disclosures', async () => {
     const chromeManifest = JSON.parse(await readFile(new URL('../manifest.chrome.json', import.meta.url)));
     const firefoxManifest = JSON.parse(await readFile(new URL('../manifest.firefox.json', import.meta.url)));
+    const safariManifest = JSON.parse(await readFile(new URL('../manifest.safari.json', import.meta.url)));
 
-    for (const manifest of [chromeManifest, firefoxManifest]) {
+    for (const manifest of [chromeManifest, firefoxManifest, safariManifest]) {
         assert.equal(manifest.manifest_version, 3);
         assert.deepEqual(manifest.permissions, ['activeTab', 'storage']);
         assert.equal('content_scripts' in manifest, false);
@@ -113,6 +114,7 @@ test('browser manifests use narrow invocation permissions and Firefox data discl
         'browsingActivity',
         'websiteContent',
     ]);
+    assert.equal('browser_specific_settings' in safariManifest, false);
 });
 
 test('store images have the expected dimensions', async () => {

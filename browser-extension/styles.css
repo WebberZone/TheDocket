@@ -59,6 +59,10 @@ input[type="password"] {
     padding: 11px 12px;
     border: 1px solid #aab9b4;
     border-radius: 7px;
+    background-color: #fff;
+    color: #17211f;
+    color-scheme: light;
+    -webkit-text-fill-color: #17211f;
     font: inherit;
 }
 

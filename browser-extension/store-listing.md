@@ -53,3 +53,7 @@ The add-on asks for access only to your configured Docket site. HTTPS is require
 **Data collection declaration:** Required data: `authenticationInfo`, `browsingActivity`, `websiteContent`. The token is an authentication credential; the active page URL and title are sent only when the user invokes the add-on to save that page. No page body, cookies, analytics or data to WebberZone are collected.
 
 **Listing assets:** Use `store-assets/setup.png` as a screenshot. Provide the privacy notice URL above.
+
+## Safari
+
+Safari uses the same web-extension source, packaged inside a containing app for macOS and iOS. Apple's Safari Web Extension Packager creates the Xcode project from `dist/docket-safari-extension/`; local Mac testing can temporarily load that folder in Safari's Developer settings. The web-extension zip is not a direct App Store or end-user install package. See Apple's [packaging guide](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari) and [App Store Connect distribution guide](https://developer.apple.com/documentation/safariservices/packaging-and-distributing-safari-web-extensions-with-app-store-connect).

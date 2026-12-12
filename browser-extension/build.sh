@@ -7,9 +7,11 @@ staging_dir="$(mktemp -d)"
 trap 'rm -rf "$staging_dir"' EXIT
 
 mkdir -p "$output_dir"
-rm -f "$output_dir/docket-chrome.zip" "$output_dir/docket-firefox.zip"
+rm -rf "$output_dir/docket-safari-extension"
+rm -f "$output_dir/docket-chrome.zip" "$output_dir/docket-firefox.zip" \
+    "$output_dir/docket-safari-extension.zip"
 
-for browser in chrome firefox; do
+for browser in chrome firefox safari; do
     package_dir="$staging_dir/docket-$browser"
     mkdir -p "$package_dir/icons"
     cp "$script_dir/manifest.$browser.json" "$package_dir/manifest.json"
@@ -17,7 +19,12 @@ for browser in chrome firefox; do
         "$script_dir/options.js" "$script_dir/logic.js" "$script_dir/styles.css" \
         "$script_dir/PRIVACY.md" "$package_dir/"
     cp "$script_dir/icons/icon-128.png" "$package_dir/icons/"
-    (cd "$package_dir" && zip -qr "$output_dir/docket-$browser.zip" .)
+    if [ "$browser" = safari ]; then
+        cp -R "$package_dir" "$output_dir/docket-safari-extension"
+        (cd "$package_dir" && zip -qr "$output_dir/docket-safari-extension.zip" .)
+    else
+        (cd "$package_dir" && zip -qr "$output_dir/docket-$browser.zip" .)
+    fi
 done
 
 echo "Built packages in $output_dir"

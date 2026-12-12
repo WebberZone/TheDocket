@@ -1,6 +1,6 @@
-# Docket browser add-on
+# Docket browser extensions
 
-Save the current page to a self-hosted Docket site from Chrome or Firefox. The add-on uses Docket's existing `POST /api/items` endpoint and needs no server-side changes.
+Save the current page to a self-hosted Docket site from Chrome, Firefox or Safari. All three use the same save flow and Docket's existing `POST /api/items` endpoint; no server-side changes are needed.
 
 ## Connect your Docket site
 
@@ -14,7 +14,13 @@ Use HTTPS for your Docket site. HTTP is supported only for `localhost` and `127.
 
 ## Build packages
 
-Run `./browser-extension/build.sh` from the repository root. It creates `browser-extension/dist/docket-chrome.zip` and `browser-extension/dist/docket-firefox.zip`, each with `manifest.json` at the archive root for direct store submission. The source tree contains separate manifests for each browser and shares the popup, settings page and API logic. Extract the matching package to test it as an unpacked add-on.
+Run `./browser-extension/build.sh` from the repository root. It creates the Chrome and Firefox store packages and a Safari web-extension package at `browser-extension/dist/docket-safari-extension/` (also zipped as `docket-safari-extension.zip`). The manifests keep access optional until the user connects a Docket site; all browser builds share the popup, settings page and API logic.
+
+### Safari local testing and distribution
+
+On macOS, Safari can temporarily load the Safari package without Xcode: open **Safari → Settings → Advanced** and enable web developer features, then open the **Developer** tab and click **Add Temporary Extension…**. Select the `docket-safari-extension` folder. Safari removes temporary extensions when it quits or after 24 hours. The settings page still requires the user to enter their Docket base URL and API token, then approve access to that site.
+
+Safari extensions require a containing app for durable installation. Apple's [Safari Web Extension Packager](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari) can create a macOS and iOS Xcode project from the folder. With Xcode installed, run `xcrun safari-web-extension-packager --copy-resources browser-extension/dist/docket-safari-extension` from the repository root and choose the target platforms when prompted. The extension can also be submitted to the web packager in App Store Connect. An iOS build needs that app wrapper; the extension zip alone is not installable on iPhone or iPad. App Store/TestFlight distribution also needs the relevant Apple developer account and signing setup. None of those signing or store steps are part of this source build.
 
 ## Store listing drafts
 

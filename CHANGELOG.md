@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Added
+
+- Build a Safari web extension from the same source as the Chrome and Firefox add-ons. The build produces a folder for local testing and a ZIP for packaging in an Apple app.
+
 ## [0.18.0] - 2026-12-09
 
 ### Changed

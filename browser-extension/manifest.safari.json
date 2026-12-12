@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "Docket – Save to Docket",
+  "version": "1.0.0",
+  "description": "Save the current page to your self-hosted Docket library.",
+  "icons": {
+    "128": "icons/icon-128.png"
+  },
+  "action": {
+    "default_title": "Save to Docket",
+    "default_popup": "popup.html",
+    "default_icon": "icons/icon-128.png"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "permissions": [
+    "activeTab",
+    "storage"
+  ],
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ]
+}
