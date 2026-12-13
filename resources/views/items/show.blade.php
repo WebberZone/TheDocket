@@ -174,6 +174,7 @@
 
             @if (! $pending || settings('screenshots.enabled'))
                 <div class="mb-6 flex flex-wrap items-start gap-3 font-sans">
+                    <a href="{{ route('items.images', $item) }}" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Manage images') }}</a>
                     @if (! $pending)
                         <form method="post" action="{{ route('items.retry', $item) }}" class="m-0">
                             @csrf

@@ -6,7 +6,8 @@
     $refreshFailed = $failed && $item->fetched_at !== null;
     $pending = $item->fetch_status === \App\Enums\FetchStatus::Pending;
     $noArticle = $item->fetch_status === \App\Enums\FetchStatus::NoArticle;
-$previewPath = $item->screenshot_path ?: $item->lead_image_path;
+    $previewPath = $item->screenshot_path ?: $item->lead_image_path;
+    $previewUrl = $previewPath ? app(\App\Services\ThumbnailService::class)->url($item, $previewPath) : asset('images/preview-placeholder.svg');
 @endphp
 <li class="flex gap-3 px-4 py-4 sm:px-5">
     <div class="pt-1">
@@ -110,7 +111,7 @@ $previewPath = $item->screenshot_path ?: $item->lead_image_path;
     </div>
 
     <a href="{{ route('items.show', $item) }}" class="block shrink-0" tabindex="-1" aria-hidden="true">
-        <img src="{{ $previewPath ? route('items.image', ['item' => $item, 'filename' => $previewPath], false) : asset('images/preview-placeholder.svg') }}" alt=""
+        <img src="{{ $previewUrl }}" alt=""
             loading="lazy" class="h-16 w-20 rounded-md object-cover sm:h-20 sm:w-28">
     </a>
 </li>

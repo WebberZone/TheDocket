@@ -29,6 +29,7 @@ const ASSET = /\/build\/assets\/[^"'\s)]+/g;
 
 // A sync is skipped if one finished this recently.
 const MIN_INTERVAL = 30 * 1000;
+const IMAGE_CONCURRENCY = 4;
 
 self.addEventListener('install', (event) => {
     event.waitUntil(
@@ -120,7 +121,10 @@ async function get(path) {
     }
 }
 
+let cancelled = false;
+
 async function clear() {
+    cancelled = true;
     await caches.delete(ARTICLES);
     await caches.delete(ASSETS);
 }
@@ -130,7 +134,13 @@ let finishedAt = 0;
 
 function sync() {
     if (!running && Date.now() - finishedAt >= MIN_INTERVAL) {
+        cancelled = false;
         running = runSync().finally(() => {
+            // A cache write already in flight can finish after logout.
+            if (cancelled) {
+                return clear();
+            }
+        }).finally(() => {
             running = null;
             finishedAt = Date.now();
         });
@@ -167,8 +177,13 @@ async function runSync() {
     const cache = await caches.open(ARTICLES);
     const previous = await readIndex(cache);
     const kept = [];
+    const imageUrls = new Set();
 
     for (const item of items) {
+        if (cancelled) {
+            return;
+        }
+
         const before = previous.get(item.url);
         let stored = Boolean(before && await cache.match(item.url));
         let version = stored ? before.version : null;
@@ -177,9 +192,19 @@ async function runSync() {
         if (version !== item.version) {
             const page = await get(item.fetch_url);
 
+            if (cancelled) {
+                return;
+            }
+
             if (page) {
                 assets = [...new Set((await page.clone().text()).match(ASSET) || [])];
+
+                if (cancelled) {
+                    return;
+                }
+
                 await cache.put(item.url, page);
+
                 stored = true;
                 version = item.version;
             }
@@ -191,26 +216,59 @@ async function runSync() {
             continue;
         }
 
-        for (const src of item.images) {
-            if (!(await cache.match(src))) {
-                const image = await get(src);
-
-                if (image) {
-                    await cache.put(src, image);
-                }
-            }
-        }
-
+        item.images.forEach((src) => imageUrls.add(src));
         kept.push({ ...item, version, assets });
     }
 
+    await downloadImages(cache, imageUrls);
+
+    if (cancelled) {
+        return;
+    }
+
     await storeAssets(kept);
+
+    if (cancelled) {
+        return;
+    }
+
     await prune(cache, kept);
+
+    if (cancelled) {
+        return;
+    }
 
     await cache.put(INDEX_KEY, new Response(
         JSON.stringify({ syncedAt: new Date().toISOString(), items: kept }),
         { headers: { 'Content-Type': 'application/json' } }
     ));
+}
+
+async function downloadImages(cache, urls) {
+    const iterator = urls.values();
+    const workers = Array.from({ length: Math.min(IMAGE_CONCURRENCY, urls.size) }, async () => {
+        for (const src of iterator) {
+            if (cancelled) {
+                return;
+            }
+
+            try {
+                if (await cache.match(src)) {
+                    continue;
+                }
+
+                const image = await get(src);
+
+                if (image && !cancelled) {
+                    await cache.put(src, image);
+                }
+            } catch (error) {
+                // A failed image is retried on the next sync.
+            }
+        }
+    });
+
+    await Promise.all(workers);
 }
 
 async function readIndex(cache) {
@@ -238,13 +296,21 @@ async function storeAssets(kept) {
     const cache = await caches.open(ASSETS);
 
     for (const path of wanted) {
+        if (cancelled) {
+            return;
+        }
+
         if (!(await cache.match(path))) {
             const asset = await get(path);
 
-            if (asset) {
+            if (asset && !cancelled) {
                 await cache.put(path, asset);
             }
         }
+    }
+
+    if (cancelled) {
+        return;
     }
 
     for (const request of await cache.keys()) {

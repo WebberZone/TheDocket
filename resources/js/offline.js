@@ -9,7 +9,7 @@
  *  - Clears the offline copies before a form marked data-clears-offline
  *    (log out) submits.
  */
-export const ARTICLES_CACHE = 'docket-articles';
+export const ARTICLES_CACHE = 'docket-articles-v2';
 export const PENDING_KEY = 'docket.pendingProgress';
 
 function loggedIn() {

@@ -13,16 +13,26 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class ItemImageController extends Controller
 {
-    public function __invoke(Item $item, string $filename): StreamedResponse
+    public function __invoke(string $item, string $filename): StreamedResponse
     {
-        $path = $item->storageDirectory().'/'.$filename;
+        return $this->serve($item, $filename, $filename, ImageLocaliser::mimeFor($filename));
+    }
+
+    public function thumbnail(string $item, string $filename): StreamedResponse
+    {
+        return $this->serve($item, 'thumbnails/'.$filename, $filename, 'image/webp');
+    }
+
+    protected function serve(string $itemId, string $relativePath, string $filename, string $mime): StreamedResponse
+    {
+        $item = Item::query()->select('id')->findOrFail($itemId);
+        $path = $item->storageDirectory().'/'.$relativePath;
         $disk = Storage::disk(Item::DISK);
 
         abort_unless($disk->exists($path), 404);
 
         return $disk->response($path, $filename, [
-            'Content-Type' => ImageLocaliser::mimeFor($filename),
-            // Filenames are content-addressed by image bytes.
+            'Content-Type' => $mime,
             'Cache-Control' => 'private, max-age=31536000, immutable',
             'Content-Security-Policy' => "default-src 'none'",
         ]);

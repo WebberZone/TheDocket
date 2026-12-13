@@ -4,9 +4,11 @@ description: Install Docket as a PWA and choose which saved articles are availab
 order: 4
 ---
 
-Docket can keep selected saved articles on a device for offline reading. Install the site as a Progressive Web App from your browser, then open the item's offline action while connected.
+In **Settings**, set **Articles kept for offline reading** to the number of recent Inbox articles you want on each device. The default is 30. Set it to 0 to turn off offline copies.
 
-The service worker stores selected article pages and their local images. The offline page shows what is currently stored on this device; it does not make the whole library available offline automatically.
+Open Docket while signed in and online. Each device automatically saves the newest Inbox articles that have a readable copy. Docket downloads up to four missing images at a time and skips images already stored on that device. The offline page lists the articles available to read.
+
+When you remove an image, archive a link or delete an article, each device removes its offline copy of that content on the next successful sync.
 
 Offline copies are device-specific. They do not replace the server-side article and image files or a proper backup. Logging out clears the saved offline copies from that browser.
 

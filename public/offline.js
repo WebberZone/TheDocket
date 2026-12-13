@@ -11,7 +11,7 @@
         return;
     }
 
-    caches.open('docket-articles')
+    caches.open('docket-articles-v2')
         .then(function (cache) { return cache.match('/__docket/offline-index'); })
         .then(function (response) { return response ? response.json() : { items: [] }; })
         .then(function (index) {

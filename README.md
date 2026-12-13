@@ -94,6 +94,27 @@ for a new item and `200` when the link was already saved, with the item
 requests a minute. Tokens are Laravel Sanctum personal access tokens; only
 a hash is stored, and revoking one on the Settings page stops it at once.
 
+## Article images
+
+Use **Media library** to browse images across all articles and remove files
+in bulk. Docket indexes existing files during migration and updates each
+article’s entries when its images change. If you restore or change files
+outside Docket, run `php artisan docket:index-media` to rebuild the index.
+
+Use **Optimise selected** or **Optimise all** to convert saved JPEG and PNG images to WebP in the background. Docket keeps the smaller file.
+
+Open **Manage images** in the reader to check storage use or remove images
+without deleting the article. A refresh can download the images again.
+
+On servers with GD and WebP support, Docket creates private 224 × 160
+thumbnails for new featured images and screenshots. Lists use the original
+when a smaller thumbnail is unavailable. To generate previews for an
+existing library, run the following command from the application directory.
+
+```sh
+php artisan docket:generate-thumbnails
+```
+
 ## Reading offline
 
 Install Docket on the device (**Add to Home screen** on Android or iOS, or

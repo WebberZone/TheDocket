@@ -20,6 +20,15 @@ class GdWebpEncoder implements WebpEncoder
             return null;
         }
 
+        return $this->encodeImage($image, $quality);
+    }
+
+    public function encodeImage(\GdImage $image, int $quality): ?string
+    {
+        if (! imageistruecolor($image) && ! imagepalettetotruecolor($image)) {
+            return null;
+        }
+
         ob_start();
 
         try {
@@ -37,7 +46,6 @@ class GdWebpEncoder implements WebpEncoder
             return is_string($encoded) && $encoded !== '' ? $encoded : null;
         } finally {
             ob_end_clean();
-            imagedestroy($image);
         }
     }
 }

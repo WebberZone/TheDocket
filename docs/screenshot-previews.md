@@ -31,4 +31,4 @@ The preview shows a 1280 × 1600 viewport, not a full-page archive. Docket store
 - Check the **Screenshot provider** status in **Settings**. Both the account ID and API token must be present before captures can run.
 - If the Cloudflare request fails, check that the token has **Browser Run – Edit** permission for the configured account and review Browser Run usage in Cloudflare.
 - If captures stay pending, check **Settings → Background tasks** and make sure the scheduler or queue worker is running.
-- Turn screenshots off to stop new captures. Existing screenshots remain private. To remove saved screenshots, delete them from the private `storage/app/items/` directory after making a backup.
+- Turn screenshots off to stop new captures. Existing screenshots remain private. To remove a screenshot, open the article and choose [Manage images](/docs/reading/#manage-images).
