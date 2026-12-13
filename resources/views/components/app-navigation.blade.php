@@ -65,10 +65,10 @@
             <div class="min-w-0 flex-1">
                 <p class="truncate text-sm font-medium text-white">{{ Auth::user()->name }}</p>
                 <div class="flex items-center gap-3 text-xs text-slate-400">
-                    <a href="{{ route('profile.edit') }}" class="flex h-6 items-center hover:text-white"><span>Profile</span></a>
+                    <a href="{{ route('profile.edit') }}" class="flex h-6 items-center hover:text-white"><span class="uppercase tracking-wide">Profile</span></a>
                     <form method="POST" action="{{ route('logout') }}" class="flex" data-clears-offline>
                         @csrf
-                        <button type="submit" class="flex h-6 cursor-pointer items-center hover:text-white"><span>Log out</span></button>
+                        <button type="submit" class="flex h-6 cursor-pointer items-center hover:text-white"><span class="uppercase tracking-wide">Log out</span></button>
                     </form>
                 </div>
             </div>

@@ -9,21 +9,22 @@ notes: the release workflow extracts a version's section from it
 
 ### Added
 
+- Browse saved images across articles in the **Media library**. Switch between grid and list views, search by article title, filter by role, sort by size and remove selected images together.
+- Open **Manage images** in the reader to see storage use and remove individual images or all images from an article. Docket removes the associated thumbnails, empty links and captions while keeping the article text and your reading position.
+- Optimise one, several or all eligible JPEG and PNG images in the background. Docket replaces originals only when WebP saves space. Check progress, review storage savings and retry failed conversions in the **Media library**.
 - Build a Safari web extension from the same source as the Chrome and Firefox add-ons. The build produces a folder for local testing and a ZIP for packaging in an Apple app.
-
-- Optimise existing JPEG and PNG images in the Media library with background WebP conversion, progress, storage savings and retries.
-- Browse saved images across articles in the **Media library**. Search by article title, filter by role, sort by size and remove selected images together.
-- Open **Manage images** in the reader to see how much space an article uses for images and remove individual files or all its images while keeping the text and reading position.
 
 ### Changed
 
-- Show small WebP thumbnails in lists when the server supports them. The reader keeps the full-size images.
+- Use small private WebP thumbnails for featured images and screenshots in reading lists when the server supports them. Run `php artisan docket:generate-thumbnails` to generate previews for existing images. The reader keeps full-size images.
+- Serve private images using only the article ID, avoiding a database read of the full article text and HTML for every image.
 - Download up to four missing images at a time when saving articles for offline reading.
+- Run PHP checks alongside the frontend and site builds in CI. Share the built frontend assets with the PHP tests and remove redundant and obsolete test cases.
 
 ### Fixed
 
 - Read the offline article list from the same cache that stores the articles and clear that cache on logout.
-- Look up only the article ID when serving a private image. Previously each image request loaded the full article text and HTML from SQLite.
+- Align **Profile** and **Log out** in the desktop sidebar.
 
 ## [0.18.0] - 2026-12-09
 
