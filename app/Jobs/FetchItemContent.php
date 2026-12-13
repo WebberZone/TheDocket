@@ -10,7 +10,9 @@ use App\Services\Extraction\ArticleExtractor;
 use App\Services\Fetching\SafeHttpClient;
 use App\Services\HtmlSanitiser;
 use App\Services\ImageLocaliser;
+use App\Services\MediaIndex;
 use App\Services\ScreenshotDispatcher;
+use App\Services\ThumbnailService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Jobs\SyncJob;
@@ -84,6 +86,8 @@ class FetchItemContent implements ShouldQueue
         ArticleExtractor $extractor,
         HtmlSanitiser $sanitiser,
         ImageLocaliser $images,
+        ThumbnailService $thumbnails,
+        MediaIndex $media,
         ScreenshotDispatcher $screenshots,
     ): void {
         // Run after the response on hosts without a queue: FPM would
@@ -157,6 +161,11 @@ class FetchItemContent implements ShouldQueue
                     && $previousLeadImage !== $item->screenshot_path) {
                     Storage::disk(Item::DISK)->delete($item->storageDirectory().'/'.$previousLeadImage);
                 }
+                if ($previousLeadImage !== $item->screenshot_path) {
+                    $thumbnails->delete($item, $previousLeadImage);
+                }
+
+                $media->syncItem($item);
 
                 try {
                     $screenshots->dispatch($item);
@@ -202,17 +211,30 @@ class FetchItemContent implements ShouldQueue
         $words = HtmlSanitiser::wordCount($text);
         $wordsPerMinute = max(1, (int) settings('words_per_minute'));
 
+        $previousLeadImage = $item->lead_image_path;
+        $leadImage = $downloads->lead($article->leadImageUrl);
+
         $item->forceFill([
             'content_html' => $html,
             'content_text' => $text,
             'excerpt' => $article->excerpt ?? Str::limit(str_replace("\n", ' ', $text), 280),
             'word_count' => $words,
             'reading_time' => $words > 0 ? (int) max(1, ceil($words / $wordsPerMinute)) : 0,
-            'lead_image_path' => $downloads->lead($article->leadImageUrl),
+            'lead_image_path' => $leadImage,
             'fetch_status' => FetchStatus::Fetched,
             'fetch_error' => null,
             'fetched_at' => now(),
         ])->save();
+
+        if ($leadImage !== null) {
+            $thumbnails->generate($item, $leadImage);
+        }
+
+        if ($previousLeadImage !== $leadImage && $previousLeadImage !== $item->screenshot_path) {
+            $thumbnails->delete($item, $previousLeadImage);
+        }
+
+        $media->syncItem($item);
 
         try {
             $screenshots->dispatch($item);

@@ -11,6 +11,20 @@ notes: the release workflow extracts a version's section from it
 
 - Build a Safari web extension from the same source as the Chrome and Firefox add-ons. The build produces a folder for local testing and a ZIP for packaging in an Apple app.
 
+- Optimise existing JPEG and PNG images in the Media library with background WebP conversion, progress, storage savings and retries.
+- Browse saved images across articles in the **Media library**. Search by article title, filter by role, sort by size and remove selected images together.
+- Open **Manage images** in the reader to see how much space an article uses for images and remove individual files or all its images while keeping the text and reading position.
+
+### Changed
+
+- Show small WebP thumbnails in lists when the server supports them. The reader keeps the full-size images.
+- Download up to four missing images at a time when saving articles for offline reading.
+
+### Fixed
+
+- Read the offline article list from the same cache that stores the articles and clear that cache on logout.
+- Look up only the article ID when serving a private image. Previously each image request loaded the full article text and HTML from SQLite.
+
 ## [0.18.0] - 2026-12-09
 
 ### Changed

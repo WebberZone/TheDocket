@@ -40,6 +40,10 @@ export default () => ({
         return this.action === 'tag';
     },
 
+    clear() {
+        this.selected = [];
+    },
+
     toggleAll() {
         this.selected = this.all ? [] : [...this.ids];
     },

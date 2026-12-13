@@ -17,12 +17,32 @@ Choose a link in Inbox, Archive, Favourites, a tag or a list to open its saved a
 - **Refresh article** fetches the article and its images again. The current saved copy remains available while it works; reload the reader after about a minute to check for the result.
 - **Edit title, tags and lists** lets you organise the current link. A link can have several tags and belong to several lists.
 
+## Browse the media library
+
+Choose **Media library** in the sidebar to see images across the whole library, including archived articles. Switch between the grid and list, search by article title, filter by image type or sort by size to find the largest files.
+
+Choose **Optimise** on one image or select several and choose **Optimise selected**. **Optimise all** covers the entire library, even when filters are active. You can leave the page and return to check progress, bytes saved and any failures.
+
+Docket uses the WebP quality in Settings even when automatic conversion is off. It replaces eligible JPEG and PNG files only when the result is smaller. Screenshots, animations and unused files are skipped.
+
+An image used in several places in one article appears once, with each of its roles. The storage total includes thumbnails. **Unused** files are still on disk but no longer appear in the article or its previews.
+
+Select the images you want to remove on the current page and confirm the removal. This removes the selected files and their thumbnails from the articles shown. Other articles keep their own copies.
+
+## Manage images
+
+Open **Manage images** in the reader to see the images saved for this article and how much space they take up. The total includes list thumbnails. A file used in more than one place counts once.
+
+Remove an individual image or choose **Remove all images** and confirm. Removing a file removes every use of it in this article, including its thumbnail. Your article text, reading position, tags and lists stay in place. Other articles keep their own copies.
+
+Each device drops deleted images the next time it synchronises. Refreshing the article or capturing another screenshot can save images again.
+
 ## Reading position
 
 Docket saves your position in the article and restores it when you return, including on another signed-in device. Progress is sent while you read and when you leave the page. If you are offline, the browser queues the latest position and sends it when the connection returns.
 
 ## Offline reading
 
-The offline action stores selected article pages and their local images on the current device. It does not automatically make the whole library available offline. See [Offline reading](/docs/offline-reading/) for setup and limits.
+Docket keeps the newest readable Inbox articles and their saved images on each device. See [Offline reading](/docs/offline-reading/) for setup and limits.
 
 Links inside an extracted article open in a new browser tab. Docket adds `noopener noreferrer nofollow` to those links for safety and privacy.

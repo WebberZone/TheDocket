@@ -8,7 +8,11 @@ use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ItemImageController;
+use App\Http\Controllers\ItemImageManagementController;
 use App\Http\Controllers\ItemStateController;
+use App\Http\Controllers\MediaController;
+use App\Http\Controllers\MediaDeletionController;
+use App\Http\Controllers\MediaOptimizationController;
 use App\Http\Controllers\OfflineController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReadingListController;
@@ -23,6 +27,12 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth')->group(
     function () {
         Route::get('/', DashboardController::class)->name('dashboard');
+        Route::get('media', MediaController::class)->name('media.index');
+        Route::get('media/optimise/status', [MediaOptimizationController::class, 'status'])->name('media.optimize.status');
+        Route::post('media/optimise', [MediaOptimizationController::class, 'store'])->name('media.optimize');
+        Route::post('media/optimise/all', [MediaOptimizationController::class, 'store'])->name('media.optimize.all');
+        Route::post('media/optimise/retry', [MediaOptimizationController::class, 'store'])->name('media.optimize.retry');
+        Route::post('media/remove', MediaDeletionController::class)->name('media.destroy');
         Route::get('capture', CaptureController::class)->name('capture.index');
         Route::get('downloads/Share to Docket.shortcut', [CaptureController::class, 'download'])->name('capture.shortcut.download');
         Route::get('status', StatusController::class)->name('status');
@@ -37,6 +47,11 @@ Route::middleware('auth')->group(
         Route::post('items', [ItemController::class, 'store'])->name('items.store');
         Route::post('items/bulk', BulkItemController::class)->name('items.bulk');
         Route::get('items/{item}/offline', [ItemController::class, 'offline'])->name('items.offline');
+        Route::get('items/{item}/images', [ItemImageManagementController::class, 'show'])->name('items.images');
+        Route::delete('items/{item}/images', [ItemImageManagementController::class, 'destroy'])->name('items.images.destroy');
+        Route::delete('items/{item}/images/{filename}/remove', [ItemImageManagementController::class, 'destroy'])
+            ->where('filename', ImageLocaliser::FILENAME_PATTERN)
+            ->name('items.image.destroy');
         Route::get('items/{item}', [ItemController::class, 'show'])->name('items.show');
         Route::patch('items/{item}', [ItemController::class, 'update'])->name('items.update');
         Route::delete('items/{item}', [ItemController::class, 'destroy'])->name('items.destroy');
@@ -52,8 +67,14 @@ Route::middleware('auth')->group(
         Route::post('items/{item}/progress', [ItemStateController::class, 'progress'])->name('items.progress');
 
         Route::get('items/{item}/images/{filename}/view', ItemImageController::class)
+            ->whereNumber('item')
             ->where('filename', ImageLocaliser::FILENAME_PATTERN)
             ->name('items.image');
+
+        Route::get('items/{item}/thumbnails/{filename}/view', [ItemImageController::class, 'thumbnail'])
+            ->whereNumber('item')
+            ->where('filename', ImageLocaliser::FILENAME_PATTERN.'\\.webp')
+            ->name('items.thumbnail');
 
         // What the service worker keeps on the device for offline reading.
         Route::get('offline/articles', OfflineController::class)->name('offline.articles');

@@ -69,7 +69,7 @@ export default function dialogs(root) {
         event.preventDefault();
         event.stopImmediatePropagation();
         const submitter = event.submitter;
-        if (await confirm(form.dataset.confirm, { destructive: true, title: 'Are you sure?' })) {
+        if (await confirm(submitter?.dataset.confirm || form.dataset.confirm, { destructive: true, title: 'Are you sure?' })) {
             approvedForms.add(form);
             if (submitter instanceof HTMLElement) form.requestSubmit(submitter);
             else form.requestSubmit();

@@ -4,6 +4,8 @@ namespace App\Jobs;
 
 use App\Models\Item;
 use App\Services\CloudflareBrowserRun;
+use App\Services\MediaIndex;
+use App\Services\ThumbnailService;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
@@ -48,6 +50,7 @@ class CaptureItemScreenshot implements ShouldQueue
 
     public function handle(CloudflareBrowserRun $browserRun): void
     {
+        $thumbnails = app(ThumbnailService::class);
         if (! settings('screenshots.enabled') || ! $browserRun->configured()) {
             $this->item->forceFill(['screenshot_status' => 'failed'])->saveQuietly();
 
@@ -69,12 +72,20 @@ class CaptureItemScreenshot implements ShouldQueue
             'screenshot_at' => now(),
         ])->save();
 
+        $thumbnails->generate($this->item, $filename);
+
         if (is_string($previous)
             && preg_match('/^[a-f0-9]{64}\.jpg$/', $previous) === 1
             && $previous !== $filename
             && $previous !== $this->item->lead_image_path) {
             Storage::disk(Item::DISK)->delete($this->item->storageDirectory().'/'.$previous);
         }
+
+        if ($previous !== $filename && $previous !== $this->item->lead_image_path) {
+            $thumbnails->delete($this->item, $previous);
+        }
+
+        app(MediaIndex::class)->syncItem($this->item);
     }
 
     public function failed(?Throwable $exception): void

@@ -1,0 +1,97 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Item;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
+
+class ThumbnailService
+{
+    public function __construct(protected GdWebpEncoder $encoder) {}
+
+    public function pathFor(Item $item, string $filename): string
+    {
+        return $item->storageDirectory().'/thumbnails/'.$filename.'.webp';
+    }
+
+    public function url(Item $item, string $filename): string
+    {
+        return $this->previewUrl($item->id, $filename, Storage::disk(Item::DISK)->exists($this->pathFor($item, $filename)));
+    }
+
+    public function previewUrl(int $itemId, string $filename, bool $hasThumbnail): string
+    {
+        return $hasThumbnail
+            ? route('items.thumbnail', [$itemId, $filename.'.webp'], false)
+            : route('items.image', [$itemId, $filename], false);
+    }
+
+    public function generate(Item $item, string $filename): ?string
+    {
+        $disk = Storage::disk(Item::DISK);
+        $sourcePath = $item->storageDirectory().'/'.$filename;
+
+        if (! $this->encoder->available() || ! preg_match('/^'.ImageLocaliser::FILENAME_PATTERN.'$/', $filename)) {
+            return null;
+        }
+
+        try {
+            $path = $this->pathFor($item, $filename);
+            if ($disk->exists($path) || ! $disk->exists($sourcePath)) {
+                return null;
+            }
+
+            $bytes = $disk->get($sourcePath);
+            if ($bytes === null || ! ImageOptimizer::safeDimensions($bytes)) {
+                return null;
+            }
+
+            $source = @imagecreatefromstring($bytes);
+            if ($source === false) {
+                return null;
+            }
+
+            $width = imagesx($source);
+            $height = imagesy($source);
+            $target = imagecreatetruecolor(224, 160);
+
+            if (function_exists('imagealphablending') && function_exists('imagesavealpha')) {
+                imagealphablending($target, false);
+                imagesavealpha($target, true);
+                $transparent = imagecolorallocatealpha($target, 0, 0, 0, 127);
+                imagefill($target, 0, 0, $transparent);
+            }
+
+            $scale = max(224 / $width, 160 / $height);
+            $cropWidth = min($width, (int) round(224 / $scale));
+            $cropHeight = min($height, (int) round(160 / $scale));
+            $sourceX = (int) floor(($width - $cropWidth) / 2);
+            $sourceY = (int) floor(($height - $cropHeight) / 2);
+
+            imagecopyresampled($target, $source, 0, 0, $sourceX, $sourceY, 224, 160, $cropWidth, $cropHeight);
+
+            $thumbnail = $this->encoder->encodeImage($target, (int) settings('images.webp_quality'));
+            if ($thumbnail === null || strlen($thumbnail) >= strlen($bytes) || (new \finfo(FILEINFO_MIME_TYPE))->buffer($thumbnail) !== 'image/webp') {
+                return null;
+            }
+
+            if (! $disk->put($path, $thumbnail)) {
+                return null;
+            }
+
+            return 'thumbnails/'.$filename.'.webp';
+        } catch (Throwable $exception) {
+            report($exception);
+
+            return null;
+        }
+    }
+
+    public function delete(Item $item, ?string $filename): void
+    {
+        if (is_string($filename) && preg_match('/^'.ImageLocaliser::FILENAME_PATTERN.'$/', $filename)) {
+            Storage::disk(Item::DISK)->delete($this->pathFor($item, $filename));
+        }
+    }
+}

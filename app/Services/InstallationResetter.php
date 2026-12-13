@@ -73,6 +73,12 @@ class InstallationResetter
 
     protected function deleteLibraryRows(): void
     {
+        if (Schema::hasTable('media_optimization_batches')) {
+            DB::table('media_optimization_batch_items')->delete();
+            DB::table('media_optimization_batches')->delete();
+            DB::table('media_optimization_batches')->insert(['id' => 1]);
+        }
+
         if (Schema::hasTable('items')) {
             DB::table('items')->delete();
         }
