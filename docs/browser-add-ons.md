@@ -1,14 +1,14 @@
 ---
-title: Browser add-ons coming soon
-description: Chrome, Firefox and Safari add-ons for saving pages to your own self-hosted Docket library are coming soon.
+title: Browser add-ons
+description: Save the current page to your self-hosted Docket from the WebberZone browser add-on.
 order: 4
 ---
 
-The Docket add-ons for Chrome, Firefox and Safari are coming soon. Each person will connect an add-on to their own self-hosted Docket site; there is no shared Docket service or account. Store links will be added after the listings are approved. Safari requires a containing app for installation on macOS and iOS; the browser-extension source package alone is not an installable Safari app.
+**WebberZone Docket – Save to Docket** saves the current page to a self-hosted Docket installation; there is no shared Docket service or account. Install it from its Chrome Web Store or Firefox Browser Add-ons listing when available. Until then, the source packages can be built from the [Docket repository](https://github.com/WebberZone/TheDocket/tree/master/browser-extension). Safari requires a containing app for installation on macOS and iOS; the source package alone is not an installable Safari app.
 
 ## Set it up after installation
 
-The add-on is open source and its source is available in the [Docket repository](https://github.com/WebberZone/TheDocket/tree/master/browser-extension). Once it is available in your browser's store, install **Docket – Save to Docket** and follow these steps.
+For local testing, build the packages with `./browser-extension/build.sh` and extract the package. In Chrome, open `chrome://extensions`, enable Developer mode, then choose **Load unpacked** and select the extracted folder. In Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, then select the extracted `manifest.json`. See Google's [load an unpacked extension guide](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) and Mozilla's [temporary add-on guide](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/). For regular use, install **WebberZone Docket – Save to Docket** from its official browser listing when available.
 
 ## Connect your Docket site
 
@@ -22,7 +22,9 @@ Use HTTPS for your Docket site. HTTP is allowed only for `localhost` and `127.0.
 
 ## Save a page
 
-Open an HTTP or HTTPS page and click the Docket toolbar button. The add-on sends that page's URL and title to the configured Docket API. Docket saves the link to your library and fetches its readable copy in the background. Clicking again reports that the page is already saved.
+Open an HTTP or HTTPS page and click the Docket toolbar button. The add-on sends that page's URL and title to the configured Docket API. A success message confirms that the link is saved; Docket fetches its readable copy in the background. Choose **Open in Docket** to view the saved item. Clicking again reports that the page is already saved and offers the same link.
+
+Browser settings pages, extension stores and other non-web tabs cannot be saved. If Docket is unavailable, the add-on reports that it could not reach the site; check the site address and connection, then try again. If a token has been revoked, the add-on reports that Docket rejected it. Create a new token in Docket and replace the saved token in add-on settings.
 
 The add-on does not read the page body, cookies, or browsing history. It sends nothing until you click its button, and it sends the request directly to the Docket site you configured. The API token stays in local browser extension storage and is not sent to WebberZone.
 

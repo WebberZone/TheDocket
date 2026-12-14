@@ -1,9 +1,10 @@
-import { apiEndpoint, fetchJsonWithTimeout, isSupportedPageUrl, normaliseDocketUrl, permissionPattern, SaveTimeoutError, saveResultMessage } from './logic.js';
+import { apiEndpoint, fetchJsonWithTimeout, isSupportedPageUrl, itemPageUrl, normaliseDocketUrl, permissionPattern, SaveTimeoutError, saveResultMessage } from './logic.js';
 
 const isFirefox = typeof globalThis.browser?.runtime?.getBrowserInfo === 'function';
 const extensionApi = isFirefox ? globalThis.browser : globalThis.chrome ?? globalThis.browser;
 const statusElement = document.querySelector('#status');
 const settingsButton = document.querySelector('#settings');
+const openDocketButton = document.querySelector('#open-docket');
 
 function callApi(target, method, ...args) {
     if (isFirefox) {
@@ -35,6 +36,12 @@ function showSettingsButton() {
 
 settingsButton.addEventListener('click', () => {
     callApi(extensionApi.runtime, 'openOptionsPage');
+});
+
+openDocketButton.addEventListener('click', () => {
+    if (openDocketButton.dataset.url) {
+        callApi(extensionApi.tabs, 'create', { url: openDocketButton.dataset.url });
+    }
 });
 
 async function saveCurrentPage() {
@@ -80,6 +87,13 @@ async function saveCurrentPage() {
 
         const message = saveResultMessage(status, data.created === true);
         showStatus(message, !ok);
+
+        const itemUrl = ok ? itemPageUrl(docketUrl, data.data?.id) : null;
+
+        if (itemUrl) {
+            openDocketButton.dataset.url = itemUrl;
+            openDocketButton.classList.remove('hidden');
+        }
     } catch (error) {
         if (error instanceof SaveTimeoutError) {
             showStatus(error.message, true);

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { apiEndpoint, fetchJsonWithTimeout, isSupportedPageUrl, normaliseDocketUrl, permissionPattern, SaveTimeoutError, saveResultMessage } from '../logic.js';
+import { apiEndpoint, fetchJsonWithTimeout, isSupportedPageUrl, itemPageUrl, normaliseDocketUrl, permissionPattern, SaveTimeoutError, saveResultMessage } from '../logic.js';
 
 test('gives up on a request that gets no response in time', async () => {
     const hangingFetch = (url, { signal }) => new Promise((resolve, reject) => {
@@ -56,6 +56,14 @@ test('accepts Docket site URLs and builds the API endpoint, including a path pre
     assert.equal(apiEndpoint('https://app.thedocket.uk/'), 'https://app.thedocket.uk/api/items');
 });
 
+test('item links use only the configured instance and a valid numeric ID', () => {
+    assert.equal(itemPageUrl('https://docket.example', 42), 'https://docket.example/items/42');
+    assert.equal(itemPageUrl('https://docket.example/reading/', 42), 'https://docket.example/reading/items/42');
+    for (const id of [undefined, null, '', '42', 'https://example.com', 0, -1, 1.2, Number.MAX_SAFE_INTEGER + 1]) {
+        assert.equal(itemPageUrl('https://docket.example', id), null);
+    }
+});
+
 test('accepts HTTP only for local development hosts', () => {
     assert.equal(normaliseDocketUrl('http://localhost:8000/'), 'http://localhost:8000');
     assert.equal(apiEndpoint('http://127.0.0.1:8000'), 'http://127.0.0.1:8000/api/items');
@@ -83,8 +91,8 @@ test('allows only regular web pages to be saved', () => {
 });
 
 test('formats save, duplicate, authentication and API errors', () => {
-    assert.equal(saveResultMessage(201, true), 'Saved to Docket.');
-    assert.equal(saveResultMessage(200, false), 'This page is already in Docket.');
+    assert.equal(saveResultMessage(201, true), 'Link saved to Docket. Extraction will run in the background.');
+    assert.equal(saveResultMessage(200, false), 'This link is already saved in Docket.');
     assert.match(saveResultMessage(401, false), /rejected this token/);
     assert.match(saveResultMessage(422, false), /could not save this page/);
     assert.match(saveResultMessage(429, false), /too quickly/);
@@ -98,6 +106,7 @@ test('browser manifests use narrow invocation permissions and Firefox data discl
 
     for (const manifest of [chromeManifest, firefoxManifest, safariManifest]) {
         assert.equal(manifest.manifest_version, 3);
+        assert.equal(manifest.name, 'WebberZone Docket – Save to Docket');
         assert.deepEqual(manifest.permissions, ['activeTab', 'storage']);
         assert.equal('content_scripts' in manifest, false);
         assert.equal('host_permissions' in manifest, false);

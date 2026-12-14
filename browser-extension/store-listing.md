@@ -2,7 +2,7 @@
 
 ## Chrome Web Store
 
-**Name:** Docket – Save to Docket
+**Name:** WebberZone Docket – Save to Docket
 
 **Short description:** Save the current page to your self-hosted Docket library.
 
@@ -36,7 +36,7 @@ The add-on asks for access only to your configured Docket site. HTTPS is require
 
 ## Firefox Add-ons
 
-**Name:** Docket – Save to Docket
+**Name:** WebberZone Docket – Save to Docket
 
 **Summary:** Save the current page to your self-hosted Docket library.
 

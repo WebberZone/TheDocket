@@ -41,6 +41,10 @@ export function apiEndpoint(value) {
     return docketUrl.href;
 }
 
+export function itemPageUrl(value, id) {
+    return Number.isSafeInteger(id) && id > 0 ? `${normaliseDocketUrl(value)}/items/${id}` : null;
+}
+
 export function permissionPattern(value) {
     const endpoint = new URL(value);
 
@@ -130,5 +134,7 @@ export function saveResultMessage(status, created) {
         return `Docket returned an error (${status}). Check your site and try again.`;
     }
 
-    return created ? 'Saved to Docket.' : 'This page is already in Docket.';
+    return created
+        ? 'Link saved to Docket. Extraction will run in the background.'
+        : 'This link is already saved in Docket.';
 }

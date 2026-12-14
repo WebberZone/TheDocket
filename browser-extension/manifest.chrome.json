@@ -1,6 +1,6 @@
 {
   "manifest_version": 3,
-  "name": "Docket – Save to Docket",
+  "name": "WebberZone Docket – Save to Docket",
   "version": "1.0.0",
   "description": "Save the current page to your self-hosted Docket library.",
   "icons": {

@@ -1,4 +1,4 @@
-# Docket browser extensions
+# WebberZone Docket browser extensions
 
 Save the current page to a self-hosted Docket site from Chrome, Firefox or Safari. All three use the same save flow and Docket's existing `POST /api/items` endpoint; no server-side changes are needed.
 
