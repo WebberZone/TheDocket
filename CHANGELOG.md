@@ -5,6 +5,22 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Added
+
+- Save named views of your library by reading state, reading time, search terms, tags and source. Refine the results without changing the saved view.
+- Choose **Keep as link** after a failed fetch. You can try fetching the article again later from the reader.
+- Open a new or previously saved link directly from the WebberZone Docket browser add-on.
+
+### Security
+
+- Turn on optional authenticator app verification in **Settings → Security**. Save the one-time recovery codes in case you lose access to your app.
+
+### Fixed
+
+- Keep your saved article when a refresh returns a landing page.
+
 ## [0.19.0] - 2026-12-13
 
 ### Added
