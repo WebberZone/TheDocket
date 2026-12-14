@@ -58,7 +58,13 @@ class TwoFactorAuthenticationTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->post(route('two-factor.enable'))->assertRedirect();
+        $this->be($user);
+        $this->from(route('settings.edit'))->post(route('two-factor.enable'))->assertRedirect(route('password.confirm'));
+        $this->assertNull($user->fresh()->two_factor_secret);
+        $this->post(route('password.confirm'), ['password' => 'password'])->assertRedirect(route('settings.edit'));
+        $this->assertNull($user->fresh()->two_factor_secret);
+        $this->post(route('two-factor.enable'))->assertRedirect();
+        $this->get(route('settings.edit'))->assertSee('Setup key:');
         $remember = $user->getRememberToken();
         $pending = $user->fresh();
         $this->assertNotNull($pending->two_factor_secret);
@@ -126,7 +132,10 @@ class TwoFactorAuthenticationTest extends TestCase
         $this->delete(route('two-factor.disable'))->assertRedirect(route('password.confirm'));
         $this->assertSame($original, $user->fresh()->recoveryCodes());
 
-        $this->actingAs($user)->post(route('two-factor.regenerate-recovery-codes'))->assertRedirect();
+        $this->post(route('two-factor.regenerate-recovery-codes'))->assertRedirect(route('password.confirm'));
+        $this->post(route('password.confirm'), ['password' => 'password'])->assertRedirect();
+        $this->assertSame($original, $user->fresh()->recoveryCodes());
+        $this->post(route('two-factor.regenerate-recovery-codes'))->assertRedirect();
         $this->assertEmpty(array_intersect($original, $user->fresh()->recoveryCodes()));
         $this->delete(route('two-factor.disable'))->assertRedirect();
         $this->assertFalse($user->fresh()->hasEnabledTwoFactorAuthentication());
