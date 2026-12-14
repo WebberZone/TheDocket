@@ -97,7 +97,8 @@ class ReaderTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->get("/items/{$item->id}")
             ->assertOk()
-            ->assertSee('This page looks like a homepage or landing page rather than an article.')
+            ->assertSee('Refresh article')
+            ->assertSee('Docket saved this link without an article.')
             ->assertSee('Open the original')
             ->assertDontSee('Try again');
     }

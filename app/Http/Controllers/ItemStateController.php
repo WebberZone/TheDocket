@@ -51,6 +51,18 @@ class ItemStateController extends Controller
         return $this->respond($request, $item, 'Removed from favourites.');
     }
 
+    public function keepLink(Request $request, Item $item): JsonResponse|RedirectResponse
+    {
+        abort_unless($item->fetch_status === FetchStatus::Failed && ! $item->hasArticle(), 409);
+
+        $item->forceFill([
+            'fetch_status' => FetchStatus::NoArticle,
+            'fetch_error' => null,
+        ])->save();
+
+        return $this->respond($request, $item, 'Link kept. You can fetch the article later from the reader.');
+    }
+
     public function retry(Request $request, Item $item): JsonResponse|RedirectResponse
     {
         $item->forceFill([
@@ -61,7 +73,9 @@ class ItemStateController extends Controller
 
         app(FetchDispatcher::class)->dispatch($item);
 
-        return $this->respond($request, $item, 'Refresh started. Your saved copy remains available. Check back in about a minute; some sites take longer.');
+        return $this->respond($request, $item, $item->hasArticle()
+            ? 'Refresh started. Your saved copy remains available. Check back in about a minute; some sites take longer.'
+            : 'Your link is saved. Docket is trying to fetch the article again.');
     }
 
     public function screenshot(Request $request, Item $item, ScreenshotDispatcher $screenshots): JsonResponse|RedirectResponse
