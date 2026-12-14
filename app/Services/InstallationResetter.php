@@ -19,7 +19,7 @@ class InstallationResetter
 
         DB::transaction(function (): void {
             $this->deleteLibraryRows();
-            $this->resetSequences(['items', 'tags', 'reading_lists']);
+            $this->resetSequences(['items', 'tags', 'reading_lists', 'saved_views']);
         });
 
         if (! Storage::disk(Item::DISK)->deleteDirectory('items')) {
@@ -53,7 +53,7 @@ class InstallationResetter
                     }
                 }
 
-                $this->resetSequences(['items', 'tags', 'reading_lists', 'personal_access_tokens', 'users', 'settings', 'jobs', 'failed_jobs']);
+                $this->resetSequences(['items', 'tags', 'reading_lists', 'saved_views', 'personal_access_tokens', 'users', 'settings', 'jobs', 'failed_jobs']);
             });
         } catch (\Throwable $exception) {
             $this->installer->cancelResetInstall();
@@ -83,7 +83,7 @@ class InstallationResetter
             DB::table('items')->delete();
         }
 
-        foreach (['tags', 'reading_lists'] as $table) {
+        foreach (['tags', 'reading_lists', 'saved_views'] as $table) {
             if (Schema::hasTable($table)) {
                 DB::table($table)->delete();
             }

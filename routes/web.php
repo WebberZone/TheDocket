@@ -17,6 +17,7 @@ use App\Http\Controllers\OfflineController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReadingListController;
 use App\Http\Controllers\SaveController;
+use App\Http\Controllers\SavedViewController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StatusController;
 use App\Http\Controllers\TagController;
@@ -43,6 +44,13 @@ Route::middleware('auth')->group(
         Route::get('favourites', [ItemController::class, 'index'])->defaults('view', 'favourites')->name('items.favourites');
         Route::get('search', [ItemController::class, 'index'])->defaults('view', 'search')->name('items.search');
         Route::get('tags/{tag}', [ItemController::class, 'tagged'])->whereNumber('tag')->name('items.tagged');
+
+        Route::get('saved-views', [SavedViewController::class, 'index'])->name('saved-views.index');
+        Route::post('saved-views', [SavedViewController::class, 'store'])->name('saved-views.store');
+        Route::get('saved-views/{savedView}/edit', [SavedViewController::class, 'edit'])->whereNumber('savedView')->name('saved-views.edit');
+        Route::get('saved-views/{savedView}', [SavedViewController::class, 'show'])->whereNumber('savedView')->name('saved-views.show');
+        Route::patch('saved-views/{savedView}', [SavedViewController::class, 'update'])->whereNumber('savedView')->name('saved-views.update');
+        Route::delete('saved-views/{savedView}', [SavedViewController::class, 'destroy'])->whereNumber('savedView')->name('saved-views.destroy');
 
         Route::post('items', [ItemController::class, 'store'])->name('items.store');
         Route::post('items/bulk', BulkItemController::class)->name('items.bulk');

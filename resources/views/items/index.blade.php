@@ -9,6 +9,9 @@
                     {{ $heading }}
                 </h1>
                 <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ $description }}</p>
+                @isset($savedView)
+                    <a href="{{ route('saved-views.edit', $savedView) }}" class="mt-1 inline-block text-sm text-teal-800 underline underline-offset-2">{{ __('Edit this saved view') }}</a>
+                @endisset
                 <p class="mt-1 text-sm text-slate-500">
                     @if ($q !== '')
                         {{ trans_choice(':count result for “:q”|:count results for “:q”', $items->total(), ['q' => $q]) }}
@@ -21,7 +24,7 @@
             <form method="get" action="{{ $view === 'search' ? route('items.search') : url()->current() }}"
                 class="flex flex-wrap items-center gap-2">
                 <label for="q" class="sr-only">{{ __('Search') }}</label>
-                <input id="q" name="q" type="search" value="{{ $q }}"
+                <input id="q" name="q" type="search" value="{{ $searchInput ?? $q }}"
                     placeholder="{{ $view === 'search' ? __('Search everything') : __('Search this list') }}"
                     class="w-56 rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
 
