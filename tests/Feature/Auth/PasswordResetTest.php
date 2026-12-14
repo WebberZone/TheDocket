@@ -24,6 +24,7 @@ class PasswordResetTest extends TestCase
 
         Notification::assertSentTo($user, ResetPassword::class, function ($notification) use ($user) {
             $this->get('/reset-password/'.$notification->token)->assertOk();
+            $this->withSession(['login.id' => $user->id, 'login.remember' => true]);
 
             $response = $this->post('/reset-password', [
                 'token' => $notification->token,
@@ -34,6 +35,8 @@ class PasswordResetTest extends TestCase
 
             $response
                 ->assertSessionHasNoErrors()
+                ->assertSessionMissing('login.id')
+                ->assertSessionMissing('login.remember')
                 ->assertRedirect(route('login'));
 
             return true;
