@@ -60,6 +60,7 @@ Route::middleware('auth')->group(
         Route::delete('items/{item}/archive', [ItemStateController::class, 'unarchive'])->name('items.archive.destroy');
         Route::post('items/{item}/favourite', [ItemStateController::class, 'favourite'])->name('items.favourite.store');
         Route::delete('items/{item}/favourite', [ItemStateController::class, 'unfavourite'])->name('items.favourite.destroy');
+        Route::post('items/{item}/keep-link', [ItemStateController::class, 'keepLink'])->name('items.keep-link');
         Route::post('items/{item}/retry', [ItemStateController::class, 'retry'])->name('items.retry');
         Route::post('items/{item}/screenshot', [ItemStateController::class, 'screenshot'])
             ->middleware('throttle:3,1')

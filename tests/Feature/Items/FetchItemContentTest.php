@@ -266,7 +266,7 @@ class FetchItemContentTest extends TestCase
         $this->assertStringContainsString('Could not find any article text', (string) $item->fetch_error);
     }
 
-    public function test_refetching_a_link_heavy_homepage_clears_the_bad_saved_copy(): void
+    private function fakeLandingPage(): void
     {
         $sections = '';
         for ($index = 1; $index <= 20; $index++) {
@@ -274,14 +274,26 @@ class FetchItemContentTest extends TestCase
         }
         $html = '<!doctype html><html><head><title>WebberZone</title><meta name="description" content="WordPress plugins for publishers"></head><body><main><h1>WebberZone</h1>'.$sections.'</main></body></html>';
         Http::fake([self::ARTICLE_URL => Http::response($html, 200, ['Content-Type' => 'text/html'])]);
+    }
+
+    public function test_a_landing_page_cannot_replace_an_existing_article(): void
+    {
+        $this->fakeLandingPage();
+        $saved = $this->item(['content_html' => '<p>Good saved article.</p>', 'content_text' => 'Good saved article.']);
+        foreach ([null, now()] as $date) {
+            $saved->update(['fetched_at' => $date]);
+            FetchItemContent::dispatchSync($saved);
+            $this->assertTrue($saved->refresh()->refreshFailed());
+            $this->assertSame('Good saved article.', $saved->content_text);
+        }
+    }
+
+    public function test_a_landing_page_without_an_article_clears_a_stale_preview(): void
+    {
+        $this->fakeLandingPage();
         $item = $this->item([
             'lead_image_url' => 'https://example.com/wrong-homepage-image.webp',
             'lead_image_path' => str_repeat('a', 64).'.webp',
-            'content_html' => '<p>Old inaccurate landing page copy.</p>',
-            'content_text' => 'Old inaccurate landing page copy.',
-            'word_count' => 5,
-            'reading_time' => 1,
-            'fetch_status' => FetchStatus::Fetched,
         ]);
         Storage::disk(Item::DISK)->put("items/{$item->id}/{$item->lead_image_path}", 'old featured image');
 
@@ -317,6 +329,35 @@ class FetchItemContentTest extends TestCase
         FetchItemContent::dispatchSync($item);
 
         $this->assertStringContainsString('Café culture', (string) $item->refresh()->content_text);
+    }
+
+    public function test_a_failed_link_can_be_kept_and_recovered_without_losing_organisation(): void
+    {
+        config(['queue.default' => 'sync', 'docket.images.enabled' => false]);
+        Http::fake([self::ARTICLE_URL => Http::sequence()
+            ->push('', 503)
+            ->push(file_get_contents(base_path('tests/Fixtures/article.html')), 200, ['Content-Type' => 'text/html'])]);
+        $item = $this->item(['read_progress' => 0.4, 'is_favourite' => true]);
+        $item->attachTagNames(['Books']);
+        $list = $item->readingLists()->create(['name' => 'Weekend']);
+        $this->actingAs(User::factory()->create());
+        FetchItemContent::dispatchSync($item);
+        $this->assertSame(FetchStatus::Failed, $item->refresh()->fetch_status);
+        $this->get('/unread')->assertSee('Keep as link');
+        $this->get("/items/{$item->id}")->assertSee('Keep as link');
+        $this->post("/items/{$item->id}/keep-link")->assertRedirect();
+        $this->assertSame(FetchStatus::NoArticle, $item->refresh()->fetch_status);
+        $this->assertNull($item->fetch_error);
+        $this->get("/items/{$item->id}")->assertSee('Refresh article');
+        $this->post("/items/{$item->id}/retry")->assertRedirect();
+        $this->assertSame(FetchStatus::Fetched, $item->refresh()->fetch_status);
+        $this->assertTrue($item->hasArticle());
+        $this->assertSame(0.4, $item->read_progress);
+        $this->assertTrue($item->is_favourite);
+        $this->assertTrue($item->readingLists->contains($list));
+        $this->assertSame(['Books'], $item->tags->pluck('name')->all());
+        $this->assertDatabaseCount('items', 1);
+        $this->post("/items/{$item->id}/keep-link")->assertConflict();
     }
 
     public function test_failed_items_can_be_retried(): void

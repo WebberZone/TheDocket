@@ -53,8 +53,8 @@
             <p class="mt-2 line-clamp-2 text-sm text-slate-600">{{ $item->excerpt }}</p>
         @endif
 
-        @if ($failed && ! $refreshFailed && $item->fetch_error)
-            <p class="mt-2 text-sm text-amber-800">{{ $item->fetch_error }}</p>
+        @if ($failed && $item->fetch_error)
+            <p class="mt-2 text-sm text-amber-800">{{ $refreshFailed ? __('Your saved copy is still available.') : __('Your link is saved.') }} {{ $item->fetch_error }}</p>
         @endif
 
         @if ($item->tags->isNotEmpty())
@@ -92,6 +92,12 @@
             </form>
 
             @if ($failed)
+                @if (! $refreshFailed)
+                    <form method="post" action="{{ route('items.keep-link', $item) }}">
+                        @csrf
+                        <button type="submit" class="min-h-8 px-1 text-slate-600 hover:text-teal-800">{{ __('Keep as link') }}</button>
+                    </form>
+                @endif
                 <form method="post" action="{{ route('items.retry', $item) }}">
                     @csrf
                     <button type="submit" class="min-h-8 px-1 text-slate-600 hover:text-teal-800">{{ __('Try again') }}</button>

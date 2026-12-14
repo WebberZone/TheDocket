@@ -136,6 +136,12 @@ class FetchItemContent implements ShouldQueue
         ];
 
         if (trim(strip_tags($html, '<img>')) === '') {
+            if ($article->linkHeavyLandingPage && $item->hasArticle()) {
+                $this->recordFailure('The site now shows a landing page instead of the article.');
+
+                return;
+            }
+
             if ($article->linkHeavyLandingPage) {
                 $previousLeadImage = $item->lead_image_path;
                 $item->forceFill([
