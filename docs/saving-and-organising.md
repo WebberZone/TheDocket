@@ -27,3 +27,9 @@ Open a saved item to read it, change its title or tags, add it to lists, mark it
 ## Search
 
 Search matches saved metadata and extracted article text. Use the sort control to order results by relevance, newest, oldest or article length.
+
+## Saved views
+
+Saved views are named, reusable filters over the library. Create one from **Saved views** in the navigation, choose Inbox, Archive or any state, and optionally filter by search terms, maximum reading time, tags and source. Choose a sort order, then create the view. Its results update automatically as links are saved, archived, retagged or otherwise changed. A maximum reading time excludes links whose reading time is unknown.
+
+Open a saved view from the navigation. Use the list search box to refine its results temporarily; the saved search terms remain part of its definition. Edit a view to change its name or filters, or delete it. Saved views never move or change links. Reading lists remain manually curated collections, and tags remain labels shared across the library.

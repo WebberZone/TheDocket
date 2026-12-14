@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Item;
 use App\Models\ReadingList;
+use App\Models\SavedView;
 use App\Models\Tag;
 use App\Models\User;
 use App\Services\Installer;
@@ -35,6 +36,7 @@ class ResetToolsTest extends TestCase
         Storage::fake('local');
         $user = User::factory()->create(['password' => Hash::make('owner-password')]);
         $item = $this->createLibraryItem();
+        SavedView::query()->create(['name' => 'Quick reads', 'filters' => ['state' => 'inbox'], 'sort' => 'newest']);
         Storage::disk('local')->put("items/{$item->id}/image.png", 'image-bytes');
         DB::table('settings')->insert([
             'key' => 'fetch.timeout',
@@ -62,6 +64,7 @@ class ResetToolsTest extends TestCase
         $this->assertSame(0, Item::query()->count());
         $this->assertSame(0, Tag::query()->count());
         $this->assertSame(0, ReadingList::query()->count());
+        $this->assertSame(0, SavedView::query()->count());
         $this->assertSame(0, DB::table('items_fts')->count());
         $this->assertSame(1, DB::table('settings')->count());
         $this->assertSame(0, DB::table('jobs')->count());
@@ -73,6 +76,7 @@ class ResetToolsTest extends TestCase
     {
         $user = User::factory()->create(['password' => Hash::make('owner-password')]);
         $item = $this->createLibraryItem();
+        SavedView::query()->create(['name' => 'Quick reads', 'filters' => ['state' => 'inbox'], 'sort' => 'newest']);
 
         $this->actingAs($user)->from('/tools')->post('/tools/reset/content', [
             'password' => 'wrong-password',
@@ -85,6 +89,7 @@ class ResetToolsTest extends TestCase
         ])->assertRedirect('/tools')->assertSessionHasErrors('confirmation');
 
         $this->assertDatabaseHas('items', ['id' => $item->id]);
+        $this->assertDatabaseCount('saved_views', 1);
     }
 
     public function test_installation_reset_clears_app_data_and_only_opens_installer_to_this_browser(): void
@@ -92,6 +97,7 @@ class ResetToolsTest extends TestCase
         Storage::fake('local');
         $user = User::factory()->create(['password' => Hash::make('owner-password')]);
         $item = $this->createLibraryItem();
+        SavedView::query()->create(['name' => 'Quick reads', 'filters' => ['state' => 'inbox'], 'sort' => 'newest']);
         DB::table('settings')->insert([
             'key' => 'fetch.timeout',
             'value' => json_encode(25),
@@ -122,6 +128,7 @@ class ResetToolsTest extends TestCase
             ->assertCookie('docket_install_reset');
         $this->assertSame(0, User::query()->count());
         $this->assertSame(0, Item::query()->count());
+        $this->assertSame(0, SavedView::query()->count());
         $this->assertSame(0, DB::table('settings')->count());
         $this->assertSame(0, DB::table('personal_access_tokens')->count());
         $this->assertFileDoesNotExist($this->installState.'/installed');
