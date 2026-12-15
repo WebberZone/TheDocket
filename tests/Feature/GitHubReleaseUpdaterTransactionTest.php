@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
+use Symfony\Component\Process\Process;
 use Tests\TestCase as ApplicationTestCase;
 use ZipArchive;
 
@@ -57,7 +58,7 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
         ]);
         DB::purge('sqlite');
         Cache::flush();
-        Artisan::shouldReceive('call')->withAnyArgs()->andReturn(0);
+        Artisan::shouldReceive('call')->withAnyArgs()->andReturn(0)->byDefault();
     }
 
     protected function tearDown(): void
@@ -70,8 +71,25 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
         parent::tearDown();
     }
 
+    public function test_release_health_check_works_with_a_pre_fortify_package_manifest(): void
+    {
+        $packages = $this->temporary.'/packages.php';
+        file_put_contents($packages, '<?php return [];');
+
+        $process = new Process([PHP_BINARY, 'artisan', 'route:list', '--json'], base_path(), [
+            'APP_PACKAGES_CACHE' => $packages,
+            'APP_SERVICES_CACHE' => $this->temporary.'/services.php',
+            'APP_CONFIG_CACHE' => $this->temporary.'/config.php',
+            'APP_ROUTES_CACHE' => $this->temporary.'/routes.php',
+        ]);
+        $process->mustRun();
+
+        $this->assertStringContainsString('two-factor.login', $process->getOutput());
+    }
+
     public function test_full_successful_update_preserves_private_state_and_cleans_staging_files(): void
     {
+        Artisan::shouldReceive('call')->with('clear-compiled')->once()->andReturn(0);
         $archive = $this->releaseArchive($this->artisanScript());
         $this->fakeRelease($archive);
 

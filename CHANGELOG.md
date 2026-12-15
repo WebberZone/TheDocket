@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Fixed
+
+- Prevent updates from failing the route health check when Laravel's cached package list predates Fortify. Refresh package discovery before running migrations on future updates.
+
 ## [0.20.0] - 2026-12-15
 
 ### Added

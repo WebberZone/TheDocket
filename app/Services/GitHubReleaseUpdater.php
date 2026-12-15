@@ -169,6 +169,10 @@ class GitHubReleaseUpdater
                 opcache_reset();
             }
 
+            if (Artisan::call('clear-compiled') !== 0) {
+                throw new RuntimeException('Docket could not clear the previous package manifest.');
+            }
+
             $databaseMayHaveChanged = true;
             $php = app(Installer::class)->cliPhp();
             $this->runCommand([$php, 'artisan', 'migrate', '--force'], $root, 600, 'Database migrations failed');

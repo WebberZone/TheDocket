@@ -18,6 +18,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Laravel\Fortify\FortifyServiceProvider as FortifyPackageProvider;
 use Spatie\Backup\Events\BackupHasFailed;
 use Spatie\Backup\Events\BackupWasSuccessful;
 
@@ -28,6 +29,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        // Older updaters run the health check with a package manifest that predates Fortify.
+        $this->app->register(FortifyPackageProvider::class);
+
         // One resolver per process; tests swap it for a fixed host map.
         $this->app->singleton(HostResolver::class);
         $this->app->bind(WebpEncoder::class, GdWebpEncoder::class);
