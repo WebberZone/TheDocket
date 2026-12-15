@@ -7,6 +7,7 @@ use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\User;
 use App\Services\GitHubReleaseUpdater;
+use App\Support\Docket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -76,14 +77,14 @@ class ToolsTest extends TestCase
         Http::fake([
             'https://api.github.com/repos/WebberZone/TheDocket/releases*' => Http::response([
                 [
-                    'tag_name' => 'v0.20.2',
+                    'tag_name' => 'v0.20.3',
                     'draft' => false,
                     'prerelease' => false,
                     'published_at' => '2026-12-15T00:00:00Z',
                     'body' => null,
                 ],
                 [
-                    'tag_name' => 'v0.20.1',
+                    'tag_name' => 'v0.20.2',
                     'draft' => false,
                     'prerelease' => false,
                     'published_at' => '2026-12-01T00:00:00Z',
@@ -95,8 +96,8 @@ class ToolsTest extends TestCase
         $response = $this->actingAs(User::factory()->create())
             ->withSession(['release_update' => [
                 'available' => true,
-                'latest' => '0.20.2',
-                'current' => '0.20.0',
+                'latest' => '0.20.3',
+                'current' => Docket::VERSION,
                 'download_size' => 1_000_000,
                 'notes' => 'Latest only',
                 'current_is_newer' => false,
@@ -106,11 +107,11 @@ class ToolsTest extends TestCase
         $response->assertOk()
             ->assertJsonPath('ok', true)
             ->assertJsonPath('incomplete', false)
-            ->assertJsonPath('releases.0.version', '0.20.2')
+            ->assertJsonPath('releases.0.version', '0.20.3')
             ->assertJsonPath('releases.0.latest', true)
             ->assertJsonPath('releases.0.published_label', '15 December 2026')
             ->assertJsonPath('releases.0.html', '<p>This release has no notes.</p>')
-            ->assertJsonPath('releases.1.version', '0.20.1')
+            ->assertJsonPath('releases.1.version', '0.20.2')
             ->assertJsonPath('releases.1.latest', false);
 
         $html = (string) $response->json('releases.1.html');
@@ -131,8 +132,8 @@ class ToolsTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->withSession(['release_update' => [
                 'available' => true,
-                'latest' => '0.20.1',
-                'current' => '0.20.0',
+                'latest' => '0.20.2',
+                'current' => Docket::VERSION,
                 'download_size' => 1_000_000,
                 'notes' => 'Latest only',
                 'current_is_newer' => false,
@@ -143,11 +144,11 @@ class ToolsTest extends TestCase
             ->assertJsonPath('message', 'GitHub is limiting release history requests. Showing the latest release notes instead.');
 
         $updater = \Mockery::mock(GitHubReleaseUpdater::class);
-        $updater->shouldReceive('install')->once()->with('0.20.1');
+        $updater->shouldReceive('install')->once()->with('0.20.2');
         $this->app->instance(GitHubReleaseUpdater::class, $updater);
 
         $this->from('/tools')
-            ->post('/tools/updates/install', ['version' => '0.20.1'])
+            ->post('/tools/updates/install', ['version' => '0.20.2'])
             ->assertRedirect('/tools')
             ->assertSessionHas('status');
     }
