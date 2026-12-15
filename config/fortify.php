@@ -9,6 +9,6 @@ return [
     'home' => '/unread',
     'views' => false,
     'features' => [
-        Features::twoFactorAuthentication(['confirm' => true, 'confirmPassword' => true]),
+        Features::twoFactorAuthentication(),
     ],
 ];

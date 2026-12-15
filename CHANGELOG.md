@@ -15,7 +15,7 @@ notes: the release workflow extracts a version's section from it
 
 ### Security
 
-- Turn on optional authenticator app verification in **Settings → Security**. Save the one-time recovery codes in case you lose access to your app.
+- Turn on optional authenticator app verification in **Settings → Security**. New setups use 160-bit secrets. Existing authenticator codes continue to work without re-enrolment. Save the one-time recovery codes in case you lose access to your app.
 
 ### Fixed
 

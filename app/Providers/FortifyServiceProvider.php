@@ -20,7 +20,6 @@ class FortifyServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        config(['fortify-options.two-factor-authentication' => ['confirm' => true, 'confirmPassword' => true]]);
         RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(6)
             ->by('two-factor:'.$request->session()->get('login.id')));
 

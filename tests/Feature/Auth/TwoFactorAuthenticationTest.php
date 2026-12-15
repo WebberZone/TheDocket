@@ -12,7 +12,7 @@ class TwoFactorAuthenticationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_password_login_waits_for_the_authenticator_challenge(): void
+    public function test_password_login_still_requires_and_accepts_an_existing_80_bit_secret(): void
     {
         $user = $this->twoFactorUser();
 
@@ -27,6 +27,7 @@ class TwoFactorAuthenticationTest extends TestCase
         ])->assertRedirect('/');
 
         $this->assertAuthenticatedAs($user);
+        $this->assertSame($user->two_factor_secret, $user->fresh()->two_factor_secret);
     }
 
     public function test_invalid_authenticator_code_does_not_authenticate(): void
@@ -71,6 +72,7 @@ class TwoFactorAuthenticationTest extends TestCase
         $this->assertNull($pending->two_factor_confirmed_at);
 
         $secret = app('encrypter')->decrypt($pending->two_factor_secret);
+        $this->assertMatchesRegularExpression('/^[A-Z2-7]{32}$/D', $secret);
         $this->post(route('two-factor.confirm'), [
             'code' => (new Google2FA())->getCurrentOtp($secret),
         ])->assertRedirect();
@@ -145,7 +147,7 @@ class TwoFactorAuthenticationTest extends TestCase
 
     private function twoFactorUser(): User
     {
-        $this->secret = (new Google2FA())->generateSecretKey();
+        $this->secret = (new Google2FA())->generateSecretKey(16);
         $user = User::factory()->create();
         $user->forceFill([
             'two_factor_secret' => app('encrypter')->encrypt($this->secret),
