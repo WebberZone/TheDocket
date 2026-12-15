@@ -1,6 +1,6 @@
 <x-settings-layout :section="$section">
 <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
-    <div class="max-w-xl">
+    <div>
         <section>
             <header>
                 <h2 class="text-lg font-medium text-slate-900">{{ __($section->label()) }}</h2>

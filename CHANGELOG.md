@@ -14,6 +14,7 @@ notes: the release workflow extracts a version's section from it
 
 ### Changed
 
+- Use the full width of each Settings card for its text and fields, instead of stopping at about half of it.
 - Create a list from an inline field on the Lists page instead of a dialog, and stay on the page afterwards.
 - Move "Save to Docket" in the sidebar to sit directly above "Import & export".
 - Use toggle switches instead of checkboxes for on/off settings: converting saved images to WebP, screenshot previews, "Docket is behind Cloudflare" (in Settings and in the installer) and Remember me at sign-in. Checkboxes remain where you select items or tick a one-off action.

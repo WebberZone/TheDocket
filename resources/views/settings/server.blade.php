@@ -1,6 +1,6 @@
 <x-settings-layout :section="$section">
     <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
-        <div class="max-w-xl">
+        <div>
             <section aria-labelledby="network-heading">
                 <header>
                     <h2 id="network-heading" class="text-lg font-medium text-slate-900">{{ __('Network') }}</h2>
@@ -22,7 +22,7 @@
 
     {{-- Background tasks --}}
     <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
-        <div class="max-w-xl">
+        <div>
             <section>
                 <header>
                     <h2 class="text-lg font-medium text-slate-900">{{ __('Background tasks') }}</h2>
@@ -88,7 +88,7 @@
 
     {{-- Read-only invariants --}}
     <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
-        <div class="max-w-xl">
+        <div>
             <section>
                 <header>
                     <h2 class="text-lg font-medium text-slate-900">
