@@ -35,15 +35,16 @@ class ReadingListsTest extends TestCase
             ->assertSee('WordPress');
     }
 
-    public function test_list_creation_uses_an_accessible_dialog_and_attaches_from_the_reader(): void
+    public function test_list_creation_is_an_inline_field_and_attaches_from_the_reader(): void
     {
         $user = User::factory()->create();
         $item = Item::factory()->fetched('An article.')->create();
 
         $this->actingAs($user)->get('/lists')
             ->assertOk()
-            ->assertSee('<dialog id="create-list-dialog"', false)
-            ->assertSee('aria-labelledby="create-list-title"', false);
+            ->assertSee('<label for="list-name" class="sr-only">', false)
+            ->assertSee('name="stay" value="1"', false)
+            ->assertDontSee('create-list-dialog');
 
         $this->actingAs($user)->get("/items/{$item->id}")
             ->assertOk()

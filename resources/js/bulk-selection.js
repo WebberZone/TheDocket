@@ -12,6 +12,7 @@ export default () => ({
     ids: [],
     action: '',
     confirmDelete: '',
+    confirmTitle: '',
     approved: false,
 
     init() {
@@ -22,6 +23,8 @@ export default () => ({
         }
 
         this.confirmDelete = this.$el.dataset.confirmDelete || 'Delete the selected items?';
+        this.action = this.$el.dataset.action || '';
+        this.confirmTitle = this.$el.dataset.confirmTitle || 'Delete selected links?';
     },
 
     get all() {
@@ -55,7 +58,7 @@ export default () => ({
         }
 
         event.preventDefault();
-        window.docketDialogs.confirm(this.confirmDelete, { destructive: true, title: 'Delete selected links?' }).then((confirmed) => {
+        window.docketDialogs.confirm(this.confirmDelete, { destructive: true, title: this.confirmTitle }).then((confirmed) => {
             if (confirmed) {
                 this.approved = true;
                 if (event.submitter instanceof HTMLElement) event.target.requestSubmit(event.submitter);

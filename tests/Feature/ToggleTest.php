@@ -69,10 +69,12 @@ class ToggleTest extends TestCase
             'items/index.blade.php',
             'items/partials/row.blade.php',
             'items/show.blade.php',
+            'lists/index.blade.php',
             'media/index.blade.php',
             'saved-views/index.blade.php',
             'settings/backups.blade.php',
             'settings/email.blade.php',
+            'tags/index.blade.php',
         ];
 
         $found = [];

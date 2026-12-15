@@ -18,6 +18,47 @@ class TagController extends Controller
     }
 
     /**
+     * Create one or more tags from a comma-separated list.
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'names' => ['required', 'string', 'max:1000'],
+        ]);
+
+        $names = Tag::parseList($data['names']);
+
+        if ($names === []) {
+            return back()->withErrors(['names' => 'Enter a tag name.']);
+        }
+
+        $before = Tag::query()->count();
+        Tag::idsForNames($names);
+        $added = Tag::query()->count() - $before;
+
+        $status = $added === 0
+            ? 'Those tags already exist.'
+            : trans_choice('Added :count tag.|Added :count tags.', $added);
+
+        return redirect()->route('tags.index')->with('status', $status);
+    }
+
+    /**
+     * Delete the selected tags. The items keep everything else.
+     */
+    public function bulkDestroy(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'max:500'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $count = Tag::query()->whereIn('id', $data['ids'])->delete();
+
+        return redirect()->route('tags.index')->with('status', trans_choice('Deleted :count tag.|Deleted :count tags.', $count));
+    }
+
+    /**
      * Rename a tag. Renaming onto another tag's name merges the two.
      */
     public function update(Request $request, Tag $tag): RedirectResponse

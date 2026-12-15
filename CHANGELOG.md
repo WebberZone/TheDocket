@@ -7,8 +7,15 @@ notes: the release workflow extracts a version's section from it
 
 ## [Unreleased]
 
+### Added
+
+- Add tags from the Tags page, one or several at once, separated by commas.
+- Select several tags or lists and delete them in one go, with a confirmation.
+
 ### Changed
 
+- Create a list from an inline field on the Lists page instead of a dialog, and stay on the page afterwards.
+- Move "Save to Docket" in the sidebar to sit directly above "Import & export".
 - Use toggle switches instead of checkboxes for on/off settings: converting saved images to WebP, screenshot previews, "Docket is behind Cloudflare" (in Settings and in the installer) and Remember me at sign-in. Checkboxes remain where you select items or tick a one-off action.
 
 ## [0.20.2] - 2026-12-15
