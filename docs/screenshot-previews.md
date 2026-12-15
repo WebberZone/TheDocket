@@ -14,7 +14,7 @@ Cloudflare processes the screenshot request using your Cloudflare account. Brows
 
 1. In Cloudflare, create an API token scoped to the account that will capture pages. Give it **Browser Run – Edit** permission only.
 2. Copy the account ID from the Cloudflare dashboard.
-3. In Docket, open **Settings → Screenshot previews**. Paste the account ID and token, then save. Docket encrypts the token in its database using Laravel encryption and the installation's `APP_KEY`. It never displays the saved token again.
+3. In Docket, open **Settings → Screenshots**. Paste the account ID and token, then save. Docket encrypts the token in its database using Laravel encryption and the installation's `APP_KEY`. It never displays the saved token again.
 4. Turn on **Capture browser screenshot previews** and save.
 
 Keep the Docket `APP_KEY` private and include it in encrypted backups. Docket needs the same key to decrypt the Cloudflare token after a restore. If you change or lose the key, enter a new Cloudflare token in Settings.
@@ -30,5 +30,5 @@ The preview shows a 1280 × 1600 viewport, not a full-page archive. Docket store
 - The saved page URL is disclosed to Cloudflare when a screenshot is requested. The page itself does not receive Docket credentials or saved content.
 - Check the **Screenshot provider** status in **Settings**. Both the account ID and API token must be present before captures can run.
 - If the Cloudflare request fails, check that the token has **Browser Run – Edit** permission for the configured account and review Browser Run usage in Cloudflare.
-- If captures stay pending, check **Settings → Background tasks** and make sure the scheduler or queue worker is running.
+- If captures stay pending, check **Settings → Server** and make sure the scheduler or queue worker is running.
 - Turn screenshots off to stop new captures. Existing screenshots remain private. To remove a screenshot, open the article and choose [Manage images](/docs/reading/#manage-images).

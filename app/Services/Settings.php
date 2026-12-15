@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\SettingsSection;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
 
@@ -25,6 +26,7 @@ class Settings
      * The editable fields, keyed by their dotted config path.
      *
      * Each entry:
+     *  - section: the SettingsSection tab the field is shown on
      *  - label:  heading on the settings form
      *  - help:   explanatory line under the heading
      *  - type:   how the raw form input is cast before storage
@@ -34,102 +36,135 @@ class Settings
      *      - list_int -> array of positive integers (retry backoff seconds)
      *  - rules:  Laravel validation rules for the form input
      *
-     * @return array<string, array{label: string, help: string, type: string, rules: list<mixed>}>
+     * @return array<string, array{section: SettingsSection, label: string, help: string, type: string, rules: list<mixed>}>
      */
     public static function fields(): array
     {
         return [
             'words_per_minute' => [
+                'section' => SettingsSection::Reading,
                 'label' => 'Reading speed (words per minute)',
                 'help' => 'Used to estimate reading time. Applies to articles fetched after the change.',
                 'type' => 'int',
                 'rules' => ['required', 'integer', 'min:50', 'max:2000'],
             ],
             'per_page' => [
+                'section' => SettingsSection::Reading,
                 'label' => 'Items per page',
                 'help' => 'How many items the lists show before paginating.',
                 'type' => 'int',
                 'rules' => ['required', 'integer', 'min:5', 'max:200'],
             ],
             'fetch.timeout' => [
+                'section' => SettingsSection::Fetching,
                 'label' => 'Fetch timeout (seconds)',
                 'help' => 'How long to wait for a page to download before giving up.',
                 'type' => 'int',
                 'rules' => ['required', 'integer', 'min:2', 'max:120'],
             ],
             'fetch.max_kb' => [
+                'section' => SettingsSection::Fetching,
                 'label' => 'Largest page fetched (KB)',
                 'help' => 'Downloads larger than this are abandoned and the item is marked as failed.',
                 'type' => 'int',
                 'rules' => ['required', 'integer', 'min:64', 'max:51200'],
             ],
             'fetch.tries' => [
+                'section' => SettingsSection::Fetching,
                 'label' => 'Fetch attempts',
                 'help' => 'How many times the queued fetch job tries a page before recording a failure.',
                 'type' => 'int',
                 'rules' => ['required', 'integer', 'min:1', 'max:10'],
             ],
             'fetch.backoff' => [
+                'section' => SettingsSection::Fetching,
                 'label' => 'Fetch backoff (seconds)',
                 'help' => 'Comma-separated seconds to wait between each attempt.',
                 'type' => 'list_int',
                 'rules' => ['required', 'string', 'max:255', 'regex:/^\s*\d+(\s*,\s*\d+)*\s*$/'],
             ],
             'images.max_per_item' => [
+                'section' => SettingsSection::Fetching,
                 'label' => 'Images saved per article',
                 'help' => 'Images downloaded (or tried) per article, lead image included, so articles survive link rot. Set to 0 to keep every image remote.',
                 'type' => 'int',
                 'rules' => ['required', 'integer', 'min:0', 'max:500'],
             ],
             'images.convert_to_webp' => [
+                'section' => SettingsSection::Fetching,
                 'label' => 'Convert saved images to WebP',
                 'help' => 'Reduce image storage when this PHP server has GD with WebP support. Animated GIFs and unsupported images stay in their original format; failed or larger conversions also keep the original.',
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
             ],
             'images.webp_quality' => [
+                'section' => SettingsSection::Fetching,
                 'label' => 'WebP quality',
                 'help' => 'Quality used when converting saved images. Lower values save more space but reduce image detail.',
                 'type' => 'int',
                 'rules' => ['required', 'integer', 'min:40', 'max:95'],
             ],
             'network.behind_cloudflare' => [
+                'section' => SettingsSection::Server,
                 'label' => 'Docket is behind Cloudflare',
                 'help' => 'Turn on when visitors reach Docket through Cloudflare’s proxy (the orange cloud in Cloudflare DNS). Docket then sees each visitor’s real address, so sign-in limits apply per visitor, and recognises HTTPS that ends at Cloudflare.',
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
             ],
             'screenshots.enabled' => [
+                'section' => SettingsSection::Screenshots,
                 'label' => 'Capture browser screenshot previews',
                 'help' => 'Optional. When configured, Docket sends saved page URLs to Cloudflare Browser Run and stores the returned screenshot privately. Otherwise, featured images and the placeholder remain in use.',
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
             ],
             'screenshots.cloudflare_account_id' => [
+                'section' => SettingsSection::Screenshots,
                 'label' => 'Cloudflare account ID',
                 'help' => 'The account ID shown in your Cloudflare dashboard. Screenshot previews stay off until both this and an API token are configured.',
                 'type' => 'string',
                 'rules' => ['nullable', 'string', 'regex:/^[a-f0-9]{32}$/i'],
             ],
             'screenshots.cloudflare_api_token' => [
+                'section' => SettingsSection::Screenshots,
                 'label' => 'Cloudflare API token',
                 'help' => 'Create a token with Browser Run – Edit permission. The token is encrypted with this installation’s APP_KEY and is never displayed again.',
                 'type' => 'secret',
                 'rules' => ['nullable', 'string', 'max:4096'],
             ],
             'offline.articles' => [
+                'section' => SettingsSection::Reading,
                 'label' => 'Articles kept for offline reading',
                 'help' => 'The installed app keeps this many of the newest Inbox articles on each device, refreshed whenever it is opened online. Set to 0 to keep none.',
                 'type' => 'int',
                 'rules' => ['required', 'integer', 'min:0', 'max:200'],
             ],
             'import.spacing_seconds' => [
+                'section' => SettingsSection::Fetching,
                 'label' => 'Import spacing (seconds)',
                 'help' => 'Gap between extraction jobs queued by a Pocket import, so a large import fetches gently.',
                 'type' => 'int',
                 'rules' => ['required', 'integer', 'min:0', 'max:3600'],
             ],
         ];
+    }
+
+    /**
+     * The editable fields shown on one settings tab, in display order.
+     *
+     * @return array<string, array{section: SettingsSection, label: string, help: string, type: string, rules: list<mixed>}>
+     */
+    public static function fieldsFor(SettingsSection $section): array
+    {
+        return array_filter(self::fields(), static fn (array $field): bool => $field['section'] === $section);
+    }
+
+    /**
+     * The tab a dotted settings key lives on.
+     */
+    public static function sectionFor(string $key): ?SettingsSection
+    {
+        return self::fields()[$key]['section'] ?? null;
     }
 
     /**

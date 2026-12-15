@@ -108,6 +108,7 @@ Route::middleware('auth')->group(
         Route::post('import', [ImportController::class, 'store'])->name('import.store');
 
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
+        Route::get('settings/{section}', [SettingsController::class, 'show'])->name('settings.show');
         Route::patch('settings', [SettingsController::class, 'update'])->name('settings.update');
         Route::post('settings/mail/test', [SettingsController::class, 'testMail'])->middleware('throttle:5,1')->name('settings.mail.test');
         Route::delete('settings/cloudflare-token', [SettingsController::class, 'clearCloudflareToken'])->name('settings.cloudflare-token.destroy');
@@ -127,6 +128,8 @@ Route::middleware('auth')->group(
         Route::post('tools/updates/install', [ToolsController::class, 'installRelease'])
             ->middleware('throttle:10,1')
             ->name('tools.updates.install');
+        Route::get('tools/updates/progress', [ToolsController::class, 'updateProgress'])->name('tools.updates.progress');
+        Route::get('tools/updates/finished', [ToolsController::class, 'updateFinished'])->name('tools.updates.finished');
 
         // Changing the email needs the current password (ProfileUpdateRequest).
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
