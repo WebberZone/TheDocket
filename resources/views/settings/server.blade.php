@@ -1,6 +1,6 @@
 <x-settings-layout :section="$section">
     <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
-        <div class="max-w-xl">
+        <div>
             <section aria-labelledby="network-heading">
                 <header>
                     <h2 id="network-heading" class="text-lg font-medium text-slate-900">{{ __('Network') }}</h2>
@@ -10,7 +10,7 @@
                 @if ($cloudflareUnconfigured)
                     <div class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3">
                         <p class="text-sm text-amber-800">
-                            {{ __('Docket is being reached through Cloudflare. Tick “Docket is behind Cloudflare” below and save, so Docket sees each visitor’s real address.') }}
+                            {{ __('Docket is being reached through Cloudflare. Turn on “Docket is behind Cloudflare” below and save, so Docket sees each visitor’s real address.') }}
                         </p>
                     </div>
                 @endif
@@ -22,7 +22,7 @@
 
     {{-- Background tasks --}}
     <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
-        <div class="max-w-xl">
+        <div>
             <section>
                 <header>
                     <h2 class="text-lg font-medium text-slate-900">{{ __('Background tasks') }}</h2>
@@ -88,7 +88,7 @@
 
     {{-- Read-only invariants --}}
     <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
-        <div class="max-w-xl">
+        <div>
             <section>
                 <header>
                     <h2 class="text-lg font-medium text-slate-900">

@@ -1,6 +1,6 @@
 <x-settings-layout :section="$section">
     <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
-        <div class="max-w-2xl space-y-8">
+        <div class="space-y-8">
             <section>
                 <header>
                     <h2 class="text-lg font-medium text-slate-900">{{ __('Security') }}</h2>

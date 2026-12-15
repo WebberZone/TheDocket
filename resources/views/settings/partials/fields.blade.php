@@ -9,10 +9,7 @@
         <div>
             <x-input-label for="{{ $name }}" :value="__($field['label'])" />
             @if ($field['type'] === 'boolean')
-                <input type="hidden" name="{{ $name }}" value="0">
-                <input id="{{ $name }}" name="{{ $name }}" type="checkbox" value="1"
-                    @checked(old($name, $settings->forInput($key)) === '1')
-                    class="mt-2 rounded border-slate-300 text-teal-700 shadow-sm focus:ring-teal-500">
+                <x-toggle class="mt-2 block" :name="$name" fallback="0" :checked="old($name, $settings->forInput($key)) === '1'" />
             @else
                 <x-text-input id="{{ $name }}" name="{{ $name }}" type="{{ $field['type'] === 'int' ? 'number' : 'text' }}" class="mt-1 block w-full"
                     :value="old($name, $settings->forInput($key))" :required="$field['type'] === 'int' || $field['type'] === 'list_int'" />

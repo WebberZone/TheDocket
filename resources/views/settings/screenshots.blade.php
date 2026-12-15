@@ -1,6 +1,6 @@
 <x-settings-layout :section="$section">
     <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
-        <div class="max-w-xl">
+        <div>
             <section aria-labelledby="screenshots-heading">
                 <header>
                     <h2 id="screenshots-heading" class="text-lg font-medium text-slate-900">{{ __('Screenshot previews') }}</h2>
@@ -12,10 +12,7 @@
                     @method('patch')
                     <div>
                         <x-input-label for="screenshots_enabled" :value="__('Capture browser screenshot previews')" />
-                        <input type="hidden" name="screenshots_enabled" value="0">
-                        <input id="screenshots_enabled" name="screenshots_enabled" type="checkbox" value="1"
-                            @checked(old('screenshots_enabled', $settings->forInput('screenshots.enabled')) === '1')
-                            class="mt-2 rounded border-slate-300 text-teal-700 shadow-sm focus:ring-teal-500">
+                        <x-toggle class="mt-2 block" name="screenshots_enabled" fallback="0" :checked="old('screenshots_enabled', $settings->forInput('screenshots.enabled')) === '1'" />
                     </div>
                     <div>
                         <x-input-label for="screenshots_cloudflare_account_id" :value="__('Cloudflare account ID')" />
