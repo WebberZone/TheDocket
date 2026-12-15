@@ -10,7 +10,7 @@
                 @if ($cloudflareUnconfigured)
                     <div class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3">
                         <p class="text-sm text-amber-800">
-                            {{ __('Docket is being reached through Cloudflare. Tick “Docket is behind Cloudflare” below and save, so Docket sees each visitor’s real address.') }}
+                            {{ __('Docket is being reached through Cloudflare. Turn on “Docket is behind Cloudflare” below and save, so Docket sees each visitor’s real address.') }}
                         </p>
                     </div>
                 @endif
