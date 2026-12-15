@@ -96,11 +96,14 @@ Route::middleware('auth')->group(
         Route::post('share', [SaveController::class, 'shareStore'])->name('save.share.store');
 
         Route::get('tags', [TagController::class, 'index'])->name('tags.index');
+        Route::post('tags', [TagController::class, 'store'])->name('tags.store');
+        Route::post('tags/bulk-delete', [TagController::class, 'bulkDestroy'])->name('tags.bulk-destroy');
         Route::patch('tags/{tag}', [TagController::class, 'update'])->whereNumber('tag')->name('tags.update');
         Route::delete('tags/{tag}', [TagController::class, 'destroy'])->whereNumber('tag')->name('tags.destroy');
 
         Route::get('lists', [ReadingListController::class, 'index'])->name('lists.index');
         Route::post('lists', [ReadingListController::class, 'store'])->name('lists.store');
+        Route::post('lists/bulk-delete', [ReadingListController::class, 'bulkDestroy'])->name('lists.bulk-destroy');
         Route::get('lists/{list}', [ReadingListController::class, 'show'])->whereNumber('list')->name('lists.show');
         Route::delete('lists/{list}', [ReadingListController::class, 'destroy'])->whereNumber('list')->name('lists.destroy');
 

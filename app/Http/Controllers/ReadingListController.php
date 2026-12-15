@@ -24,6 +24,7 @@ class ReadingListController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100', 'unique:reading_lists,name'],
             'item_id' => ['nullable', 'integer', 'exists:items,id'],
+            'stay' => ['nullable', 'boolean'],
         ]);
 
         $list = ReadingList::query()->create(['name' => trim($data['name'])]);
@@ -35,7 +36,29 @@ class ReadingListController extends Controller
             return redirect()->route('items.show', $item)->with('status', 'List created and added to this link.');
         }
 
+        if ($request->boolean('stay')) {
+            return redirect()->route('lists.index')->with('status', "Created the list \"{$list->name}\".");
+        }
+
         return redirect()->route('lists.show', $list)->with('status', 'List created.');
+    }
+
+    /**
+     * Delete the selected lists. Their saved links are kept.
+     */
+    public function bulkDestroy(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'array', 'max:500'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $count = 0;
+        DB::transaction(function () use ($data, &$count): void {
+            $count = ReadingList::query()->whereIn('id', $data['ids'])->delete();
+        });
+
+        return redirect()->route('lists.index')->with('status', trans_choice('Deleted :count list. Your saved links were kept.|Deleted :count lists. Your saved links were kept.', $count));
     }
 
     public function show(Request $request, ReadingList $list): View

@@ -6,6 +6,16 @@
 
     <div class="py-8">
         <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+            <form method="post" action="{{ route('tags.store') }}" class="mb-6 flex flex-wrap items-start gap-2">
+                @csrf
+                <div class="min-w-0 flex-1">
+                    <label for="new-tags" class="sr-only">{{ __('Add tags') }}</label>
+                    <input id="new-tags" name="names" type="text" required maxlength="1000" value="{{ old('names') }}" placeholder="{{ __('Add a tag, or several separated by commas') }}"
+                        class="block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                    <x-input-error class="mt-2" :messages="$errors->get('names')" />
+                </div>
+                <x-primary-button>{{ __('Add tag') }}</x-primary-button>
+            </form>
             <x-input-error class="mb-4" :messages="$errors->get('name')" />
 
             @if ($tags->isEmpty())
@@ -13,9 +23,28 @@
                     {{ __('No tags yet. Add them when you save a link, in the reader, or with the bulk actions.') }}
                 </div>
             @else
+<div x-data="bulkSelection" data-action="delete" data-ids="{{ $tags->pluck('id')->map(fn ($id) => (string) $id)->values()->toJson() }}"
+                    data-confirm-delete="{{ __('Delete the selected tags? The items stay; only the tags are removed.') }}" data-confirm-title="{{ __('Delete selected tags?') }}">
+                    <form id="bulk" method="post" action="{{ route('tags.bulk-destroy') }}" @submit="submit($event)" class="mb-3 flex flex-wrap items-center gap-3 text-sm">
+                        @csrf
+                        <label class="flex items-center gap-2 text-slate-600">
+                            <input type="checkbox" class="rounded border-slate-300 text-teal-700 focus:ring-teal-500" :checked="all" @change="toggleAll()">
+                            {{ __('Select all') }}
+                        </label>
+                        <template x-if="count > 0">
+                            <div class="flex items-center gap-3">
+                                <span class="text-slate-500" x-text="countLabel"></span>
+                                <button type="submit" class="rounded-md border border-red-300 px-3 py-1 font-medium text-red-700 hover:bg-red-50">{{ __('Delete selected') }}</button>
+                            </div>
+                        </template>
+                    </form>
+                    <x-input-error class="mb-3" :messages="$errors->get('ids')" />
+
                 <ul class="divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
                     @foreach ($tags as $tag)
                         <li class="flex flex-wrap items-center gap-3 px-4 py-3" x-data="{ editing: false }">
+                            <input type="checkbox" name="ids[]" value="{{ $tag->id }}" form="bulk" x-model="selected" aria-label="{{ __('Select :name', ['name' => $tag->name]) }}"
+                                class="rounded border-slate-300 text-teal-700 focus:ring-teal-500">
                             <div class="min-w-0 flex-1" x-show="! editing">
                                 <a href="{{ route('items.tagged', $tag) }}" class="font-medium text-slate-900 hover:text-teal-800">{{ $tag->name }}</a>
                                 <span class="ml-2 text-sm text-slate-500">{{ trans_choice(':count item|:count items', $tag->items_count) }}</span>
@@ -45,6 +74,7 @@
                         </li>
                     @endforeach
                 </ul>
+                </div>
                 <p class="mt-3 text-sm text-slate-500">{{ __('Renaming a tag to the name of another one merges them.') }}</p>
             @endif
         </div>
