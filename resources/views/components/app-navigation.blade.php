@@ -1,6 +1,7 @@
 @props(['currentItem' => null])
 
 @php
+    $savedViews = \App\Models\SavedView::query()->select(['id', 'name'])->orderBy('name')->get();
     $navigation = [
         ['route' => 'dashboard', 'pattern' => ['dashboard'], 'label' => 'Dashboard',
             'icon' => 'M3.75 3.75h6.75v6.75H3.75V3.75Zm9.75 0h6.75v6.75H13.5V3.75Zm-9.75 9.75h6.75v6.75H3.75V13.5Zm9.75 0h6.75v6.75H13.5V13.5Z'],
@@ -40,7 +41,7 @@
         <span class="text-lg font-bold tracking-tight text-white">Docket</span>
     </div>
 
-    <nav aria-label="Primary" class="flex flex-1 flex-col gap-1 px-3 py-4">
+    <nav aria-label="Primary" class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
         @foreach ($navigation as $navItem)
             @php($active = request()->routeIs(...$navItem['pattern']) || $navItem['route'] === $readerRoute)
             <x-sidebar-link :href="route($navItem['route'])" :active="$active">
@@ -53,6 +54,17 @@
                 @if (! empty($navItem['count']))
                     <span class="rounded-full bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-300">{{ $navItem['count'] }}</span>
                 @endif
+            </x-sidebar-link>
+        @endforeach
+        <x-sidebar-link :href="route('saved-views.index')" :active="request()->routeIs('saved-views.*')">
+            <x-slot name="icon">
+                <svg aria-hidden="true" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 6.75h15m-15 5.25h15m-15 5.25h9" /></svg>
+            </x-slot>
+            <span class="flex-1">{{ __('Saved views') }}</span>
+        </x-sidebar-link>
+        @foreach ($savedViews as $savedView)
+            <x-sidebar-link :href="route('saved-views.show', $savedView)" :active="request()->routeIs('saved-views.show') && request()->route('savedView')?->is($savedView)">
+                <span class="ml-7 flex-1 truncate">{{ $savedView->name }}</span>
             </x-sidebar-link>
         @endforeach
     </nav>
@@ -93,7 +105,7 @@
 </header>
 
 <div id="mobile-primary-navigation" x-show="mobileMenu" x-cloak @click.outside="mobileMenu = false" @keydown.escape.window="closeMobileMenu()"
-    class="fixed inset-x-0 top-14 z-50 border-b border-slate-800 bg-slate-900 px-3 pb-4 pt-2 lg:hidden">
+    class="fixed inset-x-0 top-14 z-50 max-h-[calc(100vh-3.5rem)] overflow-y-auto border-b border-slate-800 bg-slate-900 px-3 pb-4 pt-2 lg:hidden">
     <nav aria-label="Mobile primary" class="flex flex-col gap-1">
         @foreach ($navigation as $navItem)
             @php($active = request()->routeIs(...$navItem['pattern']) || $navItem['route'] === $readerRoute)
@@ -107,6 +119,17 @@
                 @if (! empty($navItem['count']))
                     <span class="rounded-full bg-slate-800 px-2 py-0.5 text-xs font-semibold text-slate-300">{{ $navItem['count'] }}</span>
                 @endif
+            </x-sidebar-link>
+        @endforeach
+        <x-sidebar-link :href="route('saved-views.index')" :active="request()->routeIs('saved-views.*')" @click="mobileMenu = false">
+            <x-slot name="icon">
+                <svg aria-hidden="true" class="h-5 w-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 6.75h15m-15 5.25h15m-15 5.25h9" /></svg>
+            </x-slot>
+            <span class="flex-1">{{ __('Saved views') }}</span>
+        </x-sidebar-link>
+        @foreach ($savedViews as $savedView)
+            <x-sidebar-link :href="route('saved-views.show', $savedView)" :active="request()->routeIs('saved-views.show') && request()->route('savedView')?->is($savedView)" @click="mobileMenu = false">
+                <span class="ml-7 flex-1 truncate">{{ $savedView->name }}</span>
             </x-sidebar-link>
         @endforeach
     <div class="mt-3 flex items-center justify-between border-t border-slate-800 px-3 pt-3 text-sm">

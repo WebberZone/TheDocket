@@ -11,10 +11,14 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 ## What it does
 
 - **Saving links** from the bookmarklet, Android PWA share target, iPhone/iPad
-  Shortcut, API (`POST /api/items`) or by pasting a URL into the app. Each
-  browser and share-sheet capture opens a confirmation before saving.
-  Chrome, Firefox and Safari extensions are in development and are not yet
-  available from their official stores.
+  Shortcut, API (`POST /api/items`) or by pasting a URL into the app. The
+  bookmarklet and share sheet ask for confirmation. The [browser add-on](docs/browser-add-ons.md)
+  saves in one click. Chrome and Firefox builds are available for local
+  testing while store listings are pending.
+- **Saved views** keep library filters and sort order together. A view of
+  Inbox articles of ten minutes or less updates automatically.
+- **Optional two-factor authentication** protects sign-ins with an
+  authenticator app. Keep the [recovery codes](docs/security-and-privacy.md) somewhere safe.
 - **Extraction**: a queued job fetches the page and runs it through
   [readability.php](https://github.com/fivefilters/readability.php). It
   stores the title, author, site name, excerpt, lead image, clean HTML,
@@ -22,7 +26,9 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   Inline images are downloaded to private storage and the article's `src`
   attributes are rewritten to point at them. The HTML is sanitised against
   an allow-list before it is stored. Failures are recorded on the item
-  with a readable reason, and you can retry.
+  with a readable reason. Retry the fetch or choose **Keep as link** to
+  save just the URL. If a refresh returns a landing page, Docket keeps
+  your existing article.
 - **Organising**: Inbox is the working queue; links stay there until
   archived, even after you have read them. Favourites, tags (many-to-many,
   case-insensitive), and named lists help organise links without changing

@@ -24,3 +24,13 @@ These measures reduce risk but do not replace securing the server and network wh
 ## Account model
 
 Each installation currently has one owner account. The installer is disabled after the first account is created. Docket does not provide public registration or multi-user sharing in this release.
+
+## Authenticator app setup and recovery
+
+In **Settings → Security**, enable two-factor authentication and scan the QR code with an authenticator app or enter the setup key manually. Confirm setup with the six-digit code from your app. Save all eight recovery codes somewhere private when they appear. Docket shows them only once.
+
+At your next sign-in, enter your password and then the current code from your app. If the app is unavailable, use a recovery code instead. Each recovery code works once. If you regenerate them, the previous codes stop working. Changing these settings requires recent password confirmation. If prompted, confirm your password and repeat the action.
+
+If you lose your authenticator and all recovery codes, the instance owner can restore access from the server with `php artisan docket:reset-two-factor`. The command asks for confirmation, clears the authenticator and recovery codes, and leaves the account and its data intact. Sign in with the owner password, then set two-factor authentication up again in Settings → Security. There is no public recovery bypass.
+
+Two-factor authentication applies to password sign-ins. Password reset changes the password but does not disable the authenticator requirement.

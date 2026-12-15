@@ -17,7 +17,7 @@
             </a>
         </section>
 
-        <section class="grid gap-8 lg:grid-cols-3">
+        <section class="grid grid-cols-1 gap-8 wrap-anywhere lg:grid-cols-3">
             <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:col-span-2">
                 <div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-semibold">Inbox</h2><a class="text-sm font-medium text-teal-800 underline" href="{{ route('items.index') }}">View all</a></div>
                 @forelse ($newestUnread as $item)
@@ -32,7 +32,7 @@
             </div>
         </section>
 
-        <section class="grid gap-8 lg:grid-cols-2">
+        <section class="grid grid-cols-1 gap-8 wrap-anywhere lg:grid-cols-2">
             <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200"><div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-semibold">Your tags</h2><a class="text-sm font-medium text-teal-800 underline" href="{{ route('tags.index') }}">Manage tags</a></div>
                 @forelse ($tags as $tag)<a class="mr-2 mb-2 inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 text-sm hover:bg-teal-50" href="{{ route('items.tagged', $tag) }}">{{ $tag->name }} <span class="text-slate-500">{{ $tag->items_count }}</span></a>@empty <p class="text-sm text-slate-600">Tags you add will appear here.</p> @endforelse
             </div>

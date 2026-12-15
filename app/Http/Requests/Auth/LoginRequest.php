@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -38,11 +39,13 @@ class LoginRequest extends FormRequest
      *
      * @throws ValidationException
      */
-    public function authenticate(): void
+    public function authenticate(): bool
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        $guard = Auth::guard('web');
+        $credentials = $this->only('email', 'password');
+        if (! $guard->validate($credentials)) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
@@ -51,6 +54,27 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+
+        $user = $guard->getLastAttempted();
+        assert($user instanceof User);
+        $guard->getProvider()->rehashPasswordIfRequired($user, $credentials);
+
+        if ($user->hasEnabledTwoFactorAuthentication()) {
+            $this->session()->regenerate(true);
+            $this->session()->put([
+                'login.id' => $user->getKey(),
+                'login.remember' => $this->boolean('remember'),
+                'login.signature' => $user->challengeSignature(),
+                'login.expires' => now()->addMinutes(5)->timestamp,
+            ]);
+
+            return false;
+        }
+
+        $this->session()->forget('login');
+        $guard->login($user, $this->boolean('remember'));
+
+        return true;
     }
 
     /**

@@ -217,9 +217,14 @@
                     @if ($pending)
                         <p>{{ __('Docket is fetching this article. Reload this page in about a minute to check for it; some sites take longer.') }}</p>
                     @elseif ($failed)
+                        <p>{{ __('Your link is saved.') }}</p>
                         <p>{{ $item->fetch_error ?: __('The article could not be fetched.') }}</p>
+                        <form method="post" action="{{ route('items.keep-link', $item) }}" class="my-3">
+                            @csrf
+                            <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">{{ __('Keep as link') }}</button>
+                        </form>
                     @elseif ($noArticle)
-                        <p>{{ __('This page looks like a homepage or landing page rather than an article. Docket kept the link without marking it as a fetch failure.') }}</p>
+                        <p>{{ __('Docket saved this link without an article. Choose Refresh article to try fetching it later.') }}</p>
                     @endif
 
                     @if ($item->excerpt)

@@ -17,6 +17,7 @@ use App\Http\Controllers\OfflineController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReadingListController;
 use App\Http\Controllers\SaveController;
+use App\Http\Controllers\SavedViewController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StatusController;
 use App\Http\Controllers\TagController;
@@ -44,6 +45,13 @@ Route::middleware('auth')->group(
         Route::get('search', [ItemController::class, 'index'])->defaults('view', 'search')->name('items.search');
         Route::get('tags/{tag}', [ItemController::class, 'tagged'])->whereNumber('tag')->name('items.tagged');
 
+        Route::get('saved-views', [SavedViewController::class, 'index'])->name('saved-views.index');
+        Route::post('saved-views', [SavedViewController::class, 'store'])->name('saved-views.store');
+        Route::get('saved-views/{savedView}/edit', [SavedViewController::class, 'edit'])->whereNumber('savedView')->name('saved-views.edit');
+        Route::get('saved-views/{savedView}', [SavedViewController::class, 'show'])->whereNumber('savedView')->name('saved-views.show');
+        Route::patch('saved-views/{savedView}', [SavedViewController::class, 'update'])->whereNumber('savedView')->name('saved-views.update');
+        Route::delete('saved-views/{savedView}', [SavedViewController::class, 'destroy'])->whereNumber('savedView')->name('saved-views.destroy');
+
         Route::post('items', [ItemController::class, 'store'])->name('items.store');
         Route::post('items/bulk', BulkItemController::class)->name('items.bulk');
         Route::get('items/{item}/offline', [ItemController::class, 'offline'])->name('items.offline');
@@ -60,6 +68,7 @@ Route::middleware('auth')->group(
         Route::delete('items/{item}/archive', [ItemStateController::class, 'unarchive'])->name('items.archive.destroy');
         Route::post('items/{item}/favourite', [ItemStateController::class, 'favourite'])->name('items.favourite.store');
         Route::delete('items/{item}/favourite', [ItemStateController::class, 'unfavourite'])->name('items.favourite.destroy');
+        Route::post('items/{item}/keep-link', [ItemStateController::class, 'keepLink'])->name('items.keep-link');
         Route::post('items/{item}/retry', [ItemStateController::class, 'retry'])->name('items.retry');
         Route::post('items/{item}/screenshot', [ItemStateController::class, 'screenshot'])
             ->middleware('throttle:3,1')

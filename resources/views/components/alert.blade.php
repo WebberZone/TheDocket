@@ -2,7 +2,13 @@
 
 @if ($message || session('status'))
     @php
-        $alertMessage = $message ?? session('status');
+        $alertMessage = $message ?? match (session('status')) {
+            \Laravel\Fortify\Fortify::TWO_FACTOR_AUTHENTICATION_ENABLED => __('Enter a code from your authenticator app to finish setup.'),
+            \Laravel\Fortify\Fortify::TWO_FACTOR_AUTHENTICATION_CONFIRMED => __('Two-factor authentication is enabled. Save your recovery codes now.'),
+            \Laravel\Fortify\Fortify::TWO_FACTOR_AUTHENTICATION_DISABLED => __('Two-factor authentication is disabled.'),
+            \Laravel\Fortify\Fortify::RECOVERY_CODES_GENERATED => __('Save your new recovery codes. Your previous codes no longer work.'),
+            default => session('status'),
+        };
         $alertType = $type;
 
         // Auto-detect type from message content.

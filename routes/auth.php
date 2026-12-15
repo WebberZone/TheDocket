@@ -8,7 +8,12 @@ use App\Http\Controllers\Auth\NewPasswordController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\VerifyEmailController;
+use App\Http\Middleware\RequirePendingLogin;
 use Illuminate\Support\Facades\Route;
+use Laravel\Fortify\Http\Controllers\ConfirmedTwoFactorAuthenticationController;
+use Laravel\Fortify\Http\Controllers\RecoveryCodeController as FortifyRecoveryCodeController;
+use Laravel\Fortify\Http\Controllers\TwoFactorAuthenticatedSessionController;
+use Laravel\Fortify\Http\Controllers\TwoFactorAuthenticationController;
 
 // Single-user app: registration routes removed; the one account is seeded.
 Route::middleware('guest')->group(
@@ -32,6 +37,11 @@ Route::middleware('guest')->group(
     }
 );
 
+Route::middleware(['guest', RequirePendingLogin::class])->group(function (): void {
+    Route::get('two-factor-challenge', [TwoFactorAuthenticatedSessionController::class, 'create'])->name('two-factor.login');
+    Route::post('two-factor-challenge', [TwoFactorAuthenticatedSessionController::class, 'store'])->middleware('throttle:two-factor')->name('two-factor.login.store');
+});
+
 Route::middleware('auth')->group(
     function () {
         Route::get('verify-email', EmailVerificationPromptController::class)
@@ -54,6 +64,11 @@ Route::middleware('auth')->group(
             ->middleware('throttle:6,1');
 
         Route::put('password', [PasswordController::class, 'update'])->name('password.update');
+
+        Route::post('user/two-factor-authentication', [TwoFactorAuthenticationController::class, 'store'])->middleware('password.confirm')->name('two-factor.enable');
+        Route::post('user/confirmed-two-factor-authentication', [ConfirmedTwoFactorAuthenticationController::class, 'store'])->middleware(['password.confirm', 'throttle:6,1'])->name('two-factor.confirm');
+        Route::delete('user/two-factor-authentication', [TwoFactorAuthenticationController::class, 'destroy'])->middleware('password.confirm')->name('two-factor.disable');
+        Route::post('user/two-factor-recovery-codes', [FortifyRecoveryCodeController::class, 'store'])->middleware('password.confirm')->name('two-factor.regenerate-recovery-codes');
 
         Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
             ->name('logout');
