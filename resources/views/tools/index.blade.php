@@ -184,10 +184,6 @@
                 </div>
             </section>
 
-            @if (session('status'))
-                <p role="status" class="rounded-lg border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900">{{ session('status') }}</p>
-            @endif
-
             @if ($errors->any())
                 <div role="alert" class="rounded-lg border border-red-300 bg-red-50 p-4 text-sm text-red-900">
                     <p class="font-semibold">{{ __('The requested action was not completed.') }}</p>

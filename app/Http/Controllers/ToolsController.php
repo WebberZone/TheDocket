@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Services\GitHubReleaseUpdater;
 use App\Services\InstallationResetter;
 use App\Services\Installer;
+use App\Services\UpdateLauncher;
+use App\Services\UpdateProgress;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -29,6 +31,8 @@ use Throwable;
  */
 class ToolsController extends Controller
 {
+    private const UPDATED_MESSAGE = 'Docket was updated successfully. Your links, account, settings and stored images were preserved.';
+
     /**
      * The available tools, keyed by the slug used in the /tools/{tool} URL.
      *
@@ -187,19 +191,87 @@ class ToolsController extends Controller
         }
     }
 
-    public function installRelease(Request $request, GitHubReleaseUpdater $updater): RedirectResponse
-    {
+    /**
+     * Start an update. Where the server can run a background process the
+     * update runs there and the answer is the progress screen; otherwise it
+     * runs inside this request, as it always did.
+     */
+    public function installRelease(
+        Request $request,
+        GitHubReleaseUpdater $updater,
+        UpdateProgress $progress,
+        UpdateLauncher $launcher,
+    ): RedirectResponse|View {
         $data = $request->validate([
             'version' => ['required', 'regex:/^\d+\.\d+\.\d+$/'],
         ]);
 
-        try {
-            $updater->install($data['version']);
+        $run = $progress->read();
+        if ($progress->isActive() && $run !== null) {
+            return $this->progressScreen($progress, $run['token']);
+        }
 
-            return redirect('/tools')->with('status', 'Docket was updated successfully. Your links, account, settings and stored images were preserved.');
+        if ($launcher->available()) {
+            $token = $progress->begin($data['version']);
+
+            if ($launcher->launch($data['version'], $token) && $progress->waitForClaim($token, 8)) {
+                return $this->progressScreen($progress, $token);
+            }
+
+            // A process that starts after this must find its run withdrawn.
+            $progress->abandon($token);
+        }
+
+        $progress->claim($progress->begin($data['version']));
+
+        try {
+            $updater->install($data['version'], $progress);
+            $progress->succeed();
+
+            return redirect('/tools')->with('status', self::UPDATED_MESSAGE);
         } catch (Throwable $exception) {
+            $progress->fail($exception->getMessage());
+
             return redirect('/tools')->with('release_update_error', $exception->getMessage());
         }
+    }
+
+    /**
+     * The progress screen again, for a reload or a second tab.
+     */
+    public function updateProgress(UpdateProgress $progress): RedirectResponse|View
+    {
+        $run = $progress->read();
+
+        if ($run === null || ! in_array($run['state'], ['queued', 'running'], true)) {
+            return redirect()->route('tools.updates.finished');
+        }
+
+        return $this->progressScreen($progress, $run['token']);
+    }
+
+    /**
+     * Where the progress screen lands when the run ends: one notice, on Tools.
+     */
+    public function updateFinished(UpdateProgress $progress): RedirectResponse
+    {
+        $run = $progress->read();
+
+        return match ($run['state'] ?? null) {
+            'succeeded' => redirect('/tools')->with('status', self::UPDATED_MESSAGE),
+            'failed' => redirect('/tools')->with('release_update_error', (string) ($run['error'] ?? 'The update failed.')),
+            default => redirect('/tools'),
+        };
+    }
+
+    private function progressScreen(UpdateProgress $progress, string $token): View
+    {
+        return view('tools.update-progress', [
+            'run' => $progress->forToken($token),
+            'statusUrl' => route('tools.updates.status', $token, false),
+            'pageUrl' => route('tools.updates.progress', [], false),
+            'finishedUrl' => route('tools.updates.finished', [], false),
+        ]);
     }
 
     /**

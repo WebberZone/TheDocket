@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Services\GitHubReleaseUpdater;
+use App\Services\UpdateProgress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
@@ -51,7 +52,7 @@ class GitHubReleaseUpdaterTest extends TestCase
     {
         $user = User::factory()->create();
         $updater = \Mockery::mock(GitHubReleaseUpdater::class);
-        $updater->shouldReceive('install')->times(3)->with('0.12.1');
+        $updater->shouldReceive('install')->times(3)->with('0.12.1', \Mockery::type(UpdateProgress::class));
         $this->app->instance(GitHubReleaseUpdater::class, $updater);
 
         $this->actingAs($user)->from('/tools')

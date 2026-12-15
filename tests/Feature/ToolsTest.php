@@ -7,6 +7,7 @@ use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\User;
 use App\Services\GitHubReleaseUpdater;
+use App\Services\UpdateProgress;
 use App\Support\Docket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -144,7 +145,7 @@ class ToolsTest extends TestCase
             ->assertJsonPath('message', 'GitHub is limiting release history requests. Showing the latest release notes instead.');
 
         $updater = \Mockery::mock(GitHubReleaseUpdater::class);
-        $updater->shouldReceive('install')->once()->with('0.20.2');
+        $updater->shouldReceive('install')->once()->with('0.20.2', \Mockery::type(UpdateProgress::class));
         $this->app->instance(GitHubReleaseUpdater::class, $updater);
 
         $this->from('/tools')

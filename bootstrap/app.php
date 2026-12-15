@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\UpdateStatusController;
 use App\Http\Middleware\ContentSecurityPolicy;
 use App\Http\Middleware\EnsureNotInstalled;
 use App\Http\Middleware\RequirePassword;
@@ -23,6 +24,15 @@ return Application::configure(basePath: dirname(__DIR__))
             // so its routes deliberately skip the 'web' middleware group.
             Route::middleware([EnsureNotInstalled::class, SecurityHeaders::class, ContentSecurityPolicy::class])
                 ->group(base_path('routes/install.php'));
+
+            // The update screen keeps asking how far an update has got while
+            // Docket is in maintenance mode and its database file is being
+            // replaced, so this one route skips the session, auth and the
+            // database; the unguessable run token is its only credential.
+            Route::middleware([SecurityHeaders::class])
+                ->get('tools/updates/status/{token}', UpdateStatusController::class)
+                ->where('token', '[a-f0-9]{40}')
+                ->name('tools.updates.status');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -36,6 +46,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(TrustCloudflare::class);
 
         $middleware->alias(['password.confirm' => RequirePassword::class]);
+
+        $middleware->preventRequestsDuringMaintenance(except: ['tools/updates/status/*']);
 
         $middleware->web(append: [SecurityHeaders::class, ContentSecurityPolicy::class]);
         $middleware->api(append: SecurityHeaders::class);
