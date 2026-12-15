@@ -121,6 +121,9 @@ Route::middleware('auth')->group(
         Route::post('tools/updates/check', [ToolsController::class, 'checkRelease'])
             ->middleware('throttle:10,1')
             ->name('tools.updates.check');
+        Route::get('tools/updates/history', [ToolsController::class, 'releaseHistory'])
+            ->middleware('throttle:30,1')
+            ->name('tools.updates.history');
         Route::post('tools/updates/install', [ToolsController::class, 'installRelease'])
             ->middleware('throttle:10,1')
             ->name('tools.updates.install');

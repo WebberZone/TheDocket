@@ -75,19 +75,34 @@
                         <div class="mt-4 rounded-md border border-slate-200 p-4">
                             @if ($releaseUpdate['available'])
                                 <h3 class="font-medium text-slate-900">{{ __('Docket :version is available', ['version' => $releaseUpdate['latest']]) }}</h3>
-                                <p class="mt-1 text-sm text-slate-600">{{ __('Installed version: :version. The download is :size MB. The updater verifies its SHA-256 checksum, backs up the application and SQLite database, then applies database migrations.', ['version' => $releaseUpdate['current'], 'size' => number_format($releaseUpdate['download_size'] / 1_000_000, 1)]) }}</p>
-                                <p class="mt-2 text-sm text-slate-700">{{ __('The app will briefly enter maintenance mode. If an update step fails, Docket restores the previous code and database. Keep your separate backup as well.') }}</p>
-                                <form method="post" action="{{ route('tools.updates.install', [], false) }}" class="mt-4 grid gap-3 sm:max-w-md">
-                                    @csrf
-                                    <input type="hidden" name="version" value="{{ $releaseUpdate['latest'] }}">
-                                    <button type="submit" class="w-fit cursor-pointer rounded-md bg-teal-800 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800">{{ __('Install update') }}</button>
-                                </form>
-                                @if (filled($releaseUpdate['notes']))
-                                    <details class="mt-4">
-                                        <summary class="cursor-pointer text-sm font-medium text-slate-700">{{ __('Release notes') }}</summary>
-                                        <div class="release-notes mt-2 text-sm text-slate-600">{!! \Illuminate\Support\Str::markdown($releaseUpdate['notes'], ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}</div>
-                                    </details>
-                                @endif
+                                <dl class="mt-3 grid gap-2 text-sm text-slate-700">
+                                    <div class="flex flex-wrap gap-x-2">
+                                        <dt class="font-medium text-slate-900">{{ __('Installed version') }}</dt>
+                                        <dd>{{ $releaseUpdate['current'] }}</dd>
+                                    </div>
+                                    <div class="flex flex-wrap gap-x-2">
+                                        <dt class="font-medium text-slate-900">{{ __('Latest available version') }}</dt>
+                                        <dd>{{ $releaseUpdate['latest'] }}</dd>
+                                    </div>
+                                    <div class="flex flex-wrap gap-x-2">
+                                        <dt class="font-medium text-slate-900">{{ __('Download size') }}</dt>
+                                        <dd>{{ __(':size MB', ['size' => number_format($releaseUpdate['download_size'] / 1_000_000, 1)]) }}</dd>
+                                    </div>
+                                </dl>
+                                <div class="mt-4 flex flex-wrap items-center gap-3">
+                                    <x-secondary-button
+                                        type="button"
+                                        data-dialog-open="release-details-dialog"
+                                        data-release-details-open
+                                        aria-haspopup="dialog"
+                                        aria-controls="release-details-dialog"
+                                    >{{ __('View update details') }}</x-secondary-button>
+                                    <form method="post" action="{{ route('tools.updates.install', [], false) }}" data-release-install>
+                                        @csrf
+                                        <input type="hidden" name="version" value="{{ $releaseUpdate['latest'] }}">
+                                        <x-primary-button>{{ __('Install update') }}</x-primary-button>
+                                    </form>
+                                </div>
                             @else
                                 @if ($releaseUpdate['current_is_newer'])
                                     <p class="text-sm text-slate-700" role="status">{{ __('You are running Docket :current, which is newer than the latest stable release (:latest).', ['current' => $releaseUpdate['current'], 'latest' => $releaseUpdate['latest']]) }}</p>
@@ -96,6 +111,75 @@
                                 @endif
                             @endif
                         </div>
+
+                        @if ($releaseUpdate['available'])
+                            <dialog
+                                id="release-details-dialog"
+                                class="docket-dialog docket-release-dialog"
+                                aria-labelledby="release-details-title"
+                                aria-describedby="release-details-summary"
+                                aria-modal="true"
+                                data-release-history-url="{{ route('tools.updates.history', [], false) }}"
+                                data-installed-version="{{ $releaseUpdate['current'] }}"
+                            >
+                                <div class="docket-release-panel">
+                                <header class="flex shrink-0 items-start justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
+                                    <div class="min-w-0">
+                                        <h2 id="release-details-title" class="text-lg font-semibold text-slate-900">{{ __('Docket update details') }}</h2>
+                                        <p id="release-details-summary" class="mt-1 text-sm text-slate-600">
+                                            <span class="sr-only">{{ __('Installed version') }}</span>
+                                            {{ $releaseUpdate['current'] }}
+                                            <span aria-hidden="true">→</span>
+                                            <span class="sr-only">{{ __('Latest available version') }}</span>
+                                            {{ $releaseUpdate['latest'] }}
+                                        </p>
+                                    </div>
+                                    <button type="button" data-dialog-close autofocus aria-label="{{ __('Close') }}" class="shrink-0 rounded-md p-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900">
+                                        <span aria-hidden="true" class="block text-xl leading-none">×</span>
+                                    </button>
+                                </header>
+                                <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 py-4 sm:px-6" tabindex="0" aria-label="{{ __('Release notes') }}">
+                                    <p class="text-sm text-slate-600">{{ __('The updater checks the release checksum, backs up the application and SQLite database, and restores both if a step fails.') }}</p>
+                                    <h3 class="mt-4 text-base font-semibold text-slate-900">{{ __('What\'s new since :version', ['version' => $releaseUpdate['current']]) }}</h3>
+                                    <div data-release-details-controls hidden class="mt-3 gap-2">
+                                        <button type="button" data-release-expand-all class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">{{ __('Expand all') }}</button>
+                                        <button type="button" data-release-collapse-all class="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">{{ __('Collapse all') }}</button>
+                                    </div>
+                                    <p data-release-details-status class="sr-only" role="status"></p>
+                                    <div data-release-details-results class="mt-3 min-w-0">
+                                        <p data-release-details-loading role="status" class="text-sm text-slate-600">{{ __('Loading release notes…') }}</p>
+                                    </div>
+                                    <p data-release-details-incomplete hidden class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950" role="status">{{ __('Older release notes in this range could not all be loaded.') }}</p>
+                                    <p class="mt-4 text-sm">
+                                        <a href="https://github.com/WebberZone/TheDocket/releases" target="_blank" rel="noopener noreferrer">{{ __('View the full release history on GitHub') }}</a>
+                                    </p>
+                                </div>
+                                <footer class="flex shrink-0 flex-col-reverse gap-2 border-t border-slate-200 px-4 py-4 sm:flex-row sm:justify-end sm:px-6">
+                                    <x-secondary-button type="button" data-dialog-close class="w-full sm:w-auto">{{ __('Close') }}</x-secondary-button>
+                                    <form method="post" action="{{ route('tools.updates.install', [], false) }}" data-release-install class="w-full sm:w-auto">
+                                        @csrf
+                                        <input type="hidden" name="version" value="{{ $releaseUpdate['latest'] }}">
+                                        <x-primary-button class="w-full sm:w-auto">{{ __('Install update') }}</x-primary-button>
+                                    </form>
+                                </footer>
+                                <template id="release-details-fallback">
+                                    <section class="border-b border-slate-200 py-3">
+                                        <h4 class="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm font-semibold text-slate-900">
+                                            {{ $releaseUpdate['latest'] }}
+                                            <span class="rounded bg-teal-100 px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-teal-800">{{ __('Latest') }}</span>
+                                        </h4>
+                                        <div class="release-notes mt-3 text-sm text-slate-600">
+                                            @if (filled($releaseUpdate['notes'] ?? null))
+                                                {!! \Illuminate\Support\Str::markdown($releaseUpdate['notes'], ['html_input' => 'strip', 'allow_unsafe_links' => false]) !!}
+                                            @else
+                                                <p>{{ __('This release has no notes.') }}</p>
+                                            @endif
+                                        </div>
+                                    </section>
+                                </template>
+                                </div>
+                            </dialog>
+                        @endif
                     @endif
                 </div>
             </section>

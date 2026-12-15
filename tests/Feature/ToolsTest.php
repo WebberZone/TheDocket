@@ -6,7 +6,10 @@ use App\Enums\FetchStatus;
 use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\User;
+use App\Services\GitHubReleaseUpdater;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
@@ -39,7 +42,128 @@ class ToolsTest extends TestCase
             ->assertSee('<strong>Share to Docket</strong>', false)
             ->assertSee('<a href="https://example.test/docs">read the guide</a>', false)
             ->assertDontSee('<script>', false)
-            ->assertDontSee('href="javascript:', false);
+            ->assertDontSee('href="javascript:', false)
+            ->assertSee('View update details')
+            ->assertSee('id="release-details-dialog"', false)
+            ->assertSee('Docket update details')
+            ->assertSee('What\'s new since 0.17.0')
+            ->assertSee('Loading release notes…')
+            ->assertDontSee('<summary class="cursor-pointer text-sm font-medium text-slate-700">Release notes</summary>', false);
+
+        $html = (string) $this->actingAs(User::factory()->create())
+            ->withSession(['release_update' => [
+                'available' => true,
+                'latest' => '0.18.0',
+                'current' => '0.17.0',
+                'download_size' => 1_000_000,
+                'notes' => $notes,
+                'current_is_newer' => false,
+            ]])
+            ->get('/tools')
+            ->assertOk()
+            ->getContent();
+
+        $installAction = route('tools.updates.install', [], false);
+        $this->assertSame(2, substr_count($html, 'data-release-install'));
+        $this->assertSame(2, substr_count($html, 'action="'.$installAction.'"'));
+        $this->assertSame(2, substr_count($html, 'name="version" value="0.18.0"'));
+    }
+
+    public function test_release_history_renders_safe_markdown_for_each_newer_stable_release(): void
+    {
+        Cache::flush();
+        config(['app.timezone' => 'UTC']);
+        Http::fake([
+            'https://api.github.com/repos/WebberZone/TheDocket/releases*' => Http::response([
+                [
+                    'tag_name' => 'v0.20.2',
+                    'draft' => false,
+                    'prerelease' => false,
+                    'published_at' => '2026-12-15T00:00:00Z',
+                    'body' => null,
+                ],
+                [
+                    'tag_name' => 'v0.20.1',
+                    'draft' => false,
+                    'prerelease' => false,
+                    'published_at' => '2026-12-01T00:00:00Z',
+                    'body' => "### Added\n\n- **Current** and [the guide](https://example.test/docs).\n\n<script>alert(1)</script>\n\n[unsafe](javascript:alert(1))",
+                ],
+            ], 200),
+        ]);
+
+        $response = $this->actingAs(User::factory()->create())
+            ->withSession(['release_update' => [
+                'available' => true,
+                'latest' => '0.20.2',
+                'current' => '0.20.0',
+                'download_size' => 1_000_000,
+                'notes' => 'Latest only',
+                'current_is_newer' => false,
+            ]])
+            ->getJson('/tools/updates/history');
+
+        $response->assertOk()
+            ->assertJsonPath('ok', true)
+            ->assertJsonPath('incomplete', false)
+            ->assertJsonPath('releases.0.version', '0.20.2')
+            ->assertJsonPath('releases.0.latest', true)
+            ->assertJsonPath('releases.0.published_label', '15 December 2026')
+            ->assertJsonPath('releases.0.html', '<p>This release has no notes.</p>')
+            ->assertJsonPath('releases.1.version', '0.20.1')
+            ->assertJsonPath('releases.1.latest', false);
+
+        $html = (string) $response->json('releases.1.html');
+        $this->assertStringContainsString('<h3>Added</h3>', $html);
+        $this->assertStringContainsString('<strong>Current</strong>', $html);
+        $this->assertStringContainsString('<a href="https://example.test/docs">the guide</a>', $html);
+        $this->assertStringNotContainsString('<script>', $html);
+        $this->assertStringNotContainsString('javascript:', $html);
+    }
+
+    public function test_release_history_failure_falls_back_without_blocking_installation(): void
+    {
+        Cache::flush();
+        Http::fake([
+            'https://api.github.com/repos/WebberZone/TheDocket/releases*' => Http::response('rate limited', 429),
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->withSession(['release_update' => [
+                'available' => true,
+                'latest' => '0.20.1',
+                'current' => '0.20.0',
+                'download_size' => 1_000_000,
+                'notes' => 'Latest only',
+                'current_is_newer' => false,
+            ]])
+            ->getJson('/tools/updates/history')
+            ->assertOk()
+            ->assertJsonPath('ok', false)
+            ->assertJsonPath('message', 'GitHub is limiting release history requests. Showing the latest release notes instead.');
+
+        $updater = \Mockery::mock(GitHubReleaseUpdater::class);
+        $updater->shouldReceive('install')->once()->with('0.20.1');
+        $this->app->instance(GitHubReleaseUpdater::class, $updater);
+
+        $this->from('/tools')
+            ->post('/tools/updates/install', ['version' => '0.20.1'])
+            ->assertRedirect('/tools')
+            ->assertSessionHas('status');
+    }
+
+    public function test_release_history_requires_a_checked_update_and_authentication(): void
+    {
+        $this->getJson('/tools/updates/history')->assertUnauthorized();
+
+        $this->actingAs(User::factory()->create())
+            ->getJson('/tools/updates/history')
+            ->assertStatus(409)
+            ->assertJsonPath('ok', false);
+
+        $this->from('/tools')
+            ->post('/tools/updates/install', ['version' => '0.20.1-beta'])
+            ->assertSessionHasErrors('version');
     }
 
     public function test_quick_add_is_a_native_modal_dialog(): void

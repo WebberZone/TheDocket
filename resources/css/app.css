@@ -17,6 +17,51 @@
     background: rgb(15 23 42 / 0.58);
 }
 
+.docket-dialog.docket-release-dialog {
+    width: min(52rem, calc(100% - 2rem));
+    max-width: calc(100% - 2rem);
+    max-height: min(44rem, calc(100dvh - 2rem));
+    padding: 0;
+    overflow: hidden;
+}
+
+.docket-dialog.docket-release-dialog[open] {
+    height: min(44rem, calc(100dvh - 2rem));
+    animation: docket-release-dialog-in 120ms ease-out;
+}
+
+@keyframes docket-release-dialog-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+.docket-release-panel {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+[data-release-details-controls]:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+@media (max-width: 40rem) {
+    .docket-dialog.docket-release-dialog,
+    .docket-dialog.docket-release-dialog[open] {
+        width: calc(100% - 0.5rem);
+        max-width: calc(100% - 0.5rem);
+        height: calc(100dvh - 0.5rem);
+        max-height: calc(100dvh - 0.5rem);
+    }
+}
+
+html.docket-scroll-lock,
+html.docket-scroll-lock body {
+    overflow: hidden;
+}
+
 dialog[open] {
     animation: docket-dialog-in 120ms ease-out;
 }
@@ -62,6 +107,26 @@ a[href], button:not(:disabled), summary {
     color: #0f766e;
     text-decoration: underline;
     text-underline-offset: 0.15em;
+    overflow-wrap: anywhere;
+}
+
+.release-notes {
+    overflow-wrap: anywhere;
+    min-width: 0;
+}
+
+.release-notes :where(pre) {
+    max-width: 100%;
+    white-space: pre-wrap;
+}
+
+.release-notes :where(img, video, table) {
+    max-width: 100%;
+}
+
+.release-notes table {
+    display: block;
+    overflow-x: auto;
 }
 
 button {

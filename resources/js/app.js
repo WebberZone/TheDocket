@@ -11,6 +11,7 @@ import mediaProgress from './media-progress';
 import navigation from './navigation';
 import offline from './offline';
 import reader from './reader';
+import releaseDetails from './release-details';
 import scrollToTop from './scroll-to-top';
 
 window.Alpine = Alpine;
@@ -22,6 +23,7 @@ Alpine.data('scrollToTop', scrollToTop);
 
 behaviours(document);
 dialogs(document);
+releaseDetails(document);
 offline(document);
 mediaProgress(document);
 initCaptureShare(document, window);

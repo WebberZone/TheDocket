@@ -5,14 +5,19 @@ namespace App\Http\Controllers;
 use App\Services\GitHubReleaseUpdater;
 use App\Services\InstallationResetter;
 use App\Services\Installer;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\Cookie;
 use Symfony\Component\Process\Process;
+use Throwable;
 
 /**
  * FreeScout-style maintenance tools: each button on /tools runs one
@@ -108,8 +113,77 @@ class ToolsController extends Controller
     {
         try {
             return redirect('/tools')->with('release_update', $updater->check());
-        } catch (\Throwable $exception) {
+        } catch (Throwable $exception) {
             return redirect('/tools')->with('release_update_error', $exception->getMessage());
+        }
+    }
+
+    /**
+     * Cumulative notes for the update already shown on the Tools page.
+     * A failure here only affects the details dialog; installation still
+     * uses the latest-release check.
+     */
+    public function releaseHistory(Request $request, GitHubReleaseUpdater $updater): JsonResponse
+    {
+        $release = $request->session()->get('release_update');
+        $latest = is_array($release) ? ($release['latest'] ?? null) : null;
+        if (! is_array($release) || ($release['available'] ?? false) !== true
+            || ! is_string($latest) || preg_match('/^\d+\.\d+\.\d+$/', $latest) !== 1) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Check for updates again before viewing release details.',
+            ], 409);
+        }
+
+        try {
+            $history = $updater->history($latest);
+        } catch (RuntimeException $exception) {
+            return response()->json([
+                'ok' => false,
+                'message' => $exception->getMessage(),
+            ]);
+        } catch (Throwable) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Release history could not be loaded. Showing the latest release notes instead.',
+            ]);
+        }
+
+        return response()->json([
+            'ok' => true,
+            'incomplete' => $history['incomplete'],
+            'releases' => array_map(fn (array $entry): array => [
+                'version' => $entry['version'],
+                'published_at' => $entry['published_at'],
+                'published_label' => $this->releaseDateLabel($entry['published_at']),
+                'latest' => $entry['version'] === $latest,
+                'html' => $this->releaseNotesHtml($entry['notes']),
+            ], $history['releases']),
+        ]);
+    }
+
+    private function releaseNotesHtml(string $notes): string
+    {
+        if (trim($notes) === '') {
+            return '<p>'.e('This release has no notes.').'</p>';
+        }
+
+        return (string) Str::markdown($notes, [
+            'html_input' => 'strip',
+            'allow_unsafe_links' => false,
+        ]);
+    }
+
+    private function releaseDateLabel(string $publishedAt): string
+    {
+        if ($publishedAt === '') {
+            return '';
+        }
+
+        try {
+            return Carbon::parse($publishedAt)->timezone((string) config('app.timezone'))->format('j F Y');
+        } catch (Throwable) {
+            return '';
         }
     }
 
@@ -123,7 +197,7 @@ class ToolsController extends Controller
             $updater->install($data['version']);
 
             return redirect('/tools')->with('status', 'Docket was updated successfully. Your links, account, settings and stored images were preserved.');
-        } catch (\Throwable $exception) {
+        } catch (Throwable $exception) {
             return redirect('/tools')->with('release_update_error', $exception->getMessage());
         }
     }
@@ -144,7 +218,7 @@ class ToolsController extends Controller
                 if ($output === '') {
                     $output = trim($process->getErrorOutput()) ?: '(no output)';
                 }
-            } catch (\Throwable $e) {
+            } catch (Throwable $e) {
                 $exitCode = 1;
                 $output = $e->getMessage();
             }

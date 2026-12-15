@@ -7,6 +7,10 @@ notes: the release workflow extracts a version's section from it
 
 ## [Unreleased]
 
+### Added
+
+- Review every stable release since the installed version from **Tools → Docket updates**, instead of only the latest release notes.
+
 ### Fixed
 
 - Prevent updates from failing the route health check when Laravel's cached package list predates Fortify. Refresh package discovery before running migrations on future updates.

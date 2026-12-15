@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Support\Docket;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,16 @@ use ZipArchive;
 class GitHubReleaseUpdater
 {
     private const API = 'https://api.github.com/repos/WebberZone/TheDocket/releases/latest';
+
+    private const RELEASES_API = 'https://api.github.com/repos/WebberZone/TheDocket/releases';
+
+    private const HISTORY_PER_PAGE = 100;
+
+    private const MAX_HISTORY_PAGES = 3;
+
+    private const MAX_INCLUDED_RELEASES = 40;
+
+    private const MAX_NOTES_CHARS = 20_000;
 
     private const MAX_ARCHIVE_BYTES = 80_000_000;
 
@@ -44,6 +55,29 @@ class GitHubReleaseUpdater
         }
 
         return Cache::remember('docket.release-update.latest', now()->addMinutes(10), fn (): array => $this->fetchLatest());
+    }
+
+    /**
+     * Stable release notes strictly newer than the installed version and no
+     * newer than the selected latest stable release. Failures throw so the
+     * caller can fall back to the latest notes; they never affect installation.
+     *
+     * @return array{releases: list<array{version: string, published_at: string, notes: string}>, incomplete: bool}
+     */
+    public function history(string $latestVersion, ?string $installedVersion = null): array
+    {
+        $installed = $installedVersion ?? Docket::VERSION;
+        if (! preg_match('/^\d+\.\d+\.\d+$/', $installed) || ! preg_match('/^\d+\.\d+\.\d+$/', $latestVersion)) {
+            throw new RuntimeException('Release history could not be loaded. Showing the latest release notes instead.');
+        }
+
+        if (version_compare($latestVersion, $installed, '<=')) {
+            return ['releases' => [], 'incomplete' => false];
+        }
+
+        $key = 'docket.release-update.history.'.$installed.'.'.$latestVersion;
+
+        return Cache::remember($key, now()->addMinutes(10), fn (): array => $this->fetchHistory($installed, $latestVersion));
     }
 
     /** @return array{current: string, latest: string, available: bool, current_is_newer: bool, name: string, notes: string, published_at: string, download_size: int} */
@@ -800,5 +834,123 @@ class GitHubReleaseUpdater
                 }
             }
         }
+    }
+
+    /**
+     * @return array{releases: list<array{version: string, published_at: string, notes: string}>, incomplete: bool}
+     */
+    private function fetchHistory(string $installed, string $latest): array
+    {
+        $selected = [];
+        $seen = [];
+        $incomplete = false;
+
+        for ($page = 1; $page <= self::MAX_HISTORY_PAGES; $page++) {
+            $response = Http::acceptJson()
+                ->withUserAgent('Docket/'.Docket::VERSION)
+                ->timeout(15)
+                ->get(self::RELEASES_API, [
+                    'per_page' => self::HISTORY_PER_PAGE,
+                    'page' => $page,
+                ]);
+
+            $failure = $this->historyError($response);
+            if ($failure !== null) {
+                throw new RuntimeException($failure);
+            }
+
+            $payload = $response->json();
+            if (! is_array($payload) || ! array_is_list($payload)) {
+                throw new RuntimeException('Release history could not be loaded from GitHub. Showing the latest release notes instead.');
+            }
+
+            foreach ($payload as $release) {
+                if (! is_array($release)) {
+                    continue;
+                }
+
+                $parsed = $this->stableRelease($release);
+                if ($parsed === null || isset($seen[$parsed['version']])) {
+                    continue;
+                }
+
+                $seen[$parsed['version']] = true;
+                if (version_compare($parsed['version'], $installed, '>') && version_compare($parsed['version'], $latest, '<=')) {
+                    $selected[] = $parsed;
+                }
+            }
+
+            if (! $this->hasNextPage((string) $response->header('Link'))) {
+                break;
+            }
+
+            if ($page === self::MAX_HISTORY_PAGES) {
+                $incomplete = true;
+            }
+        }
+
+        usort($selected, static fn (array $left, array $right): int => version_compare($right['version'], $left['version']));
+
+        if (count($selected) > self::MAX_INCLUDED_RELEASES) {
+            $selected = array_slice($selected, 0, self::MAX_INCLUDED_RELEASES);
+            $incomplete = true;
+        }
+
+        return ['releases' => $selected, 'incomplete' => $incomplete];
+    }
+
+    private function historyError(Response $response): ?string
+    {
+        if ($response->status() === 429 || $this->rateLimited($response)) {
+            return 'GitHub is limiting release history requests. Showing the latest release notes instead.';
+        }
+
+        if (! $response->successful()) {
+            return 'Release history could not be loaded from GitHub. Showing the latest release notes instead.';
+        }
+
+        return null;
+    }
+
+    private function rateLimited(Response $response): bool
+    {
+        if ($response->status() !== 403) {
+            return false;
+        }
+
+        if (trim($response->header('X-RateLimit-Remaining')) === '0') {
+            return true;
+        }
+
+        return str_contains(strtolower($response->body()), 'rate limit');
+    }
+
+    private function hasNextPage(string $link): bool
+    {
+        return preg_match('/rel="?next"?/', $link) === 1;
+    }
+
+    /**
+     * @param  array<mixed>  $release
+     * @return array{version: string, published_at: string, notes: string}|null
+     */
+    private function stableRelease(array $release): ?array
+    {
+        if (($release['draft'] ?? true) !== false || ($release['prerelease'] ?? true) !== false) {
+            return null;
+        }
+
+        $tag = $release['tag_name'] ?? null;
+        if (! is_string($tag) || preg_match('/^v(\d+\.\d+\.\d+)$/', $tag, $matches) !== 1) {
+            return null;
+        }
+
+        $body = $release['body'] ?? null;
+
+        return [
+            'version' => $matches[1],
+            'published_at' => is_string($release['published_at'] ?? null) ? $release['published_at'] : '',
+            'notes' => is_string($body) ? mb_substr($body, 0, self::MAX_NOTES_CHARS) : '',
+        ];
     }
 }
