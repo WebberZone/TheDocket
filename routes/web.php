@@ -108,6 +108,7 @@ Route::middleware('auth')->group(
         Route::post('import', [ImportController::class, 'store'])->name('import.store');
 
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
+        Route::get('settings/{section}', [SettingsController::class, 'show'])->name('settings.show');
         Route::patch('settings', [SettingsController::class, 'update'])->name('settings.update');
         Route::post('settings/mail/test', [SettingsController::class, 'testMail'])->middleware('throttle:5,1')->name('settings.mail.test');
         Route::delete('settings/cloudflare-token', [SettingsController::class, 'clearCloudflareToken'])->name('settings.cloudflare-token.destroy');

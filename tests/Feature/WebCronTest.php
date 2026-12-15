@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\FetchStatus;
+use App\Enums\SettingsSection;
 use App\Http\Controllers\WebCronController;
 use App\Jobs\FetchItemContent;
 use App\Models\Item;
@@ -143,7 +144,7 @@ class WebCronTest extends TestCase
 
         $this->actingAs($user)
             ->post('/settings/cron-token')
-            ->assertRedirect(route('settings.edit'));
+            ->assertRedirect(route('settings.show', SettingsSection::Server));
 
         $new = $this->cronUrl();
         $this->assertNotSame($old, $new);

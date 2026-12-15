@@ -42,7 +42,7 @@ class SensitiveActionConfirmationTest extends TestCase
         $user = User::factory()->create();
         $this->be($user);
 
-        $this->from('/settings')
+        $this->from('/settings/security')
             ->post('/settings/tokens', ['name' => 'Laptop'])
             ->assertRedirect(route('password.confirm'))
             ->assertSessionHas('status', 'Confirm your password, then submit the form again.');
@@ -50,9 +50,9 @@ class SensitiveActionConfirmationTest extends TestCase
         $this->assertSame(0, $user->tokens()->count());
 
         $this->post('/confirm-password', ['password' => 'password'])
-            ->assertRedirect('/settings');
+            ->assertRedirect('/settings/security');
 
-        $this->post('/settings/tokens', ['name' => 'Laptop'])->assertRedirect(route('settings.edit'));
+        $this->post('/settings/tokens', ['name' => 'Laptop'])->assertRedirect('/settings/security');
         $this->assertSame(1, $user->tokens()->count());
     }
 
@@ -101,10 +101,10 @@ class SensitiveActionConfirmationTest extends TestCase
     {
         $this->be(User::factory()->create());
 
-        $this->get('/settings')->assertOk();
+        $this->get('/settings/reading')->assertOk();
         $this->get('/tools')->assertOk();
         $this->get('/profile')->assertOk();
-        $this->patch('/settings', ['per_page' => 30])->assertRedirect(route('settings.edit'));
+        $this->patch('/settings', ['per_page' => 30])->assertRedirect('/settings/reading');
         $this->post('/settings/cron-token')->assertRedirect();
     }
 

@@ -119,7 +119,7 @@ class OfflineReadingTest extends TestCase
 
     public function test_the_setting_is_on_the_settings_page(): void
     {
-        $this->actingAs($this->user)->get('/settings')
+        $this->actingAs($this->user)->get('/settings/reading')
             ->assertOk()
             ->assertSee('Articles kept for offline reading');
     }

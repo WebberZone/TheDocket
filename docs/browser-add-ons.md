@@ -12,7 +12,7 @@ For local testing, build the packages with `./browser-extension/build.sh` and ex
 
 ## Connect your Docket site
 
-1. Sign in to your Docket installation and open **Settings → API tokens**.
+1. Sign in to your Docket installation and open **Settings → Security**.
 2. Create a dedicated API token named **Docket browser add-on** and copy it. Docket shows the token once; it stores only a hash.
 3. Open the add-on settings. Enter the base address you use to open your Docket site, such as `https://app.example.com/`, and paste the token. Do not add `/api/items`; the add-on builds that API endpoint automatically.
 4. Read and accept the data-use notice, then save the settings.
@@ -30,6 +30,6 @@ The add-on does not read the page body, cookies, or browsing history. It sends n
 
 ## Disconnect or replace a token
 
-Open the add-on settings and choose **Disconnect** to remove its stored Docket site URL, token and hostname permission. Then open **Settings → API tokens** in Docket and revoke the token if you no longer need it. Revoking the token immediately prevents the add-on from saving pages until you configure a new one.
+Open the add-on settings and choose **Disconnect** to remove its stored Docket site URL, token and hostname permission. Then open **Settings → Security** in Docket and revoke the token if you no longer need it. Revoking the token immediately prevents the add-on from saving pages until you configure a new one.
 
 See the [API and integrations guide](/docs/api/) for details about the API endpoint and other integrations.

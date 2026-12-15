@@ -6,7 +6,7 @@ order: 6
 
 ## Create an API token
 
-Open **Settings → API tokens**, create a token with a recognisable name and copy it when shown. Docket stores only a hash of the token. You can revoke a token from Settings at any time.
+Open **Settings → Security**, create a token with a recognisable name and copy it when shown. Docket stores only a hash of the token. You can revoke a token from Settings at any time.
 
 ## Save a link
 

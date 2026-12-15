@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [0.20.2] - 2026-12-15
+
+### Changed
+
+- Split **Settings** into seven tabs: Reading, Fetching & images, Screenshots, Email, Backups, Security and Server. Each tab has its own address, such as `/settings/email`, and saving returns to the same tab. The Cloudflare proxy setting and its warning now sit on the Server tab.
+
 ## [0.20.1] - 2026-12-15
 
 ### Added
