@@ -122,6 +122,22 @@ return [
     ],
 
     /*
+    |--------------------------------------------------------------------------
+    | In-app updater
+    |--------------------------------------------------------------------------
+    |
+    | Run an update as a detached background process, so the Tools screen can
+    | show each step while it happens. Turn off on hosts that cannot start
+    | background processes; the update then runs inside the request instead.
+    |
+    */
+
+    'updates' => [
+        'background' => (bool) env('DOCKET_UPDATE_BACKGROUND', true),
+        'progress_file' => env('DOCKET_UPDATE_PROGRESS_FILE'),
+    ],
+
+    /*
     | Offline reading: the installed app keeps this many of the newest unread
     | articles, with their stored images, on the device, and refreshes them
     | whenever it is opened online. 0 turns it off and clears the copies.

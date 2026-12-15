@@ -20,6 +20,9 @@ abstract class TestCase extends BaseTestCase
      */
     protected string $installState;
 
+    /** Where the update screen's progress file lives for this test. */
+    protected string $updateProgressDirectory;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -34,6 +37,9 @@ abstract class TestCase extends BaseTestCase
 
         $this->installState = sys_get_temp_dir().'/docket-install-state-'.Str::random(10);
         config(['docket.install.state_path' => $this->installState]);
+
+        $this->updateProgressDirectory = sys_get_temp_dir().'/docket-update-progress-'.Str::random(10);
+        config(['docket.updates.progress_file' => $this->updateProgressDirectory.'/progress.json']);
     }
 
     /**
@@ -51,6 +57,7 @@ abstract class TestCase extends BaseTestCase
     protected function tearDown(): void
     {
         File::deleteDirectory($this->installState);
+        File::deleteDirectory($this->updateProgressDirectory);
 
         parent::tearDown();
     }

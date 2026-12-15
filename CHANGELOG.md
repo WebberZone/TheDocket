@@ -9,6 +9,8 @@ notes: the release workflow extracts a version's section from it
 
 ### Changed
 
+- Watch an update happen. **Install update** now opens a screen that lists each step, from downloading and verifying to updating the database, and ticks them off as they finish. The update runs in the background, so the page no longer freezes and carries on if you close the tab. On a server that cannot run background processes it runs inside the request as before; set `DOCKET_UPDATE_BACKGROUND=false` to force that. A failed update shows the step that failed and whether the previous version was restored.
+- Show the update result once, at the top of **Tools**, instead of at the top and the bottom.
 - Split **Settings** into seven tabs: Reading, Fetching & images, Screenshots, Email, Backups, Security and Server. Each tab has its own address, such as `/settings/email`, and saving returns to the same tab. The Cloudflare proxy setting and its warning now sit on the Server tab.
 
 ## [0.20.1] - 2026-12-15

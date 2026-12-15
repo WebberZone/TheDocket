@@ -140,7 +140,7 @@ class GitHubReleaseUpdater
         ];
     }
 
-    public function install(string $version): void
+    public function install(string $version, ?UpdateProgress $progress = null): void
     {
         $lock = Cache::lock('docket.release-update', 900);
         if (! $lock->get()) {
@@ -161,6 +161,7 @@ class GitHubReleaseUpdater
         try {
             @set_time_limit(0);
             ignore_user_abort(true);
+            $progress?->step('check');
             $release = $this->check();
             if (! $release['available'] || $release['latest'] !== $version) {
                 throw new RuntimeException('The selected release is no longer the latest stable update.');
@@ -175,6 +176,7 @@ class GitHubReleaseUpdater
                 throw new RuntimeException('Docket could not create a private update staging directory.');
             }
 
+            $progress?->step('download');
             $archiveName = 'docket-'.$version.'.zip';
             $tag = 'v'.$version;
             $assets = $this->assetsFor($tag, $archiveName);
@@ -182,14 +184,17 @@ class GitHubReleaseUpdater
             $checksumPath = $archivePath.'.sha256';
             $this->download($assets['checksum'], $checksumPath, 4096);
             $this->download($assets['archive'], $archivePath, self::MAX_ARCHIVE_BYTES);
+            $progress?->step('verify');
             $this->verifyChecksum($archivePath, $checksumPath, $archiveName);
             $archiveSize = $this->archiveSize($archivePath);
             $this->preflightStaging($archiveSize['total'], $archiveSize['largest']);
 
+            $progress?->step('extract');
             $stage = $work.'/stage-'.$version;
             $this->removeTree($stage);
             $this->extractSafely($archivePath, $stage, $version);
             $this->preflightTargets($stage, $root);
+            $progress?->step('backup');
             Artisan::call('down', ['--retry' => 60]);
             $maintenance = true;
             DB::disconnect();
@@ -197,6 +202,7 @@ class GitHubReleaseUpdater
             $codeBackup = $work.'/code-before-'.Docket::VERSION.'-'.now()->format('YmdHis').'.zip';
             $this->backupCode($root, $codeBackup);
             $filesChanged = true;
+            $progress?->step('apply');
             $this->applyFiles($stage, $root);
             DB::purge();
             if (function_exists('opcache_reset')) {
@@ -207,11 +213,14 @@ class GitHubReleaseUpdater
                 throw new RuntimeException('Docket could not clear the previous package manifest.');
             }
 
+            $progress?->step('migrate');
             $databaseMayHaveChanged = true;
             $php = app(Installer::class)->cliPhp();
             $this->runCommand([$php, 'artisan', 'migrate', '--force'], $root, 600, 'Database migrations failed');
+            $progress?->step('health');
             $this->runCommand([$php, 'artisan', 'route:list', '--json'], $root, 60, 'The updated application failed its health check');
 
+            $progress?->step('finish');
             if (Artisan::call('optimize:clear') !== 0 || Artisan::call('queue:restart') !== 0) {
                 throw new RuntimeException('Docket could not refresh its caches and queue worker after updating.');
             }
@@ -221,7 +230,10 @@ class GitHubReleaseUpdater
             $maintenance = false;
             Cache::forget('docket.release-update.latest');
             $this->cleanupSuccessfulUpdate($work, $archivePath, $checksumPath, $stage);
+            $progress?->succeed();
         } catch (Throwable $exception) {
+            $rollback = null;
+
             if ($maintenance) {
                 try {
                     if ($filesChanged && $codeBackup !== null && $stage !== null && is_file($codeBackup)) {
@@ -239,12 +251,17 @@ class GitHubReleaseUpdater
                         throw new RuntimeException('The previous version could not be restored to service.');
                     }
                     $maintenance = false;
+                    $rollback = 'restored';
                 } catch (Throwable $restoreError) {
                     Log::critical('Docket update rollback failed.', ['exception' => $restoreError::class]);
                     $maintenance = false;
-                    throw new RuntimeException('The update failed and automatic rollback was incomplete. Docket has been left in maintenance mode. Restore the code archive and SQLite backup from storage/app/updates.', 0, $restoreError);
+                    $incomplete = new RuntimeException('The update failed and automatic rollback was incomplete. Docket has been left in maintenance mode. Restore the code archive and SQLite backup from storage/app/updates.', 0, $restoreError);
+                    $progress?->fail($incomplete->getMessage(), 'incomplete');
+                    throw $incomplete;
                 }
             }
+
+            $progress?->fail($exception->getMessage(), $rollback);
 
             throw $exception;
         } finally {

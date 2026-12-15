@@ -128,6 +128,8 @@ Route::middleware('auth')->group(
         Route::post('tools/updates/install', [ToolsController::class, 'installRelease'])
             ->middleware('throttle:10,1')
             ->name('tools.updates.install');
+        Route::get('tools/updates/progress', [ToolsController::class, 'updateProgress'])->name('tools.updates.progress');
+        Route::get('tools/updates/finished', [ToolsController::class, 'updateFinished'])->name('tools.updates.finished');
 
         // Changing the email needs the current password (ProfileUpdateRequest).
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

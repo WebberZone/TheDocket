@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\GitHubReleaseUpdater;
+use App\Services\UpdateProgress;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -93,8 +94,15 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
         $archive = $this->releaseArchive($this->artisanScript());
         $this->fakeRelease($archive);
 
-        (new GitHubReleaseUpdater($this->root))->install('99.0.0');
+        $progress = new UpdateProgress();
+        $token = $progress->begin('99.0.0');
+        $progress->claim($token);
 
+        (new GitHubReleaseUpdater($this->root))->install('99.0.0', $progress);
+
+        $run = $progress->forToken($token);
+        $this->assertSame('succeeded', $run['state']);
+        $this->assertSame(['done'], collect($run['steps'])->pluck('status')->unique()->all());
         $this->assertStringContainsString("VERSION = '99.0.0'", file_get_contents($this->root.'/app/Support/Docket.php'));
         $this->assertFileExists($this->root.'/app/Support/added-by-update.php');
         $this->assertSame('preserve environment', file_get_contents($this->root.'/.env'));
@@ -109,13 +117,22 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
         $archive = $this->releaseArchive("<?php if ((\$argv[1] ?? '') === 'route:list') { exit(1); } exit(0);");
         $this->fakeRelease($archive);
 
+        $progress = new UpdateProgress();
+        $token = $progress->begin('99.0.0');
+        $progress->claim($token);
+
         try {
-            (new GitHubReleaseUpdater($this->root))->install('99.0.0');
+            (new GitHubReleaseUpdater($this->root))->install('99.0.0', $progress);
             $this->fail('The failing health check should abort the update.');
         } catch (RuntimeException $exception) {
             $this->assertStringContainsString('health check', $exception->getMessage());
         }
 
+        $run = $progress->forToken($token);
+        $this->assertSame('failed', $run['state']);
+        $this->assertSame('restored', $run['rollback']);
+        $this->assertSame('failed', collect($run['steps'])->firstWhere('key', 'health')['status']);
+        $this->assertStringContainsString('health check', (string) $run['error']);
         $this->assertStringContainsString("VERSION = '0.13.0'", file_get_contents($this->root.'/app/Support/Docket.php'));
         $this->assertFileDoesNotExist($this->root.'/app/Support/added-by-update.php');
         $this->assertSame('preserve environment', file_get_contents($this->root.'/.env'));
