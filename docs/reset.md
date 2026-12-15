@@ -8,11 +8,11 @@ Docket's **Tools → Danger zone: reset Docket** has two separate actions. Both 
 
 ## Reset content
 
-This deletes all saved links, extracted article text and images, tags, and reading lists. Link numbering starts again at 1. Your owner account, settings, API tokens and installation remain.
+This deletes all saved links, extracted article text and images, tags, reading lists and saved views. Link numbering starts again at 1. Your owner account, settings, API tokens and installation remain.
 
 ## Reset installation
 
-This deletes saved content and images, tags, lists, API tokens, settings, queued and failed work, sessions, and the owner account. It keeps Docket's files, database schema, `.env`, and application key. The app returns to `/install`.
+This deletes saved content and images, tags, lists, saved views, API tokens, settings, queued and failed work, sessions, and the owner account. It keeps Docket's files, database schema, `.env`, and application key. The app returns to `/install`.
 
 The reset grants installer access only to the browser that submitted the reset. Complete installation in that same browser. Other visitors are blocked from claiming the account while this reset is pending. Completing installation closes the installer again and generates a new web-cron token when needed.
 

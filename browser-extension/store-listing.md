@@ -14,6 +14,8 @@ Save the page you are reading to your own Docket library with one click.
 
 Docket is a free, open-source, self-hosted read-later app. This add-on connects to the Docket site you run yourself, so your reading library stays on your server.
 
+After saving, choose **Open in Docket** to see the article, even if the link was already in your library.
+
 Enter the base URL you use to open your Docket site and create a dedicated API token. The add-on appends `/api/items` automatically. When you click it, the current tab's URL and title are sent directly to the Docket server you configured. It does not read the page body, cookies or browsing history, and sends nothing until you click. Your token is kept in local browser extension storage and can be revoked in Docket at any time.
 
 The add-on asks for access only to your configured Docket site. HTTPS is required except for localhost development sites.
@@ -45,6 +47,8 @@ The add-on asks for access only to your configured Docket site. HTTPS is require
 **Description:**
 
 Save the page you are reading to your own Docket library with one click. Docket is a free, open-source, self-hosted read-later app. This add-on connects to the Docket site you run yourself, so your reading library stays on your server.
+
+After saving, choose **Open in Docket** to see the article, even if the link was already in your library.
 
 Enter the base URL you use to open your Docket site and create a dedicated API token. The add-on appends `/api/items` automatically. When you click it, the current tab's URL and title are sent directly to the Docket server you configured. It does not read the page body, cookies or browsing history, and sends nothing until you click. Your token stays in local browser extension storage and can be revoked in Docket at any time.
 

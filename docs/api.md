@@ -33,4 +33,4 @@ The bookmarklet and Android PWA share target use your signed-in session and show
 
 ## Chrome and Firefox add-ons
 
-The Chrome and Firefox add-ons are coming soon. The [browser add-on guide](/docs/browser-add-ons/) explains how to connect one to your own Docket site when the store listings are approved. The add-on uses this API endpoint and a dedicated token.
+The [browser add-on guide](/docs/browser-add-ons/) explains how to build the Chrome or Firefox add-on from source and connect it to your Docket site. The add-on uses this API endpoint and a dedicated token.

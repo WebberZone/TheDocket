@@ -6,7 +6,7 @@ order: 4
 
 **WebberZone Docket – Save to Docket** saves the current page to a self-hosted Docket installation; there is no shared Docket service or account. Install it from its Chrome Web Store or Firefox Browser Add-ons listing when available. Until then, the source packages can be built from the [Docket repository](https://github.com/WebberZone/TheDocket/tree/master/browser-extension). Safari requires a containing app for installation on macOS and iOS; the source package alone is not an installable Safari app.
 
-## Set it up after installation
+## Build and load the add-on locally
 
 For local testing, build the packages with `./browser-extension/build.sh` and extract the package. In Chrome, open `chrome://extensions`, enable Developer mode, then choose **Load unpacked** and select the extracted folder. In Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, then select the extracted `manifest.json`. See Google's [load an unpacked extension guide](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) and Mozilla's [temporary add-on guide](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/). For regular use, install **WebberZone Docket – Save to Docket** from its official browser listing when available.
 

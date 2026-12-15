@@ -5,21 +5,22 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
-## [Unreleased]
+## [0.20.0] - 2026-12-15
 
 ### Added
 
 - Save named views of your library by reading state, reading time, search terms, tags and source. Refine the results without changing the saved view.
 - Choose **Keep as link** after a failed fetch. You can try fetching the article again later from the reader.
-- Open a new or previously saved link directly from the WebberZone Docket browser add-on.
+- Choose **Open in Docket** in the browser add-on after saving a new link or one already in your library.
 
 ### Security
 
-- Turn on optional authenticator app verification in **Settings → Security**. New setups use 160-bit secrets. Existing authenticator codes continue to work without re-enrolment. Save the one-time recovery codes in case you lose access to your app.
+- Turn on optional authenticator app verification in **Settings → Security**. New setups use 160-bit secrets. Existing authenticator codes continue to work without re-enrolment. Save the one-time recovery codes in case you lose access to your app. If you lose both, run `php artisan docket:reset-two-factor` on the server to restore access.
 
 ### Fixed
 
 - Keep your saved article when a refresh returns a landing page.
+- Prevent long URLs, tags and list names from making the Dashboard scroll sideways on mobile.
 
 ## [0.19.0] - 2026-12-13
 
