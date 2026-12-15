@@ -37,7 +37,7 @@
 
         <li>
             Optional off-site backups: configure an S3-compatible bucket in
-            <a href="{{ route('settings.edit') }}" class="underline">Settings → Off-site backups</a>.
+            <a href="{{ route('settings.show', \App\Enums\SettingsSection::Backups) }}" class="underline">Settings → Backups</a>.
             Server <code>BACKUP_*</code> environment settings are also supported.
         </li>
         <li>

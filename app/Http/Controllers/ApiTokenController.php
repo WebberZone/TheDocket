@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SettingsSection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -19,7 +20,7 @@ class ApiTokenController extends Controller
 
         $token = $request->user()->createToken($data['name']);
 
-        return redirect()->route('settings.edit')
+        return redirect()->route('settings.show', SettingsSection::Security)
             ->with('status', "Token \"{$data['name']}\" created. Copy it now: it will not be shown again.")
             ->with('plain_token', $token->plainTextToken);
     }
@@ -28,6 +29,6 @@ class ApiTokenController extends Controller
     {
         $request->user()->tokens()->whereKey($token)->delete();
 
-        return redirect()->route('settings.edit')->with('status', 'Token revoked.');
+        return redirect()->route('settings.show', SettingsSection::Security)->with('status', 'Token revoked.');
     }
 }

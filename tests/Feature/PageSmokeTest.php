@@ -42,7 +42,13 @@ class PageSmokeTest extends TestCase
             "/items/{$pending->id}",
             "/items/{$failed->id}",
             '/import',
-            '/settings',
+            '/settings/reading',
+            '/settings/fetching',
+            '/settings/screenshots',
+            '/settings/email',
+            '/settings/backups',
+            '/settings/security',
+            '/settings/server',
             '/tools',
             '/status',
             '/profile',
@@ -55,7 +61,7 @@ class PageSmokeTest extends TestCase
 
     public function test_guests_are_sent_to_the_login_screen(): void
     {
-        foreach (['/', '/unread', '/archive', '/favourites', '/tags', '/lists', '/import', '/settings', '/status', '/export/csv'] as $page) {
+        foreach (['/', '/unread', '/archive', '/favourites', '/tags', '/lists', '/import', '/settings', '/settings/email', '/status', '/export/csv'] as $page) {
             $this->get($page)->assertRedirect('/login');
         }
     }

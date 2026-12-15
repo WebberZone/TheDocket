@@ -198,7 +198,7 @@ class BackgroundTasksTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->get('/settings')
+            ->get('/settings/server')
             ->assertOk()
             ->assertSee('Background tasks')
             ->assertSee('Not running')
@@ -209,7 +209,7 @@ class BackgroundTasksTest extends TestCase
         $this->heartbeat()->beat();
 
         $this->actingAs($user)
-            ->get('/settings')
+            ->get('/settings/server')
             ->assertOk()
             ->assertDontSee('Not running');
     }

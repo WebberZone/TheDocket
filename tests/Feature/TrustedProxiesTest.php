@@ -80,15 +80,15 @@ class TrustedProxiesTest extends TestCase
         $notice = 'Docket is being reached through Cloudflare.';
 
         $this->actingAs($user)->withServerVariables(['REMOTE_ADDR' => '172.70.1.1'])
-            ->get('/settings')->assertOk()->assertSee($notice);
+            ->get('/settings/server')->assertOk()->assertSee($notice);
 
         $this->actingAs($user)->withServerVariables(['REMOTE_ADDR' => '198.51.100.20'])
-            ->get('/settings')->assertOk()->assertDontSee($notice);
+            ->get('/settings/server')->assertOk()->assertDontSee($notice);
 
         settings()->set('network.behind_cloudflare', true);
 
         $this->actingAs($user)->withServerVariables(['REMOTE_ADDR' => '172.70.1.1'])
-            ->get('/settings')->assertOk()->assertDontSee($notice);
+            ->get('/settings/server')->assertOk()->assertDontSee($notice);
     }
 
     public function test_the_setting_accepts_cloudflare_combined_with_explicit_addresses(): void

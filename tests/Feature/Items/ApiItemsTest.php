@@ -117,15 +117,15 @@ class ApiItemsTest extends TestCase
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)->post('/settings/tokens', ['name' => 'iPhone']);
-        $response->assertRedirect('/settings');
+        $response->assertRedirect('/settings/security');
 
         $plain = session('plain_token');
         $this->assertIsString($plain);
         $this->assertSame(1, $user->tokens()->count());
 
         // Shown once, on the page right after creation.
-        $this->actingAs($user)->get('/settings')->assertSee($plain);
-        $this->actingAs($user)->get('/settings')->assertDontSee($plain);
+        $this->actingAs($user)->get('/settings/security')->assertSee($plain);
+        $this->actingAs($user)->get('/settings/security')->assertDontSee($plain);
 
         // Drop the logged-in session so only the token can authenticate.
         $this->app['auth']->forgetGuards();
@@ -133,7 +133,7 @@ class ApiItemsTest extends TestCase
 
         $tokenId = $user->tokens()->sole()->id;
         $this->app['auth']->forgetGuards();
-        $this->actingAs($user)->delete("/settings/tokens/{$tokenId}")->assertRedirect('/settings');
+        $this->actingAs($user)->delete("/settings/tokens/{$tokenId}")->assertRedirect('/settings/security');
 
         $this->assertSame(0, $user->tokens()->count());
 

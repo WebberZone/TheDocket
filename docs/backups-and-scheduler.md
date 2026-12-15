@@ -18,7 +18,7 @@ If your host does not provide system cron, Docket can use its authenticated web-
 
 ## Off-site backups
 
-Docket can upload compressed backups to an S3-compatible destination such as Backblaze B2 or Cloudflare R2. Configure the bucket, endpoint, region and credentials under **Settings → Off-site backups**. Docket encrypts the credentials and optional archive password in the database with `APP_KEY`; keep a secure copy of that key because saved values cannot be decrypted without it. Server-side `BACKUP_*` environment variables are still supported and can be used instead of the in-app settings.
+Docket can upload compressed backups to an S3-compatible destination such as Backblaze B2 or Cloudflare R2. Configure the bucket, endpoint, region and credentials under **Settings → Backups**. Docket encrypts the credentials and optional archive password in the database with `APP_KEY`; keep a secure copy of that key because saved values cannot be decrypted without it. Server-side `BACKUP_*` environment variables are still supported and can be used instead of the in-app settings.
 
 Optionally add an archive password there to encrypt the backup archive itself. Store that password separately; you need it to restore an encrypted archive. Scheduled backups are registered after the off-site destination is configured. The scheduler cleans old backups, makes a new backup and checks that recent backups are arriving.
 
@@ -28,4 +28,4 @@ Test a backup and restore procedure before relying on it. A useful backup must i
 
 ## Scheduler health
 
-The Settings page shows when the scheduler last ran. If it becomes stale, confirm the cron user, application path, PHP CLI executable and permissions. The scheduler writes its heartbeat under `storage/app/`.
+**Settings → Server** shows when the scheduler last ran. If it becomes stale, confirm the cron user, application path, PHP CLI executable and permissions. The scheduler writes its heartbeat under `storage/app/`.

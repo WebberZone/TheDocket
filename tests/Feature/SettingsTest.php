@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\SettingsSection;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\BackupSettings;
@@ -21,16 +22,21 @@ class SettingsTest extends TestCase
             'filesystems.disks.offsite.endpoint' => 'https://s3.eu-central-003.backblazeb2.com',
         ]);
 
-        $response = $this->actingAs(User::factory()->create())->get('/settings');
+        $user = User::factory()->create();
 
-        $response->assertOk();
-        $response->assertSee('API tokens');
-        $response->assertSee(route('capture.index'), false);
-        $response->assertSee('does not need a token');
-        $response->assertSee('id="images_convert_to_webp"', false)
+        $this->actingAs($user)->get('/settings/security')
+            ->assertOk()
+            ->assertSee('API tokens')
+            ->assertSee(route('capture.index'), false)
+            ->assertSee('does not need a token');
+        $this->actingAs($user)->get('/settings/fetching')
+            ->assertOk()
+            ->assertSee('id="images_convert_to_webp"', false)
             ->assertSee('name="images_webp_quality"', false);
-        $response->assertSee('docket-backups @ https://s3.eu-central-003.backblazeb2.com');
-        $response->assertDontSee(config('app.key'));
+        $this->actingAs($user)->get('/settings/server')
+            ->assertOk()
+            ->assertSee('docket-backups @ https://s3.eu-central-003.backblazeb2.com')
+            ->assertDontSee(config('app.key'));
     }
 
     public function test_settings_save_with_the_field_names_a_browser_actually_submits(): void
@@ -39,14 +45,14 @@ class SettingsTest extends TestCase
         // arrives with fetch_timeout etc. The dotted names never reach the
         // server. This posts exactly what a browser would deliver.
         $this->actingAs(User::factory()->create())
-            ->patch('/settings', $this->validSettingsPayload([
+            ->patch('/settings', [
                 'fetch_timeout' => '45',
                 'fetch_backoff' => '5, 50',
                 'images_convert_to_webp' => '1',
                 'images_webp_quality' => '67',
-            ]))
+            ])
             ->assertSessionHasNoErrors()
-            ->assertRedirect('/settings');
+            ->assertRedirect('/settings/fetching');
 
         $this->assertSame(45, settings('fetch.timeout'));
         $this->assertSame([5, 50], settings('fetch.backoff'));
@@ -61,17 +67,17 @@ class SettingsTest extends TestCase
         $user = User::factory()->create();
 
         $this->actingAs($user)
-            ->patch('/settings', $this->validSettingsPayload([
+            ->patch('/settings', [
                 'screenshots_cloudflare_account_id' => str_repeat('a', 32),
                 'screenshots_cloudflare_api_token' => $token,
-            ]))
-            ->assertRedirect('/settings');
+            ])
+            ->assertRedirect('/settings/screenshots');
 
         $stored = Setting::query()->where('key', 'screenshots.cloudflare_api_token')->firstOrFail()->value;
         $this->assertNotSame($token, $stored['encrypted']);
         $this->assertSame($token, app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token'));
 
-        $this->actingAs($user)->get('/settings')->assertOk()->assertDontSee($token);
+        $this->actingAs($user)->get('/settings/screenshots')->assertOk()->assertDontSee($token);
     }
 
     public function test_screenshot_settings_form_can_be_saved_without_the_general_settings_fields(): void
@@ -83,7 +89,7 @@ class SettingsTest extends TestCase
                 'screenshots_cloudflare_api_token' => 'short-token',
             ])
             ->assertSessionHasNoErrors()
-            ->assertRedirect('/settings');
+            ->assertRedirect('/settings/screenshots');
 
         $this->assertTrue(settings('screenshots.enabled'));
         $this->assertSame(str_repeat('a', 32), settings('screenshots.cloudflare_account_id'));
@@ -96,7 +102,7 @@ class SettingsTest extends TestCase
 
         $this->actingAs(User::factory()->create())
             ->delete('/settings/cloudflare-token')
-            ->assertRedirect('/settings');
+            ->assertRedirect('/settings/screenshots');
 
         $this->assertNull(app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token'));
     }
@@ -118,7 +124,7 @@ class SettingsTest extends TestCase
                 'archive_password' => $archivePassword,
             ])
             ->assertSessionHasNoErrors()
-            ->assertRedirect('/settings');
+            ->assertRedirect('/settings/backups');
 
         foreach (['access_key_id' => $accessKey, 'secret_access_key' => $secretKey, 'archive_password' => $archivePassword] as $key => $value) {
             $stored = Setting::query()->where('key', 'backup.'.$key)->firstOrFail()->value;
@@ -133,7 +139,7 @@ class SettingsTest extends TestCase
         $this->assertSame($secretKey, config('filesystems.disks.offsite.secret'));
         $this->assertSame($archivePassword, config('backup.backup.password'));
 
-        $this->actingAs($user)->get('/settings')->assertOk()
+        $this->actingAs($user)->get('/settings/backups')->assertOk()
             ->assertDontSee($accessKey)
             ->assertDontSee($secretKey)
             ->assertDontSee($archivePassword);
@@ -155,7 +161,7 @@ class SettingsTest extends TestCase
                 'secret_access_key' => '',
             ])
             ->assertSessionHasNoErrors()
-            ->assertRedirect('/settings');
+            ->assertRedirect('/settings/backups');
 
         $this->assertSame('existing-access-key', app(EncryptedSetting::class)->get('backup.access_key_id'));
         $this->assertSame('existing-secret-key', app(EncryptedSetting::class)->get('backup.secret_access_key'));
@@ -165,7 +171,7 @@ class SettingsTest extends TestCase
     public function test_invalid_backup_settings_do_not_flash_secrets_back_to_the_session(): void
     {
         $response = $this->actingAs(User::factory()->create())
-            ->from('/settings')
+            ->from('/settings/backups')
             ->put('/settings/backups', [
                 'bucket' => 'docket-backups',
                 'endpoint' => 'http://localhost:9000',
@@ -194,7 +200,7 @@ class SettingsTest extends TestCase
 
         $this->actingAs(User::factory()->create())
             ->delete('/settings/backups')
-            ->assertRedirect('/settings');
+            ->assertRedirect('/settings/backups');
 
         $this->assertNull(app(EncryptedSetting::class)->get('backup.access_key_id'));
         $this->assertNull(app(EncryptedSetting::class)->get('backup.secret_access_key'));
@@ -216,11 +222,67 @@ class SettingsTest extends TestCase
     public function test_out_of_range_values_are_rejected(): void
     {
         $response = $this->actingAs(User::factory()->create())
-            ->from('/settings')
+            ->from('/settings/reading')
             ->patch('/settings', $this->validSettingsPayload(['words_per_minute' => '0', 'fetch_backoff' => 'soon']));
 
         $response->assertSessionHasErrors(['words_per_minute', 'fetch_backoff']);
         $this->assertNull(Setting::where('key', 'words_per_minute')->first());
+    }
+
+    public function test_settings_opens_the_first_tab(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get('/settings')
+            ->assertRedirect('/settings/reading');
+    }
+
+    public function test_every_section_renders_with_the_tab_row_and_marks_its_own_tab(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (SettingsSection::cases() as $section) {
+            $response = $this->actingAs($user)->get('/settings/'.$section->value)->assertOk();
+
+            foreach (SettingsSection::cases() as $tab) {
+                $response->assertSee('href="'.route('settings.show', $tab).'"', false);
+            }
+
+            preg_match('/<nav aria-label="Settings sections".*?<\/nav>/s', $response->getContent(), $nav);
+            $this->assertSame(1, substr_count($nav[0] ?? '', 'aria-current="page"'), $section->value);
+        }
+    }
+
+    public function test_an_unknown_section_is_not_found(): void
+    {
+        $this->actingAs(User::factory()->create())->get('/settings/nonsense')->assertNotFound();
+    }
+
+    public function test_saving_a_field_returns_to_the_tab_it_lives_on(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->patch('/settings', ['per_page' => '40'])->assertRedirect('/settings/reading');
+        $this->actingAs($user)->patch('/settings', ['network_behind_cloudflare' => '1'])->assertRedirect('/settings/server');
+        $this->actingAs($user)->patch('/settings', ['import_spacing_seconds' => '5'])->assertRedirect('/settings/fetching');
+    }
+
+    public function test_each_editable_field_is_shown_on_exactly_its_own_tab(): void
+    {
+        $user = User::factory()->create();
+
+        foreach (Settings::fields() as $key => $field) {
+            $name = 'name="'.Settings::formKey($key).'"';
+
+            foreach (SettingsSection::cases() as $section) {
+                $page = $this->actingAs($user)->get('/settings/'.$section->value)->getContent();
+
+                $this->assertSame(
+                    $field['section'] === $section,
+                    str_contains($page, $name),
+                    "{$key} on {$section->value}",
+                );
+            }
+        }
     }
 
     public function test_defaults_come_from_config_until_overridden(): void

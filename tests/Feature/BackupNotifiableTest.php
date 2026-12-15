@@ -55,7 +55,7 @@ class BackupNotifiableTest extends TestCase
         $user = User::factory()->create(['email' => 'owner@example.com']);
 
         $this->actingAs($user)
-            ->get('/settings')
+            ->get('/settings/server')
             ->assertOk()
             ->assertSee('Backup failure notifications')
             ->assertSee('owner@example.com');
@@ -63,7 +63,7 @@ class BackupNotifiableTest extends TestCase
         config(['backup.notifications.mail.to' => 'alerts@example.com']);
 
         $this->actingAs($user)
-            ->get('/settings')
+            ->get('/settings/server')
             ->assertOk()
             ->assertSee('alerts@example.com');
     }

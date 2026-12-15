@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\SettingsSection;
 use App\Http\Requests\BackupSettingsRequest;
 use App\Http\Requests\MailSettingsRequest;
 use App\Http\Requests\SettingsRequest;
@@ -28,31 +29,159 @@ class SettingsController extends Controller
     ) {}
 
     /**
-     * Settings: editable app configuration, API tokens and read-only info.
+     * /settings opens the first tab.
      */
-    public function edit(Request $request): View
+    public function edit(): RedirectResponse
+    {
+        return Redirect::route('settings.show', SettingsSection::Reading);
+    }
+
+    /**
+     * One Settings tab. Each tab loads only the data it displays.
+     */
+    public function show(Request $request, SettingsSection $section): View
+    {
+        return view('settings.'.$section->value, ['section' => $section] + match ($section) {
+            SettingsSection::Reading, SettingsSection::Fetching => [
+                'fields' => Settings::fieldsFor($section),
+                'settings' => $this->settings,
+            ],
+            SettingsSection::Screenshots => [
+                'settings' => $this->settings,
+                'cloudflareTokenConfigured' => app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token') !== null,
+            ],
+            SettingsSection::Email => [
+                'mailSettings' => app(MailSettings::class)->form(),
+                'sendmailAvailable' => app(MailSettings::class)->sendmailBinary() !== null,
+            ],
+            SettingsSection::Backups => [
+                'backupSettings' => app(BackupSettings::class)->status(),
+            ],
+            SettingsSection::Security => [
+                'tokens' => $request->user()->tokens()->latest()->get(),
+                'plainToken' => $request->session()->get('plain_token'),
+            ],
+            SettingsSection::Server => $this->serverData($request),
+        });
+    }
+
+    /**
+     * Persist the editable overrides, then return to the tab they belong to.
+     */
+    public function update(SettingsRequest $request): RedirectResponse
+    {
+        $section = null;
+
+        foreach (array_keys(Settings::fields()) as $key) {
+            if (! $request->exists(Settings::formKey($key))) {
+                continue;
+            }
+
+            $section ??= Settings::sectionFor($key);
+
+            if ($key === 'screenshots.cloudflare_api_token') {
+                $token = $request->input(Settings::formKey($key));
+                if (filled($token)) {
+                    app(EncryptedSetting::class)->set($key, (string) $token);
+                }
+
+                continue;
+            }
+
+            $this->settings->set($key, $request->input(Settings::formKey($key)));
+        }
+
+        return Redirect::route('settings.show', $section ?? SettingsSection::Reading)->with('status', 'Settings updated successfully.');
+    }
+
+    public function clearCloudflareToken(): RedirectResponse
+    {
+        app(EncryptedSetting::class)->set('screenshots.cloudflare_api_token', null);
+
+        return Redirect::route('settings.show', SettingsSection::Screenshots)->with('status', 'The Cloudflare API token was removed.');
+    }
+
+    public function updateBackups(BackupSettingsRequest $request, BackupSettings $backupSettings): RedirectResponse
+    {
+        $backupSettings->save($request->validated());
+
+        return Redirect::route('settings.show', SettingsSection::Backups)->with('status', 'Backup settings saved securely. Run a backup from Tools to confirm the connection.');
+    }
+
+    public function removeBackups(BackupSettings $backupSettings): RedirectResponse
+    {
+        $backupSettings->remove();
+
+        return Redirect::route('settings.show', SettingsSection::Backups)->with('status', 'Saved backup credentials were removed. Server environment settings, if present, still apply.');
+    }
+
+    public function updateMail(MailSettingsRequest $request, MailSettings $mail): RedirectResponse
+    {
+        $mail->save($request->validated());
+
+        return Redirect::route('settings.show', SettingsSection::Email)->with('status', 'Email settings saved. Send a test email to confirm they work.');
+    }
+
+    public function resetMail(MailSettings $mail): RedirectResponse
+    {
+        $mail->reset();
+
+        return Redirect::route('settings.show', SettingsSection::Email)->with('status', 'Saved email settings were removed. Server environment settings, if present, now apply.');
+    }
+
+    public function testMail(Request $request, MailSettings $mail): RedirectResponse
+    {
+        $mail->apply();
+        $to = $request->user()->email;
+
+        if (config('mail.default') === 'log') {
+            return Redirect::route('settings.show', SettingsSection::Email)
+                ->with('mail_test_error', 'Email is set to "Log only" (or the server mail program is missing), so nothing is sent. Choose SMTP or Server mail, save, then try again.');
+        }
+
+        try {
+            Mail::raw('This is a test email from Docket. If you can read it, your email settings work.', function ($message) use ($to): void {
+                $message->to($to)->subject('Docket test email');
+            });
+        } catch (Throwable $e) {
+            return Redirect::route('settings.show', SettingsSection::Email)
+                ->with('mail_test_error', 'The test email could not be sent: '.str($e->getMessage())->limit(300));
+        }
+
+        return Redirect::route('settings.show', SettingsSection::Email)
+            ->with('mail_test_status', 'Test email sent to '.$to.'. Check your inbox (and spam folder).');
+    }
+
+    /**
+     * New web cron URL: the old token stops working at once.
+     */
+    public function regenerateCronToken(): RedirectResponse
+    {
+        app(Installer::class)->regenerateCronToken();
+
+        return Redirect::route('settings.show', SettingsSection::Server)->with('status', 'The cron URL was regenerated. Update any pinger using the old one.');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function serverData(Request $request): array
     {
         $lastBeat = app(SchedulerHeartbeat::class)->lastBeat();
         $installer = app(Installer::class);
 
-        return view('settings.edit', [
+        return [
+            'fields' => Settings::fieldsFor(SettingsSection::Server),
+            'settings' => $this->settings,
             'schedulerHealthy' => app(SchedulerHeartbeat::class)->isHealthy(),
             'schedulerLastBeat' => $lastBeat,
             'cronLine' => $installer->cronLine(),
             'cronUrl' => route('cron.run', $installer->cronToken()),
-            'fields' => Settings::fields(),
             // Reached through Cloudflare but not yet told so: every visitor
             // shares Cloudflare's address until the setting is ticked.
             'cloudflareUnconfigured' => Cloudflare::isEdge($request->server->get('REMOTE_ADDR'))
                 && ! $this->settings->get('network.behind_cloudflare')
                 && config('trustedproxy.proxies') === null,
-            'settings' => $this->settings,
-            'backupSettings' => app(BackupSettings::class)->status(),
-            'mailSettings' => app(MailSettings::class)->form(),
-            'sendmailAvailable' => app(MailSettings::class)->sendmailBinary() !== null,
-            'cloudflareTokenConfigured' => app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token') !== null,
-            'tokens' => $request->user()->tokens()->latest()->get(),
-            'plainToken' => $request->session()->get('plain_token'),
             // Read-only values displayed for context (not editable here).
             'info' => [
                 'Environment' => config('app.env'),
@@ -70,99 +199,6 @@ class SettingsController extends Controller
                 'Backup failure notifications' => app(BackupNotifiable::class)->email() ?? 'Not set',
                 'Screenshot provider' => app(CloudflareBrowserRun::class)->configured() ? 'Cloudflare Browser Run is configured' : 'Cloudflare Browser Run is not configured',
             ],
-        ]);
-    }
-
-    /**
-     * Persist the editable overrides.
-     */
-    public function update(SettingsRequest $request): RedirectResponse
-    {
-        foreach (array_keys(Settings::fields()) as $key) {
-            if (! $request->exists(Settings::formKey($key))) {
-                continue;
-            }
-
-            if ($key === 'screenshots.cloudflare_api_token') {
-                $token = $request->input(Settings::formKey($key));
-                if (filled($token)) {
-                    app(EncryptedSetting::class)->set($key, (string) $token);
-                }
-
-                continue;
-            }
-
-            $this->settings->set($key, $request->input(Settings::formKey($key)));
-        }
-
-        return Redirect::route('settings.edit')->with('status', 'Settings updated successfully.');
-    }
-
-    public function clearCloudflareToken(): RedirectResponse
-    {
-        app(EncryptedSetting::class)->set('screenshots.cloudflare_api_token', null);
-
-        return Redirect::route('settings.edit')->with('status', 'The Cloudflare API token was removed.');
-    }
-
-    public function updateBackups(BackupSettingsRequest $request, BackupSettings $backupSettings): RedirectResponse
-    {
-        $backupSettings->save($request->validated());
-
-        return Redirect::route('settings.edit')->with('status', 'Backup settings saved securely. Run a backup from Tools to confirm the connection.');
-    }
-
-    public function removeBackups(BackupSettings $backupSettings): RedirectResponse
-    {
-        $backupSettings->remove();
-
-        return Redirect::route('settings.edit')->with('status', 'Saved backup credentials were removed. Server environment settings, if present, still apply.');
-    }
-
-    public function updateMail(MailSettingsRequest $request, MailSettings $mail): RedirectResponse
-    {
-        $mail->save($request->validated());
-
-        return Redirect::route('settings.edit')->with('status', 'Email settings saved. Send a test email to confirm they work.');
-    }
-
-    public function resetMail(MailSettings $mail): RedirectResponse
-    {
-        $mail->reset();
-
-        return Redirect::route('settings.edit')->with('status', 'Saved email settings were removed. Server environment settings, if present, now apply.');
-    }
-
-    public function testMail(Request $request, MailSettings $mail): RedirectResponse
-    {
-        $mail->apply();
-        $to = $request->user()->email;
-
-        if (config('mail.default') === 'log') {
-            return Redirect::to(route('settings.edit').'#mail-heading')
-                ->with('mail_test_error', 'Email is set to "Log only" (or the server mail program is missing), so nothing is sent. Choose SMTP or Server mail, save, then try again.');
-        }
-
-        try {
-            Mail::raw('This is a test email from Docket. If you can read it, your email settings work.', function ($message) use ($to): void {
-                $message->to($to)->subject('Docket test email');
-            });
-        } catch (Throwable $e) {
-            return Redirect::to(route('settings.edit').'#mail-heading')
-                ->with('mail_test_error', 'The test email could not be sent: '.str($e->getMessage())->limit(300));
-        }
-
-        return Redirect::to(route('settings.edit').'#mail-heading')
-            ->with('mail_test_status', 'Test email sent to '.$to.'. Check your inbox (and spam folder).');
-    }
-
-    /**
-     * New web cron URL: the old token stops working at once.
-     */
-    public function regenerateCronToken(): RedirectResponse
-    {
-        app(Installer::class)->regenerateCronToken();
-
-        return Redirect::route('settings.edit')->with('status', 'The cron URL was regenerated. Update any pinger using the old one.');
+        ];
     }
 }

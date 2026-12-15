@@ -126,7 +126,7 @@ php artisan docket:generate-thumbnails
 Install Docket on the device (**Add to Home screen** on Android or iOS, or
 the install button in a desktop browser) and open it while online. Every
 time a logged-in page opens with a connection, the service worker updates
-its copies of the newest Inbox articles (**Settings → Articles kept for
+its copies of the newest Inbox articles (**Settings → Reading → Articles kept for
 offline reading**, 30 by default; 0 keeps none) and their stored images.
 
 Offline, those articles open as normal from the list on the offline page or
@@ -164,7 +164,7 @@ or saved since, are matched on their normalised URL and only gain any tags
 they were missing; nothing is duplicated, re-dated or fetched again.
 
 Extraction for new items is queued with a gap between each job (10 seconds
-by default; **Settings → Import spacing**), so a few thousand links take a
+by default; **Settings → Fetching & images → Import spacing**), so a few thousand links take a
 few hours to fill in rather than hammering every site at once. The
 scheduler cron drains the queue; nothing else needs running. Anything that fails (dead
 links are common in an old Pocket library) is marked on the item with the
@@ -293,7 +293,7 @@ drive it.
 ```
 
 (Adjust the path and PHP binary — the installer's completion page and
-Settings → Background tasks show the exact line for your server.) It runs
+Settings → Server show the exact line for your server.) It runs
 the scheduler every minute, which drains the queue and beats the heartbeat.
 Backups are scheduled only when the off-site bucket and credentials are
 configured. No systemd worker is needed. For instant fetches
@@ -303,7 +303,7 @@ entirely optional.
 
 **Option 2: no cron on your host?**
 
-Settings → Background tasks shows a secret **cron URL**. Point a free
+Settings → Server shows a secret **cron URL**. Point a free
 web-cron service (cron-job.org, UptimeRobot, or your host's "URL cron")
 at it once a minute; each hit drains the queue and runs the scheduler.
 Keep the URL secret — anyone who has it can trigger your tasks; the
@@ -320,7 +320,7 @@ cron run finishes, and a pinger with a short timeout may report failures.
 
 If off-site backups are configured and the scheduler stops running, a
 warning banner appears at the top of every page until it runs again;
-Settings → Background tasks always shows the current status.
+Settings → Server always shows the current status.
 
 ### First install
 
@@ -360,7 +360,7 @@ Docket sends password resets and backup failure alerts. Configure SMTP, or the s
   configured but the scheduler cron has stopped. Add the cron line or set
   up the cron URL; the warning clears within a minute of it running.
 - **Imports or refetches never start** — background tasks aren't running:
-  Settings → Background tasks has the cron line and the cron URL.
+  Settings → Server has the cron line and the cron URL.
 - **500 errors** — read `storage/logs/laravel.log`; wrong file ownership
   is the usual cause (`storage/`, `bootstrap/cache/` and `database/` must
   be writable by the web user).

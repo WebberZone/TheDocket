@@ -60,12 +60,12 @@ class TwoFactorAuthenticationTest extends TestCase
         $user = User::factory()->create();
 
         $this->be($user);
-        $this->from(route('settings.edit'))->post(route('two-factor.enable'))->assertRedirect(route('password.confirm'));
+        $this->from(route('settings.show', 'security'))->post(route('two-factor.enable'))->assertRedirect(route('password.confirm'));
         $this->assertNull($user->fresh()->two_factor_secret);
-        $this->post(route('password.confirm'), ['password' => 'password'])->assertRedirect(route('settings.edit'));
+        $this->post(route('password.confirm'), ['password' => 'password'])->assertRedirect(route('settings.show', 'security'));
         $this->assertNull($user->fresh()->two_factor_secret);
         $this->post(route('two-factor.enable'))->assertRedirect();
-        $this->get(route('settings.edit'))->assertSee('Setup key:');
+        $this->get(route('settings.show', 'security'))->assertSee('Setup key:');
         $remember = $user->getRememberToken();
         $pending = $user->fresh();
         $this->assertNotNull($pending->two_factor_secret);

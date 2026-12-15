@@ -44,7 +44,7 @@ class MailSettingsTest extends TestCase
 
         $this->actingAs($user)->put('/settings/mail', $this->payload())
             ->assertSessionHasNoErrors()
-            ->assertRedirect('/settings');
+            ->assertRedirect('/settings/email');
 
         $stored = Setting::query()->where('key', 'mail.password')->firstOrFail()->value;
         $this->assertNotSame(self::PASSWORD, $stored['encrypted']);
@@ -116,7 +116,7 @@ class MailSettingsTest extends TestCase
         $this->actingAs($user)->put('/settings/mail', $this->payload(['password' => '']));
         $this->assertSame(self::PASSWORD, app(EncryptedSetting::class)->get('mail.password'));
 
-        $page = $this->actingAs($user)->get('/settings')->assertOk()
+        $page = $this->actingAs($user)->get('/settings/email')->assertOk()
             ->assertSee('A password is saved.')
             ->assertDontSee(self::PASSWORD);
         $page->assertSee('smtp.example.test');
@@ -133,7 +133,7 @@ class MailSettingsTest extends TestCase
         $user = User::factory()->create();
         $this->actingAs($user)->put('/settings/mail', $this->payload());
 
-        $this->actingAs($user)->delete('/settings/mail')->assertRedirect('/settings');
+        $this->actingAs($user)->delete('/settings/mail')->assertRedirect('/settings/email');
 
         $this->assertFalse(app(MailSettings::class)->hasSaved());
         $this->assertSame(0, Setting::query()->where('key', 'like', 'mail.%')->count());
@@ -161,7 +161,7 @@ class MailSettingsTest extends TestCase
 
         $this->assertStringNotContainsString(self::PASSWORD, (string) session('mail_test_error'));
 
-        $this->actingAs($user)->get('/settings')->assertOk()->assertDontSee(self::PASSWORD);
+        $this->actingAs($user)->get('/settings/email')->assertOk()->assertDontSee(self::PASSWORD);
     }
 
     public function test_test_email_explains_when_the_log_driver_is_active(): void
@@ -224,7 +224,7 @@ class MailSettingsTest extends TestCase
     {
         $this->withoutSendmail();
 
-        $this->actingAs(User::factory()->create())->get('/settings')->assertOk()
+        $this->actingAs(User::factory()->create())->get('/settings/email')->assertOk()
             ->assertSee('Server mail (not available on this server)');
     }
 
