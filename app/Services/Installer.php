@@ -11,6 +11,7 @@ use Illuminate\Support\Str;
 use PDO;
 use RuntimeException;
 use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\PhpExecutableFinder;
 use Throwable;
 
 /**
@@ -147,28 +148,35 @@ class Installer
     }
 
     /**
-     * The PHP binary to put in the cron line. The installer usually runs
-     * under php-fpm, where PHP_BINARY is the FPM binary — useless for
-     * cron — so the versioned and generic CLI names in PHP_BINDIR are
-     * tried first. Under actual CLI, PHP_BINARY is already right.
+     * The PHP binary to run artisan with, and to put in the cron line. Under
+     * php-fpm PHP_BINARY is the FPM binary, and on some hosts it is empty
+     * even under the CLI, so the versioned and generic CLI names in
+     * PHP_BINDIR and Symfony's finder are tried before plain `php`. Never empty.
      */
     public function cliPhp(): string
     {
-        if (PHP_SAPI !== 'cli' || str_contains(basename(PHP_BINARY), 'fpm')) {
-            $versioned = PHP_BINDIR.DIRECTORY_SEPARATOR.'php'.PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION;
-            $generic = PHP_BINDIR.DIRECTORY_SEPARATOR.'php';
-
-            foreach ([$versioned, $generic] as $candidate) {
-                // is_executable() can warn under open_basedir; silence it.
-                if (@is_executable($candidate)) {
-                    return $candidate;
-                }
-            }
-
-            return 'php';
+        $configured = config('docket.php_binary');
+        if (is_string($configured) && trim($configured) !== '') {
+            return trim($configured);
         }
 
-        return PHP_BINARY;
+        if (PHP_SAPI === 'cli' && trim(PHP_BINARY) !== '' && ! str_contains(basename(PHP_BINARY), 'fpm')) {
+            return PHP_BINARY;
+        }
+
+        $versioned = PHP_BINDIR.DIRECTORY_SEPARATOR.'php'.PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION;
+        $generic = PHP_BINDIR.DIRECTORY_SEPARATOR.'php';
+
+        foreach ([$versioned, $generic] as $candidate) {
+            // is_executable() can warn under open_basedir; silence it.
+            if (@is_executable($candidate)) {
+                return $candidate;
+            }
+        }
+
+        $found = (new PhpExecutableFinder())->find(false);
+
+        return is_string($found) && $found !== '' ? $found : 'php';
     }
 
     /**

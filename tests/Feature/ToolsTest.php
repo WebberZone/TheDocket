@@ -6,8 +6,6 @@ use App\Enums\FetchStatus;
 use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\User;
-use App\Services\GitHubReleaseUpdater;
-use App\Services\UpdateProgress;
 use App\Support\Docket;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -144,14 +142,10 @@ class ToolsTest extends TestCase
             ->assertJsonPath('ok', false)
             ->assertJsonPath('message', 'GitHub is limiting release history requests. Showing the latest release notes instead.');
 
-        $updater = \Mockery::mock(GitHubReleaseUpdater::class);
-        $updater->shouldReceive('install')->once()->with('99.0.0', \Mockery::type(UpdateProgress::class));
-        $this->app->instance(GitHubReleaseUpdater::class, $updater);
-
         $this->from('/tools')
             ->post('/tools/updates/install', ['version' => '99.0.0'])
-            ->assertRedirect('/tools')
-            ->assertSessionHas('status');
+            ->assertOk()
+            ->assertSee('Installing Docket 99.0.0');
     }
 
     public function test_release_history_requires_a_checked_update_and_authentication(): void
