@@ -11,6 +11,10 @@ notes: the release workflow extracts a version's section from it
 
 - Check for new releases once a day. When a newer stable release exists, the Dashboard, Tools and System status pages show a notice linking to the update. The check runs from the scheduler at 06:15 and asks GitHub for the latest release only. Set `DOCKET_UPDATE_CHECK=false` to turn it off. **Check for updates** on Tools still checks straight away.
 
+### Fixed
+
+- Fix in-app updates failing with "First element must contain a non-empty program name" on hosts where PHP does not report its own binary path. Docket now falls back to the PHP binaries beside the running one, then to `php`, so the update, the cron line and the Tools runner never get an empty command.
+
 ## [0.21.0] - 2026-12-15
 
 ### Added
