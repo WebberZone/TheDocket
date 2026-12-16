@@ -61,7 +61,7 @@ class PageSmokeTest extends TestCase
 
     public function test_guests_are_sent_to_the_login_screen(): void
     {
-        foreach (['/', '/unread', '/archive', '/favourites', '/tags', '/lists', '/import', '/settings', '/settings/email', '/status', '/export/csv'] as $page) {
+        foreach (['/', '/unread', '/archive', '/favourites', '/tags', '/lists', '/import', '/settings', '/settings/email', '/status', '/capture', '/export/csv'] as $page) {
             $this->get($page)->assertRedirect('/login');
         }
     }

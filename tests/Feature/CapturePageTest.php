@@ -27,11 +27,6 @@ class CapturePageTest extends TestCase
             ->assertSee(route('capture.index'), false);
     }
 
-    public function test_capture_page_requires_sign_in(): void
-    {
-        $this->get('/capture')->assertRedirect('/login');
-    }
-
     public function test_shortcut_download_returns_the_signed_artifact_bytes(): void
     {
         $bytes = file_get_contents(resource_path('downloads/Share to Docket.shortcut'));

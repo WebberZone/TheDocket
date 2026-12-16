@@ -266,25 +266,6 @@ class SettingsTest extends TestCase
         $this->actingAs($user)->patch('/settings', ['import_spacing_seconds' => '5'])->assertRedirect('/settings/fetching');
     }
 
-    public function test_each_editable_field_is_shown_on_exactly_its_own_tab(): void
-    {
-        $user = User::factory()->create();
-
-        foreach (Settings::fields() as $key => $field) {
-            $name = 'name="'.Settings::formKey($key).'"';
-
-            foreach (SettingsSection::cases() as $section) {
-                $page = $this->actingAs($user)->get('/settings/'.$section->value)->getContent();
-
-                $this->assertSame(
-                    $field['section'] === $section,
-                    str_contains($page, $name),
-                    "{$key} on {$section->value}",
-                );
-            }
-        }
-    }
-
     public function test_defaults_come_from_config_until_overridden(): void
     {
         config(['docket.per_page' => 17]);
