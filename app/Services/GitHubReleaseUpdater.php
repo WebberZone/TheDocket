@@ -19,6 +19,8 @@ use ZipArchive;
 
 class GitHubReleaseUpdater
 {
+    private const NOTICE_KEY = 'docket.release-update.notice';
+
     private const API = 'https://api.github.com/repos/WebberZone/TheDocket/releases/latest';
 
     private const RELEASES_API = 'https://api.github.com/repos/WebberZone/TheDocket/releases';
@@ -54,7 +56,48 @@ class GitHubReleaseUpdater
             throw new RuntimeException('In-app updates are available only for writable release ZIP installations.');
         }
 
-        return Cache::remember('docket.release-update.latest', now()->addMinutes(10), fn (): array => $this->fetchLatest());
+        $release = Cache::remember('docket.release-update.latest', now()->addMinutes(10), fn (): array => $this->fetchLatest());
+        $this->rememberNotice($release);
+
+        return $release;
+    }
+
+    /**
+     * Ask GitHub now, ignoring the short cache, and remember the answer for the update notice.
+     *
+     * @since 0.21.1
+     *
+     * @return array{current: string, latest: string, available: bool, current_is_newer: bool, name: string, notes: string, published_at: string, download_size: int}
+     */
+    public function refresh(): array
+    {
+        Cache::forget('docket.release-update.latest');
+
+        return $this->check();
+    }
+
+    /**
+     * The newer stable version found by the last check, or null when Docket is up to date.
+     *
+     * @since 0.21.1
+     */
+    public function availableVersion(): ?string
+    {
+        $version = Cache::get(self::NOTICE_KEY);
+
+        return is_string($version) && version_compare($version, Docket::VERSION, '>') ? $version : null;
+    }
+
+    /**
+     * @param  array{available: bool, latest: string}  $release
+     */
+    private function rememberNotice(array $release): void
+    {
+        if ($release['available']) {
+            Cache::put(self::NOTICE_KEY, $release['latest'], now()->addDays(8));
+        } else {
+            Cache::forget(self::NOTICE_KEY);
+        }
     }
 
     /**
@@ -140,23 +183,70 @@ class GitHubReleaseUpdater
         ];
     }
 
+    /**
+     * Install a release from start to finish in this process, running the
+     * migrations and health check as PHP subprocesses. For the console;
+     * the web screen uses prepare() and resume() as two requests instead.
+     */
     public function install(string $version, ?UpdateProgress $progress = null): void
+    {
+        $state = $this->stage($version, $progress);
+        $this->complete($state, $progress, false);
+    }
+
+    /**
+     * First half of an update from the web: everything up to the file swap.
+     * Docket stays in maintenance mode and the next request, a fresh worker
+     * running the new code, calls resume().
+     *
+     * @since 0.21.1
+     */
+    public function prepare(string $version, UpdateProgress $progress): void
+    {
+        $state = $this->stage($version, $progress);
+        $this->savePending($state);
+        $progress->prepared();
+    }
+
+    /**
+     * Second half: migrate and check the new code in this process, then
+     * leave maintenance mode. Needs no PHP binary.
+     *
+     * @since 0.21.1
+     */
+    public function resume(UpdateProgress $progress, bool $inProcess = true): void
+    {
+        $state = $this->pending();
+        if ($state === null) {
+            throw new RuntimeException('There is no half-finished update to complete.');
+        }
+
+        $this->complete($state, $progress, $inProcess);
+    }
+
+    /** @return array<string, mixed> */
+    private function stage(string $version, ?UpdateProgress $progress): array
     {
         $lock = Cache::lock('docket.release-update', 900);
         if (! $lock->get()) {
             throw new RuntimeException('Another Docket update is already running.');
         }
 
-        $maintenance = false;
-        $filesChanged = false;
-        $databaseMayHaveChanged = false;
-        $databaseBackup = null;
-        $codeBackup = null;
-        $stage = null;
-        $archivePath = null;
-        $checksumPath = null;
+        $state = [
+            'version' => $version,
+            'from' => Docket::VERSION,
+            'work' => storage_path('app/updates'),
+            'stage' => null,
+            'archive' => null,
+            'checksum' => null,
+            'code_backup' => null,
+            'db_backup' => null,
+            'maintenance' => false,
+            'files_changed' => false,
+            'db_may_change' => false,
+        ];
         $root = $this->root();
-        $work = storage_path('app/updates');
+        $work = $state['work'];
 
         try {
             @set_time_limit(0);
@@ -180,100 +270,176 @@ class GitHubReleaseUpdater
             $archiveName = 'docket-'.$version.'.zip';
             $tag = 'v'.$version;
             $assets = $this->assetsFor($tag, $archiveName);
-            $archivePath = $work.'/'.$archiveName;
-            $checksumPath = $archivePath.'.sha256';
-            $this->download($assets['checksum'], $checksumPath, 4096);
-            $this->download($assets['archive'], $archivePath, self::MAX_ARCHIVE_BYTES);
+            $state['archive'] = $work.'/'.$archiveName;
+            $state['checksum'] = $state['archive'].'.sha256';
+            $this->download($assets['checksum'], $state['checksum'], 4096);
+            $this->download($assets['archive'], $state['archive'], self::MAX_ARCHIVE_BYTES);
             $progress?->step('verify');
-            $this->verifyChecksum($archivePath, $checksumPath, $archiveName);
-            $archiveSize = $this->archiveSize($archivePath);
+            $this->verifyChecksum($state['archive'], $state['checksum'], $archiveName);
+            $archiveSize = $this->archiveSize($state['archive']);
             $this->preflightStaging($archiveSize['total'], $archiveSize['largest']);
 
             $progress?->step('extract');
-            $stage = $work.'/stage-'.$version;
-            $this->removeTree($stage);
-            $this->extractSafely($archivePath, $stage, $version);
-            $this->preflightTargets($stage, $root);
+            $state['stage'] = $work.'/stage-'.$version;
+            $this->removeTree($state['stage']);
+            $this->extractSafely($state['archive'], $state['stage'], $version);
+            $this->preflightTargets($state['stage'], $root);
             $progress?->step('backup');
             Artisan::call('down', ['--retry' => 60]);
-            $maintenance = true;
+            $state['maintenance'] = true;
             DB::disconnect();
-            $databaseBackup = $this->backupDatabase($work);
-            $codeBackup = $work.'/code-before-'.Docket::VERSION.'-'.now()->format('YmdHis').'.zip';
-            $this->backupCode($root, $codeBackup);
-            $filesChanged = true;
+            $state['db_backup'] = $this->backupDatabase($work);
+            $state['code_backup'] = $work.'/code-before-'.Docket::VERSION.'-'.now()->format('YmdHis').'.zip';
+            $this->backupCode($root, $state['code_backup']);
+            $state['files_changed'] = true;
             $progress?->step('apply');
-            $this->applyFiles($stage, $root);
+            $this->applyFiles($state['stage'], $root);
             DB::purge();
             if (function_exists('opcache_reset')) {
                 opcache_reset();
             }
 
-            if (Artisan::call('clear-compiled') !== 0) {
-                throw new RuntimeException('Docket could not clear the previous package manifest.');
+            // Stale route and config caches must not reach the new code's first request.
+            if (Artisan::call('clear-compiled') !== 0 || Artisan::call('optimize:clear') !== 0) {
+                throw new RuntimeException('Docket could not clear the previous caches.');
+            }
+            $state['db_may_change'] = true;
+        } catch (Throwable $exception) {
+            $this->rollBack($state, $progress, $exception);
+        } finally {
+            $lock->release();
+        }
+
+        return $state;
+    }
+
+    /**
+     * @param  array<string, mixed>  $state
+     */
+    private function complete(array $state, ?UpdateProgress $progress, bool $inProcess): void
+    {
+        $lock = Cache::lock('docket.release-update', 900);
+        if (! $lock->get()) {
+            throw new RuntimeException('Another Docket update is already running.');
+        }
+
+        try {
+            @set_time_limit(0);
+            ignore_user_abort(true);
+            $progress?->step('migrate');
+            if ($inProcess) {
+                $this->artisanOrFail('migrate', ['--force' => true], 'Database migrations failed');
+                $progress?->step('health');
+                $this->artisanOrFail('route:list', ['--json' => true], 'The updated application failed its health check');
+            } else {
+                $php = app(Installer::class)->cliPhp();
+                $this->runCommand([$php, 'artisan', 'migrate', '--force'], $this->root(), 600, 'Database migrations failed');
+                $progress?->step('health');
+                $this->runCommand([$php, 'artisan', 'route:list', '--json'], $this->root(), 60, 'The updated application failed its health check');
             }
 
-            $progress?->step('migrate');
-            $databaseMayHaveChanged = true;
-            $php = app(Installer::class)->cliPhp();
-            $this->runCommand([$php, 'artisan', 'migrate', '--force'], $root, 600, 'Database migrations failed');
-            $progress?->step('health');
-            $this->runCommand([$php, 'artisan', 'route:list', '--json'], $root, 60, 'The updated application failed its health check');
-
             $progress?->step('finish');
-            if (Artisan::call('optimize:clear') !== 0 || Artisan::call('queue:restart') !== 0) {
-                throw new RuntimeException('Docket could not refresh its caches and queue worker after updating.');
+            if (Artisan::call('queue:restart') !== 0) {
+                throw new RuntimeException('Docket could not restart its queue worker after updating.');
             }
             if (Artisan::call('up') !== 0) {
                 throw new RuntimeException('Docket could not leave maintenance mode after updating.');
             }
-            $maintenance = false;
+            $state['maintenance'] = false;
             Cache::forget('docket.release-update.latest');
-            $this->cleanupSuccessfulUpdate($work, $archivePath, $checksumPath, $stage);
+            $this->cleanupSuccessfulUpdate($state['work'], $state['archive'], $state['checksum'], $state['stage']);
+            $this->clearPending();
             $progress?->succeed();
         } catch (Throwable $exception) {
-            $rollback = null;
-
-            if ($maintenance) {
-                try {
-                    if ($filesChanged && $codeBackup !== null && $stage !== null && is_file($codeBackup)) {
-                        $this->restoreCode($codeBackup, $stage, $root);
-                    }
-                    if ($databaseMayHaveChanged && $databaseBackup !== null && is_file($databaseBackup)) {
-                        $this->restoreDatabase($databaseBackup);
-                    }
-                    if (function_exists('opcache_reset')) {
-                        opcache_reset();
-                    }
-                    // Workers still hold connections to the replaced files.
-                    Artisan::call('queue:restart');
-                    if (Artisan::call('optimize:clear') !== 0 || Artisan::call('up') !== 0) {
-                        throw new RuntimeException('The previous version could not be restored to service.');
-                    }
-                    $maintenance = false;
-                    $rollback = 'restored';
-                } catch (Throwable $restoreError) {
-                    Log::critical('Docket update rollback failed.', ['exception' => $restoreError::class]);
-                    $maintenance = false;
-                    $incomplete = new RuntimeException('The update failed and automatic rollback was incomplete. Docket has been left in maintenance mode. Restore the code archive and SQLite backup from storage/app/updates.', 0, $restoreError);
-                    $progress?->fail($incomplete->getMessage(), 'incomplete');
-                    throw $incomplete;
-                }
-            }
-
-            $progress?->fail($exception->getMessage(), $rollback);
-
-            throw $exception;
+            $this->rollBack($state, $progress, $exception);
         } finally {
-            if ($maintenance) {
-                try {
-                    Artisan::call('up');
-                } catch (Throwable $exception) {
-                    Log::critical('Docket could not leave maintenance mode after an update.', ['exception' => $exception::class]);
-                }
-            }
             $lock->release();
         }
+    }
+
+    /**
+     * Put the previous version back, record the failure with its full trace
+     * and rethrow. Does nothing to the files when none had been changed.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private function rollBack(array $state, ?UpdateProgress $progress, Throwable $exception): never
+    {
+        Log::error('Docket update failed.', [
+            'version' => $state['version'],
+            'step' => $progress?->read()['step'] ?? null,
+            'exception' => $exception,
+        ]);
+
+        $rollback = null;
+
+        if ($state['maintenance']) {
+            try {
+                if ($state['files_changed'] && is_string($state['code_backup']) && is_string($state['stage']) && is_file($state['code_backup'])) {
+                    $this->restoreCode($state['code_backup'], $state['stage'], $this->root());
+                }
+                if ($state['db_may_change'] && is_string($state['db_backup']) && is_file($state['db_backup'])) {
+                    $this->restoreDatabase($state['db_backup']);
+                }
+                if (function_exists('opcache_reset')) {
+                    opcache_reset();
+                }
+                // Workers still hold connections to the replaced files.
+                Artisan::call('queue:restart');
+                if (Artisan::call('optimize:clear') !== 0 || Artisan::call('up') !== 0) {
+                    throw new RuntimeException('The previous version could not be restored to service.');
+                }
+                $rollback = 'restored';
+            } catch (Throwable $restoreError) {
+                Log::critical('Docket update rollback failed.', ['exception' => $restoreError]);
+                $incomplete = new RuntimeException('The update failed and automatic rollback was incomplete. Docket has been left in maintenance mode. Restore the code archive and SQLite backup from storage/app/updates.', 0, $restoreError);
+                $this->clearPending();
+                $progress?->fail($incomplete->getMessage(), 'incomplete');
+                throw $incomplete;
+            }
+        }
+
+        $this->clearPending();
+        $progress?->fail($exception->getMessage(), $rollback);
+
+        throw $exception;
+    }
+
+    /** @param array<string, mixed> $params */
+    private function artisanOrFail(string $command, array $params, string $failure): void
+    {
+        if (Artisan::call($command, $params) !== 0) {
+            throw new RuntimeException($failure.': '.mb_substr(trim(Artisan::output()), 0, 2000));
+        }
+    }
+
+    private function pendingPath(): string
+    {
+        return storage_path('app/updates/pending.json');
+    }
+
+    /** @param array<string, mixed> $state */
+    private function savePending(array $state): void
+    {
+        $path = $this->pendingPath();
+        if (@file_put_contents($path, json_encode($state, JSON_THROW_ON_ERROR)) === false) {
+            throw new RuntimeException('Docket could not record where the update stands.');
+        }
+        @chmod($path, 0600);
+    }
+
+    /** @return array<string, mixed>|null */
+    private function pending(): ?array
+    {
+        $contents = @file_get_contents($this->pendingPath());
+        $state = $contents === false ? null : json_decode($contents, true);
+
+        return is_array($state) && is_string($state['version'] ?? null) && is_string($state['work'] ?? null) ? $state : null;
+    }
+
+    private function clearPending(): void
+    {
+        @unlink($this->pendingPath());
     }
 
     /** @return array{archive: array<string, mixed>, checksum: array<string, mixed>} */
@@ -457,6 +623,10 @@ class GitHubReleaseUpdater
     /** @param list<string> $command */
     private function runCommand(array $command, string $workingDirectory, int $timeout, string $failure): void
     {
+        if (trim((string) ($command[0] ?? '')) === '') {
+            throw new RuntimeException($failure.': Docket could not find a PHP command-line binary. Set DOCKET_PHP_BINARY in .env to its full path, or update from the console with "php artisan docket:update".');
+        }
+
         $process = new Process($command, $workingDirectory);
         $process->setTimeout($timeout);
         $process->run();

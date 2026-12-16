@@ -66,6 +66,7 @@ class WebCronController extends Controller
                 Artisan::call('queue:work', [
                     '--stop-when-empty' => true,
                     '--tries' => 3,
+                    '--sleep' => 0,
                     '--max-time' => self::MAX_DRAIN_SECONDS,
                 ]);
 

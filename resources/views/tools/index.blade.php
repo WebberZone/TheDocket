@@ -7,6 +7,9 @@
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+            @unless (is_array($releaseUpdate))
+                <x-update-notice />
+            @endunless
 
             {{-- Output from the last tool run, flashed by ToolsController::run() --}}
             @if (session('tool_ran'))

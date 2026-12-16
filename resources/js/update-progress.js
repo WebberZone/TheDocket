@@ -9,6 +9,14 @@ export default function updateProgress(root) {
     const done = panel.querySelector('[data-update-done]');
     const failed = panel.querySelector('[data-update-failed]');
     let lastAnswer = Date.now();
+    const sent = new Set();
+
+    // Each half of the update is its own request; Docket answers the polls meanwhile.
+    function send(phase, url) {
+        if (sent.has(phase)) return;
+        sent.add(phase);
+        fetch(url, { method: 'POST', headers: { Accept: 'application/json' }, cache: 'no-store' }).catch(() => {});
+    }
 
     // A reload from here should open the screen again, not repeat the POST.
     window.history.replaceState(null, '', panel.dataset.updatePage);
@@ -52,6 +60,9 @@ export default function updateProgress(root) {
                 lastAnswer = Date.now();
                 note.classList.add('hidden');
                 run.steps.forEach(show);
+
+                if (run.state === 'queued') send('start', panel.dataset.updateStart);
+                if (run.state === 'prepared') send('finish', panel.dataset.updateFinish);
 
                 if (run.state === 'succeeded' || run.state === 'failed') {
                     finish(run);

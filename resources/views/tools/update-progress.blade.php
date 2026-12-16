@@ -12,6 +12,8 @@
                 class="p-4 sm:p-8 bg-white shadow sm:rounded-lg"
                 data-update-progress="{{ $statusUrl }}"
                 data-update-page="{{ $pageUrl }}"
+                data-update-start="{{ $startUrl }}"
+                data-update-finish="{{ $finishUrl }}"
                 data-update-finished="{{ $finishedUrl }}"
             >
                 <h2 id="update-progress-heading" class="text-lg font-medium text-slate-900">{{ __('Installing Docket :version', ['version' => $run['version']]) }}</h2>
