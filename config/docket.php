@@ -135,6 +135,7 @@ return [
     'updates' => [
         'background' => (bool) env('DOCKET_UPDATE_BACKGROUND', true),
         'progress_file' => env('DOCKET_UPDATE_PROGRESS_FILE'),
+        'auto_check' => (bool) env('DOCKET_UPDATE_CHECK', true),
     ],
 
     /*

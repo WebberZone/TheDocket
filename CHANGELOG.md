@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Added
+
+- Check for new releases once a day. When a newer stable release exists, the Dashboard, Tools and System status pages show a notice linking to the update. The check runs from the scheduler at 06:15 and asks GitHub for the latest release only. Set `DOCKET_UPDATE_CHECK=false` to turn it off. **Check for updates** on Tools still checks straight away.
+
 ## [0.21.0] - 2026-12-15
 
 ### Added

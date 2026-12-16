@@ -46,6 +46,10 @@ if ($installed) {
             ->runInBackground();
     }
 
+    if (config('docket.updates.auto_check')) {
+        Schedule::command('docket:check-updates')->dailyAt('06:15')->withoutOverlapping(1440);
+    }
+
     $offsite = config('filesystems.disks.offsite', []);
     $backupsConfigured = filled($offsite['bucket'] ?? null)
         && filled($offsite['key'] ?? null)

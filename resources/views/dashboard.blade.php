@@ -5,6 +5,7 @@
     </x-slot>
 
     <div class="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+        <x-update-notice />
         <section aria-label="Reading overview" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <a href="{{ route('items.index') }}" class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:ring-teal-500">
                 <p class="text-sm font-medium text-slate-600">Inbox</p><p class="mt-2 text-3xl font-semibold">{{ $unreadCount }}</p>
