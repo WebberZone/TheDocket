@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Services\GitHubReleaseUpdater;
 use App\Services\InstallationResetter;
 use App\Services\Installer;
-use App\Services\UpdateLauncher;
 use App\Services\UpdateProgress;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -192,16 +191,11 @@ class ToolsController extends Controller
     }
 
     /**
-     * Start an update. Where the server can run a background process the
-     * update runs there and the answer is the progress screen; otherwise it
-     * runs inside this request, as it always did.
+     * Start an update: record the run and show the progress screen, whose
+     * script then drives the update one request at a time.
      */
-    public function installRelease(
-        Request $request,
-        GitHubReleaseUpdater $updater,
-        UpdateProgress $progress,
-        UpdateLauncher $launcher,
-    ): RedirectResponse|View {
+    public function installRelease(Request $request, UpdateProgress $progress): View
+    {
         $data = $request->validate([
             'version' => ['required', 'regex:/^\d+\.\d+\.\d+$/'],
         ]);
@@ -211,29 +205,7 @@ class ToolsController extends Controller
             return $this->progressScreen($progress, $run['token']);
         }
 
-        if ($launcher->available()) {
-            $token = $progress->begin($data['version']);
-
-            if ($launcher->launch($data['version'], $token) && $progress->waitForClaim($token, 8)) {
-                return $this->progressScreen($progress, $token);
-            }
-
-            // A process that starts after this must find its run withdrawn.
-            $progress->abandon($token);
-        }
-
-        $progress->claim($progress->begin($data['version']));
-
-        try {
-            $updater->install($data['version'], $progress);
-            $progress->succeed();
-
-            return redirect('/tools')->with('status', self::UPDATED_MESSAGE);
-        } catch (Throwable $exception) {
-            $progress->fail($exception->getMessage());
-
-            return redirect('/tools')->with('release_update_error', $exception->getMessage());
-        }
+        return $this->progressScreen($progress, $progress->begin($data['version']));
     }
 
     /**
@@ -243,7 +215,7 @@ class ToolsController extends Controller
     {
         $run = $progress->read();
 
-        if ($run === null || ! in_array($run['state'], ['queued', 'running'], true)) {
+        if ($run === null || ! in_array($run['state'], ['queued', 'running', 'prepared'], true)) {
             return redirect()->route('tools.updates.finished');
         }
 
@@ -269,6 +241,8 @@ class ToolsController extends Controller
         return view('tools.update-progress', [
             'run' => $progress->forToken($token),
             'statusUrl' => route('tools.updates.status', $token, false),
+            'startUrl' => route('tools.updates.start', $token, false),
+            'finishUrl' => route('tools.updates.finish', $token, false),
             'pageUrl' => route('tools.updates.progress', [], false),
             'finishedUrl' => route('tools.updates.finished', [], false),
         ]);

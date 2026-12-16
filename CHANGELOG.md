@@ -13,7 +13,7 @@ notes: the release workflow extracts a version's section from it
 
 ### Fixed
 
-- Fix in-app updates failing with "First element must contain a non-empty program name" on hosts where PHP does not report its own binary path. Docket now falls back to the PHP binaries beside the running one, then to `php`, so the update, the cron line and the Tools runner never get an empty command.
+- Fix in-app updates failing with "First element must contain a non-empty program name" or "php: not found" on hosts where the web server cannot find a PHP binary. The Tools update screen now runs the update as two requests: the first swaps the files, and the second, running the new code, migrates and checks it without starting a PHP process. Set `DOCKET_PHP_BINARY` to the PHP command-line binary if you use `docket:update` on a host where it cannot be detected. A failed update now logs its full trace, and `docket:update --finish` completes an update left waiting in maintenance mode.
 
 ## [0.21.0] - 2026-12-15
 

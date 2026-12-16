@@ -155,6 +155,11 @@ class Installer
      */
     public function cliPhp(): string
     {
+        $configured = config('docket.php_binary');
+        if (is_string($configured) && trim($configured) !== '') {
+            return trim($configured);
+        }
+
         if (PHP_SAPI === 'cli' && trim(PHP_BINARY) !== '' && ! str_contains(basename(PHP_BINARY), 'fpm')) {
             return PHP_BINARY;
         }

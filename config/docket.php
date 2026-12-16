@@ -132,8 +132,13 @@ return [
     |
     */
 
+    /*
+    | Full path to the PHP command-line binary, for the few jobs that start
+    | a subprocess. Leave empty to detect it.
+    */
+    'php_binary' => env('DOCKET_PHP_BINARY'),
+
     'updates' => [
-        'background' => (bool) env('DOCKET_UPDATE_BACKGROUND', true),
         'progress_file' => env('DOCKET_UPDATE_PROGRESS_FILE'),
         'auto_check' => (bool) env('DOCKET_UPDATE_CHECK', true),
     ],

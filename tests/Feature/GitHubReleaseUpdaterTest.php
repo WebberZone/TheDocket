@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Services\GitHubReleaseUpdater;
-use App\Services\UpdateProgress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
@@ -48,23 +47,12 @@ class GitHubReleaseUpdaterTest extends TestCase
         $this->assertFalse($updater->supported());
     }
 
-    public function test_update_installs_without_password_or_confirmation_phrase(): void
+    public function test_update_starts_without_password_or_confirmation_phrase(): void
     {
-        $user = User::factory()->create();
-        $updater = \Mockery::mock(GitHubReleaseUpdater::class);
-        $updater->shouldReceive('install')->times(3)->with('0.12.1', \Mockery::type(UpdateProgress::class));
-        $this->app->instance(GitHubReleaseUpdater::class, $updater);
-
-        $this->actingAs($user)->from('/tools')
+        $this->actingAs(User::factory()->create())
             ->post('/tools/updates/install', ['version' => '0.12.1'])
-            ->assertRedirect('/tools')
-            ->assertSessionHas('status', 'Docket was updated successfully. Your links, account, settings and stored images were preserved.');
-
-        foreach (range(1, 2) as $_) {
-            $this->from('/tools')
-                ->post('/tools/updates/install', ['version' => '0.12.1'])
-                ->assertRedirect('/tools');
-        }
+            ->assertOk()
+            ->assertSee('Installing Docket 0.12.1');
     }
 
     public function test_checks_latest_stable_release_and_requires_official_archive_and_checksum(): void
