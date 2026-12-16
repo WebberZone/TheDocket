@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => 'webberzone/thedocket',
-        'pretty_version' => 'v0.21.1',
-        'version' => '0.21.1.0',
-        'reference' => 'b4a8aa2780554f0d8dfdeef5fd25e9aa84a6d24b',
+        'pretty_version' => 'v0.21.2',
+        'version' => '0.21.2.0',
+        'reference' => 'fdc1519b19414dfb1b986ac0ca6358b7acde38cc',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -1330,9 +1330,9 @@
             'dev_requirement' => false,
         ),
         'webberzone/thedocket' => array(
-            'pretty_version' => 'v0.21.1',
-            'version' => '0.21.1.0',
-            'reference' => 'b4a8aa2780554f0d8dfdeef5fd25e9aa84a6d24b',
+            'pretty_version' => 'v0.21.2',
+            'version' => '0.21.2.0',
+            'reference' => 'fdc1519b19414dfb1b986ac0ca6358b7acde38cc',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
