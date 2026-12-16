@@ -5,7 +5,7 @@
     </x-slot>
 
     <div class="py-8">
-        <div class="mx-auto max-w-5xl space-y-6 px-4 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
             <form method="post" action="{{ route('lists.store') }}" class="flex flex-wrap items-start gap-2">
                 @csrf
                 <input type="hidden" name="stay" value="1">

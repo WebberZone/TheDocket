@@ -7,7 +7,7 @@
     </x-slot>
 
     <div class="py-8">
-        <div class="mx-auto grid max-w-5xl gap-5 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
+        <div class="mx-auto grid max-w-7xl gap-5 px-4 sm:px-6 lg:grid-cols-2 lg:px-8">
             <section aria-labelledby="bookmarklet-heading" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 id="bookmarklet-heading" class="text-lg font-semibold text-slate-900">{{ __('Desktop: bookmarklet') }}</h2>
                 <p class="mt-2 text-sm text-slate-600">{{ __('Drag this button to your browser bookmarks bar. On any page, select it to open a preview; choose Save link only when you are ready.') }}</p>
