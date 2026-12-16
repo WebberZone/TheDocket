@@ -11,7 +11,7 @@
     </x-slot>
 
     <div class="py-8">
-        <div class="mx-auto max-w-3xl space-y-6 px-4 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
             <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 class="text-lg font-medium text-slate-900">{{ __('Import from Pocket') }}</h2>
                 <p class="mt-1 text-sm text-slate-600">

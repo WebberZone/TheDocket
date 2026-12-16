@@ -6,7 +6,7 @@
     </x-slot>
 
     <div class="py-8">
-        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <section
                 aria-labelledby="update-progress-heading"
                 class="p-4 sm:p-8 bg-white shadow sm:rounded-lg"

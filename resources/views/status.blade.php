@@ -4,7 +4,7 @@
         <p class="mt-1 text-sm text-slate-600">Private checks for this Docket installation. No saved page content is shown.</p>
     </x-slot>
 
-    <div class="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
         <x-update-notice />
         <section @class([
             'rounded-xl border p-5 shadow-sm sm:p-6',

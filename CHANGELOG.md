@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Changed
+
+- Let Tags, Lists, Saved views, the library lists, Import and export, Save to Docket, System status and the update screen use the full content width, in line with their headings and the Settings pages.
+
 ## [0.21.1] - 2026-12-16
 
 ### Added

@@ -8,7 +8,7 @@
     @php($filters = $editing?->filters ?? [])
     @php($selectedTags = session()->hasOldInput() ? (array) old('tag_ids', []) : ($filters['tag_ids'] ?? []))
     <div class="py-8">
-        <div class="mx-auto max-w-5xl space-y-6 px-4 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
             <form method="post" action="{{ $formAction }}" class="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
                 @csrf
                 @if ($editing)
