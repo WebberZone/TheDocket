@@ -5,6 +5,7 @@
     </x-slot>
 
     <div class="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+        <x-update-notice />
         <section @class([
             'rounded-xl border p-5 shadow-sm sm:p-6',
             'border-emerald-200 bg-emerald-50' => $overallHealthy,

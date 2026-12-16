@@ -19,6 +19,8 @@ use ZipArchive;
 
 class GitHubReleaseUpdater
 {
+    private const NOTICE_KEY = 'docket.release-update.notice';
+
     private const API = 'https://api.github.com/repos/WebberZone/TheDocket/releases/latest';
 
     private const RELEASES_API = 'https://api.github.com/repos/WebberZone/TheDocket/releases';
@@ -54,7 +56,48 @@ class GitHubReleaseUpdater
             throw new RuntimeException('In-app updates are available only for writable release ZIP installations.');
         }
 
-        return Cache::remember('docket.release-update.latest', now()->addMinutes(10), fn (): array => $this->fetchLatest());
+        $release = Cache::remember('docket.release-update.latest', now()->addMinutes(10), fn (): array => $this->fetchLatest());
+        $this->rememberNotice($release);
+
+        return $release;
+    }
+
+    /**
+     * Ask GitHub now, ignoring the short cache, and remember the answer for the update notice.
+     *
+     * @since 0.21.1
+     *
+     * @return array{current: string, latest: string, available: bool, current_is_newer: bool, name: string, notes: string, published_at: string, download_size: int}
+     */
+    public function refresh(): array
+    {
+        Cache::forget('docket.release-update.latest');
+
+        return $this->check();
+    }
+
+    /**
+     * The newer stable version found by the last check, or null when Docket is up to date.
+     *
+     * @since 0.21.1
+     */
+    public function availableVersion(): ?string
+    {
+        $version = Cache::get(self::NOTICE_KEY);
+
+        return is_string($version) && version_compare($version, Docket::VERSION, '>') ? $version : null;
+    }
+
+    /**
+     * @param  array{available: bool, latest: string}  $release
+     */
+    private function rememberNotice(array $release): void
+    {
+        if ($release['available']) {
+            Cache::put(self::NOTICE_KEY, $release['latest'], now()->addDays(8));
+        } else {
+            Cache::forget(self::NOTICE_KEY);
+        }
     }
 
     /**
