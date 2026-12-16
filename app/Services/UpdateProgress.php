@@ -85,6 +85,43 @@ class UpdateProgress
     }
 
     /**
+     * The first half is done and the site is waiting, in maintenance mode,
+     * for a fresh request to finish the update.
+     */
+    public function prepared(): void
+    {
+        $this->update(function (array $run): array {
+            $run['state'] = 'prepared';
+            $run['steps']['apply'] = 'done';
+            $run['steps']['migrate'] = 'running';
+            $run['step'] = 'migrate';
+
+            return $run;
+        });
+    }
+
+    /**
+     * Take a prepared run to finish it. False when it was not waiting.
+     */
+    public function resume(string $token): bool
+    {
+        return (bool) $this->locked(function () use ($token): bool {
+            $run = $this->read();
+
+            if ($run === null || ! hash_equals($run['token'], $token) || $run['state'] !== 'prepared') {
+                return false;
+            }
+
+            $run['state'] = 'running';
+            $run['updated_at'] = time();
+            $this->write($run);
+            $this->token = $token;
+
+            return true;
+        });
+    }
+
+    /**
      * Wait for a launched process to claim its run. A run that has already
      * failed was claimed too: it reports its own error rather than being run again.
      */
@@ -96,7 +133,7 @@ class UpdateProgress
             $run = $this->read();
 
             if ($run !== null && hash_equals($run['token'], $token) && $run['state'] !== 'queued') {
-                return in_array($run['state'], ['running', 'succeeded', 'failed'], true);
+                return in_array($run['state'], ['running', 'prepared', 'succeeded', 'failed'], true);
             }
 
             usleep(200_000);
@@ -212,7 +249,7 @@ class UpdateProgress
 
         return match ($run['state']) {
             'queued' => $age < self::QUEUED_STALE_AFTER,
-            'running' => $age < self::RUNNING_STALE_AFTER,
+            'running', 'prepared' => $age < self::RUNNING_STALE_AFTER,
             default => false,
         };
     }
@@ -231,7 +268,7 @@ class UpdateProgress
         }
 
         $state = $run['state'];
-        if (in_array($state, ['queued', 'running'], true) && ! $this->isActive()) {
+        if (in_array($state, ['queued', 'running', 'prepared'], true) && ! $this->isActive()) {
             $state = 'failed';
             $run['error'] ??= 'The update stopped responding.';
         }

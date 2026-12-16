@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Services\GitHubReleaseUpdater;
-use App\Services\UpdateLauncher;
 use App\Services\UpdateProgress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -128,20 +127,8 @@ class UpdateProgressTest extends TestCase
         }
     }
 
-    public function test_installing_in_the_background_shows_the_progress_screen(): void
+    public function test_installing_shows_the_progress_screen(): void
     {
-        $launcher = Mockery::mock(UpdateLauncher::class);
-        $launcher->shouldReceive('available')->andReturn(true);
-        $launcher->shouldReceive('launch')->once()->andReturnUsing(function (string $version, string $token): bool {
-            $this->assertSame('0.20.2', $version);
-
-            return (new UpdateProgress())->claim($token);
-        });
-        $this->app->instance(UpdateLauncher::class, $launcher);
-        $updater = Mockery::mock(GitHubReleaseUpdater::class);
-        $updater->shouldNotReceive('install');
-        $this->app->instance(GitHubReleaseUpdater::class, $updater);
-
         $response = $this->actingAs(User::factory()->create())
             ->post('/tools/updates/install', ['version' => '0.20.2'])
             ->assertOk()
@@ -150,30 +137,9 @@ class UpdateProgressTest extends TestCase
             ->assertSee('Downloading the update');
 
         $token = (new UpdateProgress())->read()['token'];
-        $response->assertSee('/tools/updates/status/'.$token, false);
-    }
-
-    public function test_a_launcher_that_never_starts_falls_back_to_updating_in_the_request(): void
-    {
-        $launcher = Mockery::mock(UpdateLauncher::class);
-        $launcher->shouldReceive('available')->andReturn(true);
-        $launcher->shouldReceive('launch')->once()->andReturn(false);
-        $this->app->instance(UpdateLauncher::class, $launcher);
-
-        $withdrawn = null;
-        $updater = Mockery::mock(GitHubReleaseUpdater::class);
-        $updater->shouldReceive('install')->once()->with('0.20.2', Mockery::type(UpdateProgress::class))
-            ->andReturnUsing(function () use (&$withdrawn): void {
-                $withdrawn = (new UpdateProgress())->read()['state'];
-            });
-        $this->app->instance(GitHubReleaseUpdater::class, $updater);
-
-        $this->actingAs(User::factory()->create())
-            ->post('/tools/updates/install', ['version' => '0.20.2'])
-            ->assertRedirect('/tools')
-            ->assertSessionHas('status');
-
-        $this->assertSame('running', $withdrawn);
+        $response->assertSee('/tools/updates/status/'.$token, false)
+            ->assertSee('/tools/updates/run/'.$token.'/start', false)
+            ->assertSee('/tools/updates/run/'.$token.'/finish', false);
     }
 
     public function test_a_second_install_while_one_is_running_opens_its_progress_screen(): void
@@ -191,18 +157,23 @@ class UpdateProgressTest extends TestCase
             ->assertSee('Installing Docket 0.20.2');
     }
 
-    public function test_a_failed_inline_update_reports_one_error_and_records_it(): void
+    public function test_the_update_runs_as_two_requests_that_each_claim_their_half_once(): void
     {
+        $progress = new UpdateProgress();
+        $token = $progress->begin('0.20.2');
+
         $updater = Mockery::mock(GitHubReleaseUpdater::class);
-        $updater->shouldReceive('install')->once()->andThrow(new RuntimeException('Disk is full.'));
+        $updater->shouldReceive('prepare')->once()->with('0.20.2', Mockery::type(UpdateProgress::class))
+            ->andReturnUsing(fn (string $version, UpdateProgress $run) => $run->prepared());
+        $updater->shouldReceive('resume')->once()->with(Mockery::type(UpdateProgress::class))
+            ->andReturnUsing(fn (UpdateProgress $run) => $run->succeed());
         $this->app->instance(GitHubReleaseUpdater::class, $updater);
 
-        $this->actingAs(User::factory()->create())
-            ->post('/tools/updates/install', ['version' => '0.20.2'])
-            ->assertRedirect('/tools')
-            ->assertSessionHas('release_update_error', 'Disk is full.');
-
-        $this->assertSame('failed', (new UpdateProgress())->read()['state']);
+        $this->postJson('/tools/updates/run/'.$token.'/finish')->assertStatus(409);
+        $this->postJson('/tools/updates/run/'.$token.'/start')->assertOk()->assertJsonPath('state', 'prepared');
+        $this->postJson('/tools/updates/run/'.$token.'/start')->assertStatus(409);
+        $this->postJson('/tools/updates/run/'.$token.'/finish')->assertOk()->assertJsonPath('state', 'succeeded');
+        $this->postJson('/tools/updates/run/'.$token.'/finish')->assertStatus(409);
     }
 
     public function test_the_finished_address_reports_the_outcome_once_on_tools(): void

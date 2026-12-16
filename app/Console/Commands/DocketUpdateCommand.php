@@ -11,8 +11,9 @@ use Symfony\Component\Console\Command\Command as SymfonyCommand;
 use Throwable;
 
 #[Signature('docket:update
-    {version : The stable release to install, such as 0.20.2}
-    {--token= : The progress token the Tools screen is watching}')]
+    {version? : The stable release to install, such as 0.20.2}
+    {--token= : The progress token the Tools screen is watching}
+    {--finish : Finish an update the Tools screen left waiting in maintenance mode}')]
 #[Description('Install a stable release and report each step to the Tools update screen')]
 class DocketUpdateCommand extends Command
 {
@@ -21,6 +22,10 @@ class DocketUpdateCommand extends Command
      */
     public function handle(GitHubReleaseUpdater $updater, UpdateProgress $progress): int
     {
+        if ($this->option('finish')) {
+            return $this->finish($updater, $progress);
+        }
+
         $version = (string) $this->argument('version');
         $token = (string) $this->option('token');
 
@@ -54,6 +59,29 @@ class DocketUpdateCommand extends Command
         }
 
         $this->components->info("Docket {$version} is installed.");
+
+        return SymfonyCommand::SUCCESS;
+    }
+
+    private function finish(GitHubReleaseUpdater $updater, UpdateProgress $progress): int
+    {
+        $run = $progress->read();
+
+        if ($run === null || ! $progress->resume($run['token'])) {
+            $this->components->error('No update is waiting to be finished.');
+
+            return SymfonyCommand::FAILURE;
+        }
+
+        try {
+            $updater->resume($progress, false);
+        } catch (Throwable $exception) {
+            $this->components->error($exception->getMessage());
+
+            return SymfonyCommand::FAILURE;
+        }
+
+        $this->components->info('The update is finished.');
 
         return SymfonyCommand::SUCCESS;
     }

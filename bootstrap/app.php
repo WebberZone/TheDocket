@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\UpdateRunController;
 use App\Http\Controllers\UpdateStatusController;
 use App\Http\Middleware\ContentSecurityPolicy;
 use App\Http\Middleware\EnsureNotInstalled;
@@ -33,6 +34,16 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->get('tools/updates/status/{token}', UpdateStatusController::class)
                 ->where('token', '[a-f0-9]{40}')
                 ->name('tools.updates.status');
+
+            // The two halves of an update; see UpdateRunController.
+            Route::middleware([SecurityHeaders::class])->group(function (): void {
+                Route::post('tools/updates/run/{token}/start', [UpdateRunController::class, 'start'])
+                    ->where('token', '[a-f0-9]{40}')
+                    ->name('tools.updates.start');
+                Route::post('tools/updates/run/{token}/finish', [UpdateRunController::class, 'finish'])
+                    ->where('token', '[a-f0-9]{40}')
+                    ->name('tools.updates.finish');
+            });
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -47,7 +58,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias(['password.confirm' => RequirePassword::class]);
 
-        $middleware->preventRequestsDuringMaintenance(except: ['tools/updates/status/*']);
+        $middleware->preventRequestsDuringMaintenance(except: ['tools/updates/status/*', 'tools/updates/run/*']);
 
         $middleware->web(append: [SecurityHeaders::class, ContentSecurityPolicy::class]);
         $middleware->api(append: SecurityHeaders::class);
