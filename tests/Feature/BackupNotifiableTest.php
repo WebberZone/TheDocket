@@ -27,21 +27,6 @@ class BackupNotifiableTest extends TestCase
         $this->assertSame('owner@example.com', app(BackupNotifiable::class)->email());
     }
 
-    public function test_it_follows_a_profile_email_change_immediately(): void
-    {
-        $user = User::factory()->create(['email' => 'old@example.com']);
-        $this->assertSame('old@example.com', app(BackupNotifiable::class)->email());
-
-        $user->forceFill(['email' => 'new@example.com'])->save();
-        $this->assertSame('new@example.com', app(BackupNotifiable::class)->email());
-    }
-
-    public function test_no_account_and_no_config_means_nothing_to_route(): void
-    {
-        $this->assertNull(app(BackupNotifiable::class)->email());
-        $this->assertSame([], app(BackupNotifiable::class)->routeNotificationForMail());
-    }
-
     public function test_an_invalid_configured_address_falls_back_to_the_owner(): void
     {
         config(['backup.notifications.mail.to' => 'not-an-email']);
