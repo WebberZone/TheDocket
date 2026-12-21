@@ -91,6 +91,16 @@ return [
         'max_kb' => 2048,
     ],
 
+    'page_copy' => [
+        'enabled' => false,
+        // The whole file, and each stylesheet or image in it, in kilobytes.
+        'max_kb' => 10240,
+        'max_asset_kb' => 2048,
+        'max_assets' => 60,
+        // No more files are fetched after this long.
+        'seconds' => 90,
+    ],
+
     'fetch' => [
         'user_agent' => env(
             'DOCKET_USER_AGENT',

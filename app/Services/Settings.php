@@ -104,6 +104,13 @@ class Settings
                 'type' => 'int',
                 'rules' => ['required', 'integer', 'min:40', 'max:95'],
             ],
+            'page_copy.enabled' => [
+                'section' => SettingsSection::Fetching,
+                'label' => 'Keep a copy of each original page',
+                'help' => 'Store every newly fetched page as one file, with its styles and images, so it can be seen as it was if it changes or disappears. Uses more storage.',
+                'type' => 'boolean',
+                'rules' => ['required', 'boolean'],
+            ],
             'network.behind_cloudflare' => [
                 'section' => SettingsSection::Server,
                 'label' => 'Docket is behind Cloudflare',

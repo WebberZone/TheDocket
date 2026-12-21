@@ -13,6 +13,7 @@ use App\Services\Fetching\SafeHttpClient;
 use App\Services\HtmlSanitiser;
 use App\Services\ImageLocaliser;
 use App\Services\MediaIndex;
+use App\Services\PageCopies\PageCopies;
 use App\Services\Rules;
 use App\Services\ScreenshotDispatcher;
 use App\Services\ThumbnailService;
@@ -140,6 +141,15 @@ class FetchItemContent implements ShouldQueue
             }
 
             throw $e;
+        }
+
+        // Only the first: the point is to keep the page as it was, readable or not.
+        if (settings('page_copy.enabled') && $item->page_copy_at === null) {
+            try {
+                app(PageCopies::class)->dispatch($item);
+            } catch (Throwable $exception) {
+                Log::warning('Could not start the page copy.', ['item' => $item->id, 'exception' => $exception::class]);
+            }
         }
 
         $html = $article->html !== null ? $sanitiser->sanitise($article->html) : '';

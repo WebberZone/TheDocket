@@ -135,7 +135,8 @@ class Usage
     public function mediaBudget(Item $item): MediaBudget
     {
         return new MediaBudget($this->limits()->mediaBytes, function () use ($item): int {
-            $used = (int) DB::table('media_images')->where('item_id', '!=', $item->id)->sum('bytes');
+            $used = (int) DB::table('media_images')->where('item_id', '!=', $item->id)->sum('bytes')
+                + (int) DB::table('items')->where('id', '!=', $item->id)->sum('page_copy_bytes');
             $disk = Storage::disk(Item::disk());
 
             foreach ($disk->allFiles($item->storageDirectory()) as $path) {
@@ -150,7 +151,8 @@ class Usage
     {
         $limit = $this->limits()->mediaBytes;
 
-        return $limit !== null && (int) DB::table('media_images')->sum('bytes') >= $limit;
+        return $limit !== null
+            && (int) DB::table('media_images')->sum('bytes') + (int) DB::table('items')->sum('page_copy_bytes') >= $limit;
     }
 
     // Built on each use so it follows the current library's cache.

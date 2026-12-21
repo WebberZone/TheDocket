@@ -18,6 +18,7 @@ use App\Http\Controllers\MediaController;
 use App\Http\Controllers\MediaDeletionController;
 use App\Http\Controllers\MediaOptimizationController;
 use App\Http\Controllers\OfflineController;
+use App\Http\Controllers\PageCopyController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReadingListController;
 use App\Http\Controllers\RuleController;
@@ -96,6 +97,10 @@ Route::middleware('auth')->group(
             ->middleware('throttle:3,1')
             ->name('items.screenshot');
         Route::post('items/{item}/progress', [ItemStateController::class, 'progress'])->name('items.progress');
+
+        Route::get('items/{item}/page', [PageCopyController::class, 'show'])->name('items.page');
+        Route::post('items/{item}/page', [PageCopyController::class, 'store'])->middleware('throttle:10,1,page-copy')->name('items.page.store');
+        Route::delete('items/{item}/page', [PageCopyController::class, 'destroy'])->name('items.page.destroy');
 
         Route::get('items/{item}/images/{filename}/view', ItemImageController::class)
             ->whereNumber('item')

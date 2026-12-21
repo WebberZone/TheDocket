@@ -188,6 +188,26 @@
                         </form>
                     @endif
 
+                    @if (! $pending && ! $item->isEmailArticle())
+                        @if ($item->page_copy_at)
+                            <a href="{{ route('items.page', $item) }}" target="_blank" rel="noopener" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Original page copy, :date', ['date' => \Illuminate\Support\Carbon::parse($item->page_copy_at)->format('j F Y')]) }}</a>
+                        @endif
+                        <form method="post" action="{{ route('items.page.store', $item) }}" class="m-0">
+                            @csrf
+                            <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">{{ $item->page_copy_at ? __('Copy the page again') : __('Keep a copy of the page') }}</button>
+                            @if ($item->page_copy_error)
+                                <p class="reader-muted mt-2 text-sm" role="status">{{ $item->page_copy_error }}</p>
+                            @endif
+                        </form>
+                        @if ($item->page_copy_at)
+                            <form method="post" action="{{ route('items.page.destroy', $item) }}" class="m-0" data-confirm="{{ __('Delete the copy of the original page? If the page has gone, it cannot be copied again.') }}">
+                                @csrf
+                                @method('delete')
+                                <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">{{ __('Delete copy') }}</button>
+                            </form>
+                        @endif
+                    @endif
+
                     @if (settings('screenshots.enabled') && ! $item->isEmailArticle())
                         <form method="post" action="{{ route('items.screenshot', $item) }}" class="m-0">
                             @csrf
