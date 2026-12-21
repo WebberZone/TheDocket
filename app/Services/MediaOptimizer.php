@@ -38,7 +38,7 @@ class MediaOptimizer
             return $this->skipped();
         }
 
-        $disk = Storage::disk(Item::DISK);
+        $disk = Storage::disk(Item::disk());
         $sourcePath = $item->storageDirectory().'/'.$filename;
         if (! $disk->exists($sourcePath)) {
             return $this->skipped();

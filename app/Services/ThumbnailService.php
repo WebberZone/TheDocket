@@ -17,7 +17,7 @@ class ThumbnailService
 
     public function url(Item $item, string $filename): string
     {
-        return $this->previewUrl($item->id, $filename, Storage::disk(Item::DISK)->exists($this->pathFor($item, $filename)));
+        return $this->previewUrl($item->id, $filename, Storage::disk(Item::disk())->exists($this->pathFor($item, $filename)));
     }
 
     public function previewUrl(int $itemId, string $filename, bool $hasThumbnail): string
@@ -29,7 +29,7 @@ class ThumbnailService
 
     public function generate(Item $item, string $filename): ?string
     {
-        $disk = Storage::disk(Item::DISK);
+        $disk = Storage::disk(Item::disk());
         $sourcePath = $item->storageDirectory().'/'.$filename;
 
         if (! $this->encoder->available() || ! preg_match('/^'.ImageLocaliser::FILENAME_PATTERN.'$/', $filename)) {
@@ -91,7 +91,7 @@ class ThumbnailService
     public function delete(Item $item, ?string $filename): void
     {
         if (is_string($filename) && preg_match('/^'.ImageLocaliser::FILENAME_PATTERN.'$/', $filename)) {
-            Storage::disk(Item::DISK)->delete($this->pathFor($item, $filename));
+            Storage::disk(Item::disk())->delete($this->pathFor($item, $filename));
         }
     }
 }

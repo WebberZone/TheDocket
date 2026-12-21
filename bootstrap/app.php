@@ -1,5 +1,6 @@
 <?php
 
+use App\Contracts\LibraryResolver;
 use App\Http\Controllers\UpdateRunController;
 use App\Http\Controllers\UpdateStatusController;
 use App\Http\Middleware\ContentSecurityPolicy;
@@ -8,6 +9,7 @@ use App\Http\Middleware\HideWhenHosted;
 use App\Http\Middleware\RequirePassword;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrustCloudflare;
+use App\Services\Libraries;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -48,6 +50,12 @@ return Application::configure(basePath: dirname(__DIR__))
             });
         },
     )
+    // Before any provider boots, so nothing reads the database ahead of the choice.
+    ->booting(function (Application $app): void {
+        if ($app->bound(LibraryResolver::class)) {
+            $app->make(Libraries::class)->boot();
+        }
+    })
     ->withMiddleware(function (Middleware $middleware): void {
         // Which proxies to trust is config/trustedproxy.php
         // (DOCKET_TRUSTED_PROXIES), plus Cloudflare's edges when the

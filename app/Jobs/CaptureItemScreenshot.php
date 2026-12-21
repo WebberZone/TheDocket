@@ -62,7 +62,7 @@ class CaptureItemScreenshot implements ShouldQueue
         $path = $this->item->storageDirectory().'/'.$filename;
         $previous = $this->item->screenshot_path;
 
-        if (! Storage::disk(Item::DISK)->put($path, $bytes)) {
+        if (! Storage::disk(Item::disk())->put($path, $bytes)) {
             throw new \RuntimeException('Could not store the screenshot preview.');
         }
 
@@ -78,7 +78,7 @@ class CaptureItemScreenshot implements ShouldQueue
             && preg_match('/^[a-f0-9]{64}\.jpg$/', $previous) === 1
             && $previous !== $filename
             && $previous !== $this->item->lead_image_path) {
-            Storage::disk(Item::DISK)->delete($this->item->storageDirectory().'/'.$previous);
+            Storage::disk(Item::disk())->delete($this->item->storageDirectory().'/'.$previous);
         }
 
         if ($previous !== $filename && $previous !== $this->item->lead_image_path) {

@@ -6,6 +6,7 @@ use App\Http\Middleware\RequirePassword;
 use App\Services\BackupSettings;
 use App\Services\Fetching\HostResolver;
 use App\Services\GdWebpEncoder;
+use App\Services\Libraries;
 use App\Services\MailSettings;
 use App\Services\WebpEncoder;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -34,6 +35,7 @@ class AppServiceProvider extends ServiceProvider
 
         // One resolver per process; tests swap it for a fixed host map.
         $this->app->singleton(HostResolver::class);
+        $this->app->singleton(Libraries::class);
         $this->app->bind(WebpEncoder::class, GdWebpEncoder::class);
 
         // As the framework binds its own RequirePassword, so the

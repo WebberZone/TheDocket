@@ -1,0 +1,171 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Contracts\LibraryResolver;
+use App\Models\Item;
+use App\Models\User;
+use App\Services\InstallationResetter;
+use App\Services\ItemSaver;
+use App\Services\Libraries;
+use App\Services\SchedulerHeartbeat;
+use App\Support\Library;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Tests\Support\FakeLibraryResolver;
+use Tests\TestCase;
+
+class LibraryResolverTest extends TestCase
+{
+    private string $root;
+
+    private FakeLibraryResolver $resolver;
+
+    private Library $alpha;
+
+    private Library $beta;
+
+    public function createApplication(): Application
+    {
+        /** @var Application $app */
+        $app = require Application::inferBasePath().'/bootstrap/app.php';
+        // As an add-on's register() would.
+        $app->instance(LibraryResolver::class, $this->resolver);
+        $app->make(Kernel::class)->bootstrap();
+
+        return $app;
+    }
+
+    protected function setUp(): void
+    {
+        $this->root = sys_get_temp_dir().'/docket-libraries-'.Str::random(10);
+        $this->alpha = $this->library('alpha');
+        $this->beta = $this->library('beta');
+        $this->resolver = new FakeLibraryResolver($this->alpha, $this->beta);
+
+        parent::setUp();
+
+        config([
+            'queue.default' => 'database',
+            'cache.default' => 'database',
+            'docket.scheduler.heartbeat_path' => $this->root.'/heartbeat',
+        ]);
+        app(SchedulerHeartbeat::class)->beat();
+
+        foreach ([$this->beta, null, $this->alpha] as $library) {
+            $this->libraries()->use($library);
+            Artisan::call('migrate', ['--force' => true]);
+        }
+    }
+
+    protected function tearDown(): void
+    {
+        $this->libraries()->use(null);
+        parent::tearDown();
+        File::deleteDirectory($this->root);
+    }
+
+    public function test_saves_and_reads_stay_in_the_chosen_library(): void
+    {
+        $this->assertSame(Libraries::CONNECTION, config('database.default'));
+
+        app(ItemSaver::class)->save('https://example.com/alpha');
+        Storage::disk(Item::disk())->put('items/1/note.txt', 'alpha');
+        Cache::forever('greeting', 'alpha');
+
+        $this->assertSame(['https://example.com/alpha'], Item::query()->pluck('url')->all());
+        $this->assertFileExists($this->alpha->storage.'/private/items/1/note.txt');
+
+        $this->libraries()->use($this->beta);
+        $this->assertSame(0, Item::query()->count());
+        $this->assertNull(Cache::get('greeting'));
+        $this->assertFalse(Storage::disk(Item::disk())->exists('items/1/note.txt'));
+
+        $this->libraries()->use(null);
+        $this->assertSame(0, Item::query()->count());
+
+        $this->libraries()->use($this->alpha);
+        $this->assertSame(1, Item::query()->count());
+        $this->assertSame('alpha', Cache::get('greeting'));
+    }
+
+    public function test_a_web_request_saves_into_the_current_library(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->post('/items', ['url' => 'https://example.com/web'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(1, Item::query()->count());
+        $this->libraries()->use($this->beta);
+        $this->assertSame(0, Item::query()->count());
+    }
+
+    public function test_a_queued_job_runs_in_the_library_that_queued_it(): void
+    {
+        Http::fake(['*' => Http::response('<html><head><title>Fetched</title></head><body><article><p>'.str_repeat('Words in an article. ', 80).'</p></article></body></html>', 200, ['Content-Type' => 'text/html'])]);
+
+        app(ItemSaver::class)->save('https://example.com/alpha');
+        $this->libraries()->use($this->beta);
+        app(ItemSaver::class)->save('https://example.com/beta');
+
+        // Both queued on the one .env database, each naming its library.
+        $this->libraries()->use(null);
+        $this->assertSame(['alpha', 'beta'], DB::table('jobs')->orderBy('id')->pluck('payload')
+            ->map(fn (string $payload): string => json_decode($payload, true)[Libraries::PAYLOAD_KEY])->all());
+
+        // The daemon loop, so it switches back between jobs.
+        Artisan::call('queue:work', ['--stop-when-empty' => true, '--sleep' => 0]);
+
+        $this->assertSame(0, DB::connection('sqlite')->table('jobs')->count());
+        $this->assertSame(0, DB::connection('sqlite')->table('failed_jobs')->count());
+        foreach ([$this->alpha, $this->beta] as $library) {
+            $this->libraries()->use($library);
+            $item = Item::query()->sole();
+            $this->assertSame("https://example.com/{$library->key}", $item->url);
+            $this->assertSame('fetched', $item->fetch_status->value);
+        }
+    }
+
+    public function test_a_job_for_a_missing_library_is_dropped(): void
+    {
+        $this->libraries()->use($this->beta);
+        app(ItemSaver::class)->save('https://example.com/beta');
+        unset($this->resolver->libraries['beta']);
+        $this->libraries()->use(null);
+
+        Artisan::call('queue:work', ['--stop-when-empty' => true, '--sleep' => 0]);
+
+        $this->assertSame(0, DB::table('jobs')->count());
+        Http::assertNothingSent();
+    }
+
+    public function test_resetting_one_library_leaves_the_shared_queue(): void
+    {
+        app(ItemSaver::class)->save('https://example.com/alpha');
+
+        app(InstallationResetter::class)->resetContent();
+
+        $this->assertSame(0, Item::query()->count());
+        $this->assertSame(1, DB::connection('sqlite')->table('jobs')->count());
+    }
+
+    private function library(string $key): Library
+    {
+        File::ensureDirectoryExists($this->root.'/'.$key);
+        File::put($this->root.'/'.$key.'/database.sqlite', '');
+
+        return new Library($key, $this->root.'/'.$key.'/database.sqlite', $this->root.'/'.$key);
+    }
+
+    private function libraries(): Libraries
+    {
+        return app(Libraries::class);
+    }
+}

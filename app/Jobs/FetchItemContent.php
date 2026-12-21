@@ -165,7 +165,7 @@ class FetchItemContent implements ShouldQueue
                 if (is_string($previousLeadImage)
                     && preg_match('/^[a-f0-9]{64}\.(?:png|jpe?g|gif|webp)$/i', $previousLeadImage) === 1
                     && $previousLeadImage !== $item->screenshot_path) {
-                    Storage::disk(Item::DISK)->delete($item->storageDirectory().'/'.$previousLeadImage);
+                    Storage::disk(Item::disk())->delete($item->storageDirectory().'/'.$previousLeadImage);
                 }
                 if ($previousLeadImage !== $item->screenshot_path) {
                     $thumbnails->delete($item, $previousLeadImage);

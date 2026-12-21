@@ -148,7 +148,7 @@ class ImageLocaliser
         // A failed write (full disk, permissions) must leave the working
         // remote src in place, not point the article at a missing file.
         try {
-            $written = Storage::disk(Item::DISK)->put($path, $storedBody);
+            $written = Storage::disk(Item::disk())->put($path, $storedBody);
         } catch (Throwable $e) {
             report($e);
             $written = false;

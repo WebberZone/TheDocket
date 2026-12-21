@@ -10,7 +10,7 @@ class MediaIndex
 {
     public function syncItem(Item $item): int
     {
-        $disk = Storage::disk(Item::DISK);
+        $disk = Storage::disk(Item::disk());
         $directory = $item->storageDirectory();
         $images = [];
 
@@ -87,7 +87,7 @@ class MediaIndex
     {
         $ids = DB::table('media_images')->distinct()->pluck('item_id')->all();
 
-        foreach (Storage::disk(Item::DISK)->directories('items') as $directory) {
+        foreach (Storage::disk(Item::disk())->directories('items') as $directory) {
             if (preg_match('#^items/(\d+)$#D', $directory, $matches)) {
                 $ids[] = (int) $matches[1];
             }
