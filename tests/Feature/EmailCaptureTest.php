@@ -408,4 +408,17 @@ class EmailCaptureTest extends TestCase
         $this->assertStringNotContainsString('<img', (string) $restored->content_html);
         Queue::assertNothingPushed();
     }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_a_second_result_header_claiming_the_server_is_refused(): void
+    {
+        // The first passes on its own; only the second claim spoils it.
+        $copy = ['Authentication-Results: mx.cloudflare.net; dmarc=pass header.from=example.com'];
+
+        $this->deliver($this->mail('x', $copy, id: 'twice'))->assertStatus(202);
+        $this->assertSame(0, EmailCapture::query()->count());
+        $this->deliver($this->mail('x', ['Authentication-Results: mx.other.test; dmarc=fail'], id: 'other'))->assertCreated();
+    }
 }
