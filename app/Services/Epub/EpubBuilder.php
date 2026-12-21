@@ -4,6 +4,7 @@ namespace App\Services\Epub;
 
 use App\Models\Item;
 use App\Services\ImageLocaliser;
+use App\Services\ImageOptimizer;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
@@ -156,6 +157,12 @@ class EpubBuilder
             }
         }
 
+        $room = (int) config('docket.epub.max_kb') * 1024 - $this->imageBytes;
+
+        if ($room <= 0) {
+            return null;
+        }
+
         $contents = Storage::disk(Item::disk())->get($item->storageDirectory().'/'.$match[1]);
         $info = $contents === null ? false : @getimagesizefromstring($contents);
 
@@ -165,21 +172,17 @@ class EpubBuilder
 
         $type = $info['mime'];
 
+        // A conversion to PNG is no smaller, so a source over the room left is not decoded.
+        if (strlen($contents) > $room) {
+            return null;
+        }
+
         if (! isset(self::IMAGE_TYPES[$type])) {
-            $picture = function_exists('imagecreatefromstring') && $info[0] * $info[1] <= 25_000_000 ? @imagecreatefromstring($contents) : false;
-
-            if ($picture === false) {
-                return null;
-            }
-
-            imagesavealpha($picture, true);
-            ob_start();
-            imagepng($picture);
-            $contents = (string) ob_get_clean();
+            $contents = $info[0] > 0 && $info[1] > 0 && $info[0] <= intdiv(ImageOptimizer::MAX_PIXELS, $info[1]) ? $this->toPng($contents) : null;
             $type = 'image/png';
         }
 
-        if ($this->imageBytes + strlen($contents) > (int) config('docket.epub.max_kb') * 1024) {
+        if ($contents === null || strlen($contents) > $room) {
             return null;
         }
 
@@ -189,6 +192,24 @@ class EpubBuilder
         $manifest[] = '<item id="i'.count($manifest)."\" href=\"{$name}\" media-type=\"{$type}\"/>";
 
         return $name;
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    protected function toPng(string $contents): ?string
+    {
+        $picture = function_exists('imagecreatefromstring') ? @imagecreatefromstring($contents) : false;
+
+        if ($picture === false) {
+            return null;
+        }
+
+        imagesavealpha($picture, true);
+        ob_start();
+        imagepng($picture);
+
+        return (string) ob_get_clean();
     }
 
     private function page(string $title, string $body): string
