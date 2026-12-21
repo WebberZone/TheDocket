@@ -54,6 +54,13 @@ class EmailReceiver
             return $this->ignore('Ignored: it was not sent to your capture address.');
         }
 
+        // A second one added above the first would slip past replay protection.
+        foreach (['message-id', 'subject', 'date'] as $header) {
+            if (count($message->headers($header)) > 1) {
+                return $this->ignore('Ignored: the message repeats a header that may appear only once.');
+            }
+        }
+
         $from = $this->from($message);
         $sender = $from === null ? null : $this->inbox->sender($from);
 

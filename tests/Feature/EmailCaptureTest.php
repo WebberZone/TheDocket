@@ -320,4 +320,18 @@ class EmailCaptureTest extends TestCase
             $this->assertDatabaseCount('email_captures', 0);
         }
     }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_repeated_single_headers_are_refused(): void
+    {
+        foreach (['Message-ID: <fresh@example.com>', 'Subject: another', 'Date: Mon, 1 Dec 2026 10:00:00 +0000'] as $extra) {
+            $headers = str_starts_with($extra, 'Date') ? [$extra, $extra] : [$extra];
+
+            $this->deliver($this->mail('x', $headers))->assertStatus(202);
+        }
+
+        $this->assertSame(0, EmailCapture::query()->count());
+    }
 }
