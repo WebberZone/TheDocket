@@ -9,6 +9,7 @@ use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Tag;
+use App\Services\Import\ImportRows;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -216,6 +217,7 @@ class PocketImporter
                 if ($existing !== null) {
                     $existing->attachTagNames($tags);
                     $existing->readingLists()->syncWithoutDetaching($this->listIds($value('docket_lists')));
+                    $this->addHighlights($existing, $value('docket_highlights'));
                     $seen[$normalised] = $existing->id;
                     $result->existing++;
 
@@ -250,6 +252,7 @@ class PocketImporter
 
                 $item->attachTagNames($tags);
                 $item->readingLists()->syncWithoutDetaching($this->listIds($value('docket_lists')));
+                $this->addHighlights($item, $value('docket_highlights'));
                 $seen[$normalised] = $item->id;
                 $result->created++;
                 $remaining = $remaining === null ? null : $remaining - 1;
@@ -266,6 +269,29 @@ class PocketImporter
 
         foreach ($created as $item) {
             $this->queueFetch($item, $result, $spacing, $connection);
+        }
+    }
+
+    /**
+     * The highlights carried in a converted row; ones already there are left.
+     *
+     * @since 0.22.0
+     */
+    protected function addHighlights(Item $item, string $json): void
+    {
+        $highlights = $json === '' ? [] : json_decode($json, true);
+
+        foreach (is_array($highlights) ? $highlights : [] as $highlight) {
+            if (! is_array($highlight)) {
+                continue;
+            }
+
+            if (isset($highlight['created_at'])) {
+                $seconds = ImportRows::timestamp($highlight['created_at']);
+                $highlight['created_at'] = $seconds === '' ? null : Carbon::createFromTimestamp((int) $seconds);
+            }
+
+            $item->addHighlight($highlight);
         }
     }
 

@@ -72,6 +72,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->preventRequestsDuringMaintenance(except: ['tools/updates/status/*', 'tools/updates/run/*']);
 
+        // Spaces around a highlight's surrounding text are what anchor it.
+        $middleware->trimStrings(except: ['prefix', 'suffix']);
+
         $middleware->web(append: [SecurityHeaders::class, ContentSecurityPolicy::class]);
         $middleware->api(append: SecurityHeaders::class);
     })

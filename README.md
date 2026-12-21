@@ -47,6 +47,7 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   Press `?` for the full list, or to turn them off.
 - **Listen**: the reader reads an article aloud with the voices installed on
   your device. Nothing is sent to a speech service.
+- **Highlights and notes**: keep passages from the reader, with a note on each.
 - **Offline reading**: the installed app keeps the newest Inbox articles
   (30 by default), with their stored images, on each device, and refreshes
   them whenever it is opened online.
@@ -489,7 +490,6 @@ the knobs on the Settings page override it from the database.
 
 ## Not in version 1
 
-Highlights and notes, a wallabag-compatible API, saving by email, RSS
-feeds, and multiple users. The schema leaves room for them: notes and
-highlights hang off `items.id`, and multi-user means adding `user_id` and
+A wallabag-compatible API, saving by email, RSS feeds, and multiple users.
+The schema leaves room for them: multi-user means adding `user_id` and
 widening the unique key to `(user_id, normalized_url)`.

@@ -5,6 +5,7 @@ use App\Http\Controllers\BulkItemController;
 use App\Http\Controllers\CaptureController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\HighlightController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ItemImageController;
@@ -65,6 +66,11 @@ Route::middleware('auth')->group(
 
         Route::post('items', [ItemController::class, 'store'])->name('items.store');
         Route::post('items/bulk', BulkItemController::class)->name('items.bulk');
+        Route::scopeBindings()->controller(HighlightController::class)->group(function (): void {
+            Route::post('items/{item}/highlights', 'store')->name('items.highlights.store');
+            Route::patch('items/{item}/highlights/{highlight}', 'update')->name('items.highlights.update');
+            Route::delete('items/{item}/highlights/{highlight}', 'destroy')->name('items.highlights.destroy');
+        });
         Route::get('items/{item}/offline', [ItemController::class, 'offline'])->name('items.offline');
         Route::get('items/{item}/images', [ItemImageManagementController::class, 'show'])->name('items.images');
         Route::delete('items/{item}/images', [ItemImageManagementController::class, 'destroy'])->name('items.images.destroy');

@@ -272,6 +272,13 @@ input:not([type='hidden']), select, textarea {
 .reader-content h5,
 .reader-content h6 { font-size: 1em; }
 
+.reader-content mark.reader-highlight {
+    background: rgb(250 204 21 / 0.35);
+    border-bottom: 2px solid rgb(202 138 4);
+    color: inherit;
+    cursor: pointer;
+}
+
 .reader-content a {
     color: var(--reader-link);
     text-decoration: underline;

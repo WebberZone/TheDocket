@@ -19,6 +19,7 @@ const KEYS = {
     e: 'archive',
     f: 'favourite',
     t: 'tag',
+    h: 'highlight',
     '#': 'delete',
     Delete: 'delete',
     '/': 'search',
@@ -177,6 +178,8 @@ export default function shortcuts(root) {
             currentRow()?.querySelector('[data-shortcut-open]')?.click();
         } else if (action === 'tag') {
             tag();
+        } else if (action === 'highlight') {
+            root.querySelector('[data-highlight-toolbar]:not([hidden]) [data-highlight-add]')?.click();
         } else if (action === 'search') {
             search();
         } else if (action === 'help') {

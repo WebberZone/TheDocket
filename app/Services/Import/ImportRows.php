@@ -17,7 +17,7 @@ class ImportRows
     public const COLUMNS = [
         'url', 'title', 'time_added', 'tags', 'status',
         'docket_format', 'docket_favourite', 'docket_lists', 'docket_progress',
-        'docket_archived_at', 'docket_favourited_at', 'docket_last_read_at',
+        'docket_archived_at', 'docket_favourited_at', 'docket_last_read_at', 'docket_highlights',
     ];
 
     private const WRITE_FAILED = 'Docket could not prepare the upload: the server may be out of disk space.';
@@ -53,7 +53,7 @@ class ImportRows
      *
      * @since 0.22.0
      *
-     * @param  array{url?: mixed, title?: mixed, added_at?: mixed, tags?: list<string>, archived?: bool, favourite?: bool, lists?: list<string>, progress?: mixed, archived_at?: mixed, favourited_at?: mixed, last_read_at?: mixed}  $link
+     * @param  array{url?: mixed, title?: mixed, added_at?: mixed, tags?: list<string>, archived?: bool, favourite?: bool, lists?: list<string>, progress?: mixed, archived_at?: mixed, favourited_at?: mixed, last_read_at?: mixed, highlights?: list<array<array-key, mixed>>}  $link
      */
     public function add(array $link): void
     {
@@ -79,6 +79,7 @@ class ImportRows
             self::timestamp($link['archived_at'] ?? null),
             self::timestamp($link['favourited_at'] ?? null),
             self::timestamp($link['last_read_at'] ?? null),
+            ($link['highlights'] ?? []) === [] ? '' : (string) json_encode($link['highlights'], JSON_INVALID_UTF8_SUBSTITUTE),
         ]);
 
         $this->count++;

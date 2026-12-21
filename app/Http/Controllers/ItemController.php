@@ -156,7 +156,7 @@ class ItemController extends Controller
      */
     public function show(Item $item): View
     {
-        $item->load(['tags', 'readingLists']);
+        $item->load(['tags', 'readingLists', 'highlights']);
         $item->forceFill(['last_read_at' => now()])->saveQuietly();
 
         return view('items.show', [
@@ -167,7 +167,7 @@ class ItemController extends Controller
 
     public function offline(Item $item): View
     {
-        $item->load(['tags', 'readingLists']);
+        $item->load(['tags', 'readingLists', 'highlights']);
 
         return view('items.show', [
             'item' => $item,

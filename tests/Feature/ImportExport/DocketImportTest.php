@@ -78,6 +78,7 @@ class DocketImportTest extends TestCase
         ]);
         $item->attachTagNames(['php', 'sql']);
         $item->readingLists()->attach(ReadingList::query()->create(['name' => 'Later | maybe']));
+        $item->addHighlight(['quote' => "Two\nlines, \"quoted\"", 'prefix' => 'before ', 'suffix' => ' after', 'note' => 'Why', 'created_at' => '2026-04-01 09:00:00']);
         $json = $this->export();
         Item::withTrashed()->forceDelete();
         ReadingList::query()->delete();
@@ -95,6 +96,11 @@ class DocketImportTest extends TestCase
         $this->assertSame('2026-03-01 10:00:00', $copy->archived_at->toDateTimeString());
         $this->assertSame('2026-02-01 10:00:00', $copy->favourited_at->toDateTimeString());
         $this->assertSame('import', $copy->source->value);
+        $highlight = $copy->highlights()->sole();
+        $this->assertSame(["Two\nlines, \"quoted\"", 'before ', ' after', 'Why'], [$highlight->quote, $highlight->prefix, $highlight->suffix, $highlight->note]);
+        $this->assertSame('2026-04-01 09:00:00', $highlight->created_at->toDateTimeString());
+        $this->upload($json);
+        $this->assertDatabaseCount('highlights', 1);
         Queue::assertPushed(FetchItemContent::class, 1);
         $this->assertSame('finished', app(ImportStatus::class)->current()['state']);
         $this->assertSame([], Storage::disk('local')->allFiles('imports'));

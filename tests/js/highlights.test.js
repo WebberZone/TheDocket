@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { describe, locate } from '../../resources/js/highlights.js';
+
+const article = 'The cat sat on the mat.  Later,\nthe dog sat on the rug. The end.';
+
+function highlight(text, quote, nth = 0) {
+    let start = text.indexOf(quote);
+    for (let i = 0; i < nth; i += 1) {
+        start = text.indexOf(quote, start + 1);
+    }
+
+    return describe(text, start, start + quote.length);
+}
+
+const found = (text, passage) => {
+    const range = locate(text, passage);
+
+    return range === null ? null : text.slice(range.start, range.end);
+};
+
+test('a quote is found again, whatever the white space', () => {
+    const passage = highlight(article, 'Later,\nthe dog');
+    assert.equal(passage.quote, 'Later, the dog');
+    assert.equal(found(article, passage), 'Later,\nthe dog');
+});
+
+test('a repeated phrase is told apart by the text around it', () => {
+    const passage = highlight(article, 'sat on the', 1);
+    const range = locate(article, passage);
+    assert.equal(range.start, article.lastIndexOf('sat on the'));
+});
+
+test('moved text is still found', () => {
+    const passage = highlight(article, 'the dog sat');
+    assert.equal(found('A new introduction. ' + article, passage), 'the dog sat');
+});
+
+test('removed or ambiguous text is not marked', () => {
+    const passage = highlight(article, 'the dog sat');
+    assert.equal(locate('The cat sat on the mat.', passage), null);
+    assert.equal(locate('one two one two', { quote: 'two', prefix: 'xx', suffix: 'yy' }), null);
+    assert.equal(locate('abc. same words. abc. same words.', { quote: 'same', prefix: 'abc. ', suffix: ' words.' }), null);
+});
+
+test('a selection of only white space is nothing', () => {
+    assert.equal(describe(article, 23, 25), null);
+});

@@ -42,6 +42,7 @@ class DocketJsonConverter implements ImportConverter
                     'archived_at' => $item['archived_at'] ?? null,
                     'favourited_at' => $item['favourited_at'] ?? null,
                     'last_read_at' => $item['last_read_at'] ?? null,
+                    'highlights' => array_values(array_filter((array) ($item['highlights'] ?? []), 'is_array')),
                 ]);
             }
         } finally {

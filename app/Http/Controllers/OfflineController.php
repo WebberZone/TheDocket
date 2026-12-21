@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Highlight;
 use App\Models\Item;
 use App\Services\ImageLocaliser;
 use Illuminate\Http\JsonResponse;
@@ -30,7 +31,7 @@ class OfflineController extends Controller
             ->whereNotNull('items.content_html')
             ->where('items.content_html', '!=', '')
             ->sorted('newest')
-            ->with('tags')
+            ->with(['tags', 'highlights'])
             ->limit($limit)
             ->get();
 
@@ -69,6 +70,7 @@ class OfflineController extends Controller
             $item->screenshot_at?->format('U.u'),
             $item->content_html,
             $item->tags->pluck('name')->all(),
+            $item->highlights->map(fn (Highlight $highlight): array => [$highlight->id, $highlight->note])->all(),
         ]));
     }
 

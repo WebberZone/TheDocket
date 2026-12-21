@@ -239,6 +239,8 @@
                 </div>
             @endif
 
+            @include('items.partials.highlights')
+
             <footer class="reader-border mt-16 border-t pt-6 font-sans text-sm">
                 <p class="reader-muted">
                     {{ __('Saved :date.', ['date' => $item->added_at?->format('j F Y')]) }}

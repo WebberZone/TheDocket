@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -197,6 +198,56 @@ class Item extends Model
     public function readingLists(): BelongsToMany
     {
         return $this->belongsToMany(ReadingList::class)->orderBy('name');
+    }
+
+    /**
+     * @since 0.22.0
+     *
+     * @return HasMany<Highlight, $this>
+     */
+    public function highlights(): HasMany
+    {
+        return $this->hasMany(Highlight::class)->orderBy('id');
+    }
+
+    /**
+     * Keep a passage. The same passage again is not stored twice; a note
+     * given with it fills in a missing one.
+     *
+     * @since 0.22.0
+     *
+     * @param  array<array-key, mixed>  $data  quote, prefix, suffix, note and created_at
+     * @return Highlight|null null when there is no quote or the article is full
+     */
+    public function addHighlight(array $data): ?Highlight
+    {
+        $text = fn (string $key, int $limit): string => is_string($data[$key] ?? null) ? mb_substr($data[$key], 0, $limit) : '';
+        $quote = trim($text('quote', Highlight::MAX_QUOTE));
+        $note = trim($text('note', Highlight::MAX_NOTE));
+
+        if ($quote === '') {
+            return null;
+        }
+
+        $anchor = ['quote' => $quote, 'prefix' => $text('prefix', Highlight::MAX_CONTEXT), 'suffix' => $text('suffix', Highlight::MAX_CONTEXT)];
+        $highlight = $this->highlights()->where($anchor)->first();
+
+        if ($highlight !== null) {
+            if ($highlight->note === null && $note !== '') {
+                $highlight->update(['note' => $note]);
+            }
+
+            return $highlight;
+        }
+
+        if ($this->highlights()->count() >= Highlight::MAX_PER_ITEM) {
+            return null;
+        }
+
+        return $this->highlights()->create($anchor + [
+            'note' => $note === '' ? null : $note,
+            'created_at' => $data['created_at'] ?? now(),
+        ]);
     }
 
     /**

@@ -7,6 +7,7 @@
             'e' => __('Archive, or move back to the Inbox'),
             'f' => __('Add to or remove from favourites'),
             't' => __('Add tags'),
+            'h' => __('Highlight the selected text in the reader'),
             '# / Delete' => __('Delete'),
             '/' => __('Search'),
             '?' => __('Show this help'),

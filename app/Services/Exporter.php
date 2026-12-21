@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Highlight;
 use App\Models\Item;
 use App\Models\Tag;
 use Illuminate\Support\Carbon;
@@ -100,6 +101,13 @@ class Exporter
             'is_favourite' => $item->is_favourite,
             'tags' => $item->tags->map(fn (Tag $tag): string => $tag->name)->values()->all(),
             'lists' => $item->readingLists->pluck('name')->values()->all(),
+            'highlights' => $item->highlights->map(fn (Highlight $highlight): array => [
+                'quote' => $highlight->quote,
+                'prefix' => $highlight->prefix,
+                'suffix' => $highlight->suffix,
+                'note' => $highlight->note,
+                'created_at' => $date($highlight->created_at),
+            ])->values()->all(),
             'word_count' => $item->word_count,
             'reading_time' => $item->reading_time,
             'read_progress' => $item->read_progress,
@@ -127,7 +135,7 @@ class Exporter
     {
         return Item::query()
             ->when(! $withBodies, fn ($query) => $query->withoutBodies())
-            ->with($withBodies ? ['tags', 'readingLists'] : ['tags'])
+            ->with($withBodies ? ['tags', 'readingLists', 'highlights'] : ['tags'])
             ->lazyById($withBodies ? 25 : 500, 'items.id', 'id');
     }
 }
