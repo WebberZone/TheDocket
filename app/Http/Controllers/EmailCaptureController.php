@@ -36,7 +36,9 @@ class EmailCaptureController extends Controller
     {
         return view('email.index', [
             'inbox' => $this->inbox,
-            'captures' => EmailCapture::query()->where('status', EmailCapture::PENDING)->latest('id')->get(),
+            'captures' => $this->inbox->enabled()
+                ? EmailCapture::query()->where('status', EmailCapture::PENDING)->latest('id')->get()
+                : collect(),
         ]);
     }
 

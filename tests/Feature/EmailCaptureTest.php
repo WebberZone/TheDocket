@@ -12,11 +12,13 @@ use App\Services\Extraction\ArticleExtractor;
 use App\Services\Fetching\SafeHttpClient;
 use App\Services\HtmlSanitiser;
 use App\Services\ImageLocaliser;
+use App\Services\InstallationResetter;
 use App\Services\MediaIndex;
 use App\Services\ScreenshotDispatcher;
 use App\Services\ThumbnailService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -287,5 +289,35 @@ class EmailCaptureTest extends TestCase
         }
 
         $this->assertSame(0, EmailCapture::query()->count());
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_nothing_waiting_is_shown_while_capture_is_off(): void
+    {
+        $this->deliver($this->mail('https://example.org/a', subject: 'Private subject'))->assertCreated();
+        $this->actingAs(User::factory()->create());
+        $this->get('/email-capture')->assertSee('Private subject');
+
+        $this->inbox->configure(false, 'save@inbox.example.net', '');
+
+        $this->get('/email-capture')->assertOk()->assertDontSee('Private subject');
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_both_resets_delete_captures(): void
+    {
+        Storage::fake('local');
+
+        foreach (['resetContent', 'resetInstallation'] as $reset) {
+            EmailCapture::query()->create(['message_hash' => $reset, 'sender' => 'me@example.com', 'subject' => 's', 'html' => '<p>x</p>']);
+
+            app(InstallationResetter::class)->{$reset}();
+
+            $this->assertDatabaseCount('email_captures', 0);
+        }
     }
 }

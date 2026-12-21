@@ -54,4 +54,4 @@ Other routes can post JSON instead: `{"to": "...", "raw": "..."}`, with the toke
 
 ## If a test does not arrive
 
-The **Latest message** line in Docket says why a message was ignored. If it does not change, check the Worker's logs: a 404 means capture is off or the token is wrong. To stop receiving, untick **Accept email**, or replace the token; remove the route in Cloudflare yourself.
+The **Latest message** line in Docket says why a message was ignored. If it does not change, check the Worker's logs: a 404 means capture is off or the token is wrong. While **Accept email** is off, waiting messages are not shown. Resetting content or the installation deletes them. To stop receiving, untick **Accept email**, or replace the token; remove the route in Cloudflare yourself.

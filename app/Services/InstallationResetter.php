@@ -20,7 +20,7 @@ class InstallationResetter
 
         DB::transaction(function (): void {
             $this->deleteLibraryRows();
-            $this->resetSequences(['items', 'tags', 'reading_lists', 'saved_views']);
+            $this->resetSequences(['items', 'tags', 'reading_lists', 'saved_views', 'email_captures']);
         });
 
         if (! Storage::disk(Item::disk())->deleteDirectory('items')) {
@@ -54,7 +54,7 @@ class InstallationResetter
                     }
                 }
 
-                $this->resetSequences(['items', 'tags', 'reading_lists', 'saved_views', 'personal_access_tokens', 'users', 'settings', 'jobs', 'failed_jobs']);
+                $this->resetSequences(['items', 'tags', 'reading_lists', 'saved_views', 'email_captures', 'personal_access_tokens', 'users', 'settings', 'jobs', 'failed_jobs']);
             });
         } catch (\Throwable $exception) {
             $this->installer->cancelResetInstall();
@@ -96,7 +96,8 @@ class InstallationResetter
             DB::table('items')->delete();
         }
 
-        foreach (['tags', 'reading_lists', 'saved_views'] as $table) {
+        // Captures hold received mail, and their hashes block redelivery.
+        foreach (['tags', 'reading_lists', 'saved_views', 'email_captures'] as $table) {
             if (Schema::hasTable($table)) {
                 DB::table($table)->delete();
             }
