@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Enums\FetchStatus;
+use App\Jobs\Middleware\LimitConcurrentFetches;
+use App\Jobs\SavePageCopy;
 use App\Models\Item;
 use App\Models\User;
 use App\Services\ItemSaver;
@@ -11,6 +13,9 @@ use App\Services\Settings;
 use App\Services\Usage;
 use App\Support\UsageLimits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -123,5 +128,41 @@ class PageCopyTest extends TestCase
 
         $item->forceFill(['page_copy_bytes' => 50])->save();
         $this->assertSame(0, app(Usage::class)->itemsRemaining());
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_copies_are_limited_and_queued_once_for_an_item(): void
+    {
+        config(['docket.hosted' => true, 'queue.default' => 'database']);
+        $this->app->instance(UsageLimits::class, new UsageLimits(concurrentFetches: 1));
+        $item = Item::factory()->create();
+        $job = new SavePageCopy($item);
+
+        [$overlap, $limit] = $job->middleware();
+        $this->assertInstanceOf(WithoutOverlapping::class, $overlap);
+        $this->assertInstanceOf(LimitConcurrentFetches::class, $limit);
+        $this->assertGreaterThan($job->timeout, $overlap->expiresAfter);
+
+        SavePageCopy::dispatch($item);
+        SavePageCopy::dispatch($item);
+        $this->assertSame(1, DB::table('jobs')->count());
+
+        // While one runs, another for the same item does nothing.
+        $ran = 0;
+        $overlap->handle($job, function () use ($overlap, $item, &$ran): void {
+            $ran++;
+            $overlap->handle((new SavePageCopy($item))->withFakeQueueInteractions(), function () use (&$ran): void {
+                $ran++;
+            });
+        });
+        $this->assertSame(1, $ran);
+
+        // With every slot busy the copy goes back on the queue, unique lock or not.
+        DB::table('jobs')->delete();
+        Cache::lock('docket:fetch-slot:0', 60)->get();
+        $limit->handle($job, fn () => $this->fail('Ran past the limit.'));
+        $this->assertSame(1, DB::table('jobs')->count());
     }
 }

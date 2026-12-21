@@ -3,7 +3,9 @@
 namespace App\Jobs\Middleware;
 
 use App\Jobs\FetchItemContent;
+use App\Jobs\SavePageCopy;
 use Closure;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -24,9 +26,9 @@ class LimitConcurrentFetches
     /**
      * @since 0.22.0
      *
-     * @param  Closure(FetchItemContent): mixed  $next
+     * @param  Closure(FetchItemContent|SavePageCopy): mixed  $next
      */
-    public function handle(FetchItemContent $job, Closure $next): void
+    public function handle(FetchItemContent|SavePageCopy $job, Closure $next): void
     {
         for ($slot = 0; $slot < $this->limit; $slot++) {
             $lock = Cache::lock('docket:fetch-slot:'.$slot, $job->timeout + 60);
@@ -43,8 +45,11 @@ class LimitConcurrentFetches
         }
 
         // The sync queue ignores delays, so the wait is on the database queue.
-        dispatch(new FetchItemContent($job->item))
-            ->onConnection(config('queue.default') === 'sync' ? 'database' : null)
-            ->delay(self::RETRY_SECONDS);
+        // Sent through the bus, not dispatch(): a unique job still holds its own lock here.
+        app(Dispatcher::class)->dispatch(
+            (new ($job::class)($job->item))
+                ->onConnection(config('queue.default') === 'sync' ? 'database' : null)
+                ->delay(self::RETRY_SECONDS)
+        );
     }
 }
