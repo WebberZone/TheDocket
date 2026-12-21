@@ -55,6 +55,8 @@ Each highlight remembers its words and a little of the text around them, so it s
 
 Adding and editing highlights needs a connection. An offline copy shows the highlights it had when it was last synced. Highlights go to the Trash with their article and are removed when it is deleted for good. The JSON export includes them.
 
+To take them to a notes app, choose **Download as Markdown** below an article, or **Download highlights as Markdown** on **Import & export** for one file with every article.
+
 ## Listen to an article
 
 Choose **Listen** above an article to have it read aloud. You can pause, stop, and change the speed or voice. Docket remembers your place in each article in that browser.

@@ -10,6 +10,7 @@ notes: the release workflow extracts a version's section from it
 ### Added
 
 - Highlight passages in the reader and add notes to them. They stay through a fresh fetch of the article; one that can no longer be placed with certainty stays in the list without marking anything.
+- Download highlights and notes as Markdown, for one article from the reader or for the whole library from **Import & export**.
 - Add keyboard shortcuts to the lists and the reader: `j` and `k` to move, `o` to open, `e` to archive, `f` to favourite, `t` to tag, `#` to delete, `/` to search and `?` for help. The help dialog can turn them off in that browser.
 - Add a Trash. Restore deleted links, or remove them for good, from the new **Trash** screen; links left there for 30 days are removed automatically.
 - Add **Listen** to the reader, which reads the article aloud with the voices installed on your device, with play, pause, stop, speed and voice choice. It remembers your place in each article in that browser.

@@ -90,6 +90,10 @@
                         <span class="text-slate-600">— {{ __('the same columns, safe to open in Excel, Numbers or Sheets: any title or tag that starts like a formula is kept as plain text (with a leading apostrophe), so a hostile page title can\'t run as a formula. Use the plain CSV for importing.') }}</span>
                     </li>
                     <li>
+                        <a href="{{ route('export.highlights') }}" class="font-medium text-teal-800 hover:underline">{{ __('Download highlights as Markdown') }}</a>
+                        <span class="text-slate-600">— {{ __('every highlight and note in one file, for Obsidian or another notes app.') }}</span>
+                    </li>
+                    <li>
                         <a href="{{ route('export.json') }}" class="font-medium text-teal-800 hover:underline">{{ __('Download JSON') }}</a>
                         <span class="text-slate-600">— {{ __('everything, including the saved article text and HTML.') }}</span>
                     </li>

@@ -1,6 +1,7 @@
 <section id="highlights" aria-labelledby="highlights-title" class="reader-border mt-16 border-t pt-6 font-sans text-sm"
     data-highlights data-highlights-url="{{ route('items.highlights.store', $item) }}" @if ($item->highlights->isEmpty()) hidden @endif>
     <h2 id="highlights-title" class="text-lg font-semibold">{{ __('Highlights') }}</h2>
+    <a href="{{ route('items.highlights.export', $item) }}" class="mt-1 inline-block underline underline-offset-2">{{ __('Download as Markdown') }}</a>
     <ul class="mt-4 space-y-4" data-highlight-list>
         @foreach ($item->highlights as $highlight)
             @include('items.partials.highlight')

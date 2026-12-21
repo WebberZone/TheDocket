@@ -6,6 +6,7 @@ use App\Http\Controllers\CaptureController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\HighlightController;
+use App\Http\Controllers\HighlightExportController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ItemImageController;
@@ -71,6 +72,7 @@ Route::middleware('auth')->group(
             Route::patch('items/{item}/highlights/{highlight}', 'update')->name('items.highlights.update');
             Route::delete('items/{item}/highlights/{highlight}', 'destroy')->name('items.highlights.destroy');
         });
+        Route::get('items/{item}/highlights.md', [HighlightExportController::class, 'item'])->name('items.highlights.export');
         Route::get('items/{item}/offline', [ItemController::class, 'offline'])->name('items.offline');
         Route::get('items/{item}/images', [ItemImageManagementController::class, 'show'])->name('items.images');
         Route::delete('items/{item}/images', [ItemImageManagementController::class, 'destroy'])->name('items.images.destroy');
@@ -167,6 +169,7 @@ Route::middleware('auth')->group(
         Route::middleware('password.confirm')->group(function (): void {
             Route::get('export/csv', [ExportController::class, 'csv'])->name('export.csv');
             Route::get('export/json', [ExportController::class, 'json'])->name('export.json');
+            Route::get('export/highlights', [HighlightExportController::class, 'all'])->name('export.highlights');
 
             Route::put('settings/backups', [SettingsController::class, 'updateBackups'])->name('settings.backups.update')->middleware('self-hosted');
             Route::delete('settings/backups', [SettingsController::class, 'removeBackups'])->name('settings.backups.destroy')->middleware('self-hosted');
