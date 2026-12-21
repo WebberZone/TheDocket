@@ -130,8 +130,9 @@ class DocketImportTest extends TestCase
         config(['docket.hosted' => true]);
         $this->app->instance(UsageLimits::class, new UsageLimits(items: 1));
 
-        $this->upload('{"format":"docket","items":[{"url":"https://example.com/1"},{"url":"https://example.com/2"}]}');
+        $this->upload('{"format":"docket","items":[{"url":"https://example.com/1","lists":["kept"]},{"url":"https://example.com/2","lists":["refused"]}]}');
 
+        $this->assertSame(['kept'], ReadingList::query()->pluck('name')->all());
         $this->assertSame(1, Item::query()->count());
         $this->assertSame(1, app(ImportStatus::class)->current()['counts']['limited']);
     }

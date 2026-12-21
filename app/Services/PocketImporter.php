@@ -213,11 +213,9 @@ class PocketImporter
                     ? Item::withTrashed()->find($seen[$normalised])
                     : Item::withTrashed()->where('normalized_url', $normalised)->first();
 
-                $lists = $this->listIds($value('docket_lists'));
-
                 if ($existing !== null) {
                     $existing->attachTagNames($tags);
-                    $existing->readingLists()->syncWithoutDetaching($lists);
+                    $existing->readingLists()->syncWithoutDetaching($this->listIds($value('docket_lists')));
                     $seen[$normalised] = $existing->id;
                     $result->existing++;
 
@@ -251,7 +249,7 @@ class PocketImporter
                 ]);
 
                 $item->attachTagNames($tags);
-                $item->readingLists()->syncWithoutDetaching($lists);
+                $item->readingLists()->syncWithoutDetaching($this->listIds($value('docket_lists')));
                 $seen[$normalised] = $item->id;
                 $result->created++;
                 $remaining = $remaining === null ? null : $remaining - 1;
