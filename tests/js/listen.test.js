@@ -72,15 +72,17 @@ test('a line break separates the text either side of it', () => {
     const text = (textContent) => ({ nodeType: 3, textContent, parentElement });
     const nodes = [text('First\nline'), { nodeType: 1, nodeName: 'BR' }, text('Second line')];
     globalThis.document = {
-        createTreeWalker: () => {
+        createTreeWalker: (root, whatToShow) => {
+            // As in the DOM, a node type not asked for is never visited.
+            const shown = nodes.filter((node) => whatToShow & (1 << (node.nodeType - 1)));
             let index = -1;
 
             return {
                 nextNode() {
                     index += 1;
-                    this.currentNode = nodes[index];
+                    this.currentNode = shown[index];
 
-                    return index < nodes.length;
+                    return index < shown.length;
                 },
             };
         },
