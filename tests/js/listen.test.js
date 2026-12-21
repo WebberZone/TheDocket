@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chunk, localVoices, pickVoice, Speaker } from '../../resources/js/listen.js';
+import { chunk, localVoices, pickVoice, readPieces, Speaker } from '../../resources/js/listen.js';
 
 const voice = (name, lang, extra = {}) => ({ name, lang, voiceURI: name, localService: true, default: false, ...extra });
 
@@ -64,4 +64,28 @@ test('a change of speed restarts the current piece', () => {
     speaker.rate = 2;
     speaker.restart();
     assert.equal(spoken.at(-1).rate, 2);
+});
+
+test('a line break separates the text either side of it', () => {
+    const block = {};
+    const parentElement = { closest: () => block };
+    const text = (textContent) => ({ nodeType: 3, textContent, parentElement });
+    const nodes = [text('First\nline'), { nodeType: 1, nodeName: 'BR' }, text('Second line')];
+    globalThis.document = {
+        createTreeWalker: () => {
+            let index = -1;
+
+            return {
+                nextNode() {
+                    index += 1;
+                    this.currentNode = nodes[index];
+
+                    return index < nodes.length;
+                },
+            };
+        },
+    };
+
+    assert.deepEqual(readPieces([{ contains: () => true }]).map((piece) => piece.text), ['First line', 'Second line']);
+    delete globalThis.document;
 });

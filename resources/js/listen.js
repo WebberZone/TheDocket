@@ -15,11 +15,18 @@ const BLOCKS = 'p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, figcaption, td, 
 const MAX_CHUNK = 200;
 const MAX_PLACES = 50;
 
+// Stands for a line break, which plain whitespace in the HTML must not.
+export const BREAK = '\u2028';
+
 /**
  * Split text into pieces of at most `max` characters, at sentence ends
- * where possible and otherwise between words.
+ * where possible and otherwise between words. A BREAK always ends a piece.
  */
 export function chunk(text, max = MAX_CHUNK) {
+    if (text.includes(BREAK)) {
+        return text.split(BREAK).flatMap((line) => chunk(line, max));
+    }
+
     const clean = text.replace(/\s+/g, ' ').trim();
     const sentences = clean.match(/.+?(?:[.!?…]+["'”’)\]]*(?= |$)|$)/g) ?? [];
     const chunks = [];
@@ -182,11 +189,11 @@ function save(data) {
 /**
  * The text to speak, grouped by the block it sits in so it can be marked.
  */
-function readPieces(containers) {
+export function readPieces(containers) {
     const pieces = [];
 
     for (const container of containers) {
-        const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+        const walker = document.createTreeWalker(container, 0x1 | 0x4) /* elements and text */;
         let block = null;
         let text = '';
         const flush = () => {
@@ -198,6 +205,12 @@ function readPieces(containers) {
 
         while (walker.nextNode()) {
             const node = walker.currentNode;
+            if (node.nodeType !== 3) {
+                if (node.nodeName === 'BR') {
+                    text += BREAK;
+                }
+                continue;
+            }
             const nearest = node.parentElement.closest(BLOCKS);
             const owner = nearest && container.contains(nearest) ? nearest : container;
             if (owner !== block) {
