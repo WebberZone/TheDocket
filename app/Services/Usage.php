@@ -21,13 +21,18 @@ class Usage
     private const SAVES_KEY = 'docket:saves';
 
     /**
-     * The limits in force: none at all unless hosted.
+     * The limits in force: none at all unless hosted. The current library's
+     * own come first, then the container binding.
      *
      * @since 0.22.0
      */
     public function limits(): UsageLimits
     {
-        return config('docket.hosted') ? app(UsageLimits::class) : new UsageLimits();
+        if (! config('docket.hosted')) {
+            return new UsageLimits();
+        }
+
+        return app(Libraries::class)->current()->limits ?? app(UsageLimits::class);
     }
 
     /**

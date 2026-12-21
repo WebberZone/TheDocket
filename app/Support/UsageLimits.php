@@ -4,8 +4,8 @@ namespace App\Support;
 
 /**
  * How much one hosted library may use; null means unlimited. The hosted
- * add-on binds its own values in the container. Self-hosted installs never
- * read them.
+ * add-on sets them per library (Library::$limits) or binds one set in the
+ * container for all. Self-hosted installs never read them.
  *
  * @since 0.22.0
  */

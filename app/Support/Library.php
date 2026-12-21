@@ -19,11 +19,14 @@ final class Library
      *                           go in "private", installer state in "install".
      * @param  array<string, mixed>  $config  Further config overrides, by dotted key, such as
      *                                        "app.url", or "docket.media.disk" with a disk for an S3 prefix.
+     * @param  ?UsageLimits  $limits  This library's usage limits; null falls back to the
+     *                                container binding of UsageLimits.
      */
     public function __construct(
         public readonly string $key,
         public readonly string $database,
         public readonly string $storage,
         public readonly array $config = [],
+        public readonly ?UsageLimits $limits = null,
     ) {}
 }

@@ -37,7 +37,7 @@ class AppServiceProvider extends ServiceProvider
         // One resolver per process; tests swap it for a fixed host map.
         $this->app->singleton(HostResolver::class);
         $this->app->singleton(Libraries::class);
-        // Unlimited unless a hosted add-on has bound its own.
+        // Unlimited unless a hosted add-on has bound its own or gives each library its own.
         $this->app->bindIf(UsageLimits::class, fn () => new UsageLimits());
         $this->app->bind(WebpEncoder::class, GdWebpEncoder::class);
 

@@ -9,7 +9,9 @@ use App\Services\InstallationResetter;
 use App\Services\ItemSaver;
 use App\Services\Libraries;
 use App\Services\SchedulerHeartbeat;
+use App\Services\Usage;
 use App\Support\Library;
+use App\Support\UsageLimits;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Artisan;
@@ -214,6 +216,25 @@ class LibraryResolverTest extends TestCase
         $this->libraries()->use($this->alpha);
 
         $this->assertSame($this->alpha->key, $this->libraries()->current()?->key);
+    }
+
+    public function test_each_library_has_its_own_usage_limits(): void
+    {
+        $small = new Library('small', $this->beta->database, $this->beta->storage, [], new UsageLimits(items: 1));
+        $large = new Library('large', $this->alpha->database, $this->alpha->storage, [], new UsageLimits(items: 5));
+        $usage = app(Usage::class);
+
+        $this->libraries()->use($small);
+        $this->assertSame(1, $usage->limits()->items);
+        $this->libraries()->use($large);
+        $this->assertSame(5, $usage->limits()->items);
+        $this->libraries()->use($this->alpha);
+        $this->assertNull($usage->limits()->items);
+
+        app()->instance(UsageLimits::class, new UsageLimits(items: 9));
+        $this->assertSame(9, $usage->limits()->items);
+        $this->libraries()->use($small);
+        $this->assertSame(1, $usage->limits()->items);
     }
 
     private function library(string $key): Library
