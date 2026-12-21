@@ -63,14 +63,22 @@ class CaptureItemScreenshot implements ShouldQueue
         $path = $this->item->storageDirectory().'/'.$filename;
         $previous = $this->item->screenshot_path;
 
-        if (! app(Usage::class)->canStore($this->item, strlen($bytes)) && ! Storage::disk(Item::disk())->exists($path)) {
+        $budget = app(Usage::class)->mediaBudget($this->item);
+
+        if (! Storage::disk(Item::disk())->exists($path) && ! $budget->fits(strlen($bytes))) {
             $this->item->forceFill(['screenshot_status' => 'failed'])->saveQuietly();
 
             return;
         }
 
+        $existed = $budget->limited() && Storage::disk(Item::disk())->exists($path);
+
         if (! Storage::disk(Item::disk())->put($path, $bytes)) {
             throw new \RuntimeException('Could not store the screenshot preview.');
+        }
+
+        if (! $existed) {
+            $budget->spend(strlen($bytes));
         }
 
         $this->item->forceFill([
@@ -79,7 +87,7 @@ class CaptureItemScreenshot implements ShouldQueue
             'screenshot_at' => now(),
         ])->save();
 
-        $thumbnails->generate($this->item, $filename);
+        $thumbnails->generate($this->item, $filename, $budget);
 
         if (is_string($previous)
             && preg_match('/^[a-f0-9]{64}\.jpg$/', $previous) === 1

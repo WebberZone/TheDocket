@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Exceptions\UsageLimitReached;
 use App\Models\Item;
+use App\Support\MediaBudget;
 use App\Support\UsageLimits;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Support\Facades\Cache;
@@ -90,27 +91,24 @@ class Usage
     }
 
     /**
-     * Whether an image of this size still fits for this item. The item's own
-     * files are read from disk, as they are not indexed until its job ends.
+     * The room one job has for new media files, thumbnails included. Measured
+     * once, when first needed. The item's own files are read from disk, as they
+     * are not indexed until its job ends.
      *
      * @since 0.22.0
      */
-    public function canStore(Item $item, int $bytes): bool
+    public function mediaBudget(Item $item): MediaBudget
     {
-        $limit = $this->limits()->mediaBytes;
+        return new MediaBudget($this->limits()->mediaBytes, function () use ($item): int {
+            $used = (int) DB::table('media_images')->where('item_id', '!=', $item->id)->sum('bytes');
+            $disk = Storage::disk(Item::disk());
 
-        if ($limit === null) {
-            return true;
-        }
+            foreach ($disk->allFiles($item->storageDirectory()) as $path) {
+                $used += $disk->size($path);
+            }
 
-        $used = (int) DB::table('media_images')->where('item_id', '!=', $item->id)->sum('bytes');
-        $disk = Storage::disk(Item::disk());
-
-        foreach ($disk->allFiles($item->storageDirectory()) as $path) {
-            $used += $disk->size($path);
-        }
-
-        return $used + $bytes <= $limit;
+            return $used;
+        });
     }
 
     private function storageFull(): bool

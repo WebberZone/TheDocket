@@ -6,6 +6,7 @@ use App\Exceptions\FetchFailedException;
 use App\Exceptions\ResponseTooLargeException;
 use App\Models\Item;
 use App\Services\Fetching\SafeHttpClient;
+use App\Support\MediaBudget;
 use DOMElement;
 use DOMXPath;
 use Illuminate\Support\Facades\Log;
@@ -55,7 +56,7 @@ class ImageLocaliser
      */
     public function forItem(Item $item): ImageDownloads
     {
-        return new ImageDownloads($this, $item);
+        return new ImageDownloads($this, $item, app(Usage::class)->mediaBudget($item));
     }
 
     /**
@@ -111,11 +112,14 @@ class ImageLocaliser
     /**
      * Download one image into the item's directory.
      *
+     * @param  ?MediaBudget  $budget  The job's room for media; one is made when null.
      * @return array{0: string|null, 1: int} the stored filename (null if
      *                                       not stored) and bytes downloaded
      */
-    public function store(Item $item, string $url, int $maxBytes, int $timeout): array
+    public function store(Item $item, string $url, int $maxBytes, int $timeout, ?MediaBudget $budget = null): array
     {
+        $budget ??= app(Usage::class)->mediaBudget($item);
+
         try {
             $response = $this->http->get($url, $maxBytes, 'image/avif,image/webp,image/png,image/jpeg,image/gif;q=0.9,*/*;q=0.1', $timeout);
         } catch (FetchFailedException $e) {
@@ -146,7 +150,9 @@ class ImageLocaliser
         $path = $item->storageDirectory().'/'.$filename;
 
         // An image already on disk takes no more room, so a refetch keeps it.
-        if (! app(Usage::class)->canStore($item, strlen($storedBody)) && ! Storage::disk(Item::disk())->exists($path)) {
+        $existed = $budget->limited() && Storage::disk(Item::disk())->exists($path);
+
+        if (! $existed && ! $budget->fits(strlen($storedBody))) {
             return [null, $bytes];
         }
 
@@ -163,6 +169,10 @@ class ImageLocaliser
             Log::warning('Could not store an article image; keeping its remote address.', ['item' => $item->id, 'path' => $path]);
 
             return [null, $bytes];
+        }
+
+        if (! $existed) {
+            $budget->spend(strlen($storedBody));
         }
 
         return [$filename, $bytes];

@@ -242,7 +242,7 @@ class FetchItemContent implements ShouldQueue
         ])->save();
 
         if ($leadImage !== null) {
-            $thumbnails->generate($item, $leadImage);
+            $thumbnails->generate($item, $leadImage, $downloads->budget());
         }
 
         if ($previousLeadImage !== $leadImage && $previousLeadImage !== $item->screenshot_path) {

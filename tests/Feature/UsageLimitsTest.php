@@ -6,9 +6,12 @@ use App\Jobs\FetchItemContent;
 use App\Jobs\Middleware\LimitConcurrentFetches;
 use App\Models\Item;
 use App\Models\User;
+use App\Services\GdWebpEncoder;
 use App\Services\ImageLocaliser;
 use App\Services\ItemSaver;
 use App\Services\PocketImporter;
+use App\Services\ThumbnailService;
+use App\Support\MediaBudget;
 use App\Support\UsageLimits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
@@ -95,6 +98,53 @@ class UsageLimitsTest extends TestCase
 
         $this->post('/items', ['url' => 'https://example.com/2'])->assertSessionHasErrors('url');
         Storage::disk(Item::DISK)->assertExists($item->storageDirectory().'/'.$filename);
+    }
+
+    public function test_thumbnails_are_held_to_the_media_limit_too(): void
+    {
+        if (! app(GdWebpEncoder::class)->available()) {
+            $this->markTestSkipped('GD has no WebP support.');
+        }
+
+        $item = Item::factory()->create();
+        $image = imagecreatetruecolor(600, 400);
+        for ($i = 0; $i < 4000; $i++) {
+            imagesetpixel($image, random_int(0, 599), random_int(0, 399), random_int(0, 0xFFFFFF));
+        }
+        ob_start();
+        imagepng($image);
+        $png = (string) ob_get_clean();
+        $filename = hash('sha256', $png).'.png';
+        Storage::disk(Item::DISK)->put($item->storageDirectory().'/'.$filename, $png);
+        $thumbnails = app(ThumbnailService::class);
+
+        $this->limit(mediaBytes: strlen($png) + 10);
+        $this->assertNull($thumbnails->generate($item, $filename));
+        Storage::disk(Item::DISK)->assertMissing($thumbnails->pathFor($item, $filename));
+
+        $this->limit(mediaBytes: strlen($png) * 2);
+        $this->assertNotNull($thumbnails->generate($item, $filename));
+        Storage::disk(Item::DISK)->assertExists($thumbnails->pathFor($item, $filename));
+    }
+
+    public function test_a_job_measures_its_media_use_once_and_counts_what_it_writes(): void
+    {
+        $measured = 0;
+        $budget = new MediaBudget(100, function () use (&$measured): int {
+            $measured++;
+
+            return 60;
+        });
+
+        $this->assertTrue($budget->fits(40));
+        $budget->spend(30);
+        $this->assertFalse($budget->fits(11));
+        $this->assertTrue($budget->fits(10));
+        $this->assertSame(1, $measured);
+
+        $unlimited = new MediaBudget(null, fn (): int => $this->fail('Measured with no limit.'));
+        $this->assertTrue($unlimited->fits(PHP_INT_MAX));
+        $unlimited->spend(5);
     }
 
     public function test_a_fetch_over_the_concurrency_limit_waits_on_the_queue(): void

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Item;
+use App\Support\MediaBudget;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -27,7 +28,12 @@ class ThumbnailService
             : route('items.image', [$itemId, $filename], false);
     }
 
-    public function generate(Item $item, string $filename): ?string
+    /**
+     * Make the thumbnail for a stored image, if the media limit has room.
+     *
+     * @param  ?MediaBudget  $budget  The job's room for media; one is made when null.
+     */
+    public function generate(Item $item, string $filename, ?MediaBudget $budget = null): ?string
     {
         $disk = Storage::disk(Item::disk());
         $sourcePath = $item->storageDirectory().'/'.$filename;
@@ -76,9 +82,13 @@ class ThumbnailService
                 return null;
             }
 
-            if (! $disk->put($path, $thumbnail)) {
+            $budget ??= app(Usage::class)->mediaBudget($item);
+
+            if (! $budget->fits(strlen($thumbnail)) || ! $disk->put($path, $thumbnail)) {
                 return null;
             }
+
+            $budget->spend(strlen($thumbnail));
 
             return 'thumbnails/'.$filename.'.webp';
         } catch (Throwable $exception) {
