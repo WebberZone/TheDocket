@@ -6,6 +6,7 @@ use App\Http\Controllers\CaptureController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailCaptureController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\FeedController;
 use App\Http\Controllers\HighlightController;
 use App\Http\Controllers\HighlightExportController;
 use App\Http\Controllers\ImportController;
@@ -146,6 +147,11 @@ Route::middleware('auth')->group(
         Route::get('import/columns', [ImportController::class, 'columns'])->name('import.columns');
         Route::post('import/columns', [ImportController::class, 'storeColumns'])->name('import.columns.store');
 
+        Route::get('feeds', [FeedController::class, 'index'])->name('feeds.index');
+        Route::post('feeds', [FeedController::class, 'store'])->middleware('throttle:20,1,feeds')->name('feeds.store');
+        Route::post('feeds/import', [FeedController::class, 'import'])->middleware('throttle:10,1,opml')->name('feeds.import');
+        Route::delete('feeds/{feed}', [FeedController::class, 'destroy'])->name('feeds.destroy');
+
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::get('settings/{section}', [SettingsController::class, 'show'])->name('settings.show');
         Route::patch('settings', [SettingsController::class, 'update'])->name('settings.update');
@@ -183,6 +189,7 @@ Route::middleware('auth')->group(
         Route::middleware('password.confirm')->group(function (): void {
             Route::get('export/csv', [ExportController::class, 'csv'])->name('export.csv');
             Route::get('export/json', [ExportController::class, 'json'])->name('export.json');
+            Route::get('export/opml', [FeedController::class, 'export'])->name('feeds.export');
             Route::get('export/highlights', [HighlightExportController::class, 'all'])->name('export.highlights');
 
             Route::put('settings/backups', [SettingsController::class, 'updateBackups'])->name('settings.backups.update')->middleware('self-hosted');

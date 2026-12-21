@@ -15,4 +15,5 @@ enum ItemSource: string
     case Pocket = 'pocket';
     case Import = 'import';
     case Email = 'email';
+    case Feed = 'feed';
 }

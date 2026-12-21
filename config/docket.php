@@ -82,6 +82,15 @@ return [
     | resolution, follows redirects itself (re-checking each hop) and stops
     | reading once a body passes the size cap.
     */
+    'feeds' => [
+        // Subscriptions, and new entries saved from one at each check.
+        'max' => 100,
+        'per_poll' => 20,
+        'interval_minutes' => 60,
+        // Largest feed read, in kilobytes (2 MB).
+        'max_kb' => 2048,
+    ],
+
     'fetch' => [
         'user_agent' => env(
             'DOCKET_USER_AGENT',

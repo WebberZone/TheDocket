@@ -54,17 +54,18 @@ class SafeHttpClient
      * @param  int  $maxBytes  abandon the download past this many bytes
      * @param  string  $accept  the Accept header to send
      * @param  int|null  $timeout  seconds per request; the fetch.timeout setting when null
+     * @param  array<string, string>  $headers  extra request headers, such as cache validators
      *
      * @throws FetchFailedException
      */
-    public function get(string $url, int $maxBytes, string $accept = '*/*', ?int $timeout = null): FetchedResponse
+    public function get(string $url, int $maxBytes, string $accept = '*/*', ?int $timeout = null, array $headers = []): FetchedResponse
     {
         $maxRedirects = (int) config('docket.fetch.max_redirects', 5);
 
         for ($hop = 0; ; $hop++) {
             [$host, $port, $address] = $this->vet($url);
 
-            $response = $this->send($url, $host, $port, $address, $accept, $maxBytes, $timeout ?? (int) settings('fetch.timeout'));
+            $response = $this->send($url, $host, $port, $address, $accept, $maxBytes, $timeout ?? (int) settings('fetch.timeout'), $headers);
             $status = $response->status();
             $location = $response->header('Location');
 
@@ -98,6 +99,8 @@ class SafeHttpClient
                 contentType: $contentType,
                 charset: $charset,
                 body: $this->body($response, $maxBytes),
+                etag: $response->header('ETag') ?: null,
+                lastModified: $response->header('Last-Modified') ?: null,
             );
         }
     }
@@ -137,9 +140,11 @@ class SafeHttpClient
     }
 
     /**
+     * @param  array<string, string>  $headers
+     *
      * @throws FetchFailedException
      */
-    protected function send(string $url, string $host, int $port, string $address, string $accept, int $maxBytes, int $timeout): Response
+    protected function send(string $url, string $host, int $port, string $address, string $accept, int $maxBytes, int $timeout, array $headers = []): Response
     {
         $pinned = str_contains($address, ':') ? "[{$address}]" : $address;
 
@@ -163,7 +168,7 @@ class SafeHttpClient
                 'User-Agent' => (string) config('docket.fetch.user_agent'),
                 'Accept' => $accept,
                 'Accept-Language' => 'en-GB,en;q=0.9,*;q=0.5',
-            ])
+            ] + $headers)
                 ->setHandler(new CurlHandler())
                 ->timeout(max(1, $timeout))
                 ->connectTimeout((int) config('docket.fetch.connect_timeout', 10))

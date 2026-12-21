@@ -58,6 +58,9 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   previews. It is off by default; no browser software is installed on your
   server. Configure an account ID and encrypted API token in Settings. See
   the [screenshot setup guide](https://thedocket.uk/docs/screenshot-previews/).
+- **Feeds**: follow RSS and Atom feeds and have new entries saved to your
+  Inbox. Docket checks each about once an hour (up to 100 feeds, 20 new
+  entries per check), and imports and exports OPML. It needs the scheduler.
 - **Pocket import**: upload Pocket's export ZIP (or a CSV from it), or use
   `php artisan docket:import-pocket`. Dates, tags and Inbox/archive status
   are kept; extraction is queued at a gentle rate. Re-running it is safe.
