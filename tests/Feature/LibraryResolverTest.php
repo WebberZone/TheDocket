@@ -12,11 +12,13 @@ use App\Services\SchedulerHeartbeat;
 use App\Services\Usage;
 use App\Support\Library;
 use App\Support\UsageLimits;
+use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -152,11 +154,20 @@ class LibraryResolverTest extends TestCase
     public function test_resetting_one_library_leaves_the_shared_queue(): void
     {
         app(ItemSaver::class)->save('https://example.com/alpha');
-
-        app(InstallationResetter::class)->resetContent();
-
-        $this->assertSame(0, Item::query()->count());
         $this->assertSame(1, DB::connection('sqlite')->table('jobs')->count());
+        $written = [];
+        Event::listen(KeyWritten::class, function (KeyWritten $event) use (&$written): void {
+            $written[] = $event->key;
+        });
+
+        foreach (['resetContent', 'resetInstallation'] as $reset) {
+            app(InstallationResetter::class)->{$reset}();
+
+            $this->assertSame(0, Item::query()->count());
+            $this->assertSame(1, DB::connection('sqlite')->table('jobs')->count(), "{$reset} cleared the shared queue.");
+        }
+
+        $this->assertNotContains('illuminate:queue:restart', $written);
     }
 
     public function test_binding_a_resolver_turns_hosted_mode_on(): void
