@@ -156,6 +156,21 @@ class LibraryResolverTest extends TestCase
         $this->assertSame(1, DB::connection('sqlite')->table('jobs')->count());
     }
 
+    public function test_binding_a_resolver_turns_hosted_mode_on(): void
+    {
+        $this->assertTrue((bool) config('docket.hosted'));
+        $this->libraries()->use($this->alpha);
+        $this->actingAs(User::factory()->create());
+        $token = str_repeat('a', 40);
+
+        foreach (['failed-jobs', 'retry-failed', 'queue-restart'] as $tool) {
+            $this->post("/tools/{$tool}")->assertNotFound();
+        }
+        $this->get('/install')->assertNotFound();
+        $this->get("/api/cron/{$token}")->assertNotFound();
+        $this->get('/status')->assertNotFound();
+    }
+
     private function library(string $key): Library
     {
         File::ensureDirectoryExists($this->root.'/'.$key);

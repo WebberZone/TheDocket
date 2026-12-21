@@ -53,12 +53,16 @@ class Libraries
     }
 
     /**
-     * Start using the bound resolver. Only called when one is bound.
+     * Start using the bound resolver, and with it hosted mode. Only called
+     * when one is bound.
      *
      * @since 0.22.0
      */
     public function boot(): void
     {
+        // Several libraries on one server: the server screens must never be reachable.
+        config(['docket.hosted' => true]);
+
         if (config('queue.connections.database.connection') === null) {
             config(['queue.connections.database.connection' => config('database.default')]);
         }
