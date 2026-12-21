@@ -27,7 +27,7 @@ class HighlightController extends Controller
             'prefix' => ['nullable', 'string', 'max:'.Highlight::MAX_CONTEXT],
             'suffix' => ['nullable', 'string', 'max:'.Highlight::MAX_CONTEXT],
             'note' => ['nullable', 'string', 'max:'.Highlight::MAX_NOTE],
-        ]);
+        ], ['quote.required' => 'The highlighted passage could not be read.']);
 
         $highlight = $item->addHighlight($data);
 

@@ -46,6 +46,20 @@ class HighlightTest extends TestCase
     /**
      * @since 0.22.0
      */
+    public function test_half_a_character_in_the_request_is_refused_cleanly(): void
+    {
+        $item = Item::factory()->create();
+
+        $this->call('POST', route('items.highlights.store', $item), server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: '{"quote":"cat","prefix":"\\ud83d"}')
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'The highlighted passage could not be read.');
+
+        $this->assertSame(0, Highlight::query()->count());
+    }
+
+    /**
+     * @since 0.22.0
+     */
     public function test_invalid_highlights_are_refused(): void
     {
         $item = Item::factory()->create();

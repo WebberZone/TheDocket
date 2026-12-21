@@ -46,7 +46,11 @@ export function describe(raw, start, end) {
     const lead = /^\s/.test(raw.slice(start, end)) && !before.endsWith(' ') ? ' ' : '';
     const trail = /\s$/.test(raw.slice(start, end)) && !after.startsWith(' ') ? ' ' : '';
 
-    return { quote, prefix: (before + lead).slice(-CONTEXT), suffix: (trail + after).slice(0, CONTEXT) };
+    // A cut through an emoji leaves half a character, which the server cannot read.
+    const prefix = (before + lead).slice(-CONTEXT).replace(/^[\uDC00-\uDFFF]/, '');
+    const suffix = (trail + after).slice(0, CONTEXT).replace(/[\uD800-\uDBFF]$/, '');
+
+    return { quote, prefix, suffix };
 }
 
 function shared(a, b, fromEnd) {

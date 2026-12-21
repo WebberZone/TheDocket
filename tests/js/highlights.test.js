@@ -46,3 +46,14 @@ test('removed or ambiguous text is not marked', () => {
 test('a selection of only white space is nothing', () => {
     assert.equal(describe(article, 23, 25), null);
 });
+
+test('the context never ends in half a character, on either side', () => {
+    // 64 code units before and after would each cut an emoji in two.
+    const text = `\u{1F600}${'a'.repeat(63)}QUOTE${'b'.repeat(63)}\u{1F600}`;
+    const passage = highlight(text, 'QUOTE');
+
+    assert.equal(passage.prefix, 'a'.repeat(63));
+    assert.equal(passage.suffix, 'b'.repeat(63));
+    assert.ok(passage.prefix.isWellFormed() && passage.suffix.isWellFormed());
+    assert.equal(found(text, passage), 'QUOTE');
+});
