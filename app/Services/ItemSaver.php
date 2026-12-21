@@ -44,16 +44,27 @@ class ItemSaver
         }
 
         $usage = app(Usage::class);
-        $usage->assertCanSave();
 
-        try {
-            $item = Item::query()->create([
-                'url' => $url,
-                'normalized_url' => $normalised,
-                'title' => $title,
-                'source' => $source,
-            ]);
-        } catch (UniqueConstraintViolationException) {
+        $item = $usage->exclusively(function () use ($usage, $url, $normalised, $title, $source): ?Item {
+            $usage->assertCanSave();
+
+            try {
+                $item = Item::query()->create([
+                    'url' => $url,
+                    'normalized_url' => $normalised,
+                    'title' => $title,
+                    'source' => $source,
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                return null;
+            }
+
+            $usage->recordSave();
+
+            return $item;
+        });
+
+        if ($item === null) {
             // Saved twice at the same moment (a double-tapped share sheet).
             return $this->resave(
                 Item::query()->where('normalized_url', $normalised)->firstOrFail(),
@@ -61,8 +72,6 @@ class ItemSaver
                 $tagNames
             );
         }
-
-        $usage->recordSave();
         $item->attachTagNames($tagNames);
 
         app(FetchDispatcher::class)->dispatch($item);

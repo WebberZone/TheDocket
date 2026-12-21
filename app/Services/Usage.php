@@ -6,7 +6,9 @@ use App\Exceptions\UsageLimitReached;
 use App\Models\Item;
 use App\Support\MediaBudget;
 use App\Support\UsageLimits;
+use Closure;
 use Illuminate\Cache\RateLimiter;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -21,6 +23,8 @@ class Usage
 {
     private const SAVES_KEY = 'docket:saves';
 
+    private const LOCK_KEY = 'docket:save-lock:';
+
     /**
      * The limits in force: none at all unless hosted. The current library's
      * own come first, then the container binding.
@@ -34,6 +38,35 @@ class Usage
         }
 
         return app(Libraries::class)->current()->limits ?? app(UsageLimits::class);
+    }
+
+    /**
+     * Run a check-and-create step for one library at a time, so parallel
+     * saves cannot together pass the item or hourly limit. Without either
+     * limit it just runs.
+     *
+     * @since 0.22.0
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     *
+     * @throws UsageLimitReached
+     */
+    public function exclusively(Closure $callback): mixed
+    {
+        $limits = $this->limits();
+
+        if ($limits->items === null && $limits->savesPerHour === null) {
+            return $callback();
+        }
+
+        try {
+            return Cache::lock(self::LOCK_KEY.(app(Libraries::class)->current()->key ?? 'default'), 10)->block(5, $callback);
+        } catch (LockTimeoutException) {
+            throw new UsageLimitReached('Nothing was saved: Docket is busy with other saves. Try again in a moment.', 429, 5);
+        }
     }
 
     /**
@@ -56,9 +89,10 @@ class Usage
         }
 
         if ($limits->savesPerHour !== null && $this->saves()->tooManyAttempts(self::SAVES_KEY, $limits->savesPerHour)) {
-            $minutes = (int) max(1, ceil($this->saves()->availableIn(self::SAVES_KEY) / 60));
+            $seconds = max(1, $this->saves()->availableIn(self::SAVES_KEY));
+            $minutes = (int) ceil($seconds / 60);
 
-            throw new UsageLimitReached("Nothing was saved: the limit is {$limits->savesPerHour} new links an hour. Try again in {$minutes} ".($minutes === 1 ? 'minute.' : 'minutes.'), 429);
+            throw new UsageLimitReached("Nothing was saved: the limit is {$limits->savesPerHour} new links an hour. Try again in {$minutes} ".($minutes === 1 ? 'minute.' : 'minutes.'), 429, $seconds);
         }
     }
 

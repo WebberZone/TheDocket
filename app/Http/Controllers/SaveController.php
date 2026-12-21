@@ -47,7 +47,7 @@ class SaveController extends Controller
         } catch (InvalidUrlException $e) {
             return response()->view('save.done', ['result' => null, 'error' => $e->getMessage()], 422);
         } catch (UsageLimitReached $e) {
-            return response()->view('save.done', ['result' => null, 'error' => $e->getMessage()], $e->status);
+            return response()->view('save.done', ['result' => null, 'error' => $e->getMessage()], $e->status, $e->retryAfter === null ? [] : ['Retry-After' => $e->retryAfter]);
         }
 
         return response()->view('save.done', ['result' => $result, 'error' => null]);

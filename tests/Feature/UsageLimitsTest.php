@@ -80,6 +80,34 @@ class UsageLimitsTest extends TestCase
         $this->postJson('/api/items', ['url' => 'https://example.com/2'])->assertCreated();
     }
 
+    public function test_the_hourly_refusal_says_when_to_try_again(): void
+    {
+        $this->limit(savesPerHour: 1);
+        app(ItemSaver::class)->save('https://example.com/1');
+
+        $response = $this->postJson('/api/items', ['url' => 'https://example.com/2'])->assertTooManyRequests();
+
+        $this->assertGreaterThan(0, (int) $response->headers->get('Retry-After'));
+        $this->assertLessThanOrEqual(3600, (int) $response->headers->get('Retry-After'));
+    }
+
+    public function test_checking_and_creating_a_link_happens_under_the_library_lock(): void
+    {
+        $this->limit(items: 5);
+        $heldDuringCreate = null;
+        Item::creating(function () use (&$heldDuringCreate): void {
+            $other = Cache::lock('docket:save-lock:default', 10);
+            $heldDuringCreate = ! $other->get();
+        });
+
+        app(ItemSaver::class)->save('https://example.com/1');
+
+        $this->assertTrue($heldDuringCreate);
+        $free = Cache::lock('docket:save-lock:default', 10);
+        $this->assertTrue($free->get());
+        $free->release();
+    }
+
     public function test_full_storage_refuses_a_save_and_stores_no_more_images(): void
     {
         $item = app(ItemSaver::class)->save('https://example.com/1')->item;

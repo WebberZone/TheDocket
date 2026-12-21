@@ -40,7 +40,7 @@ class ItemController extends Controller
         } catch (InvalidUrlException $e) {
             throw ValidationException::withMessages(['url' => $e->getMessage()]);
         } catch (UsageLimitReached $e) {
-            return response()->json(['message' => $e->getMessage()], $e->status);
+            return response()->json(['message' => $e->getMessage()], $e->status, $e->retryAfter === null ? [] : ['Retry-After' => $e->retryAfter]);
         }
 
         return response()->json(
