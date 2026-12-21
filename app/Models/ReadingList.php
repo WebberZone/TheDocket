@@ -9,12 +9,15 @@ use Illuminate\Support\Carbon;
 /**
  * @property int $id
  * @property string $name
+ * @property string|null $share_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
 class ReadingList extends Model
 {
     protected $fillable = ['name'];
+
+    protected $hidden = ['share_token'];
 
     /**
      * @return BelongsToMany<Item, $this>

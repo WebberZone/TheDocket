@@ -433,6 +433,20 @@ class Item extends Model
     }
 
     /**
+     * Items with a web page behind them: not emails or uploaded files.
+     *
+     * @since 0.22.0
+     *
+     * @param  Builder<Item>  $query
+     */
+    public function scopeLinked(Builder $query): void
+    {
+        foreach ([self::EMAIL_HOST, self::PDF_HOST] as $host) {
+            $query->where($query->qualifyColumn('url'), 'not like', 'https://'.$host.'/%');
+        }
+    }
+
+    /**
      * @param  Builder<Item>  $query
      */
     public function scopeTagged(Builder $query, Tag $tag): void

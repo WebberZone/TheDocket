@@ -24,6 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
         then: function (): void {
+            // Public pages have no session, so they set no cookie.
+            Route::middleware([SecurityHeaders::class, ContentSecurityPolicy::class])
+                ->group(base_path('routes/public.php'));
+
             // The web installer runs before the app is usable — the
             // database (and with it the session store) may not exist yet —
             // so its routes deliberately skip the 'web' middleware group.

@@ -27,6 +27,7 @@ use App\Http\Controllers\RuleController;
 use App\Http\Controllers\SaveController;
 use App\Http\Controllers\SavedViewController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\SharingController;
 use App\Http\Controllers\StatusController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ToolsController;
@@ -214,6 +215,8 @@ Route::middleware('auth')->group(
             Route::get('export/json', [ExportController::class, 'json'])->name('export.json');
             Route::get('lists/{list}/epub', [EpubController::class, 'readingList'])->whereNumber('list')->middleware('throttle:10,1,epub')->name('lists.epub');
             Route::get('tags/{tag}/epub', [EpubController::class, 'tag'])->whereNumber('tag')->middleware('throttle:10,1,epub')->name('tags.epub');
+            Route::post('lists/{list}/share', [SharingController::class, 'store'])->whereNumber('list')->name('lists.share');
+            Route::delete('lists/{list}/share', [SharingController::class, 'destroy'])->whereNumber('list')->name('lists.unshare');
             Route::put('kindle', [EpubController::class, 'configure'])->name('kindle.update');
             Route::get('export/opml', [FeedController::class, 'export'])->name('feeds.export');
             Route::get('export/highlights', [HighlightExportController::class, 'all'])->name('export.highlights');
