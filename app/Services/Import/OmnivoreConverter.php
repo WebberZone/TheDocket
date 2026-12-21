@@ -4,14 +4,15 @@ namespace App\Services\Import;
 
 use App\Services\ImportResult;
 use App\Services\PocketExportArchive;
+use Closure;
 use RuntimeException;
 use ZipArchive;
 
 /**
  * Omnivore's export: a ZIP of metadata_*.json batches, or one such file.
- * Only the metadata is read. Nothing in the ZIP is written out under a name
- * the ZIP chose, and the article copies and highlights are left alone:
- * highlights are only counted.
+ * Only the metadata and the highlight files are read, the latter matched by
+ * the link's slug. Nothing in the ZIP is written out under a name the ZIP
+ * chose, and the article copies are left alone.
  *
  * @since 0.22.0
  */
@@ -22,7 +23,10 @@ class OmnivoreConverter implements ImportConverter
 
     private const METADATA = '~(?:^|/)metadata_[^/]*\.json$~i';
 
-    private const HIGHLIGHTS = '~(?:^|/)highlights/[^/]+\.md$~i';
+    private const HIGHLIGHTS = '~(?:^|/)highlights/([^/]+)\.md$~i';
+
+    /** A longer highlights file is left behind. */
+    private const MAX_HIGHLIGHT_BYTES = 1024 * 1024;
 
     public function __construct(
         private readonly JsonArrayReader $reader,
@@ -92,27 +96,69 @@ class OmnivoreConverter implements ImportConverter
             }
 
             $budget = $this->archive->budget();
+            $metadata = [];
+            $highlights = [];
 
             for ($index = 0; $index < $zip->numFiles; $index++) {
                 $name = (string) $zip->getNameIndex($index);
 
-                if (preg_match(self::HIGHLIGHTS, $name) === 1) {
-                    $result->highlights += (int) ($zip->statIndex($index)['size'] ?? 0) > 0 ? 1 : 0;
+                if (preg_match(self::HIGHLIGHTS, $name, $match) === 1) {
+                    if ((int) ($zip->statIndex($index)['size'] ?? 0) > 0) {
+                        $highlights[$match[1]] = $index;
+                    }
                 } elseif (preg_match(self::METADATA, $name) === 1) {
-                    $budget -= $this->readEntry($zip, $index, $rows, $budget);
+                    $metadata[] = $index;
                 }
             }
+
+            $unmatched = $highlights;
+
+            // The highlights of one link, read when its metadata is.
+            $find = function (string $slug) use ($zip, $highlights, &$unmatched, &$budget): array {
+                if (! isset($highlights[$slug], $unmatched[$slug])) {
+                    return [];
+                }
+
+                $copy = $this->unpack($zip, $highlights[$slug], min($budget, self::MAX_HIGHLIGHT_BYTES), $budget);
+
+                if ($copy === null) {
+                    return [];
+                }
+
+                $found = $this->highlights((string) stream_get_contents($copy));
+                fclose($copy);
+
+                if ($found !== []) {
+                    unset($unmatched[$slug]);
+                }
+
+                return $found;
+            };
+
+            foreach ($metadata as $index) {
+                $copy = $this->unpack($zip, $index, $budget, $budget)
+                    ?? throw new RuntimeException('That zip unpacks to too much data to import.');
+
+                try {
+                    $this->read($copy, $rows, $find);
+                } finally {
+                    fclose($copy);
+                }
+            }
+
+            $result->highlights += count($unmatched);
         } finally {
             $zip->close();
         }
     }
 
     /**
-     * Read one metadata file, counting the bytes actually unpacked.
+     * Unpack one entry, counting the bytes actually unpacked against the
+     * budget.
      *
-     * @return int the bytes read
+     * @return resource|null null when it is larger than $limit
      */
-    private function readEntry(ZipArchive $zip, int $index, ImportRows $rows, int $budget): int
+    private function unpack(ZipArchive $zip, int $index, int $limit, int &$budget)
     {
         $entry = $zip->getStreamIndex($index);
         $copy = fopen('php://temp', 'w+b');
@@ -121,27 +167,77 @@ class OmnivoreConverter implements ImportConverter
             throw new RuntimeException('Docket could not read that zip file.');
         }
 
-        try {
-            $bytes = (int) stream_copy_to_stream($entry, $copy, $budget + 1);
+        $bytes = (int) stream_copy_to_stream($entry, $copy, $limit + 1);
+        fclose($entry);
+        $budget = max(0, $budget - $bytes);
 
-            if ($bytes > $budget) {
-                throw new RuntimeException('That zip unpacks to too much data to import.');
+        if ($bytes > $limit) {
+            fclose($copy);
+
+            return null;
+        }
+
+        rewind($copy);
+
+        return $copy;
+    }
+
+    /**
+     * Each block quote is a highlight, and the text after it its note. Tag
+     * lines and Omnivore's own links are dropped.
+     *
+     * @return list<array{quote: string, note: string}>
+     */
+    private function highlights(string $markdown): array
+    {
+        $highlights = [];
+        $quoting = false;
+
+        foreach (preg_split('/\R/', $markdown) ?: [] as $line) {
+            $line = trim((string) preg_replace('~\[[^\]]*\]\(https?://(?:www\.)?omnivore\.[^)]*\)~i', '', $line));
+
+            if (str_starts_with($line, '>')) {
+                if (! $quoting) {
+                    $highlights[] = ['quote' => '', 'note' => ''];
+                    $quoting = true;
+                }
+
+                $highlights[array_key_last($highlights)]['quote'] .= ' '.$this->plain(ltrim($line, '> '));
+
+                continue;
             }
 
-            rewind($copy);
-            $this->read($copy, $rows);
+            $quoting = false;
 
-            return $bytes;
-        } finally {
-            fclose($entry);
-            fclose($copy);
+            if ($highlights !== [] && preg_match('/^(?:#[^\s#]+\s*)+$/', $line) !== 1) {
+                $highlights[array_key_last($highlights)]['note'] .= "\n".$this->plain($line);
+            }
         }
+
+        $highlights = array_map(fn (array $highlight): array => [
+            'quote' => trim((string) preg_replace('/\s+/', ' ', $highlight['quote'])),
+            'note' => trim($highlight['note']),
+        ], $highlights);
+
+        return array_values(array_filter($highlights, fn (array $highlight): bool => $highlight['quote'] !== ''));
+    }
+
+    /**
+     * The words of a line of Markdown, so a quote can be found in the article.
+     */
+    private function plain(string $line): string
+    {
+        $line = (string) preg_replace('/!?\[([^\]]*)\]\([^)]*\)/', '$1', $line);
+        $line = (string) preg_replace('/\*\*|__|`/', '', $line);
+
+        return (string) preg_replace('/\\\\([[:punct:]])/', '$1', $line);
     }
 
     /**
      * @param  resource  $handle
+     * @param  (Closure(string): list<array{quote: string, note: string}>)|null  $highlights
      */
-    private function read($handle, ImportRows $rows): void
+    private function read($handle, ImportRows $rows, ?Closure $highlights = null): void
     {
         foreach ($this->reader->objects($handle) as $link) {
             $state = is_string($link['state'] ?? null) ? strtolower($link['state']) : '';
@@ -161,6 +257,7 @@ class OmnivoreConverter implements ImportConverter
                 'archived' => $state === 'archived' || ($link['isArchived'] ?? false) === true || ! empty($link['archivedAt']),
                 'progress' => is_numeric($progress) ? $progress / 100 : null,
                 'archived_at' => $link['archivedAt'] ?? null,
+                'highlights' => $highlights !== null && is_string($link['slug'] ?? null) ? $highlights($link['slug']) : [],
             ]);
         }
     }

@@ -15,7 +15,7 @@ final class ImportResult
     /** New links left out because a usage limit was reached. */
     public int $limited = 0;
 
-    /** Highlighted links whose highlights were left behind. */
+    /** Highlight files that were left behind. */
     public int $highlights = 0;
 
     /**
@@ -65,7 +65,7 @@ final class ImportResult
         }
 
         if ($this->highlights > 0) {
-            $summary .= sprintf(' Highlights on %d %s not imported: Docket has no highlights yet.', $this->highlights, $this->highlights === 1 ? 'link was' : 'links were');
+            $summary .= sprintf(' Highlights for %d %s could not be read or matched to a link, and were not imported.', $this->highlights, $this->highlights === 1 ? 'page' : 'pages');
         }
 
         return $summary;

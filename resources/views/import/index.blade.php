@@ -24,7 +24,7 @@
                     {{ __('From a browser, Raindrop, Linkwarden or Karakeep, upload the bookmarks HTML file; folders become lists. From Instapaper, Readwise Reader or anything else, upload its CSV and choose which columns to use.') }}
                 </p>
                 <p class="mt-2 text-sm text-slate-600">
-                    {{ __('Upload wallabag\'s JSON export or Omnivore\'s export zip as they downloaded. Tags, Inbox or archived status and saved dates are kept, and wallabag\'s starred links become favourites. Highlights are not imported.') }}
+                    {{ __('Upload wallabag\'s JSON export or Omnivore\'s export zip as they downloaded. Tags, Inbox or archived status and saved dates are kept, wallabag\'s starred links become favourites, and Omnivore\'s highlights and notes come too.') }}
                 </p>
                 <p class="mt-2 text-sm text-slate-600">
                     {{ __('Articles are fetched in the background, one every :seconds seconds, so a big import takes a while to fill in.', ['seconds' => settings('import.spacing_seconds')]) }}

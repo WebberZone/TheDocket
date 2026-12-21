@@ -98,13 +98,14 @@ class ServiceImportTest extends TestCase
     {
         $this->upload('export.zip', $this->zip([
             'metadata_0_to_20.json' => (string) json_encode([
-                ['url' => 'https://example.com/a', 'title' => 'A', 'labels' => ['one'], 'state' => 'Archived', 'readingProgress' => 40, 'savedAt' => '2024-01-02T00:00:00.000Z'],
+                ['url' => 'https://example.com/a', 'title' => 'A', 'labels' => ['one'], 'state' => 'Archived', 'readingProgress' => 40, 'slug' => 'a-slug', 'savedAt' => '2024-01-02T00:00:00.000Z'],
                 ['url' => 'https://example.com/deleted', 'state' => 'Deleted'],
             ]),
             'metadata_20_to_40.json' => '[{"url":"https://example.com/b","labels":[]}]',
             'contents/a.html' => '<p>copy</p>',
-            'highlights/a.md' => '> a highlight',
-            'highlights/b.md' => '',
+            'highlights/a-slug.md' => "> a **bold** [linked](https://example.com) highlight [↗️](https://omnivore.app/x)\n\n#tag\n\nMy note\n\n> second\n> line\n",
+            'highlights/orphan.md' => '> nobody',
+            'highlights/empty.md' => '',
             '../../evil.html' => 'x',
         ]));
 
@@ -113,6 +114,7 @@ class ServiceImportTest extends TestCase
         $this->assertTrue($a->isArchived());
         $this->assertSame(0.4, $a->read_progress);
         $this->assertSame(['one'], $a->tags()->pluck('name')->all());
+        $this->assertSame([['a bold linked highlight', 'My note'], ['second line', null]], $a->highlights->map(fn ($h): array => [$h->quote, $h->note])->all());
         $this->assertSame(1, app(ImportStatus::class)->current()['counts']['highlights']);
         $this->assertSame([], Storage::disk('local')->allFiles('imports'));
     }
