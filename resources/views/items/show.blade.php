@@ -51,20 +51,20 @@
 
             <div class="flex items-center gap-1 text-sm">
                 @if ($item->isArchived())
-                    <form method="post" action="{{ route('items.archive.destroy', $item) }}">
+                    <form method="post" action="{{ route('items.archive.destroy', $item) }}" data-shortcut="archive">
                         @csrf
                         @method('delete')
                         <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">{{ __('Move to Inbox') }}</button>
                     </form>
                 @else
-                    <form method="post" action="{{ route('items.archive.store', $item) }}">
+                    <form method="post" action="{{ route('items.archive.store', $item) }}" data-shortcut="archive">
                         @csrf
                         <input type="hidden" name="then" value="list">
                         <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">{{ __('Archive this') }}</button>
                     </form>
                 @endif
 
-                <form method="post" action="{{ $item->is_favourite ? route('items.favourite.destroy', $item) : route('items.favourite.store', $item) }}">
+                <form method="post" action="{{ $item->is_favourite ? route('items.favourite.destroy', $item) : route('items.favourite.store', $item) }}" data-shortcut="favourite">
                     @csrf
                     @if ($item->is_favourite)
                         @method('delete')
@@ -257,7 +257,7 @@
                         </div>
                         <div>
                             <label for="tags" class="reader-muted block text-xs font-semibold uppercase tracking-wide">{{ __('Tags (comma-separated)') }}</label>
-                            <input id="tags" name="tags" type="text" value="{{ $item->tags->pluck('name')->implode(', ') }}"
+                            <input id="tags" name="tags" type="text" data-shortcut-tags value="{{ $item->tags->pluck('name')->implode(', ') }}"
                                 class="mt-1 block w-full rounded-md border-slate-300 text-slate-900 shadow-sm focus:border-teal-500 focus:ring-teal-500">
                         </div>
                         <fieldset>
@@ -280,7 +280,7 @@
                         <x-primary-button>{{ __('Save') }}</x-primary-button>
                     </form>
 
-                    <form method="post" action="{{ route('items.destroy', $item) }}" class="mt-6"
+                    <form method="post" action="{{ route('items.destroy', $item) }}" class="mt-6" data-shortcut="delete"
                         data-confirm="{{ __('Delete this item? This cannot be undone.') }}">
                         @csrf
                         @method('delete')
@@ -308,6 +308,7 @@
         </form>
     </dialog>
     @include('partials.quick-add')
+    @include('partials.shortcuts')
     <x-scroll-to-top />
 </body>
 

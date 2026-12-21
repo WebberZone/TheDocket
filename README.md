@@ -40,6 +40,9 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Reader**: serif or sans, adjustable size, light, sepia or dark;
   remembered per browser. Your scroll position is saved as you read and
   restored when you come back, on any device.
+- **Keyboard shortcuts**: `j`/`k` to move through a list, `o` to open, `e`
+  to archive, `f` to favourite, `t` to tag, `#` to delete, `/` to search.
+  Press `?` for the full list, or to turn them off.
 - **Offline reading**: the installed app keeps the newest Inbox articles
   (30 by default), with their stored images, on each device, and refreshes
   them whenever it is opened online.

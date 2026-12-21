@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Added
+
+- Add keyboard shortcuts to the lists and the reader: `j` and `k` to move, `o` to open, `e` to archive, `f` to favourite, `t` to tag, `#` to delete, `/` to search and `?` for help. The help dialog can turn them off in that browser.
+
 ## [0.21.2] - 2026-12-16
 
 ### Changed

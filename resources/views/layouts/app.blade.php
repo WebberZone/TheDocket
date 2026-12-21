@@ -63,6 +63,7 @@
     </div>
 
     @include('partials.quick-add')
+    @include('partials.shortcuts')
     <x-scroll-to-top />
 </body>
 

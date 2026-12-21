@@ -392,3 +392,9 @@ input:not([type='hidden']), select, textarea {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* The row the j and k shortcuts are on. */
+[data-shortcut-row][data-cursor] {
+    background-color: #f0fdfa;
+    box-shadow: inset 3px 0 0 #0f766e;
+}
