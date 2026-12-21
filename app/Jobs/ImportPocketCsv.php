@@ -55,6 +55,16 @@ class ImportPocketCsv implements ShouldQueue
     public const LOCK = 'docket:import-work';
 
     /**
+     * Seconds one conversion may take, and so how long its lock is held.
+     */
+    public const CONVERT_SECONDS = 900;
+
+    /**
+     * Times a conversion is started before the file is given up on.
+     */
+    public const MAX_CONVERSIONS = 2;
+
+    /**
      * Restarts from the same checkpoint before the import is given up.
      */
     public const MAX_RESTARTS = 3;
@@ -159,7 +169,25 @@ class ImportPocketCsv implements ShouldQueue
                 }
 
                 if (isset($file['convert'])) {
-                    $file = $this->convert($file, $remaining, $unpacked, $result, $importer, $status);
+                    $converted = $this->convert($file, $remaining, $unpacked, $result, $importer, $status);
+
+                    if ($converted === null) {
+                        return;
+                    }
+
+                    $file = $converted;
+
+                    // A conversion that used up the slice may have outlasted
+                    // its lock too: leave the rows to the next slice.
+                    if ($deadline !== null) {
+                        @set_time_limit($seconds + 60);
+
+                        if (microtime(true) >= $deadline) {
+                            $next = $file['offset'];
+
+                            break;
+                        }
+                    }
                 }
 
                 $next = $importer->importRows($disk->path($file['path']), $file['offset'], $file['columns'], $result, $deadline, $fetchConnection);
@@ -236,28 +264,79 @@ class ImportPocketCsv implements ShouldQueue
 
     /**
      * Turn another service's export into the rows file, then save the
-     * checkpoint so it is done once.
+     * checkpoint so it is done once. Only one conversion of a file runs at
+     * a time, and one that keeps dying is reported instead of repeated.
      *
      * @since 0.22.0
      *
-     * @param  array{path: string, offset: int, columns: array<string, int>, convert: array{source: string, format: string, options?: array<string, mixed>}}  $file
+     * @param  array{path: string, offset: int, columns: array<string, int>, convert: array{source: string, format: string, options?: array<string, mixed>, attempts?: int}}  $file
      * @param  list<array<string, mixed>>  $remaining
-     * @return array{path: string, offset: int, columns: array<string, int>}
+     * @return array{path: string, offset: int, columns: array<string, int>}|null null when there is nothing for this slice to do
      */
-    protected function convert(array $file, array $remaining, int $unpacked, ImportResult $result, PocketImporter $importer, ImportStatus $status): array
+    protected function convert(array $file, array $remaining, int $unpacked, ImportResult $result, PocketImporter $importer, ImportStatus $status): ?array
     {
         $disk = Storage::disk('local');
-        $convert = $file['convert'];
-        // Counted here only once: a restarted conversion starts from the
-        // checkpoint's counts again.
-        app(FormatDetector::class)->convert(ImportFormat::from($convert['format']), $disk->path($convert['source']), $disk->path($file['path']), $result, $convert['options'] ?? []);
-        [$columns, $offset] = $importer->header($disk->path($file['path']));
-        $file = ['path' => $file['path'], 'offset' => $offset, 'columns' => $columns];
+        $source = $file['convert']['source'];
+        $lock = Cache::lock('docket:import-convert:'.sha1($source), self::CONVERT_SECONDS);
 
-        $status->advance($this->sequence, ['file' => $file, 'remaining' => $remaining, 'unpacked' => $unpacked], $result);
-        $disk->delete($convert['source']);
+        if (! $lock->get()) {
+            if ($this->onRealQueue()) {
+                dispatch(new self($this->sequence))->delay(30);
+            }
 
-        return $file;
+            return null;
+        }
+
+        try {
+            // Read again under the lock: another slice may have finished it.
+            if (! $this->isConverting($status, $source)) {
+                return null;
+            }
+
+            $convert = $status->current()['checkpoint']['file']['convert'];
+            $attempts = (int) ($convert['attempts'] ?? 0);
+
+            if ($attempts >= self::MAX_CONVERSIONS) {
+                $status->fail($result, 'Docket could not read that file in the time this server allows. Split it into smaller files, or import it with php artisan docket:import.');
+
+                return null;
+            }
+
+            $convert['attempts'] = $attempts + 1;
+            $status->advance($this->sequence, ['file' => ['convert' => $convert] + $file, 'remaining' => $remaining, 'unpacked' => $unpacked], $result);
+
+            @set_time_limit(self::CONVERT_SECONDS);
+
+            // Written aside and renamed, so the rows file is never partial.
+            $partial = $file['path'].'.part';
+            app(FormatDetector::class)->convert(ImportFormat::from($convert['format']), $disk->path($source), $disk->path($partial), $result, $convert['options'] ?? []);
+
+            if (! $this->isConverting($status, $source)) {
+                $disk->delete($partial);
+
+                return null;
+            }
+
+            $disk->move($partial, $file['path']);
+            [$columns, $offset] = $importer->header($disk->path($file['path']));
+            $file = ['path' => $file['path'], 'offset' => $offset, 'columns' => $columns];
+
+            $status->advance($this->sequence, ['file' => $file, 'remaining' => $remaining, 'unpacked' => $unpacked], $result);
+            $disk->delete($source);
+
+            return $file;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * Whether this slice's import still waits for that file's conversion.
+     */
+    private function isConverting(ImportStatus $status, string $source): bool
+    {
+        return $status->resumableSequence() === $this->sequence
+            && ($status->current()['checkpoint']['file']['convert']['source'] ?? null) === $source;
     }
 
     protected function recordFailure(ImportStatus $status, ImportResult $result, ?Throwable $exception): void
