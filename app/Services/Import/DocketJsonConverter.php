@@ -2,6 +2,7 @@
 
 namespace App\Services\Import;
 
+use App\Models\Item;
 use App\Services\ImportResult;
 use RuntimeException;
 
@@ -36,9 +37,23 @@ class DocketJsonConverter implements ImportConverter
                     ? ['html' => $item['content_html'], 'site_name' => is_string($item['site_name'] ?? null) ? $item['site_name'] : '']
                     : null;
 
+                $url = $item['url'] ?? '';
+                $id = $item['placeholder_id'] ?? null;
+
+                if (is_string($id) && preg_match('/^[a-z0-9]+$/i', $id) === 1) {
+                    // Without its file or text there is nothing to bring back.
+                    if ($email === null) {
+                        $result->invalid++;
+
+                        continue;
+                    }
+
+                    $url = 'https://'.Item::EMAIL_HOST.'/'.$id;
+                }
+
                 $rows->add([
                     'email' => $email,
-                    'url' => $item['url'] ?? '',
+                    'url' => $url,
                     'title' => $item['title'] ?? '',
                     'added_at' => $item['added_at'] ?? null,
                     'tags' => $strings($item['tags'] ?? []),

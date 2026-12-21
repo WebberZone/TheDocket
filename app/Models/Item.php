@@ -301,9 +301,10 @@ class Item extends Model
     /**
      * The link to the original page.
      */
-    public function originalUrl(): string
+    public function originalUrl(): ?string
     {
-        return $this->resolved_url ?: $this->url;
+        // A reserved address is never shown or linked to.
+        return $this->hasNoPage() ? null : ($this->resolved_url ?: $this->url);
     }
 
     /**

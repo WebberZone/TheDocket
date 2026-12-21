@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\FetchStatus;
 use App\Models\Item;
 use App\Models\User;
+use App\Services\Exporter;
 use App\Services\ItemSaver;
 use App\Services\Pdfs;
 use App\Services\Settings;
@@ -109,5 +110,30 @@ class PdfTest extends TestCase
         $this->assertSame(FetchStatus::Failed, $item->fetch_status);
         $this->assertSame('The page is larger than the 1 KB limit.', $item->fetch_error);
         $this->assertSame(0, $item->pdf_bytes);
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_the_reserved_addresses_never_leave_docket(): void
+    {
+        Queue::fake();
+        $pdf = Item::factory()->create(['url' => 'https://pdf.invalid/abc', 'normalized_url' => 'https://pdf.invalid/abc', 'title' => 'Paper']);
+        $mail = Item::factory()->create(['url' => 'https://email.invalid/def', 'normalized_url' => 'https://email.invalid/def', 'title' => 'Letter', 'content_html' => '<p>x</p>']);
+        $pdf->addHighlight(['quote' => 'q']);
+
+        $this->get(route('items.index'))->assertOk()->assertSee('Paper')->assertDontSee('.invalid')->assertDontSee('Original ↗');
+        $this->get(route('dashboard'))->assertOk()->assertDontSee('.invalid');
+        $this->assertStringNotContainsString('.invalid', (string) $this->get(route('items.highlights.export', $pdf))->streamedContent());
+
+        foreach ([$pdf, $mail] as $item) {
+            $array = app(Exporter::class)->itemToArray($item->load(['tags', 'readingLists', 'highlights']));
+            $this->assertStringNotContainsString('.invalid', (string) json_encode($array, JSON_UNESCAPED_SLASHES));
+        }
+
+        $handle = fopen('php://temp', 'w+b');
+        app(Exporter::class)->writeCsv($handle);
+        rewind($handle);
+        $this->assertStringNotContainsString('.invalid', (string) stream_get_contents($handle));
     }
 }

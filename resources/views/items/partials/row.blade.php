@@ -104,8 +104,10 @@
                 </form>
             @endif
 
-            <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer"
-                class="inline-flex min-h-8 items-center px-1 text-slate-600 hover:text-teal-800">{{ __('Original') }} ↗</a>
+            @unless ($item->hasNoPage())
+                <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex min-h-8 items-center px-1 text-slate-600 hover:text-teal-800">{{ __('Original') }} ↗</a>
+            @endunless
 
             <form method="post" action="{{ route('items.destroy', $item) }}" data-shortcut="delete">
                 @csrf

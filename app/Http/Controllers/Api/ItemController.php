@@ -56,7 +56,7 @@ class ItemController extends Controller
     {
         return [
             'id' => $item->id,
-            'url' => $item->url,
+            'url' => $item->hasNoPage() ? null : $item->url,
             'title' => $item->title,
             'status' => $item->status->value,
             'is_favourite' => $item->is_favourite,

@@ -26,10 +26,15 @@ class HighlightsMarkdown
         $lines = [
             '# '.$this->escape($this->oneLine($item->displayTitle())),
             '',
-            '- URL: <'.strtr($item->originalUrl(), [' ' => '%20', '<' => '%3C', '>' => '%3E', "\r" => '', "\n" => '']).'>',
             '- Saved: '.$item->added_at?->format('Y-m-d'),
             '',
         ];
+
+        $url = $item->originalUrl();
+
+        if ($url !== null) {
+            array_splice($lines, 2, 0, ['- URL: <'.strtr($url, [' ' => '%20', '<' => '%3C', '>' => '%3E', "\r" => '', "\n" => '']).'>']);
+        }
 
         foreach ($item->highlights as $highlight) {
             array_push($lines, ...$this->highlight($highlight));

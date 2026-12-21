@@ -34,6 +34,11 @@ class Exporter
         fputcsv($handle, self::CSV_COLUMNS, ',', '"', '');
 
         foreach ($this->items(withBodies: false) as $item) {
+            // A list of links: an email or uploaded file has none.
+            if ($item->hasNoPage()) {
+                continue;
+            }
+
             $row = [
                 $item->title ?? '',
                 $item->url,
@@ -87,8 +92,10 @@ class Exporter
 
         return [
             'id' => $item->id,
-            'url' => $item->url,
-            'normalized_url' => $item->normalized_url,
+            'url' => $item->hasNoPage() ? null : $item->url,
+            'normalized_url' => $item->hasNoPage() ? null : $item->normalized_url,
+            // Tells one email or upload from another, in place of an address.
+            'placeholder_id' => $item->hasNoPage() ? basename((string) parse_url($item->url, PHP_URL_PATH)) : null,
             'resolved_url' => $item->resolved_url,
             'title' => $item->title,
             'author' => $item->author,
