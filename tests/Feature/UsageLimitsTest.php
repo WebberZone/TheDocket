@@ -20,6 +20,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use InvalidArgumentException;
 use Tests\TestCase;
 
 class UsageLimitsTest extends TestCase
@@ -188,10 +189,18 @@ class UsageLimitsTest extends TestCase
         $this->assertInstanceOf(LimitConcurrentFetches::class, $limiter);
         $limiter->handle($job, fn () => $this->fail('The fetch ran over the limit.'));
 
+        Queue::assertPushed(FetchItemContent::class, fn (FetchItemContent $pushed, ?string $queue): bool => $pushed->delay === 30 && $pushed->connection === 'database');
         Queue::assertPushed(FetchItemContent::class, 1);
         Http::assertNothingSent();
         $this->assertSame(0, $item->refresh()->fetch_attempts);
         $held->release();
+    }
+
+    public function test_a_concurrent_fetch_limit_below_one_is_refused(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new UsageLimits(concurrentFetches: 0);
     }
 
     public function test_self_hosted_installs_ignore_bound_limits(): void

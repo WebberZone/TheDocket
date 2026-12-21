@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Contracts\LibraryResolver;
+use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\User;
 use App\Services\InstallationResetter;
@@ -168,6 +169,27 @@ class LibraryResolverTest extends TestCase
         }
 
         $this->assertNotContains('illuminate:queue:restart', $written);
+    }
+
+    public function test_a_fetch_held_back_by_the_limit_is_requeued_for_its_library(): void
+    {
+        $this->libraries()->use(null);
+        $limited = new Library('alpha', $this->alpha->database, $this->alpha->storage, [], new UsageLimits(concurrentFetches: 1));
+        $this->libraries()->use($limited);
+        $item = Item::factory()->create();
+        $held = Cache::lock('docket:fetch-slot:0', 60);
+        $this->assertTrue($held->get());
+        $before = DB::connection('sqlite')->table('jobs')->count();
+
+        $job = new FetchItemContent($item);
+        $job->middleware()[1]->handle($job, fn () => $this->fail('The fetch ran over the limit.'));
+        $held->release();
+
+        $this->libraries()->use(null);
+        $queued = DB::connection('sqlite')->table('jobs')->orderByDesc('id')->first();
+        $this->assertSame($before + 1, DB::connection('sqlite')->table('jobs')->count());
+        $this->assertSame('alpha', json_decode($queued->payload, true)[Libraries::PAYLOAD_KEY]);
+        $this->assertEqualsWithDelta(time() + 30, $queued->available_at, 5);
     }
 
     public function test_binding_a_resolver_turns_hosted_mode_on(): void

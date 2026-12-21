@@ -28,7 +28,7 @@ class LimitConcurrentFetches
      */
     public function handle(FetchItemContent $job, Closure $next): void
     {
-        for ($slot = 0; $slot < max(1, $this->limit); $slot++) {
+        for ($slot = 0; $slot < $this->limit; $slot++) {
             $lock = Cache::lock('docket:fetch-slot:'.$slot, $job->timeout + 60);
 
             if ($lock->get()) {
