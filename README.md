@@ -57,6 +57,9 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Pocket import**: upload Pocket's export ZIP (or a CSV from it), or use
   `php artisan docket:import-pocket`. Dates, tags and Inbox/archive status
   are kept; extraction is queued at a gentle rate. Re-running it is safe.
+- **Docket import**: upload another Docket's JSON export to move a library,
+  with tags, lists, favourites, archive state, reading position and dates.
+  Articles are fetched again.
 - **Export**: CSV in Pocket's shape, and a full JSON export including the
   article text and HTML.
 

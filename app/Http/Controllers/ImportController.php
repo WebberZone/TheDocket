@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Jobs\ImportPocketCsv;
 use App\Models\Item;
+use App\Services\Import\FormatDetector;
 use App\Services\ImportResult;
 use App\Services\ImportStatus;
 use App\Services\PocketExportArchive;
@@ -34,6 +35,7 @@ class ImportController extends Controller
         return view('import.index', [
             'itemCount' => Item::query()->count(),
             'maxKb' => (int) config('docket.import.max_kb'),
+            'maxLargeKb' => (int) config('docket.import.max_large_kb'),
             'schedulerHealthy' => app(SchedulerHeartbeat::class)->isHealthy(),
             'importNeedsPage' => ! self::hasQueueWorker(),
             'syncQueue' => config('queue.default') === 'sync',
@@ -48,14 +50,15 @@ class ImportController extends Controller
      * thousands of them, more than one web request should try to handle.
      *
      * Pocket's ZIP is accepted as it downloaded: its CSV files are
-     * unpacked and checked here, then imported one after another.
+     * unpacked and checked here, then imported one after another. Other
+     * exports are recognised here and converted in the background.
      */
     public function store(Request $request, PocketImporter $importer, PocketExportArchive $archive, ImportStatus $status): RedirectResponse
     {
         $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt,zip', 'max:'.(int) config('docket.import.max_kb')],
+            'file' => ['required', 'file', 'mimes:csv,txt,zip,json', 'max:'.(int) max(config('docket.import.max_kb'), config('docket.import.max_large_kb'))],
         ], [
-            'file.mimes' => 'Upload the zip from Pocket\'s export, or the CSV inside it.',
+            'file.mimes' => 'Upload a Pocket export (zip or CSV) or a Docket JSON export.',
         ]);
 
         $file = $request->file('file');
@@ -89,7 +92,23 @@ class ImportController extends Controller
         $upload = (string) $file->getRealPath();
 
         try {
-            if (PocketExportArchive::isZip($upload)) {
+            $format = PocketExportArchive::isZip($upload) ? null : app(FormatDetector::class)->detect($upload);
+            $limit = (int) config($format?->large() ? 'docket.import.max_large_kb' : 'docket.import.max_kb');
+
+            if ($file->getSize() > $limit * 1024) {
+                throw new RuntimeException(sprintf('That file is larger than %d MB.', intdiv($limit, 1024)));
+            }
+
+            if ($format !== null) {
+                $folder = 'imports/'.Str::uuid();
+                $source = $file->storeAs($folder, 'source', 'local');
+
+                if ($source === false || ! $disk->exists($source)) {
+                    throw new RuntimeException('Docket could not store the upload. Check that storage/app is writable.');
+                }
+
+                $files = [['path' => $folder.'/rows.csv', 'offset' => 0, 'columns' => [], 'convert' => ['source' => $source, 'format' => $format->value]]];
+            } elseif (PocketExportArchive::isZip($upload)) {
                 // Only checked here (cheap: each CSV's first line). The
                 // CSV files are unpacked by the import's background slices,
                 // one at a time, so a large ZIP never holds this request.

@@ -21,3 +21,11 @@ Fetching the articles is separate. New articles are fetched in the background wi
 ## Export from Docket
 
 Use **Export CSV** or **Export JSON** on the Import & export page to download your saved link data. Keep separate backups of the SQLite database and stored images for a full restore.
+
+## Import from another Docket
+
+To move a library between installs, choose **Download JSON** on the old one and upload that file on the new one's **Import & export** page. Tags, lists, favourites, Inbox or archived status, reading position and saved dates come with it. Links already there, including any in the Trash, are not duplicated or changed, apart from gaining missing tags and lists.
+
+Article text and images are not copied: Docket fetches each article again, so a page that has since disappeared arrives as a link only. Keep the JSON file if you need the old text.
+
+For a file larger than your server accepts, use `php artisan docket:import path/to/docket.json`.

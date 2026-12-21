@@ -187,6 +187,8 @@ return [
         'spacing_seconds' => 10,
         // Upload cap for the CSV or Pocket's ZIP, in kilobytes (20 MB).
         'max_kb' => 20480,
+        // Upload cap for exports that carry article text, such as Docket's JSON.
+        'max_large_kb' => 204800,
         // The most CSV a ZIP may unpack to, in kilobytes (500 MB).
         'max_unzipped_kb' => 512000,
     ],

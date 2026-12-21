@@ -2,7 +2,9 @@
 
 namespace App\Jobs;
 
+use App\Enums\ImportFormat;
 use App\Http\Controllers\ImportController;
+use App\Services\Import\FormatDetector;
 use App\Services\ImportResult;
 use App\Services\ImportStatus;
 use App\Services\PocketExportArchive;
@@ -16,8 +18,8 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Imports a Pocket upload (a CSV, or each CSV from Pocket's ZIP in turn)
- * in the background, a slice at a time, from the checkpoint ImportStatus
+ * Imports an upload (a CSV, each CSV from Pocket's ZIP in turn, or another
+ * service's export turned into a CSV first) in the background, a slice at a time, from the checkpoint ImportStatus
  * keeps. Each slice saves a new checkpoint before it ends, so a process
  * killed part-way loses at most one slice, and re-reading those rows is
  * harmless: links already in Docket only gain tags.
@@ -156,6 +158,10 @@ class ImportPocketCsv implements ShouldQueue
                     [$file, $unpacked] = $this->unpack($file, $remaining, $unpacked, $result, $importer, $status);
                 }
 
+                if (isset($file['convert'])) {
+                    $file = $this->convert($file, $remaining, $unpacked, $result, $importer, $status);
+                }
+
                 $next = $importer->importRows($disk->path($file['path']), $file['offset'], $file['columns'], $result, $deadline, $fetchConnection);
 
                 if ($next !== null) {
@@ -226,6 +232,32 @@ class ImportPocketCsv implements ShouldQueue
         }
 
         return [$file, $unpacked];
+    }
+
+    /**
+     * Turn another service's export into the rows file, then save the
+     * checkpoint so it is done once.
+     *
+     * @since 0.22.0
+     *
+     * @param  array{path: string, offset: int, columns: array<string, int>, convert: array{source: string, format: string, options?: array<string, mixed>}}  $file
+     * @param  list<array<string, mixed>>  $remaining
+     * @return array{path: string, offset: int, columns: array<string, int>}
+     */
+    protected function convert(array $file, array $remaining, int $unpacked, ImportResult $result, PocketImporter $importer, ImportStatus $status): array
+    {
+        $disk = Storage::disk('local');
+        $convert = $file['convert'];
+        // Counted here only once: a restarted conversion starts from the
+        // checkpoint's counts again.
+        app(FormatDetector::class)->convert(ImportFormat::from($convert['format']), $disk->path($convert['source']), $disk->path($file['path']), $result, $convert['options'] ?? []);
+        [$columns, $offset] = $importer->header($disk->path($file['path']));
+        $file = ['path' => $file['path'], 'offset' => $offset, 'columns' => $columns];
+
+        $status->advance($this->sequence, ['file' => $file, 'remaining' => $remaining, 'unpacked' => $unpacked], $result);
+        $disk->delete($convert['source']);
+
+        return $file;
     }
 
     protected function recordFailure(ImportStatus $status, ImportResult $result, ?Throwable $exception): void

@@ -22,7 +22,10 @@ use Illuminate\Support\Facades\Storage;
  * until a slice has unpacked it; "unpacked" counts the bytes written so
  * far against the size cap.
  *
- * @phpstan-type FileToImport array{path: string, offset: int, columns: array<string, int>, zip?: string, entry?: string}
+ * Another service's export names the upload and its format under "convert"
+ * until a slice has turned it into the rows file at "path".
+ *
+ * @phpstan-type FileToImport array{path: string, offset: int, columns: array<string, int>, zip?: string, entry?: string, convert?: array{source: string, format: string, options?: array<string, mixed>}}
  * @phpstan-type Checkpoint array{file: FileToImport, remaining: list<FileToImport>, unpacked?: int}
  */
 class ImportStatus
@@ -169,7 +172,7 @@ class ImportStatus
         $disk = Storage::disk('local');
 
         foreach ([$checkpoint['file'], ...$checkpoint['remaining']] as $file) {
-            $disk->delete(array_filter([$file['path'], $file['zip'] ?? null]));
+            $disk->delete(array_filter([$file['path'], $file['zip'] ?? null, $file['convert']['source'] ?? null]));
             $folder = dirname($file['path']);
 
             // A ZIP's CSV files sit in a folder of their own.

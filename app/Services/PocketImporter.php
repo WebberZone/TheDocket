@@ -7,6 +7,7 @@ use App\Enums\ItemStatus;
 use App\Exceptions\InvalidUrlException;
 use App\Jobs\FetchItemContent;
 use App\Models\Item;
+use App\Models\ReadingList;
 use App\Models\Tag;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -212,8 +213,11 @@ class PocketImporter
                     ? Item::withTrashed()->find($seen[$normalised])
                     : Item::withTrashed()->where('normalized_url', $normalised)->first();
 
+                $lists = $this->listIds($value('docket_lists'));
+
                 if ($existing !== null) {
                     $existing->attachTagNames($tags);
+                    $existing->readingLists()->syncWithoutDetaching($lists);
                     $seen[$normalised] = $existing->id;
                     $result->existing++;
 
@@ -236,13 +240,18 @@ class PocketImporter
                     // Pocket uses the URL as the title for links it never
                     // managed to parse; leave those for the extractor.
                     'title' => $title !== '' && $title !== $url ? mb_substr($title, 0, 1000) : null,
-                    'source' => ItemSource::Pocket,
+                    'source' => $value('docket_format') === '' ? ItemSource::Pocket : ItemSource::Import,
                     'status' => $status,
-                    'archived_at' => $status === ItemStatus::Archived ? $added : null,
+                    'archived_at' => $status === ItemStatus::Archived ? $this->timestamp($value('docket_archived_at'), $added) : null,
                     'added_at' => $added,
+                    'is_favourite' => $value('docket_favourite') === '1',
+                    'favourited_at' => $value('docket_favourite') === '1' ? $this->timestamp($value('docket_favourited_at'), $added) : null,
+                    'read_progress' => (float) $value('docket_progress'),
+                    'last_read_at' => $value('docket_last_read_at') === '' ? null : $this->timestamp($value('docket_last_read_at')),
                 ]);
 
                 $item->attachTagNames($tags);
+                $item->readingLists()->syncWithoutDetaching($lists);
                 $seen[$normalised] = $item->id;
                 $result->created++;
                 $remaining = $remaining === null ? null : $remaining - 1;
@@ -260,6 +269,29 @@ class PocketImporter
         foreach ($created as $item) {
             $this->queueFetch($item, $result, $spacing, $connection);
         }
+    }
+
+    /**
+     * The reading lists named in a converted row, made if need be.
+     *
+     * @since 0.22.0
+     *
+     * @return list<int>
+     */
+    protected function listIds(string $json): array
+    {
+        $names = $json === '' ? [] : json_decode($json, true);
+        $ids = [];
+
+        foreach (is_array($names) ? $names : [] as $name) {
+            $name = is_string($name) ? mb_substr(trim($name), 0, 100) : '';
+
+            if ($name !== '') {
+                $ids[] = ReadingList::query()->firstOrCreate(['name' => $name])->id;
+            }
+        }
+
+        return $ids;
     }
 
     protected function queueFetch(Item $item, ImportResult $result, int $spacing, string $connection): void
@@ -301,12 +333,12 @@ class PocketImporter
         return $columns;
     }
 
-    protected function timestamp(string $value): Carbon
+    protected function timestamp(string $value, ?Carbon $otherwise = null): Carbon
     {
         if (ctype_digit($value) && (int) $value > 0) {
             return Carbon::createFromTimestamp((int) $value);
         }
 
-        return now();
+        return $otherwise ?? now();
     }
 }

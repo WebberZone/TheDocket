@@ -13,9 +13,12 @@
     <div class="py-8">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
             <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 class="text-lg font-medium text-slate-900">{{ __('Import from Pocket') }}</h2>
+                <h2 class="text-lg font-medium text-slate-900">{{ __('Import') }}</h2>
                 <p class="mt-1 text-sm text-slate-600">
                     {{ __('Upload the zip from Pocket\'s export as it downloaded, or a CSV from inside it (columns: title, url, time_added, tags, status). Every CSV in the zip is imported; the annotations are not. Each link keeps its saved date, tags and Inbox or archived status. Importing the same file again is safe: links already here are skipped, apart from gaining any tags they were missing.') }}
+                </p>
+                <p class="mt-2 text-sm text-slate-600">
+                    {{ __('To move from another Docket, upload its JSON export. Tags, lists, favourites, Inbox or archived status, reading position and saved dates come with it. Links already here, including any in the Trash, only gain missing tags and lists. Articles are fetched again rather than copied.') }}
                 </p>
                 <p class="mt-2 text-sm text-slate-600">
                     {{ __('Articles are fetched in the background, one every :seconds seconds, so a big import takes a while to fill in.', ['seconds' => settings('import.spacing_seconds')]) }}
@@ -56,10 +59,10 @@
                 <form method="post" action="{{ route('import.store') }}" enctype="multipart/form-data" class="mt-5 space-y-4">
                     @csrf
                     <div>
-                        <label for="file" class="block text-sm font-medium text-slate-700">{{ __('Pocket export (zip or CSV)') }}</label>
-                        <input id="file" name="file" type="file" accept=".zip,.csv,application/zip,text/csv" required
+                        <label for="file" class="block text-sm font-medium text-slate-700">{{ __('Export file') }}</label>
+                        <input id="file" name="file" type="file" accept=".zip,.csv,.json,application/zip,text/csv,application/json" required
                             class="mt-1 block w-full text-sm text-slate-700 file:mr-4 file:rounded-md file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-medium hover:file:bg-slate-200">
-                        <p class="mt-1 text-xs text-slate-500">{{ __('Up to :size MB. Command-line alternative: php artisan docket:import-pocket path/to/pocket.zip', ['size' => round($maxKb / 1024)]) }}</p>
+                        <p class="mt-1 text-xs text-slate-500">{{ __('Pocket files up to :size MB, JSON up to :large MB, subject to your server\'s upload limit. Command-line alternatives: php artisan docket:import-pocket or docket:import.', ['size' => round($maxKb / 1024), 'large' => round($maxLargeKb / 1024)]) }}</p>
                         <x-input-error class="mt-2" :messages="$errors->get('file')" />
                     </div>
                     <x-primary-button>{{ __('Import') }}</x-primary-button>
