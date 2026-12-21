@@ -225,4 +225,19 @@ class GenericImportTest extends TestCase
 
         unlink($path);
     }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_a_file_without_a_header_keeps_its_first_link(): void
+    {
+        $this->upload('links.txt', "\u{FEFF}https://example.com/first\nhttps://example.com/second\n")->assertRedirect('/import/columns');
+        $page = $this->get('/import/columns')->assertSee('Column 1');
+        $this->assertSame(['url' => 0], $page->viewData('guess'));
+
+        $this->post('/import/columns', ['columns' => ['url' => '0']])->assertSessionHasNoErrors();
+
+        $this->assertSame(2, Item::query()->count());
+        $this->assertSame('https://example.com/first', $this->item('/first')->url);
+    }
 }

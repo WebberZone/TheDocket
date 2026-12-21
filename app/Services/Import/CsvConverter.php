@@ -29,11 +29,13 @@ class CsvConverter implements ImportConverter
     private const YES = ['1', 'true', 'yes'];
 
     /**
-     * The header row, the delimiter it uses and the first few rows.
+     * The header row, the delimiter it uses, the first few rows and the
+     * guessed columns. A file whose first row holds a link has no header:
+     * its names are blank and that row is data.
      *
      * @since 0.22.0
      *
-     * @return array{header: list<string>, delimiter: string, sample: list<list<string>>}
+     * @return array{header: list<string>, delimiter: string, sample: list<list<string>>, guess: array<string, int>}
      *
      * @throws RuntimeException when there is no usable header
      */
@@ -42,14 +44,14 @@ class CsvConverter implements ImportConverter
         $handle = $this->open($path);
 
         try {
-            [$header, $delimiter] = $this->header($handle);
+            [$header, $delimiter, $guess] = $this->header($handle);
             $sample = [];
 
             while (count($sample) < $samples && ($row = $this->row($handle, $delimiter)) !== null) {
                 $sample[] = array_map(fn (string $value): string => mb_substr($value, 0, 120), $row);
             }
 
-            return ['header' => $header, 'delimiter' => $delimiter, 'sample' => $sample];
+            return ['header' => $header, 'delimiter' => $delimiter, 'sample' => $sample, 'guess' => $guess];
         } finally {
             fclose($handle);
         }
@@ -91,8 +93,8 @@ class CsvConverter implements ImportConverter
         $handle = $this->open($source);
 
         try {
-            [$header, $delimiter] = $this->header($handle);
-            $columns = (array) ($options['columns'] ?? self::guess($header));
+            [, $delimiter, $guess] = $this->header($handle);
+            $columns = (array) ($options['columns'] ?? $guess);
 
             if (! isset($columns['url'])) {
                 throw new RuntimeException('Choose which column holds the link.');
@@ -161,8 +163,10 @@ class CsvConverter implements ImportConverter
     }
 
     /**
+     * Read the header, leaving the handle at the first row of data.
+     *
      * @param  resource  $handle
-     * @return array{0: list<string>, 1: string}
+     * @return array{0: list<string>, 1: string, 2: array<string, int>}
      */
     private function header($handle): array
     {
@@ -190,7 +194,21 @@ class CsvConverter implements ImportConverter
             }
         }
 
-        return [array_map(fn (?string $name): string => $this->utf8(trim((string) $name)), $header), $delimiter];
+        $header = array_map(fn (?string $name): string => $this->utf8(trim((string) $name)), $header);
+        $links = preg_grep('~^https?://~i', $header) ?: [];
+
+        if ($links === []) {
+            return [$header, $delimiter, self::guess($header)];
+        }
+
+        rewind($handle);
+
+        // A byte order mark would otherwise stick to the first link.
+        if (fread($handle, 3) !== "\u{FEFF}") {
+            rewind($handle);
+        }
+
+        return [array_fill(0, count($header), ''), $delimiter, ['url' => (int) array_key_first($links)]];
     }
 
     /**

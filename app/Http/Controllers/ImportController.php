@@ -191,7 +191,7 @@ class ImportController extends Controller
             return redirect()->route('import.index')->withErrors(['file' => $e->getMessage()]);
         }
 
-        return view('import.columns', $preview + ['guess' => CsvConverter::guess($preview['header'])]);
+        return view('import.columns', $preview);
     }
 
     /**
