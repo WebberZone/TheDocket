@@ -136,7 +136,7 @@
 
         <article>
             <header class="mb-8">
-                <h1 class="reader-title text-3xl font-bold leading-tight sm:text-4xl">{{ $item->displayTitle() }}</h1>
+                <h1 data-listen-text class="reader-title text-3xl font-bold leading-tight sm:text-4xl">{{ $item->displayTitle() }}</h1>
 
                 <p class="reader-muted mt-3 flex flex-wrap gap-x-2 font-sans text-sm">
                     <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:opacity-80">
@@ -209,7 +209,8 @@
                         ]) }}
                     </p>
                 @endif
-                <div class="reader-content">
+                @include('items.partials.listen')
+                <div class="reader-content" data-listen-text>
                     {!! $item->content_html !!}
                 </div>
             @else

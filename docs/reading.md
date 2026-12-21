@@ -46,3 +46,9 @@ Docket saves your position in the article and restores it when you return, inclu
 Docket keeps the newest readable Inbox articles and their saved images on each device. See [Offline reading](/docs/offline-reading/) for setup and limits.
 
 Links inside an extracted article open in a new browser tab. Docket adds `noopener noreferrer nofollow` to those links for safety and privacy.
+
+## Listen to an article
+
+Choose **Listen** above an article to have it read aloud. You can pause, stop, and change the speed or voice. Docket remembers your place in each article in that browser.
+
+Only voices installed on your device are offered, so the article is not sent to a speech service. If **Listen** says there are no voices, add one in your device's speech settings.

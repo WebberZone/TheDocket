@@ -7,6 +7,7 @@ import behaviours from './behaviours';
 import bulkSelection from './bulk-selection';
 import { initCaptureShare } from './capture-share';
 import dialogs from './dialogs';
+import listen from './listen';
 import mediaProgress from './media-progress';
 import navigation from './navigation';
 import offline from './offline';
@@ -19,6 +20,7 @@ import updateProgress from './update-progress';
 window.Alpine = Alpine;
 
 Alpine.data('bulkSelection', bulkSelection);
+Alpine.data('listen', listen);
 Alpine.data('navigation', navigation);
 Alpine.data('reader', reader);
 Alpine.data('scrollToTop', scrollToTop);
