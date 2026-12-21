@@ -32,6 +32,14 @@
             'icon' => 'M12 6v6l4 2m6-2a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z'],
     ];
 
+    $emailInbox = app(\App\Services\Email\EmailInbox::class);
+    if ($emailInbox->available()) {
+        $position = array_search('import.index', array_column($navigation, 'route'), true);
+        array_splice($navigation, $position, 0, [['route' => 'email.index', 'pattern' => ['email.*'], 'label' => 'Email capture',
+            'count' => $emailInbox->pendingCount(),
+            'icon' => 'M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75']]);
+    }
+
     if (config('docket.hosted')) {
         $navigation = array_values(array_filter($navigation, static fn (array $item): bool => $item['route'] !== 'status'));
     }

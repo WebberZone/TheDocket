@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\EmailCapture;
 use App\Services\ImportStatus;
 use App\Services\SchedulerHeartbeat;
 use App\Services\Trash;
@@ -32,7 +33,7 @@ use Illuminate\Support\Facades\Schedule;
 | the web cron URL drains the queue inside the web request instead.
 |
 | Links that have been in the Trash for 30 days are removed hourly, as are
-| import uploads nobody started within a day.
+| import uploads nobody started within a day, and email captures after 30.
 |
 | Prune old backups first, then take the new one, then verify the newest
 | backup is fresh enough (emails if not).
@@ -55,6 +56,7 @@ if ($installed) {
     // library only: running the schedule for each one is the add-on's job.
     Schedule::call(fn () => app(Trash::class)->purgeExpired())->name('docket:empty-trash')->hourly();
     Schedule::call(fn () => app(ImportStatus::class)->discardPending(ImportStatus::PENDING_HOURS))->name('docket:purge-uploads')->hourly();
+    Schedule::call(fn () => EmailCapture::query()->where('created_at', '<=', now()->subDays(EmailCapture::RETENTION_DAYS))->delete())->name('docket:purge-email')->hourly();
 
     if (config('docket.updates.auto_check') && ! config('docket.hosted')) {
         Schedule::command('docket:check-updates')->dailyAt('06:15')->withoutOverlapping(1440);

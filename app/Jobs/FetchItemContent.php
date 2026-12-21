@@ -106,6 +106,14 @@ class FetchItemContent implements ShouldQueue
         ignore_user_abort(true);
 
         $item = $this->item;
+
+        // Nothing to fetch: the email was the article.
+        if ($item->isEmailArticle()) {
+            $item->forceFill(['fetch_status' => $item->hasArticle() ? FetchStatus::Fetched : FetchStatus::NoArticle, 'fetch_error' => null])->save();
+
+            return;
+        }
+
         $item->forceFill(['fetch_attempts' => $item->fetch_attempts + 1])->saveQuietly();
 
         try {

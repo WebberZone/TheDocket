@@ -4,6 +4,7 @@ use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\BulkItemController;
 use App\Http\Controllers\CaptureController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EmailCaptureController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\HighlightController;
 use App\Http\Controllers\HighlightExportController;
@@ -125,6 +126,19 @@ Route::middleware('auth')->group(
         Route::post('lists/bulk-delete', [ReadingListController::class, 'bulkDestroy'])->name('lists.bulk-destroy');
         Route::get('lists/{list}', [ReadingListController::class, 'show'])->whereNumber('list')->name('lists.show');
         Route::delete('lists/{list}', [ReadingListController::class, 'destroy'])->whereNumber('list')->name('lists.destroy');
+
+        Route::controller(EmailCaptureController::class)->prefix('email-capture')->name('email.')->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::post('captures/{capture}', 'save')->name('save');
+            Route::delete('captures/{capture}', 'dismiss')->name('dismiss');
+            // Who may put mail in front of the owner: confirm the password.
+            Route::middleware('password.confirm')->group(function (): void {
+                Route::post('settings', 'configure')->name('configure');
+                Route::post('token', 'token')->name('token');
+                Route::post('senders', 'addSender')->name('senders.store');
+                Route::delete('senders', 'removeSender')->name('senders.destroy');
+            });
+        });
 
         Route::get('import', [ImportController::class, 'index'])->name('import.index');
         Route::post('import', [ImportController::class, 'store'])->name('import.store')

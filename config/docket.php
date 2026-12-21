@@ -183,6 +183,11 @@ return [
     | few thousand saved links don't hammer the sites (or the queue worker)
     | all at once.
     */
+    // Largest message the email capture intake accepts.
+    'email' => [
+        'max_kb' => 2048,
+    ],
+
     'import' => [
         'spacing_seconds' => 10,
         // Upload cap for the CSV or Pocket's ZIP, in kilobytes (20 MB).

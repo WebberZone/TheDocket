@@ -60,6 +60,13 @@ use Illuminate\Support\Facades\Storage;
  */
 class Item extends Model
 {
+    /**
+     * Reserved by RFC 2606, so it can never resolve.
+     *
+     * @since 0.22.0
+     */
+    public const EMAIL_HOST = 'email.invalid';
+
     /** @use HasFactory<ItemFactory> */
     use HasFactory;
 
@@ -284,6 +291,16 @@ class Item extends Model
     public function originalUrl(): string
     {
         return $this->resolved_url ?: $this->url;
+    }
+
+    /**
+     * Whether this article came from an email and has no web page behind it.
+     *
+     * @since 0.22.0
+     */
+    public function isEmailArticle(): bool
+    {
+        return parse_url((string) $this->url, PHP_URL_HOST) === self::EMAIL_HOST;
     }
 
     public function isArchived(): bool

@@ -139,9 +139,13 @@
                 <h1 data-listen-text class="reader-title text-3xl font-bold leading-tight sm:text-4xl">{{ $item->displayTitle() }}</h1>
 
                 <p class="reader-muted mt-3 flex flex-wrap gap-x-2 font-sans text-sm">
-                    <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:opacity-80">
-                        {{ $item->site_name ?: $item->host() }} ↗
-                    </a>
+                    @if ($item->isEmailArticle())
+                        <span>{{ $item->site_name }}</span>
+                    @else
+                        <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:opacity-80">
+                            {{ $item->site_name ?: $item->host() }} ↗
+                        </a>
+                    @endif
                     @if ($item->author)
                         <span aria-hidden="true">·</span><span>{{ $item->author }}</span>
                     @endif
@@ -175,7 +179,7 @@
             @if (! $pending || settings('screenshots.enabled'))
                 <div class="mb-6 flex flex-wrap items-start gap-3 font-sans">
                     <a href="{{ route('items.images', $item) }}" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Manage images') }}</a>
-                    @if (! $pending)
+                    @if (! $pending && ! $item->isEmailArticle())
                         <form method="post" action="{{ route('items.retry', $item) }}" class="m-0">
                             @csrf
                             <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">
@@ -184,7 +188,7 @@
                         </form>
                     @endif
 
-                    @if (settings('screenshots.enabled'))
+                    @if (settings('screenshots.enabled') && ! $item->isEmailArticle())
                         <form method="post" action="{{ route('items.screenshot', $item) }}" class="m-0">
                             @csrf
                             <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">
@@ -244,7 +248,11 @@
             <footer class="reader-border mt-16 border-t pt-6 font-sans text-sm">
                 <p class="reader-muted">
                     {{ __('Saved :date.', ['date' => $item->added_at?->format('j F Y')]) }}
-                    <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer" class="break-all underline underline-offset-2">{{ $item->originalUrl() }}</a>
+                    @if ($item->isEmailArticle())
+                        {{ __('Received by email.') }}
+                    @else
+                        <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer" class="break-all underline underline-offset-2">{{ $item->originalUrl() }}</a>
+                    @endif
                 </p>
 
                 <details class="mt-6">
