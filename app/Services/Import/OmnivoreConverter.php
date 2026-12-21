@@ -76,7 +76,7 @@ class OmnivoreConverter implements ImportConverter
             }
 
             try {
-                $this->read($handle, $rows);
+                $this->read($handle, $rows, $result);
             } finally {
                 fclose($handle);
             }
@@ -114,22 +114,32 @@ class OmnivoreConverter implements ImportConverter
             $unmatched = $highlights;
 
             // The highlights of one link, read when its metadata is.
-            $find = function (string $slug) use ($zip, $highlights, &$unmatched, &$budget): array {
+            $find = function (string $slug, bool $deleted) use ($zip, $highlights, $result, &$unmatched, &$budget): array {
                 if (! isset($highlights[$slug], $unmatched[$slug])) {
+                    return [];
+                }
+
+                unset($unmatched[$slug]);
+
+                if ($deleted) {
+                    $result->highlightsDeleted++;
+
                     return [];
                 }
 
                 $copy = $this->unpack($zip, $highlights[$slug], min($budget, self::MAX_HIGHLIGHT_BYTES), $budget);
 
                 if ($copy === null) {
+                    $result->highlightsUnreadable++;
+
                     return [];
                 }
 
                 $found = $this->highlights((string) stream_get_contents($copy));
                 fclose($copy);
 
-                if ($found !== []) {
-                    unset($unmatched[$slug]);
+                if ($found === []) {
+                    $result->highlightsEmpty++;
                 }
 
                 return $found;
@@ -140,13 +150,13 @@ class OmnivoreConverter implements ImportConverter
                     ?? throw new RuntimeException('That zip unpacks to too much data to import.');
 
                 try {
-                    $this->read($copy, $rows, $find);
+                    $this->read($copy, $rows, $result, $find);
                 } finally {
                     fclose($copy);
                 }
             }
 
-            $result->highlights += count($unmatched);
+            $result->highlightsUnmatched += count($unmatched);
         } finally {
             $zip->close();
         }
@@ -236,15 +246,24 @@ class OmnivoreConverter implements ImportConverter
 
     /**
      * @param  resource  $handle
-     * @param  (Closure(string): list<array{quote: string, note: string}>)|null  $highlights
+     * @param  (Closure(string, bool): list<array{quote: string, note: string}>)|null  $highlights
      */
-    private function read($handle, ImportRows $rows, ?Closure $highlights = null): void
+    private function read($handle, ImportRows $rows, ImportResult $result, ?Closure $highlights = null): void
     {
         foreach ($this->reader->objects($handle) as $link) {
             $state = is_string($link['state'] ?? null) ? strtolower($link['state']) : '';
 
-            if ($state === 'deleted') {
+            $slug = is_string($link['slug'] ?? null) ? $link['slug'] : null;
+            $deleted = $state === 'deleted';
+            $found = $highlights !== null && $slug !== null ? $highlights($slug, $deleted) : [];
+
+            if ($deleted) {
                 continue;
+            }
+
+            // A link with no address makes no row, so nothing carries these.
+            if (! is_scalar($link['url'] ?? null) || trim((string) $link['url']) === '') {
+                $result->highlightsInvalid += count($found);
             }
 
             $labels = array_map(fn (mixed $label): mixed => is_array($label) ? ($label['name'] ?? null) : $label, (array) ($link['labels'] ?? []));
@@ -258,7 +277,7 @@ class OmnivoreConverter implements ImportConverter
                 'archived' => $state === 'archived' || ($link['isArchived'] ?? false) === true || ! empty($link['archivedAt']),
                 'progress' => is_numeric($progress) ? $progress / 100 : null,
                 'archived_at' => $link['archivedAt'] ?? null,
-                'highlights' => $highlights !== null && is_string($link['slug'] ?? null) ? $highlights($link['slug']) : [],
+                'highlights' => $found,
             ]);
         }
     }

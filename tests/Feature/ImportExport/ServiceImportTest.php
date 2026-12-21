@@ -3,9 +3,14 @@
 namespace Tests\Feature\ImportExport;
 
 use App\Jobs\FetchItemContent;
+use App\Models\Highlight;
 use App\Models\Item;
 use App\Models\User;
+use App\Services\Import\ImportRows;
+use App\Services\ImportResult;
 use App\Services\ImportStatus;
+use App\Services\PocketImporter;
+use App\Services\Usage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
@@ -115,8 +120,57 @@ class ServiceImportTest extends TestCase
         $this->assertSame(0.4, $a->read_progress);
         $this->assertSame(['one'], $a->tags()->pluck('name')->all());
         $this->assertSame([['a bold linked highlight', 'My note'], ['second line', null]], $a->highlights->map(fn ($h): array => [$h->quote, $h->note])->all());
-        $this->assertSame(1, app(ImportStatus::class)->current()['counts']['highlights']);
+        $this->assertSame(1, app(ImportStatus::class)->current()['counts']['highlightsUnmatched']);
         $this->assertSame([], Storage::disk('local')->allFiles('imports'));
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_every_reason_highlights_are_left_behind_is_counted(): void
+    {
+        $item = Item::factory()->create(['url' => 'https://example.com/full', 'normalized_url' => 'https://example.com/full']);
+        $now = now();
+        Highlight::query()->insert(array_map(fn (int $i): array => ['item_id' => $item->id, 'quote' => "q{$i}", 'prefix' => '', 'suffix' => '', 'created_at' => $now, 'updated_at' => $now], range(1, Highlight::MAX_PER_ITEM)));
+
+        $this->upload('export.zip', $this->zip([
+            'metadata_0.json' => (string) json_encode([
+                ['url' => 'https://example.com/full', 'slug' => 'full'],
+                ['url' => 'https://example.com/empty', 'slug' => 'empty'],
+                ['url' => 'https://example.com/gone', 'slug' => 'gone', 'state' => 'Deleted'],
+                ['url' => 'not a link', 'slug' => 'bad'],
+                ['slug' => 'none'],
+            ]),
+            'highlights/full.md' => '> one too many',
+            'highlights/empty.md' => 'no quote here',
+            'highlights/gone.md' => '> gone',
+            'highlights/bad.md' => "> a\n\n> b",
+            'highlights/none.md' => '> c',
+            'highlights/orphan.md' => '> nobody',
+        ]));
+
+        $counts = app(ImportStatus::class)->current()['counts'];
+        $this->assertSame([1, 1, 1, 3, 1], [$counts['highlightsCapped'], $counts['highlightsEmpty'], $counts['highlightsDeleted'], $counts['highlightsInvalid'], $counts['highlightsUnmatched']]);
+        $summary = ImportResult::fromArray($counts)->summary();
+        $this->assertStringContainsString('Highlight files of deleted links, not imported: 1.', $summary);
+        $this->assertStringContainsString('because their link was invalid: 3.', $summary);
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_highlights_of_links_over_the_limit_are_counted(): void
+    {
+        $this->mock(Usage::class, fn ($mock) => $mock->shouldReceive('itemsRemaining')->andReturn(0));
+        $path = tempnam(sys_get_temp_dir(), 'rows');
+        $rows = new ImportRows($path);
+        $rows->add(['url' => 'https://example.com/x', 'highlights' => [['quote' => 'a'], ['quote' => 'b']]]);
+        $rows->close();
+
+        $result = app(PocketImporter::class)->import($path);
+        unlink($path);
+
+        $this->assertSame(2, $result->highlightsLimited);
     }
 
     /**

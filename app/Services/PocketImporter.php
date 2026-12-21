@@ -202,6 +202,7 @@ class PocketImporter
                     $normalised = $this->normaliser->normalise($url);
                 } catch (InvalidUrlException) {
                     $result->invalid++;
+                    $result->highlightsInvalid += $this->countHighlights($value('docket_highlights'));
 
                     continue;
                 }
@@ -218,7 +219,7 @@ class PocketImporter
                 if ($existing !== null) {
                     $existing->attachTagNames($tags);
                     $existing->readingLists()->syncWithoutDetaching($this->listIds($value('docket_lists')));
-                    $this->addHighlights($existing, $value('docket_highlights'));
+                    $this->addHighlights($existing, $value('docket_highlights'), $result);
                     $seen[$normalised] = $existing->id;
                     $result->existing++;
 
@@ -227,6 +228,7 @@ class PocketImporter
 
                 if ($remaining === 0) {
                     $result->limited++;
+                    $result->highlightsLimited += $this->countHighlights($value('docket_highlights'));
 
                     continue;
                 }
@@ -255,7 +257,7 @@ class PocketImporter
 
                 $item->attachTagNames($tags);
                 $item->readingLists()->syncWithoutDetaching($this->listIds($value('docket_lists')));
-                $this->addHighlights($item, $value('docket_highlights'));
+                $this->addHighlights($item, $value('docket_highlights'), $result);
                 $seen[$normalised] = $item->id;
                 $result->created++;
                 $remaining = $remaining === null ? null : $remaining - 1;
@@ -302,11 +304,23 @@ class PocketImporter
     }
 
     /**
+     * How many highlights a converted row carries.
+     *
+     * @since 0.22.0
+     */
+    protected function countHighlights(string $json): int
+    {
+        $highlights = $json === '' ? [] : json_decode($json, true);
+
+        return is_array($highlights) ? count(array_filter($highlights, 'is_array')) : 0;
+    }
+
+    /**
      * The highlights carried in a converted row; ones already there are left.
      *
      * @since 0.22.0
      */
-    protected function addHighlights(Item $item, string $json): void
+    protected function addHighlights(Item $item, string $json, ImportResult $result): void
     {
         $highlights = $json === '' ? [] : json_decode($json, true);
 
@@ -320,7 +334,10 @@ class PocketImporter
                 $highlight['created_at'] = $seconds === '' ? null : Carbon::createFromTimestamp((int) $seconds);
             }
 
-            $item->addHighlight($highlight);
+            // Refused with a quote to keep: the article is full.
+            if ($item->addHighlight($highlight) === null && is_string($highlight['quote'] ?? null) && trim($highlight['quote']) !== '') {
+                $result->highlightsCapped++;
+            }
         }
     }
 

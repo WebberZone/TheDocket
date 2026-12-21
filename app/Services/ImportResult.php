@@ -15,37 +15,71 @@ final class ImportResult
     /** New links left out because a usage limit was reached. */
     public int $limited = 0;
 
-    /** Highlight files that were left behind. */
-    public int $highlights = 0;
+    /** Highlight files that matched no link. */
+    public int $highlightsUnmatched = 0;
+
+    /** Highlight files too large to read. */
+    public int $highlightsUnreadable = 0;
+
+    /** Highlight files of links deleted in the other service. */
+    public int $highlightsDeleted = 0;
+
+    /** Highlight files with no quoted passage in them. */
+    public int $highlightsEmpty = 0;
+
+    /** Highlights of links left out because of a usage limit. */
+    public int $highlightsLimited = 0;
+
+    /** Highlights of links with no valid address. */
+    public int $highlightsInvalid = 0;
+
+    /** Highlights beyond what one article holds. */
+    public int $highlightsCapped = 0;
+
+    /** Each way highlights are left behind, and how the summary words it. */
+    private const LEFT_BEHIND = [
+        'highlightsUnmatched' => 'Highlight files that matched no link: %d.',
+        'highlightsUnreadable' => 'Highlight files too large to read: %d.',
+        'highlightsDeleted' => 'Highlight files of deleted links, not imported: %d.',
+        'highlightsEmpty' => 'Highlight files with no quoted passage: %d.',
+        'highlightsLimited' => 'Highlights not imported because of this library\'s limit: %d.',
+        'highlightsInvalid' => 'Highlights not imported because their link was invalid: %d.',
+        'highlightsCapped' => 'Highlights not imported because an article holds at most 1,000: %d.',
+    ];
 
     /**
-     * @param  array{created?: int, existing?: int, invalid?: int, queued?: int, limited?: int, highlights?: int}  $counts
+     * @param  array<string, int>  $counts
      */
     public static function fromArray(array $counts): self
     {
         $result = new self();
-        $result->created = (int) ($counts['created'] ?? 0);
-        $result->existing = (int) ($counts['existing'] ?? 0);
-        $result->invalid = (int) ($counts['invalid'] ?? 0);
-        $result->queued = (int) ($counts['queued'] ?? 0);
-        $result->limited = (int) ($counts['limited'] ?? 0);
-        $result->highlights = (int) ($counts['highlights'] ?? 0);
+
+        foreach (['created', 'existing', 'invalid', 'queued', 'limited', ...array_keys(self::LEFT_BEHIND)] as $count) {
+            $result->{$count} = (int) ($counts[$count] ?? 0);
+        }
 
         return $result;
     }
 
     /**
-     * @return array{created: int, existing: int, invalid: int, queued: int, limited?: int, highlights?: int}
+     * @return array<string, int>
      */
     public function toArray(): array
     {
-        return [
+        $counts = [
             'created' => $this->created,
             'existing' => $this->existing,
             'invalid' => $this->invalid,
             'queued' => $this->queued,
-        ] + ($this->limited > 0 ? ['limited' => $this->limited] : [])
-            + ($this->highlights > 0 ? ['highlights' => $this->highlights] : []);
+        ];
+
+        foreach (['limited', ...array_keys(self::LEFT_BEHIND)] as $count) {
+            if ($this->{$count} > 0) {
+                $counts[$count] = $this->{$count};
+            }
+        }
+
+        return $counts;
     }
 
     public function summary(): string
@@ -64,8 +98,10 @@ final class ImportResult
             $summary .= sprintf(' %d not imported: this library has reached its limit.', $this->limited);
         }
 
-        if ($this->highlights > 0) {
-            $summary .= sprintf(' Highlights for %d %s could not be read or matched to a link, and were not imported.', $this->highlights, $this->highlights === 1 ? 'page' : 'pages');
+        foreach (self::LEFT_BEHIND as $count => $wording) {
+            if ($this->{$count} > 0) {
+                $summary .= ' '.sprintf($wording, $this->{$count});
+            }
         }
 
         return $summary;
