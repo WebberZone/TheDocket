@@ -18,7 +18,7 @@
                     {{ __('Upload the zip from Pocket\'s export as it downloaded, or a CSV from inside it (columns: title, url, time_added, tags, status). Every CSV in the zip is imported; the annotations are not. Each link keeps its saved date, tags and Inbox or archived status. Importing the same file again is safe: links already here are skipped, apart from gaining any tags they were missing.') }}
                 </p>
                 <p class="mt-2 text-sm text-slate-600">
-                    {{ __('To move from another Docket, upload its JSON export. Tags, lists, favourites, Inbox or archived status, reading position and saved dates come with it. Links already here, including any in the Trash, only gain missing tags and lists. Articles are fetched again rather than copied.') }}
+                    {{ __('To move from another Docket, upload its JSON export. Tags, lists, highlights and notes, favourites, Inbox or archived status, reading position and saved dates come with it. Links already here, including any in the Trash, only gain missing tags, lists and highlights. Articles are fetched again rather than copied.') }}
                 </p>
                 <p class="mt-2 text-sm text-slate-600">
                     {{ __('From a browser, Raindrop, Linkwarden or Karakeep, upload the bookmarks HTML file; folders become lists. From Instapaper, Readwise Reader or anything else, upload its CSV and choose which columns to use.') }}

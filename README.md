@@ -62,13 +62,15 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   `php artisan docket:import-pocket`. Dates, tags and Inbox/archive status
   are kept; extraction is queued at a gentle rate. Re-running it is safe.
 - **Docket import**: upload another Docket's JSON export to move a library,
-  with tags, lists, favourites, archive state, reading position and dates.
-  Articles are fetched again.
+  with tags, lists, highlights and notes, favourites, archive state, reading
+  position and dates. Articles are fetched again.
 - **Other imports**: bookmarks HTML files (folders become lists), and any CSV
   with a step to choose its columns. wallabag, Omnivore, Instapaper and
-  Raindrop exports keep tags, folders and read state where the file has them.
+  Raindrop exports keep tags, folders and read state where the file has them,
+  and Omnivore's highlights and notes come too.
 - **Export**: CSV in Pocket's shape, and a full JSON export including the
-  article text and HTML.
+  article text and HTML and your highlights and notes. Highlights and notes
+  also download as Markdown, for one article or the whole library.
 
 Saving a link that is already there works the way Pocket did: no
 duplicate, the item moves back to the top of the Inbox, and any new

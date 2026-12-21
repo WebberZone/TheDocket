@@ -15,7 +15,7 @@ notes: the release workflow extracts a version's section from it
 - Add keyboard shortcuts to the lists and the reader: `j` and `k` to move, `o` to open, `e` to archive, `f` to favourite, `t` to tag, `#` to delete, `/` to search and `?` for help. The help dialog can turn them off in that browser.
 - Add a Trash. Restore deleted links, or remove them for good, from the new **Trash** screen; links left there for 30 days are removed automatically.
 - Add **Listen** to the reader, which reads the article aloud with the voices installed on your device, with play, pause, stop, speed and voice choice. It remembers your place in each article in that browser.
-- Import Docket's own JSON export, keeping tags, lists, favourites, Inbox or archived status, reading position and saved dates, from the Import page or `php artisan docket:import`. The JSON export now includes each link's lists.
+- Import Docket's own JSON export, keeping tags, lists, highlights and notes, favourites, Inbox or archived status, reading position and saved dates, from the Import page or `php artisan docket:import`. The JSON export now includes each link's lists and highlights.
 - Import a bookmarks HTML file from a browser, Raindrop, Linkwarden or Karakeep, with folders as lists, or any CSV after choosing which columns hold the link, title, tags, folder, date, archived state and favourites.
 - Import wallabag's JSON export and Omnivore's export zip, keeping tags, archived state and saved dates, and Omnivore's highlights and notes. Instapaper and Raindrop exports fill in the CSV columns for you, with Archive and Starred folders setting that state.
 - A CSV upload nobody finishes choosing columns for is deleted when the next file arrives, or after a day, and uploads are rate limited.
