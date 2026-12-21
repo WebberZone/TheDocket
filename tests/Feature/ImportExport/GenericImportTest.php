@@ -203,4 +203,26 @@ class GenericImportTest extends TestCase
 
         $this->upload('a.csv', "Address\n")->assertTooManyRequests();
     }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_only_the_services_default_folders_are_special(): void
+    {
+        $folders = ['Later', 'New', 'Feed', 'Unread', 'Inbox', 'Unsorted', 'Archive', 'Archived', 'Starred'];
+        $csv = "url,folder\n".implode('', array_map(fn (string $folder): string => "https://example.com/{$folder},{$folder}\n", $folders));
+        $path = tempnam(sys_get_temp_dir(), 'docket');
+        file_put_contents($path, $csv);
+
+        $this->artisan('docket:import', ['file' => $path])->assertSuccessful();
+
+        foreach ($folders as $folder) {
+            $item = $this->item("/{$folder}");
+            $this->assertSame(in_array($folder, ['Later', 'New', 'Feed'], true) ? [$folder] : [], $item->readingLists()->pluck('name')->all(), $folder);
+            $this->assertSame(str_starts_with($folder, 'Archive'), $item->isArchived(), $folder);
+            $this->assertSame($folder === 'Starred', $item->is_favourite, $folder);
+        }
+
+        unlink($path);
+    }
 }

@@ -105,7 +105,7 @@ class CsvConverter implements ImportConverter
                 $place = mb_strtolower($folder);
 
                 // Instapaper and Readwise keep read and starred state as folder names.
-                $lists = in_array($place, ['', 'unread', 'inbox', 'unsorted', 'new', 'later', 'archive', 'archived', 'starred', 'feed'], true) ? [] : [$folder];
+                $lists = in_array($place, ['', 'unread', 'inbox', 'unsorted', 'archive', 'archived', 'starred'], true) ? [] : [$folder];
 
                 $rows->add([
                     'url' => $value('url'),

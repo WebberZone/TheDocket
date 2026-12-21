@@ -34,7 +34,7 @@ For a file larger than your server accepts, use `php artisan docket:import path/
 
 Upload a bookmarks HTML file, as browsers, Raindrop, Linkwarden and Karakeep export it. Folders become reading lists, nested ones named `Parent/Child`, and tags and saved dates are kept where the file has them.
 
-For any other CSV, for example from Instapaper or Readwise Reader, Docket asks which columns hold the link, title, tags, folder, saved date, archived state and favourite, with its best guess filled in. Folders called Archive or Starred set that state instead of making a list. Notes and highlights are not imported.
+For any other CSV, for example from Instapaper or Readwise Reader, Docket asks which columns hold the link, title, tags, folder, saved date, archived state and favourite, with its best guess filled in. A folder becomes a reading list, apart from these names, in any capitals: Archive and Archived archive the link, Starred makes it a favourite, and Unread, Inbox and Unsorted are ignored. Notes and highlights are not imported.
 
 Links already in your library are not duplicated. Each new link is fetched; if the page has gone, the link is still saved.
 
