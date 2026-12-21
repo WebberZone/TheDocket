@@ -11,6 +11,7 @@ use DOMXPath;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
+use Throwable;
 use ZipArchive;
 
 /**
@@ -37,12 +38,39 @@ class EpubBuilder
      *
      * @param  Collection<int, Item>  $items  each with an article
      * @return string the finished file's path, for the caller to delete
+     *
+     * @throws EpubException
      */
     public function build(string $title, Collection $items): string
     {
         $path = (string) tempnam(sys_get_temp_dir(), 'epub');
+
         $zip = new ZipArchive();
 
+        try {
+            $this->write($zip, $path, $title, $items);
+        } catch (Throwable $e) {
+            // An archive left open writes its file again when it is destroyed.
+            try {
+                $zip->unchangeAll();
+                @$zip->close();
+            } catch (Throwable) {
+                // It was never opened, or is already closed.
+            }
+
+            @unlink($path);
+
+            throw new EpubException('Docket could not make the book.', 0, $e);
+        }
+
+        return $path;
+    }
+
+    /**
+     * @param  Collection<int, Item>  $items
+     */
+    private function write(ZipArchive $zip, string $path, string $title, Collection $items): void
+    {
         if (! self::supported() || $zip->open($path, ZipArchive::OVERWRITE) !== true) {
             throw new RuntimeException('Docket could not make the book.');
         }
@@ -82,8 +110,6 @@ class EpubBuilder
         if (! $zip->close()) {
             throw new RuntimeException('Docket could not make the book: the server may be out of disk space.');
         }
-
-        return $path;
     }
 
     /**
@@ -91,7 +117,7 @@ class EpubBuilder
      *
      * @param  list<string>  $manifest
      */
-    private function body(Item $item, ZipArchive $zip, array &$manifest): string
+    protected function body(Item $item, ZipArchive $zip, array &$manifest): string
     {
         $document = new DOMDocument();
         $previous = libxml_use_internal_errors(true);

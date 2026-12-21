@@ -10,6 +10,7 @@ use App\Services\Epub\Kindle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\Mime\Email;
 use Tests\TestCase;
@@ -156,5 +157,27 @@ class EpubTest extends TestCase
         config(['docket.epub.max_kb' => 0]);
         $build(100);
         $this->assertSame(1, $builder->decoded);
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_a_book_that_cannot_be_made_leaves_nothing_behind(): void
+    {
+        $this->app->bind(EpubBuilder::class, fn () => new class() extends EpubBuilder
+        {
+            protected function body(Item $item, ZipArchive $zip, array &$manifest): string
+            {
+                throw new RuntimeException('Disk gone.');
+            }
+        });
+        $item = $this->article('Broken');
+        $this->put('/kindle', ['kindle_email' => 'me@kindle.com']);
+        $before = glob(sys_get_temp_dir().'/epu*');
+
+        $this->get(route('items.epub', $item))->assertRedirect()->assertSessionHas('status', 'The book could not be made.');
+        $this->post(route('items.kindle', $item))->assertRedirect()->assertSessionHas('status', 'The book could not be made, so nothing was sent.');
+
+        $this->assertSame($before, glob(sys_get_temp_dir().'/epu*'));
     }
 }

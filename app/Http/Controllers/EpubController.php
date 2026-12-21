@@ -6,6 +6,7 @@ use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Tag;
 use App\Services\Epub\EpubBuilder;
+use App\Services\Epub\EpubException;
 use App\Services\Epub\Kindle;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -32,7 +33,7 @@ class EpubController extends Controller
     /**
      * @since 0.22.0
      */
-    public function item(Item $item): BinaryFileResponse
+    public function item(Item $item): BinaryFileResponse|RedirectResponse
     {
         return $this->download($item->displayTitle(), $this->articles([$item->id]));
     }
@@ -40,7 +41,7 @@ class EpubController extends Controller
     /**
      * @since 0.22.0
      */
-    public function readingList(ReadingList $list): BinaryFileResponse
+    public function readingList(ReadingList $list): BinaryFileResponse|RedirectResponse
     {
         return $this->download($list->name, $this->articles($list->items()->pluck('items.id')->all()));
     }
@@ -48,7 +49,7 @@ class EpubController extends Controller
     /**
      * @since 0.22.0
      */
-    public function tag(Tag $tag): BinaryFileResponse
+    public function tag(Tag $tag): BinaryFileResponse|RedirectResponse
     {
         return $this->download($tag->name, $this->articles(Item::query()->tagged($tag)->pluck('items.id')->all()));
     }
@@ -111,10 +112,23 @@ class EpubController extends Controller
     /**
      * @param  Collection<int, Item>  $items
      */
-    private function download(string $title, Collection $items): BinaryFileResponse
+    private function download(string $title, Collection $items): BinaryFileResponse|RedirectResponse
     {
-        return response()->download($this->builder->build($title, $items), $this->filename($title), ['Content-Type' => 'application/epub+zip'])
+        try {
+            $path = $this->builder->build($title, $items);
+        } catch (EpubException $e) {
+            return $this->failed($e, 'The book could not be made.');
+        }
+
+        return response()->download($path, $this->filename($title), ['Content-Type' => 'application/epub+zip'])
             ->deleteFileAfterSend();
+    }
+
+    private function failed(EpubException $e, string $message): RedirectResponse
+    {
+        Log::warning('Could not make a book.', ['exception' => ($e->getPrevious() ?? $e)::class]);
+
+        return back()->with('status', $message);
     }
 
     /**
@@ -133,7 +147,11 @@ class EpubController extends Controller
             return back()->with('status', 'Outgoing email is not set up, so nothing was sent.');
         }
 
-        $path = $this->builder->build($title, $items);
+        try {
+            $path = $this->builder->build($title, $items);
+        } catch (EpubException $e) {
+            return $this->failed($e, 'The book could not be made, so nothing was sent.');
+        }
 
         try {
             if (filesize($path) > (int) config('docket.epub.max_kb') * 1024) {
