@@ -354,4 +354,19 @@ class EmailCaptureTest extends TestCase
         $this->assertFalse($item->trashed());
         $this->assertFalse($item->isArchived());
     }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_an_email_article_is_never_screenshotted(): void
+    {
+        $item = Item::factory()->create(['url' => 'https://email.invalid/abc', 'normalized_url' => 'https://email.invalid/abc']);
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('items.screenshot', $item))
+            ->assertSessionHas('status', 'This article came by email, so there is no web page to capture.');
+
+        Queue::assertNothingPushed();
+        $this->assertNull($item->refresh()->screenshot_status);
+    }
 }
