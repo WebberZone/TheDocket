@@ -7,7 +7,9 @@ use RuntimeException;
 
 /**
  * Docket's own JSON export. Article text is not carried over: each link is
- * fetched again, so it passes the sanitiser and its images are stored.
+ * fetched again, so it passes the sanitiser and its images are stored. An
+ * article that came by email has nowhere to be fetched from, so its HTML is
+ * carried, to be sanitised again.
  *
  * @since 0.22.0
  */
@@ -30,7 +32,12 @@ class DocketJsonConverter implements ImportConverter
             foreach ($this->reader->objects($handle) as $item) {
                 $strings = fn (mixed $values): array => array_values(array_filter((array) $values, 'is_string'));
 
+                $email = ($item['source'] ?? '') === 'email' && is_string($item['content_html'] ?? null)
+                    ? ['html' => $item['content_html'], 'site_name' => is_string($item['site_name'] ?? null) ? $item['site_name'] : '']
+                    : null;
+
                 $rows->add([
+                    'email' => $email,
                     'url' => $item['url'] ?? '',
                     'title' => $item['title'] ?? '',
                     'added_at' => $item['added_at'] ?? null,

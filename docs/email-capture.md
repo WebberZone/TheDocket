@@ -7,7 +7,7 @@ description: Email a link or forward a newsletter to Docket, and set up the mail
 
 Send or forward a message to your capture address from one of your verified addresses. Docket does not save anything yet: open **Email capture**, tick the links you want, or **Save the email itself as an article** for a newsletter, and choose **Save to Inbox**. **Dismiss** removes a message. Anything left is removed after 30 days.
 
-Unsubscribe, preferences and sharing links are left out. Attachments and images in the email are ignored, and nothing in it is fetched until you save a link. An article saved from an email is not included in an import of Docket's JSON export on another install, because there is no page to fetch it from again.
+Unsubscribe, preferences and sharing links are left out. Attachments and images in the email are ignored, and nothing in it is fetched until you save a link. An article saved from an email has no page to fetch again, so Docket's JSON export carries its text, and importing that file restores it after sanitising it once more. The CSV export holds only its placeholder address.
 
 ## Set up Cloudflare Email Routing
 

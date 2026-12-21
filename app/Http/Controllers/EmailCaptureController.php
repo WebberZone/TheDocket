@@ -2,20 +2,18 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\FetchStatus;
 use App\Enums\ItemSource;
 use App\Exceptions\InvalidUrlException;
 use App\Exceptions\UsageLimitReached;
 use App\Models\EmailCapture;
 use App\Models\Item;
+use App\Services\Email\EmailArticle;
 use App\Services\Email\EmailInbox;
-use App\Services\HtmlSanitiser;
 use App\Services\ItemSaver;
 use App\Services\Usage;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -160,22 +158,12 @@ class EmailCaptureController extends Controller
 
             $usage->assertCanSave();
 
-            $text = HtmlSanitiser::toText((string) $capture->html);
-            $words = HtmlSanitiser::wordCount($text);
-
             $fields = [
                 'url' => $url,
                 'normalized_url' => $url,
                 'title' => $capture->subject !== '' ? $capture->subject : 'Email from '.$capture->sender,
                 'site_name' => $capture->author ?? $capture->sender,
-                'source' => ItemSource::Email,
-                'content_html' => $capture->html,
-                'content_text' => $text,
-                'excerpt' => Str::limit(str_replace("\n", ' ', $text), 280),
-                'word_count' => $words,
-                'reading_time' => (int) max(1, ceil($words / max(1, (int) settings('words_per_minute')))),
-                'fetch_status' => FetchStatus::Fetched,
-                'fetched_at' => now(),
+                ...app(EmailArticle::class)->fields((string) $capture->html),
             ];
 
             try {

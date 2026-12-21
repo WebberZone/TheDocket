@@ -9,6 +9,7 @@ use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Tag;
+use App\Services\Email\EmailArticle;
 use App\Services\Import\ImportRows;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -234,7 +235,9 @@ class PocketImporter
                 $status = ItemStatus::fromPocket($value('status'));
                 $title = $value('title');
 
-                $item = Item::query()->create([
+                $email = $this->emailArticle($url, $value('docket_email'));
+
+                $item = Item::query()->create(array_merge([
                     'url' => $url,
                     'normalized_url' => $normalised,
                     // Pocket uses the URL as the title for links it never
@@ -248,7 +251,7 @@ class PocketImporter
                     'favourited_at' => $value('docket_favourite') === '1' ? $this->timestamp($value('docket_favourited_at'), $added) : null,
                     'read_progress' => (float) $value('docket_progress'),
                     'last_read_at' => $value('docket_last_read_at') === '' ? null : $this->timestamp($value('docket_last_read_at')),
-                ]);
+                ], $email));
 
                 $item->attachTagNames($tags);
                 $item->readingLists()->syncWithoutDetaching($this->listIds($value('docket_lists')));
@@ -256,6 +259,10 @@ class PocketImporter
                 $seen[$normalised] = $item->id;
                 $result->created++;
                 $remaining = $remaining === null ? null : $remaining - 1;
+
+                if ($email !== []) {
+                    continue;
+                }
 
                 if ($atomic) {
                     $this->queueFetch($item, $result, $spacing, $connection);
@@ -270,6 +277,28 @@ class PocketImporter
         foreach ($created as $item) {
             $this->queueFetch($item, $result, $spacing, $connection);
         }
+    }
+
+    /**
+     * The columns of an article that came by email, sanitised again. Only the
+     * reserved email address gets them: any other link is fetched.
+     *
+     * @since 0.22.0
+     *
+     * @return array<string, mixed>
+     */
+    protected function emailArticle(string $url, string $json): array
+    {
+        $data = $json === '' ? null : json_decode($json, true);
+
+        if (! is_array($data) || ! is_string($data['html'] ?? null) || parse_url($url, PHP_URL_HOST) !== Item::EMAIL_HOST) {
+            return [];
+        }
+
+        $article = app(EmailArticle::class);
+        $siteName = is_string($data['site_name'] ?? null) ? $data['site_name'] : '';
+
+        return $article->fields($article->clean($data['html'])) + ['site_name' => mb_substr($siteName, 0, 200) ?: null];
     }
 
     /**

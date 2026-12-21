@@ -32,12 +32,11 @@ class EmailReceiver
     /** An HTML body with this much text is offered as an article. */
     public const ARTICLE_TEXT = 1000;
 
-    private const MAX_HTML = 500000;
-
     public function __construct(
         private readonly EmailInbox $inbox,
         private readonly LinkExtractor $links,
         private readonly HtmlSanitiser $sanitiser,
+        private readonly EmailArticle $article,
     ) {}
 
     /**
@@ -103,7 +102,7 @@ class EmailReceiver
             return self::FULL;
         }
 
-        $html = $this->safeHtml($message->html());
+        $html = $this->article->clean($message->html());
         $text = HtmlSanitiser::toText($html);
         $subject = trim((string) preg_replace('/^(?:(?:fwd?|fw):\s*)+/i', '', $message->subject()));
 
@@ -214,21 +213,5 @@ class EmailReceiver
         $name = trim($match[1], " \t\"*");
 
         return $name === '' ? null : mb_substr($name, 0, 200);
-    }
-
-    /**
-     * Sanitised like any article, then without images (none may be loaded)
-     * and without links that would point back into Docket.
-     */
-    private function safeHtml(string $html): string
-    {
-        if ($html === '') {
-            return '';
-        }
-
-        $clean = $this->sanitiser->sanitise(mb_substr($html, 0, self::MAX_HTML));
-        $clean = (string) preg_replace('/<img\b[^>]*>/i', '', $clean);
-
-        return (string) preg_replace('/(<a\b[^>]*?)\shref="(?!https?:|mailto:)[^"]*"/i', '$1', $clean);
     }
 }
