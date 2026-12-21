@@ -5,6 +5,7 @@ namespace Tests\Feature\ImportExport;
 use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\User;
+use App\Services\ImportStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
@@ -149,5 +150,57 @@ class GenericImportTest extends TestCase
 
         $this->assertTrue($this->item('/i')->is_favourite);
         unlink($path);
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_only_the_newest_waiting_upload_is_kept(): void
+    {
+        $disk = Storage::disk('local');
+
+        foreach (['a', 'b', 'c'] as $name) {
+            $this->upload("{$name}.csv", "Address\nhttps://example.com/{$name}\n")->assertRedirect('/import/columns');
+        }
+
+        $this->assertCount(1, $disk->directories('imports'));
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_an_old_waiting_upload_is_purged_but_not_a_running_import(): void
+    {
+        $disk = Storage::disk('local');
+        $disk->put('imports/old/source', 'x');
+        $disk->put('imports/new/source', 'x');
+        $disk->put('imports/running/rows.csv', 'x');
+        foreach (['imports/old/source', 'imports/running/rows.csv'] as $path) {
+            touch($disk->path($path), now()->subHours(25)->getTimestamp());
+        }
+        app(ImportStatus::class)->start([['path' => 'imports/running/rows.csv', 'offset' => 0, 'columns' => []]]);
+        $disk->put('imports/old/source', 'x');
+        touch($disk->path('imports/old/source'), now()->subHours(25)->getTimestamp());
+        $disk->put('imports/new/source', 'x');
+
+        app(ImportStatus::class)->discardPending(ImportStatus::PENDING_HOURS);
+
+        $this->assertEqualsCanonicalizing(['imports/new/source', 'imports/running/rows.csv'], $disk->allFiles('imports'));
+
+        app(ImportStatus::class)->discardPending();
+
+        $this->assertSame(['imports/running/rows.csv'], $disk->allFiles('imports'));
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_uploads_are_throttled(): void
+    {
+        foreach (range(1, 10) as $i) {
+            $this->upload('a.csv', "Address\nhttps://example.com/a\n")->assertRedirect();
+        }
+
+        $this->upload('a.csv', "Address\n")->assertTooManyRequests();
     }
 }

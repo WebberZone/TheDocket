@@ -35,6 +35,7 @@ class ImportController extends Controller
     public function index(ImportStatus $status): View
     {
         $this->resumeStalledImport($status);
+        $status->discardPending(ImportStatus::PENDING_HOURS);
         $import = $status->current();
 
         return view('import.index', [
@@ -92,6 +93,9 @@ class ImportController extends Controller
         if ($status->isRunning()) {
             return back()->withErrors(['file' => self::ALREADY_RUNNING]);
         }
+
+        // Only the newest upload can still be waiting for its columns.
+        $status->discardPending();
 
         $disk = Storage::disk('local');
         $upload = (string) $file->getRealPath();

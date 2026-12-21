@@ -119,7 +119,8 @@ Route::middleware('auth')->group(
         Route::delete('lists/{list}', [ReadingListController::class, 'destroy'])->whereNumber('list')->name('lists.destroy');
 
         Route::get('import', [ImportController::class, 'index'])->name('import.index');
-        Route::post('import', [ImportController::class, 'store'])->name('import.store');
+        Route::post('import', [ImportController::class, 'store'])->name('import.store')
+            ->middleware('throttle:10,1,import-upload');
         Route::get('import/columns', [ImportController::class, 'columns'])->name('import.columns');
         Route::post('import/columns', [ImportController::class, 'storeColumns'])->name('import.columns.store');
 

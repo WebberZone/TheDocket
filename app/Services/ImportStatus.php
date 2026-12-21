@@ -38,6 +38,9 @@ class ImportStatus
      */
     public const STALE_AFTER_MINUTES = 15;
 
+    /** An upload nobody started is deleted after this long. */
+    public const PENDING_HOURS = 24;
+
     /**
      * Begin importing $files in order, discarding the leftovers of an
      * abandoned earlier import.
@@ -130,6 +133,38 @@ class ImportStatus
         $current = $this->current();
 
         return $current === null ? PHP_INT_MAX : (int) Carbon::parse($current['updated_at'])->diffInSeconds(now(), true);
+    }
+
+    /**
+     * Delete uploads still waiting for their columns, or left behind. The
+     * files of a running import and the command line's folders stay.
+     *
+     * @since 0.22.0
+     *
+     * @param  int|null  $olderThanHours  keep anything newer than this
+     */
+    public function discardPending(?int $olderThanHours = null): void
+    {
+        $disk = Storage::disk('local');
+        $current = $this->current();
+        $checkpoint = $current !== null && $current['state'] === 'running' ? ($current['checkpoint'] ?? null) : null;
+        $keep = $checkpoint === null ? [] : array_column([$checkpoint['file'], ...$checkpoint['remaining']], 'path');
+        $keepFolders = array_map('dirname', $keep);
+        $cutoff = $olderThanHours === null ? null : now()->subHours($olderThanHours)->getTimestamp();
+        $old = fn (array $files): bool => $cutoff === null
+            || array_filter($files, fn (string $path): bool => $disk->lastModified($path) > $cutoff) === [];
+
+        foreach ($disk->files('imports') as $path) {
+            if (! in_array($path, $keep, true) && $old([$path])) {
+                $disk->delete($path);
+            }
+        }
+
+        foreach ($disk->directories('imports') as $folder) {
+            if (! in_array($folder, $keepFolders, true) && ! str_starts_with(basename($folder), 'cli-') && $old($disk->allFiles($folder))) {
+                $disk->deleteDirectory($folder);
+            }
+        }
     }
 
     /**
