@@ -250,14 +250,14 @@ class FetchItemContentTest extends TestCase
 
     public function test_links_that_are_not_web_pages_are_recorded_as_failures(): void
     {
-        Http::fake([self::ARTICLE_URL => Http::response('%PDF-1.7', 200, ['Content-Type' => 'application/pdf'])]);
+        Http::fake([self::ARTICLE_URL => Http::response('PK', 200, ['Content-Type' => 'application/zip'])]);
         $item = $this->item();
 
         FetchItemContent::dispatchSync($item);
         $item->refresh();
 
         $this->assertSame(FetchStatus::Failed, $item->fetch_status);
-        $this->assertStringContainsString('application/pdf', (string) $item->fetch_error);
+        $this->assertStringContainsString('application/zip', (string) $item->fetch_error);
     }
 
     public function test_a_page_without_an_article_is_recorded_as_a_failure(): void

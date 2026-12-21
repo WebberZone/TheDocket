@@ -20,6 +20,17 @@
                 <p class="mt-3 text-xs text-slate-500">{{ __('If your bookmarks bar is hidden, turn it on in your browser settings first.') }}</p>
             </section>
 
+            <section aria-labelledby="pdf-heading" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+                <h2 id="pdf-heading" class="text-lg font-semibold text-slate-900">{{ __('Upload a PDF') }}</h2>
+                <p class="mt-2 text-sm text-slate-600">{{ __('Keep a PDF from your device. A link to a PDF can be saved like any other link. Text inside PDFs is not searched yet.') }}</p>
+                <form method="post" action="{{ route('pdfs.store') }}" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-center gap-3">
+                    @csrf
+                    <input name="pdf" type="file" accept="application/pdf,.pdf" required aria-label="{{ __('PDF file') }}" class="text-sm">
+                    <x-primary-button>{{ __('Upload') }}</x-primary-button>
+                </form>
+                <x-input-error class="mt-2" :messages="$errors->get('pdf')" />
+            </section>
+
             <section aria-labelledby="extensions-heading" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 id="extensions-heading" class="text-lg font-semibold text-slate-900">{{ __('Browser extensions') }}</h2>
                 <p class="mt-2 text-sm text-slate-600">{{ __('These extensions are being developed. There are no official store versions to install yet.') }}</p>

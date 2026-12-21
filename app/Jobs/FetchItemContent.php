@@ -14,6 +14,7 @@ use App\Services\HtmlSanitiser;
 use App\Services\ImageLocaliser;
 use App\Services\MediaIndex;
 use App\Services\PageCopies\PageCopies;
+use App\Services\Pdfs;
 use App\Services\Rules;
 use App\Services\ScreenshotDispatcher;
 use App\Services\ThumbnailService;
@@ -110,8 +111,8 @@ class FetchItemContent implements ShouldQueue
 
         $item = $this->item;
 
-        // Nothing to fetch: the email was the article.
-        if ($item->isEmailArticle()) {
+        // Nothing to fetch: the email or uploaded file is all there is.
+        if ($item->hasNoPage()) {
             $item->forceFill(['fetch_status' => $item->hasArticle() ? FetchStatus::Fetched : FetchStatus::NoArticle, 'fetch_error' => null])->save();
 
             return;
@@ -120,11 +121,19 @@ class FetchItemContent implements ShouldQueue
         $item->forceFill(['fetch_attempts' => $item->fetch_attempts + 1])->saveQuietly();
 
         try {
+            // Only an address that says it is a PDF gets the larger limit.
+            $isPdfAddress = str_ends_with(strtolower((string) parse_url($item->url, PHP_URL_PATH)), '.pdf');
             $response = $http->get(
                 $item->url,
-                max(1, (int) settings('fetch.max_kb')) * 1024,
+                max(1, (int) ($isPdfAddress ? config('docket.pdf.max_kb') : settings('fetch.max_kb'))) * 1024,
                 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5'
             );
+
+            if (Pdfs::looksLikePdf($response->body)) {
+                $this->keepPdf($response->body);
+
+                return;
+            }
 
             if (! $response->isHtml()) {
                 throw FetchFailedException::permanent(
@@ -296,6 +305,31 @@ class FetchItemContent implements ShouldQueue
         }
 
         $this->recordFailure('Extraction failed unexpectedly. Try again, or open the original link.');
+    }
+
+    /**
+     * The link is a PDF: keep the file. Its text is not read.
+     *
+     * @since 0.22.0
+     */
+    private function keepPdf(string $contents): void
+    {
+        $item = $this->item;
+
+        if (! app(Pdfs::class)->store($item, $contents)) {
+            $this->recordFailure('There is not enough storage left for this PDF. The original link still works.');
+
+            return;
+        }
+
+        $name = rawurldecode(pathinfo((string) parse_url($item->url, PHP_URL_PATH), PATHINFO_FILENAME));
+
+        if (trim((string) $item->title) === '' && $name !== '') {
+            $item->title = mb_substr(mb_scrub($name), 0, 1000);
+        }
+
+        $item->forceFill(['fetch_status' => FetchStatus::NoArticle, 'fetch_error' => null, 'fetched_at' => now()])->save();
+        $this->applyTitleRules($item);
     }
 
     protected function recordFailure(string $message): void

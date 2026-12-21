@@ -16,4 +16,5 @@ enum ItemSource: string
     case Import = 'import';
     case Email = 'email';
     case Feed = 'feed';
+    case Upload = 'upload';
 }

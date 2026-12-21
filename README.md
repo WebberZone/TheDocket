@@ -64,6 +64,8 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Rules**: tag or file links automatically by domain, title or address.
 - **Page copies** (optional): keep the original page as one file, with its
   styles and images, shown sandboxed so nothing in it can run.
+- **PDFs**: upload one or save a link to one (up to 20 MB, subject to PHP's
+  upload limit) and open it in your browser. Their text is not searched yet.
 - **Pocket import**: upload Pocket's export ZIP (or a CSV from it), or use
   `php artisan docket:import-pocket`. Dates, tags and Inbox/archive status
   are kept; extraction is queued at a gentle rate. Re-running it is safe.

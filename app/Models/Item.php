@@ -67,6 +67,13 @@ class Item extends Model
      */
     public const EMAIL_HOST = 'email.invalid';
 
+    /**
+     * Stands for the address of an uploaded PDF; nothing is ever fetched from it.
+     *
+     * @since 0.22.0
+     */
+    public const PDF_HOST = 'pdf.invalid';
+
     /** @use HasFactory<ItemFactory> */
     use HasFactory;
 
@@ -281,6 +288,11 @@ class Item extends Model
      */
     public function host(): string
     {
+        // Never show the reserved address standing in for one.
+        if ($this->hasNoPage()) {
+            return $this->isEmailArticle() ? 'Email' : 'PDF';
+        }
+
         $host = (string) parse_url($this->resolved_url ?: $this->url, PHP_URL_HOST);
 
         return (string) preg_replace('/^www\./i', '', $host);
@@ -302,6 +314,16 @@ class Item extends Model
     public function isEmailArticle(): bool
     {
         return parse_url((string) $this->url, PHP_URL_HOST) === self::EMAIL_HOST;
+    }
+
+    /**
+     * Whether there is no web page behind it: nothing to fetch, link to or copy.
+     *
+     * @since 0.22.0
+     */
+    public function hasNoPage(): bool
+    {
+        return $this->isEmailArticle() || parse_url((string) $this->url, PHP_URL_HOST) === self::PDF_HOST;
     }
 
     public function isArchived(): bool

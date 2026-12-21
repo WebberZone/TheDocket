@@ -12,6 +12,7 @@ notes: the release workflow extracts a version's section from it
 - Follow RSS and Atom feeds: new entries are saved to your Inbox, checked about once an hour. Import and export subscriptions as OPML.
 - Add **Rules** that give links a tag or a list by domain, title or address, as they are saved, or on demand for links already saved.
 - Keep a copy of the original page, with its styles and images in one file, for any link or (in **Settings → Fetching & images**) for every newly fetched one. It counts towards storage.
+- Keep PDFs: upload one from **Save to Docket**, or save a link to one, and open it in the browser. It counts towards storage. Text inside PDFs is not searched or highlighted.
 - Highlight passages in the reader and add notes to them. They stay through a fresh fetch of the article; one that can no longer be placed with certainty stays in the list without marking anything.
 - Download highlights and notes as Markdown, for one article from the reader or for the whole library from **Import & export**.
 - Email capture: email a link or forward a newsletter through your own mail route, such as a Cloudflare Email Worker, then choose what to save. Off until you turn it on, and only mail from addresses you have verified is accepted. Articles saved from email are restored when a Docket JSON export is imported.

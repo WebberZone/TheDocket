@@ -370,7 +370,7 @@ class EmailCaptureTest extends TestCase
 
         $this->actingAs(User::factory()->create())
             ->post(route('items.screenshot', $item))
-            ->assertSessionHas('status', 'This article came by email, so there is no web page to capture.');
+            ->assertSessionHas('status', 'There is no web page to capture for this item.');
 
         Queue::assertNothingPushed();
         $this->assertNull($item->refresh()->screenshot_status);

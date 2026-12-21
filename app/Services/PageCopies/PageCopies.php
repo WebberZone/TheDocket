@@ -35,7 +35,7 @@ class PageCopies
      */
     public function dispatch(Item $item): void
     {
-        if ($item->isEmailArticle()) {
+        if ($item->hasNoPage()) {
             return;
         }
 
@@ -53,7 +53,7 @@ class PageCopies
      */
     public function save(Item $item): void
     {
-        if ($item->isEmailArticle()) {
+        if ($item->hasNoPage()) {
             return;
         }
 

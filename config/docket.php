@@ -101,6 +101,11 @@ return [
         'seconds' => 90,
     ],
 
+    'pdf' => [
+        // Largest PDF uploaded or fetched, in kilobytes (20 MB).
+        'max_kb' => 20480,
+    ],
+
     'fetch' => [
         'user_agent' => env(
             'DOCKET_USER_AGENT',

@@ -42,7 +42,7 @@ class PageCopyController extends Controller
      */
     public function store(Item $item, PageCopies $copies): RedirectResponse
     {
-        abort_if($item->isEmailArticle(), 404);
+        abort_if($item->hasNoPage(), 404);
         $copies->dispatch($item);
 
         return redirect()->route('items.show', $item)->with('status', 'Copying the page. Reload in a minute to see it.');

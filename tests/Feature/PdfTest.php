@@ -1,0 +1,98 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\FetchStatus;
+use App\Models\Item;
+use App\Models\User;
+use App\Services\ItemSaver;
+use App\Services\Pdfs;
+use App\Services\Settings;
+use App\Support\UsageLimits;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/**
+ * PDF files.
+ *
+ * @since 0.22.0
+ */
+class PdfTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PDF = "%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF";
+
+    /**
+     * @since 0.22.0
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('local');
+        $this->actingAs(User::factory()->create());
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_an_uploaded_pdf_is_kept_once_and_served_without_fetching(): void
+    {
+        Queue::fake();
+        $upload = fn () => $this->post('/pdfs', ['pdf' => UploadedFile::fake()->createWithContent('My paper.pdf', self::PDF)]);
+
+        $upload()->assertSessionHasNoErrors()->assertRedirect();
+        $item = Item::query()->sole();
+        $this->assertSame('My paper', $item->title);
+        $item->archive();
+        $upload()->assertRedirect(route('items.show', $item));
+        $this->assertSame(1, Item::query()->count());
+        $this->assertFalse($item->refresh()->isArchived());
+
+        $response = $this->get(route('items.pdf', $item))->assertOk()->assertHeader('Content-Type', 'application/pdf');
+        $this->assertStringContainsString("default-src 'none'", (string) $response->headers->get('Content-Security-Policy'));
+        $this->assertSame(self::PDF, $response->streamedContent());
+        $this->get(route('items.show', $item))->assertSee('Open the PDF')->assertDontSee('pdf.invalid')->assertDontSee('Open the original');
+        $this->post(route('items.page.store', $item))->assertNotFound();
+        Queue::assertNothingPushed();
+
+        $item->forceDelete();
+        Storage::disk('local')->assertMissing(Pdfs::path($item));
+
+        $this->post('/pdfs', ['pdf' => UploadedFile::fake()->createWithContent('x.pdf', '<html>')])->assertSessionHasErrors('pdf');
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_a_saved_pdf_link_keeps_the_file_up_to_the_pdf_limit(): void
+    {
+        config(['docket.pdf.max_kb' => 8]);
+        app(Settings::class)->set('fetch.max_kb', 1);
+        Http::fake(['*' => Http::response(self::PDF.str_repeat(' ', 2048), 200, ['Content-Type' => 'application/pdf'])]);
+
+        $item = app(ItemSaver::class)->save('https://example.com/docs/Annual%20report.pdf')->item->refresh();
+
+        $this->assertSame(FetchStatus::NoArticle, $item->fetch_status);
+        $this->assertSame('Annual report', $item->title);
+        $this->assertGreaterThan(2048, $item->pdf_bytes);
+        Storage::disk('local')->assertExists(Pdfs::path($item));
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_a_pdf_that_does_not_fit_is_refused(): void
+    {
+        config(['docket.hosted' => true]);
+        $this->app->instance(UsageLimits::class, new UsageLimits(mediaBytes: 10));
+
+        $this->post('/pdfs', ['pdf' => UploadedFile::fake()->createWithContent('x.pdf', self::PDF)])->assertSessionHasErrors('pdf');
+
+        $this->assertSame(0, Item::withTrashed()->count());
+    }
+}

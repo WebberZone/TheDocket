@@ -16,8 +16,8 @@ class ScreenshotDispatcher
 
     public function dispatch(Item $item): string
     {
-        // An article from an email has no page, and its address stays here.
-        if ($item->isEmailArticle()) {
+        // An email or uploaded file has no page, and its address stays here.
+        if ($item->hasNoPage()) {
             return 'no-page';
         }
 

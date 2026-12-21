@@ -139,8 +139,8 @@
                 <h1 data-listen-text class="reader-title text-3xl font-bold leading-tight sm:text-4xl">{{ $item->displayTitle() }}</h1>
 
                 <p class="reader-muted mt-3 flex flex-wrap gap-x-2 font-sans text-sm">
-                    @if ($item->isEmailArticle())
-                        <span>{{ $item->site_name }}</span>
+                    @if ($item->hasNoPage())
+                        <span>{{ $item->isEmailArticle() ? $item->site_name : __('Uploaded PDF') }}</span>
                     @else
                         <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:opacity-80">
                             {{ $item->site_name ?: $item->host() }} ↗
@@ -179,7 +179,7 @@
             @if (! $pending || settings('screenshots.enabled'))
                 <div class="mb-6 flex flex-wrap items-start gap-3 font-sans">
                     <a href="{{ route('items.images', $item) }}" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Manage images') }}</a>
-                    @if (! $pending && ! $item->isEmailArticle())
+                    @if (! $pending && ! $item->hasNoPage())
                         <form method="post" action="{{ route('items.retry', $item) }}" class="m-0">
                             @csrf
                             <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">
@@ -188,7 +188,7 @@
                         </form>
                     @endif
 
-                    @if (! $pending && ! $item->isEmailArticle())
+                    @if (! $pending && ! $item->hasNoPage())
                         @if ($item->page_copy_at)
                             <a href="{{ route('items.page', $item) }}" target="_blank" rel="noopener" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Original page copy, :date', ['date' => \Illuminate\Support\Carbon::parse($item->page_copy_at)->format('j F Y')]) }}</a>
                         @endif
@@ -208,7 +208,7 @@
                         @endif
                     @endif
 
-                    @if (settings('screenshots.enabled') && ! $item->isEmailArticle())
+                    @if (settings('screenshots.enabled') && ! $item->hasNoPage())
                         <form method="post" action="{{ route('items.screenshot', $item) }}" class="m-0">
                             @csrf
                             <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">
@@ -224,6 +224,12 @@
                 </div>
             @endif
 
+            @if ($item->pdf_bytes > 0)
+                <p class="mb-6 font-sans">
+                    <a href="{{ route('items.pdf', $item) }}" target="_blank" rel="noopener" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Open the PDF') }}</a>
+                </p>
+            @endif
+
             @if ($item->hasArticle())
                 @if ($item->refreshFailed())
                     <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status">
@@ -237,7 +243,7 @@
                 <div class="reader-content" data-listen-text>
                     {!! $item->content_html !!}
                 </div>
-            @else
+            @elseif ($item->pdf_bytes === 0)
                 <div class="reader-panel rounded-lg border p-6 font-sans">
                     @if ($pending)
                         <p>{{ __('Docket is fetching this article. Reload this page in about a minute to check for it; some sites take longer.') }}</p>
@@ -256,10 +262,12 @@
                         <p class="reader-muted mt-4">{{ $item->excerpt }}</p>
                     @endif
 
-                    <div class="mt-5 flex flex-wrap items-center gap-4 text-sm">
-                        <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer"
-                            class="font-semibold underline underline-offset-2">{{ __('Open the original') }} ↗</a>
-                    </div>
+                    @unless ($item->hasNoPage())
+                        <div class="mt-5 flex flex-wrap items-center gap-4 text-sm">
+                            <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer"
+                                class="font-semibold underline underline-offset-2">{{ __('Open the original') }} ↗</a>
+                        </div>
+                    @endunless
                 </div>
             @endif
 
@@ -268,8 +276,8 @@
             <footer class="reader-border mt-16 border-t pt-6 font-sans text-sm">
                 <p class="reader-muted">
                     {{ __('Saved :date.', ['date' => $item->added_at?->format('j F Y')]) }}
-                    @if ($item->isEmailArticle())
-                        {{ __('Received by email.') }}
+                    @if ($item->hasNoPage())
+                        {{ $item->isEmailArticle() ? __('Received by email.') : __('Uploaded by you.') }}
                     @else
                         <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer" class="break-all underline underline-offset-2">{{ $item->originalUrl() }}</a>
                     @endif
