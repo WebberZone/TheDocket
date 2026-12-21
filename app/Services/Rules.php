@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\Item;
+use App\Models\ReadingList;
 use App\Models\Rule;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Tags and files links by the owner's rules. Rules only ever add.
@@ -40,6 +42,26 @@ class Rules
         $item->readingLists()->syncWithoutDetaching($lists);
 
         return $tags !== [] || $lists !== [];
+    }
+
+    /**
+     * Delete lists, keeping what else their rules do. A rule left with
+     * nothing to add goes too.
+     *
+     * @since 0.22.0
+     *
+     * @param  list<int>  $ids
+     * @return array{lists: int, rules: int} lists deleted, and rules changed or deleted
+     */
+    public function deleteLists(array $ids): array
+    {
+        return DB::transaction(function () use ($ids): array {
+            $rules = Rule::query()->whereIn('reading_list_id', $ids)->pluck('id');
+            $lists = ReadingList::query()->whereIn('id', $ids)->delete();
+            Rule::query()->whereIn('id', $rules)->whereNull('tag')->whereNull('reading_list_id')->delete();
+
+            return ['lists' => $lists, 'rules' => $rules->count()];
+        });
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Services\Import\ImportRows;
 use App\Services\InstallationResetter;
 use App\Services\ItemSaver;
 use App\Services\PocketImporter;
+use App\Services\Rules;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -91,8 +92,17 @@ class RuleTest extends TestCase
         $this->post('/rules', ['field' => 'title', 'value' => 'x'])->assertSessionHasErrors('tag');
         $list = ReadingList::query()->create(['name' => 'L']);
         Rule::query()->create(['field' => 'title', 'value' => 'x', 'reading_list_id' => $list->id]);
-        $list->delete();
-        $this->assertSame(0, Rule::query()->count());
+        $both = Rule::query()->create(['field' => 'domain', 'value' => 'example.com', 'tag' => 'kept', 'reading_list_id' => $list->id]);
+        $this->delete(route('lists.destroy', $list))->assertSessionHas('status', 'List deleted. Your saved links were kept. 2 rules that filed into them were changed or removed.');
+        $this->assertSame([$both->id], Rule::query()->pluck('id')->all());
+        $item = Item::factory()->create(['url' => 'https://example.com/a']);
+        app(Rules::class)->apply($item);
+        $this->assertSame(['kept'], $item->tags()->pluck('name')->all());
+
+        $other = ReadingList::query()->create(['name' => 'M']);
+        Rule::query()->create(['field' => 'title', 'value' => 'y', 'reading_list_id' => $other->id]);
+        $this->post(route('lists.bulk-destroy'), ['ids' => [$other->id]])->assertSessionHas('status', 'Deleted 1 list. Your saved links were kept. 1 rule that filed into it was changed or removed.');
+        $this->assertSame(1, Rule::query()->count());
 
         Rule::query()->create(['field' => 'title', 'value' => 'x', 'tag' => 't']);
         app(InstallationResetter::class)->resetContent();

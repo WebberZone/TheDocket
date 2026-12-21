@@ -14,7 +14,7 @@ return new class() extends Migration
             $table->string('field', 10);
             $table->string('value', 200);
             $table->string('tag', 100)->nullable();
-            $table->foreignId('reading_list_id')->nullable()->constrained()->cascadeOnDelete();
+            $table->foreignId('reading_list_id')->nullable()->constrained()->nullOnDelete();
             $table->timestamps();
         });
     }

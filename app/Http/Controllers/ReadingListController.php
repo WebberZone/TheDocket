@@ -4,9 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Item;
 use App\Models\ReadingList;
+use App\Services\Rules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class ReadingListController extends Controller
@@ -46,19 +46,16 @@ class ReadingListController extends Controller
     /**
      * Delete the selected lists. Their saved links are kept.
      */
-    public function bulkDestroy(Request $request): RedirectResponse
+    public function bulkDestroy(Request $request, Rules $rules): RedirectResponse
     {
         $data = $request->validate([
             'ids' => ['required', 'array', 'max:500'],
             'ids.*' => ['integer'],
         ]);
 
-        $count = 0;
-        DB::transaction(function () use ($data, &$count): void {
-            $count = ReadingList::query()->whereIn('id', $data['ids'])->delete();
-        });
+        $deleted = $rules->deleteLists(array_values(array_map(intval(...), $data['ids'])));
 
-        return redirect()->route('lists.index')->with('status', trans_choice('Deleted :count list. Your saved links were kept.|Deleted :count lists. Your saved links were kept.', $count));
+        return redirect()->route('lists.index')->with('status', trans_choice('Deleted :count list. Your saved links were kept.|Deleted :count lists. Your saved links were kept.', $deleted['lists']).$this->ruleNote($deleted['rules']));
     }
 
     public function show(Request $request, ReadingList $list): View
@@ -88,10 +85,18 @@ class ReadingListController extends Controller
         ]);
     }
 
-    public function destroy(ReadingList $list): RedirectResponse
+    public function destroy(ReadingList $list, Rules $rules): RedirectResponse
     {
-        DB::transaction(fn () => $list->delete());
+        $deleted = $rules->deleteLists([$list->id]);
 
-        return redirect()->route('lists.index')->with('status', 'List deleted. Your saved links were kept.');
+        return redirect()->route('lists.index')->with('status', 'List deleted. Your saved links were kept.'.$this->ruleNote($deleted['rules']));
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    private function ruleNote(int $count): string
+    {
+        return $count === 0 ? '' : ' '.trans_choice(':count rule that filed into it was changed or removed.|:count rules that filed into them were changed or removed.', $count);
     }
 }
