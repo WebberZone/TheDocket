@@ -37,3 +37,12 @@ Upload a bookmarks HTML file, as browsers, Raindrop, Linkwarden and Karakeep exp
 For any other CSV, for example from Instapaper or Readwise Reader, Docket asks which columns hold the link, title, tags, folder, saved date, archived state and favourite, with its best guess filled in. Folders called Archive or Starred set that state instead of making a list. Notes and highlights are not imported.
 
 Links already in your library are not duplicated. Each new link is fetched; if the page has gone, the link is still saved.
+
+## Import from Instapaper, Omnivore, wallabag or Raindrop
+
+- **Instapaper:** upload the CSV from its settings page and check the columns Docket picked. Links in Archive arrive archived, Starred links become favourites and other folders become lists.
+- **Raindrop:** upload its HTML export, or its CSV and check the columns. Collections become lists, nested ones named `Parent/Child`.
+- **wallabag:** upload the JSON export from **All articles**. Tags, archived and starred state and saved dates are kept.
+- **Omnivore:** upload the export ZIP as it downloaded. Labels become tags, and archived state, reading position and saved dates are kept where the export has them. Highlights are not imported; the result says how many links had some.
+
+Docket fetches each article again rather than using the copy in the export.

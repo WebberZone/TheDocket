@@ -15,8 +15,11 @@ final class ImportResult
     /** New links left out because a usage limit was reached. */
     public int $limited = 0;
 
+    /** Highlighted links whose highlights were left behind. */
+    public int $highlights = 0;
+
     /**
-     * @param  array{created?: int, existing?: int, invalid?: int, queued?: int, limited?: int}  $counts
+     * @param  array{created?: int, existing?: int, invalid?: int, queued?: int, limited?: int, highlights?: int}  $counts
      */
     public static function fromArray(array $counts): self
     {
@@ -26,12 +29,13 @@ final class ImportResult
         $result->invalid = (int) ($counts['invalid'] ?? 0);
         $result->queued = (int) ($counts['queued'] ?? 0);
         $result->limited = (int) ($counts['limited'] ?? 0);
+        $result->highlights = (int) ($counts['highlights'] ?? 0);
 
         return $result;
     }
 
     /**
-     * @return array{created: int, existing: int, invalid: int, queued: int, limited?: int}
+     * @return array{created: int, existing: int, invalid: int, queued: int, limited?: int, highlights?: int}
      */
     public function toArray(): array
     {
@@ -40,7 +44,8 @@ final class ImportResult
             'existing' => $this->existing,
             'invalid' => $this->invalid,
             'queued' => $this->queued,
-        ] + ($this->limited > 0 ? ['limited' => $this->limited] : []);
+        ] + ($this->limited > 0 ? ['limited' => $this->limited] : [])
+            + ($this->highlights > 0 ? ['highlights' => $this->highlights] : []);
     }
 
     public function summary(): string
@@ -57,6 +62,10 @@ final class ImportResult
 
         if ($this->limited > 0) {
             $summary .= sprintf(' %d not imported: this library has reached its limit.', $this->limited);
+        }
+
+        if ($this->highlights > 0) {
+            $summary .= sprintf(' Highlights on %d %s not imported: Docket has no highlights yet.', $this->highlights, $this->highlights === 1 ? 'link was' : 'links were');
         }
 
         return $summary;

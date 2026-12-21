@@ -97,7 +97,7 @@ class ImportController extends Controller
         $upload = (string) $file->getRealPath();
 
         try {
-            $format = PocketExportArchive::isZip($upload) ? null : app(FormatDetector::class)->detect($upload);
+            $format = app(FormatDetector::class)->detect($upload);
             $limit = (int) config($format?->large() ? 'docket.import.max_large_kb' : 'docket.import.max_kb');
 
             if ($file->getSize() > $limit * 1024) {

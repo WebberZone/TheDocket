@@ -24,6 +24,9 @@
                     {{ __('From a browser, Raindrop, Linkwarden or Karakeep, upload the bookmarks HTML file; folders become lists. From Instapaper, Readwise Reader or anything else, upload its CSV and choose which columns to use.') }}
                 </p>
                 <p class="mt-2 text-sm text-slate-600">
+                    {{ __('Upload wallabag\'s JSON export or Omnivore\'s export zip as they downloaded. Tags, Inbox or archived status and saved dates are kept, and wallabag\'s starred links become favourites. Highlights are not imported.') }}
+                </p>
+                <p class="mt-2 text-sm text-slate-600">
                     {{ __('Articles are fetched in the background, one every :seconds seconds, so a big import takes a while to fill in.', ['seconds' => settings('import.spacing_seconds')]) }}
                 </p>
                 @if ($syncQueue && ! config('docket.hosted'))
@@ -65,7 +68,7 @@
                         <label for="file" class="block text-sm font-medium text-slate-700">{{ __('Export file') }}</label>
                         <input id="file" name="file" type="file" accept=".zip,.csv,.json,.html,.htm,application/zip,text/csv,application/json,text/html" required
                             class="mt-1 block w-full text-sm text-slate-700 file:mr-4 file:rounded-md file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-medium hover:file:bg-slate-200">
-                        <p class="mt-1 text-xs text-slate-500">{{ __('CSV and Pocket files up to :size MB, JSON and HTML up to :large MB, subject to your server\'s upload limit. Command-line alternatives: php artisan docket:import-pocket or docket:import.', ['size' => round($maxKb / 1024), 'large' => round($maxLargeKb / 1024)]) }}</p>
+                        <p class="mt-1 text-xs text-slate-500">{{ __('CSV and Pocket files up to :size MB, JSON, HTML and Omnivore zips up to :large MB, subject to your server\'s upload limit. Command-line alternatives: php artisan docket:import-pocket or docket:import.', ['size' => round($maxKb / 1024), 'large' => round($maxLargeKb / 1024)]) }}</p>
                         <x-input-error class="mt-2" :messages="$errors->get('file')" />
                     </div>
                     <x-primary-button>{{ __('Import') }}</x-primary-button>

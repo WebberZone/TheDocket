@@ -16,6 +16,8 @@ class FormatDetector
 {
     private const HEAD_BYTES = 8192;
 
+    private const UNKNOWN_JSON = 'That JSON file is not an export Docket can read.';
+
     /** Headers Pocket's export, and Docket's CSV in its shape, can have. */
     private const POCKET_HEADERS = ['url', 'title', 'tags', 'status', 'time_added', 'cursor'];
 
@@ -31,16 +33,20 @@ class FormatDetector
         $head = (string) @file_get_contents($path, false, null, 0, self::HEAD_BYTES);
         $start = ltrim($head, "\u{FEFF} \t\r\n");
 
-        if ($start !== '' && ($start[0] === '{' || $start[0] === '[')) {
+        if ($start !== '' && $start[0] === '{') {
             if (preg_match('/"format"\s*:\s*"docket"/', $head) === 1) {
                 return ImportFormat::DocketJson;
             }
 
-            throw new RuntimeException('That JSON file is not an export Docket can read.');
+            throw new RuntimeException(self::UNKNOWN_JSON);
+        }
+
+        if ($start !== '' && $start[0] === '[') {
+            return $this->jsonArray($path);
         }
 
         if (str_starts_with($head, "PK\x03\x04")) {
-            return null;
+            return OmnivoreConverter::recognisesZip($path) ? ImportFormat::Omnivore : null;
         }
 
         if ($start !== '' && $start[0] === '<') {
@@ -52,6 +58,36 @@ class FormatDetector
         }
 
         return $this->isPocketCsv($head) ? null : ImportFormat::Csv;
+    }
+
+    /**
+     * wallabag and Omnivore both export a list, told apart by its fields.
+     */
+    private function jsonArray(string $path): ImportFormat
+    {
+        $handle = fopen($path, 'rb');
+
+        if ($handle === false) {
+            throw new RuntimeException('Could not read the import file.');
+        }
+
+        try {
+            foreach (app(JsonArrayReader::class)->objects($handle) as $first) {
+                if (array_key_exists('is_archived', $first) || array_key_exists('is_starred', $first)) {
+                    return ImportFormat::Wallabag;
+                }
+
+                if (isset($first['url']) && (isset($first['savedAt']) || isset($first['labels']) || isset($first['slug']))) {
+                    return ImportFormat::Omnivore;
+                }
+
+                break;
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        throw new RuntimeException(self::UNKNOWN_JSON);
     }
 
     /**
