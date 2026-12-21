@@ -6,6 +6,7 @@ use App\Jobs\Middleware\LimitConcurrentFetches;
 use App\Models\Item;
 use App\Services\PageCopies\PageCopies;
 use App\Services\Usage;
+use DateTimeInterface;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -27,9 +28,22 @@ class SavePageCopy implements ShouldBeUniqueUntilProcessing, ShouldQueue
     public bool $deleteWhenMissingModels = true;
 
     /** How long a queued copy stops another being queued, if it is never run. */
-    public int $uniqueFor = 3600;
+    public int $uniqueFor = 21600;
+
+    /** A copy that fails is not tried again; waiting for a slot is not a failure. */
+    public int $maxExceptions = 1;
 
     public function __construct(public Item $item) {}
+
+    /**
+     * Waiting for a fetch slot releases the job, so time limits it, not attempts.
+     *
+     * @since 0.22.0
+     */
+    public function retryUntil(): DateTimeInterface
+    {
+        return now()->addSeconds($this->uniqueFor);
+    }
 
     /**
      * @since 0.22.0

@@ -159,10 +159,13 @@ class PageCopyTest extends TestCase
         });
         $this->assertSame(1, $ran);
 
-        // With every slot busy the copy goes back on the queue, unique lock or not.
-        DB::table('jobs')->delete();
+        // With every slot busy the copy waits, still the only one queued.
         Cache::lock('docket:fetch-slot:0', 60)->get();
-        $limit->handle($job, fn () => $this->fail('Ran past the limit.'));
+        $this->artisan('queue:work', ['--once' => true])->assertSuccessful();
+        $this->assertSame(1, DB::table('jobs')->count());
+        $this->travel(1)->minutes();
+        $this->artisan('queue:work', ['--once' => true])->assertSuccessful();
+        SavePageCopy::dispatch($item);
         $this->assertSame(1, DB::table('jobs')->count());
     }
 }
