@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Enums\FetchStatus;
 use App\Enums\ItemSource;
 use App\Exceptions\FetchFailedException;
+use App\Exceptions\ResponseTooLargeException;
 use App\Jobs\Middleware\LimitConcurrentFetches;
 use App\Models\Item;
 use App\Models\Rule;
@@ -133,6 +134,13 @@ class FetchItemContent implements ShouldQueue
                 $this->keepPdf($response->body);
 
                 return;
+            }
+
+            // The larger limit was for a PDF, and this is not one.
+            $pageLimit = max(1, (int) settings('fetch.max_kb')) * 1024;
+
+            if (strlen($response->body) > $pageLimit) {
+                throw new ResponseTooLargeException('The page is larger than the '.number_format($pageLimit / 1024).' KB limit.', $pageLimit);
             }
 
             if (! $response->isHtml()) {

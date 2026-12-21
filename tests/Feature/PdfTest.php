@@ -95,4 +95,19 @@ class PdfTest extends TestCase
 
         $this->assertSame(0, Item::withTrashed()->count());
     }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_a_web_page_at_a_pdf_address_keeps_the_page_limit(): void
+    {
+        app(Settings::class)->set('fetch.max_kb', 1);
+        Http::fake(['*' => Http::response('<html><body>'.str_repeat('a', 2048).'</body></html>', 200, ['Content-Type' => 'text/html'])]);
+
+        $item = app(ItemSaver::class)->save('https://example.com/a.pdf')->item->refresh();
+
+        $this->assertSame(FetchStatus::Failed, $item->fetch_status);
+        $this->assertSame('The page is larger than the 1 KB limit.', $item->fetch_error);
+        $this->assertSame(0, $item->pdf_bytes);
+    }
 }
