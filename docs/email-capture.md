@@ -19,6 +19,8 @@ Use a subdomain such as `inbox.example.com`, so the mail records of your main do
 4. In Cloudflare, enable Email Routing for the subdomain and add a route for the capture address that sends to the Worker.
 5. In Docket, add your own email address, then send a message from it to the capture address with the code shown in the subject. The address shows as **Verified**.
 
+The Worker forwards the raw message, which carries the `Authentication-Results` header Cloudflare puts at the top. Do not send `message.headers.get('authentication-results')` instead: it joins that header with any the sender wrote.
+
 ```js
 export default {
   async email(message, env) {

@@ -154,6 +154,20 @@ class EmailCaptureTest extends TestCase
     /**
      * @since 0.22.0
      */
+    public function test_a_missing_result_is_refused_and_cloudflares_short_form_accepted(): void
+    {
+        $unsigned = (string) preg_replace('/^Authentication-Results: [^\r]*\r\n/', '', $this->mail('x', id: '2'));
+        $this->deliver($unsigned)->assertStatus(202);
+        // SPF alone says nothing about the From address.
+        $this->deliver($this->mail('x', auth: 'mx.cloudflare.net; spf=pass', id: '3'))->assertStatus(202);
+        $this->assertSame(0, EmailCapture::query()->count());
+
+        $this->deliver($this->mail('x', auth: 'mx.cloudflare.net; spf=pass; dkim=pass; dmarc=pass', id: '4'))->assertCreated();
+    }
+
+    /**
+     * @since 0.22.0
+     */
     public function test_an_address_is_verified_by_its_code(): void
     {
         $this->inbox->addSender('work@example.com');
@@ -164,6 +178,7 @@ class EmailCaptureTest extends TestCase
 
         $this->assertTrue($this->inbox->sender('work@example.com')['verified']);
         $this->assertSame(0, EmailCapture::query()->count());
+        $this->deliver($this->mail('now https://example.org/b', from: 'work@example.com', id: '9'))->assertCreated();
     }
 
     /**
@@ -192,6 +207,7 @@ class EmailCaptureTest extends TestCase
         config(['docket.hosted' => true]);
         $this->actingAs(User::factory()->create());
 
+        $this->get('/settings/reading')->assertOk()->assertDontSee('/email-capture');
         $this->get('/email-capture')->assertNotFound();
         $this->deliver($this->mail('x'))->assertNotFound();
     }
@@ -202,6 +218,7 @@ class EmailCaptureTest extends TestCase
     public function test_setup_needs_the_password_again(): void
     {
         $this->be(User::factory()->create());
+        $this->get('/settings/reading')->assertOk()->assertSee(route('email.index'));
 
         $this->post(route('email.token'))->assertRedirect(route('password.confirm'));
         $this->post(route('email.senders.store'), ['sender' => 'a@b.example'])->assertRedirect(route('password.confirm'));

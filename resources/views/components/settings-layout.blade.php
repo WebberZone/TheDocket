@@ -18,6 +18,11 @@
                             </x-nav-link>
                         </li>
                     @endforeach
+                    @if (app(\App\Services\Email\EmailInbox::class)->available())
+                        <li>
+                            <x-nav-link :href="route('email.index')" class="pb-3 pt-2">{{ __('Email capture') }}</x-nav-link>
+                        </li>
+                    @endif
                 </ul>
             </nav>
 

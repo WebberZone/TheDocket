@@ -160,7 +160,10 @@ class EmailReceiver
         $domain = preg_quote(substr((string) strrchr($from, '@'), 1), '/');
 
         foreach (explode(';', (string) preg_replace('/\([^()]*\)/', ' ', $results[0])) as $result) {
-            if (preg_match('/^\s*dmarc=pass\b/i', $result) === 1 && preg_match('/\bheader\.from=(?:[^\s;]*@)?'.$domain.'(?![\w.-])/i', $result) === 1) {
+            // DMARC is always about the From domain, so a server may leave
+            // header.from out; one that names a domain must name this one.
+            if (preg_match('/^\s*dmarc=pass\b/i', $result) === 1
+                && (stripos($result, 'header.from=') === false || preg_match('/\bheader\.from=(?:[^\s;]*@)?'.$domain.'(?![\w.-])/i', $result) === 1)) {
                 return true;
             }
 
