@@ -12,6 +12,7 @@ use App\Services\Trash;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -131,6 +132,23 @@ class TrashTest extends TestCase
         $this->assertSame(1, app(Trash::class)->purgeExpired());
         $this->assertModelMissing($old);
         $this->assertSoftDeleted($recent);
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_rolling_back_the_migration_removes_trashed_links_and_their_files(): void
+    {
+        $trashed = $this->item();
+        $kept = $this->item();
+        $trashed->delete();
+
+        (require database_path('migrations/2026_12_22_000001_add_deleted_at_to_items_table.php'))->down();
+
+        $this->assertFalse(Schema::hasColumn('items', 'deleted_at'));
+        $this->assertSame([$kept->id], DB::table('items')->pluck('id')->all());
+        Storage::disk('local')->assertMissing($trashed->storageDirectory().'/image.png');
+        Storage::disk('local')->assertExists($kept->storageDirectory().'/image.png');
     }
 
     /**
