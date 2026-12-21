@@ -39,7 +39,11 @@ test('the cursor stays within the list', () => {
     assert.equal(nextIndex(0, 1, 0), -1);
 });
 
-test('Option is let through only to type #', () => {
+test('Option and AltGr are let through only to type #', () => {
+    const altGr = { ctrlKey: true, altKey: true, getModifierState: (key) => key === 'AltGraph' };
+
+    assert.equal(actionFor(press('#', altGr)), 'delete');
+    assert.equal(actionFor(press('e', altGr)), null);
     assert.equal(actionFor(press('#', { altKey: true })), 'delete');
     assert.equal(actionFor(press('e', { altKey: true })), null);
     assert.equal(actionFor(press('#', { altKey: true, metaKey: true })), null);

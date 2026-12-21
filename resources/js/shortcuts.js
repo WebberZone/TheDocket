@@ -32,10 +32,11 @@ const TEXTLESS_INPUTS = ['checkbox', 'radio', 'button', 'submit', 'reset'];
  * with a modifier held, while typing, or while a dialog is open.
  */
 export function actionFor(event, { dialogOpen = false, enabled = true } = {}) {
-    // Some layouts need Option or Alt to type #.
-    const altHeld = event.altKey && event.key !== '#';
+    // Some layouts type # with Option, or with AltGr, which Windows reports as Ctrl+Alt.
+    const typedHash = event.key === '#' && (event.getModifierState?.('AltGraph') === true || (event.altKey && !event.ctrlKey));
+    const modified = (event.ctrlKey || event.altKey) && !typedHash;
 
-    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || altHeld || dialogOpen) {
+    if (event.defaultPrevented || event.isComposing || event.metaKey || modified || dialogOpen) {
         return null;
     }
 
