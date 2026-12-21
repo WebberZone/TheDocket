@@ -27,7 +27,7 @@ class ItemImageController extends Controller
     {
         $item = Item::query()->select('id')->findOrFail($itemId);
         $path = $item->storageDirectory().'/'.$relativePath;
-        $disk = Storage::disk(Item::DISK);
+        $disk = Storage::disk(Item::disk());
 
         abort_unless($disk->exists($path), 404);
 

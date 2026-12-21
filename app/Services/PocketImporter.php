@@ -189,6 +189,7 @@ class PocketImporter
         /** @var list<Item> $created */
         $created = DB::transaction(function () use ($rows, $columns, $result, &$seen, $atomic, $spacing, $connection): array {
             $created = [];
+            $remaining = app(Usage::class)->itemsRemaining();
 
             foreach ($rows as $row) {
                 $value = fn (string $column): string => trim((string) ($row[$columns[$column] ?? -1] ?? ''));
@@ -219,6 +220,12 @@ class PocketImporter
                     continue;
                 }
 
+                if ($remaining === 0) {
+                    $result->limited++;
+
+                    continue;
+                }
+
                 $added = $this->timestamp($value('time_added'));
                 $status = ItemStatus::fromPocket($value('status'));
                 $title = $value('title');
@@ -238,6 +245,7 @@ class PocketImporter
                 $item->attachTagNames($tags);
                 $seen[$normalised] = $item->id;
                 $result->created++;
+                $remaining = $remaining === null ? null : $remaining - 1;
 
                 if ($atomic) {
                     $this->queueFetch($item, $result, $spacing, $connection);

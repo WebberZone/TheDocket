@@ -13,9 +13,11 @@
             <a href="{{ route('items.index', ['fetch' => 'pending']) }}" class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:ring-teal-500">
                 <p class="text-sm font-medium text-slate-600">Waiting to fetch</p><p class="mt-2 text-3xl font-semibold">{{ $pendingCount }}</p>
             </a>
+            @unless (config('docket.hosted'))
             <a href="{{ route('status') }}" class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:ring-teal-500">
                 <p class="text-sm font-medium text-slate-600">System health</p><p class="mt-2 text-base font-semibold text-teal-800">View status</p>
             </a>
+            @endunless
         </section>
 
         <section class="grid grid-cols-1 gap-8 wrap-anywhere lg:grid-cols-3">

@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Item;
+use App\Models\Setting;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -22,17 +23,17 @@ class InstallationResetter
             $this->resetSequences(['items', 'tags', 'reading_lists', 'saved_views']);
         });
 
-        if (! Storage::disk(Item::DISK)->deleteDirectory('items')) {
+        if (! Storage::disk(Item::disk())->deleteDirectory('items')) {
             Log::warning('Could not remove all stored article images during a content reset.');
         }
 
-        Artisan::call('queue:restart');
+        $this->restartWorker();
     }
 
     public function resetInstallation(): string
     {
         $this->clearQueuedWork();
-        Artisan::call('queue:restart');
+        $this->restartWorker();
         $token = $this->installer->prepareResetInstallAccess();
 
         try {
@@ -61,7 +62,7 @@ class InstallationResetter
             throw $exception;
         }
 
-        if (! Storage::disk(Item::DISK)->deleteDirectory('items')) {
+        if (! Storage::disk(Item::disk())->deleteDirectory('items')) {
             Log::warning('Could not remove all stored article images during an installation reset.');
         }
 
@@ -69,6 +70,18 @@ class InstallationResetter
         $this->installer->finishResetInstall();
 
         return $token;
+    }
+
+    /**
+     * Restart the queue worker, unless other libraries share it.
+     *
+     * @since 0.22.0
+     */
+    protected function restartWorker(): void
+    {
+        if (app(Libraries::class)->current() === null) {
+            Artisan::call('queue:restart');
+        }
     }
 
     protected function deleteLibraryRows(): void
@@ -92,7 +105,14 @@ class InstallationResetter
 
     protected function clearQueuedWork(): void
     {
-        if (config('queue.default') !== 'sync') {
+        // A library shares its queue, so clearing it would drop other libraries' jobs.
+        $shared = app(Libraries::class)->current() !== null;
+
+        if ($shared) {
+            Setting::query()->where('key', ImportStatus::KEY)->delete();
+        }
+
+        if (! $shared && config('queue.default') !== 'sync') {
             $exitCode = Artisan::call('queue:clear', [
                 'connection' => config('queue.default'),
                 '--force' => true,

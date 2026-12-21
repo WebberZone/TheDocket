@@ -12,8 +12,11 @@ final class ImportResult
 
     public int $queued = 0;
 
+    /** New links left out because a usage limit was reached. */
+    public int $limited = 0;
+
     /**
-     * @param  array{created?: int, existing?: int, invalid?: int, queued?: int}  $counts
+     * @param  array{created?: int, existing?: int, invalid?: int, queued?: int, limited?: int}  $counts
      */
     public static function fromArray(array $counts): self
     {
@@ -22,12 +25,13 @@ final class ImportResult
         $result->existing = (int) ($counts['existing'] ?? 0);
         $result->invalid = (int) ($counts['invalid'] ?? 0);
         $result->queued = (int) ($counts['queued'] ?? 0);
+        $result->limited = (int) ($counts['limited'] ?? 0);
 
         return $result;
     }
 
     /**
-     * @return array{created: int, existing: int, invalid: int, queued: int}
+     * @return array{created: int, existing: int, invalid: int, queued: int, limited?: int}
      */
     public function toArray(): array
     {
@@ -36,7 +40,7 @@ final class ImportResult
             'existing' => $this->existing,
             'invalid' => $this->invalid,
             'queued' => $this->queued,
-        ];
+        ] + ($this->limited > 0 ? ['limited' => $this->limited] : []);
     }
 
     public function summary(): string
@@ -49,6 +53,12 @@ final class ImportResult
             $this->invalid,
         );
 
-        return $summary.sprintf(' %d queued for extraction.', $this->queued);
+        $summary .= sprintf(' %d queued for extraction.', $this->queued);
+
+        if ($this->limited > 0) {
+            $summary .= sprintf(' %d not imported: this library has reached its limit.', $this->limited);
+        }
+
+        return $summary;
     }
 }

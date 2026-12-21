@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ItemSource;
 use App\Exceptions\InvalidUrlException;
+use App\Exceptions\UsageLimitReached;
 use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Tag;
@@ -122,7 +123,7 @@ class ItemController extends Controller
             if (filled($data['list_id'] ?? null)) {
                 $result->item->readingLists()->syncWithoutDetaching([(int) $data['list_id']]);
             }
-        } catch (InvalidUrlException $e) {
+        } catch (InvalidUrlException|UsageLimitReached $e) {
             return $this->saveRedirect($request)->withErrors(['url' => $e->getMessage()])->withInput();
         }
 

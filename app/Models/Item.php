@@ -71,6 +71,16 @@ class Item extends Model
     public const DISK = 'local';
 
     /**
+     * The disk holding article images: DISK unless a library moves its media.
+     *
+     * @since 0.22.0
+     */
+    public static function disk(): string
+    {
+        return (string) config('docket.media.disk', self::DISK);
+    }
+
+    /**
      * Sort orders the lists offer, keyed by their query-string value.
      */
     public const SORTS = [
@@ -169,7 +179,7 @@ class Item extends Model
         // Stored images go when the item is removed for good, not when it is
         // trashed. Bulk removals therefore delete models one by one.
         static::forceDeleted(function (Item $item): void {
-            Storage::disk(self::DISK)->deleteDirectory($item->storageDirectory());
+            Storage::disk(self::disk())->deleteDirectory($item->storageDirectory());
         });
     }
 

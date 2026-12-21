@@ -16,6 +16,22 @@ return [
     */
 
     /*
+    | Hosted mode, for a service that runs Docket for other people. It hides
+    | everything that belongs to whoever runs the server (installer, updater,
+    | mail, backup and server settings, maintenance tools, system status) and
+    | turns on usage limits. Self-hosted installs leave it off.
+    */
+    'hosted' => (bool) env('DOCKET_HOSTED', false),
+
+    /*
+    | The filesystem disk for article images. A library can point this at
+    | another disk, such as an S3 prefix.
+    */
+    'media' => [
+        'disk' => 'local',
+    ],
+
+    /*
     | Optional db:seed inputs for rebuilding an EMPTY database. The
     | installer writes none of them to .env and the running app never
     | reads them — the owner's identity lives only in the users table.

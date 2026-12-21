@@ -17,6 +17,29 @@ enum SettingsSection: string
     case Security = 'security';
     case Server = 'server';
 
+    /**
+     * The tabs this install offers: hosted mode drops the ones that belong
+     * to whoever runs the server.
+     *
+     * @since 0.22.0
+     *
+     * @return list<self>
+     */
+    public static function available(): array
+    {
+        return array_values(array_filter(self::cases(), static fn (self $section): bool => $section->isAvailable()));
+    }
+
+    /**
+     * Whether this tab is offered.
+     *
+     * @since 0.22.0
+     */
+    public function isAvailable(): bool
+    {
+        return ! config('docket.hosted') || ! in_array($this, [self::Email, self::Backups, self::Server], true);
+    }
+
     public function label(): string
     {
         return match ($this) {

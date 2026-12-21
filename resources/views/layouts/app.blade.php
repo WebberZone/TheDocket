@@ -34,7 +34,7 @@
                 {{-- Every-page warning only when backups would silently
                      rot: without an off-site bucket configured, the
                      Settings page carries the notice instead. --}}
-                @php($backupsAtRisk = ! app(\App\Services\SchedulerHeartbeat::class)->isHealthy() && filled(config('filesystems.disks.offsite.bucket')))
+                @php($backupsAtRisk = ! config('docket.hosted') && ! app(\App\Services\SchedulerHeartbeat::class)->isHealthy() && filled(config('filesystems.disks.offsite.bucket')))
                 @if ($backupsAtRisk || session('status') || session('error'))
                     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 space-y-4">
                         @if ($backupsAtRisk)

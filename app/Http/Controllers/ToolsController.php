@@ -39,7 +39,7 @@ class ToolsController extends Controller
      */
     public static function tools(): array
     {
-        return [
+        $tools = [
             'clear-cache' => [
                 'label' => 'Clear cache',
                 'description' => 'Flush every cache — config, routes, views, events, and the application cache (optimize:clear). The safe first step when the app behaves oddly after a change.',
@@ -101,6 +101,9 @@ class ToolsController extends Controller
                 'params' => [],
             ],
         ];
+
+        // Hosted: only the tool that acts on this library's own links.
+        return config('docket.hosted') ? array_intersect_key($tools, ['refetch' => true]) : $tools;
     }
 
     public function index(Request $request, GitHubReleaseUpdater $updater): View
@@ -283,6 +286,7 @@ class ToolsController extends Controller
     public function reset(Request $request, string $mode, InstallationResetter $resetter): RedirectResponse
     {
         abort_unless(in_array($mode, ['content', 'installation'], true), 404);
+        abort_if($mode === 'installation' && config('docket.hosted'), 404);
 
         $phrase = $mode === 'content' ? 'RESET CONTENT' : 'RESET INSTALLATION';
 

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\ItemSource;
 use App\Enums\ItemStatus;
 use App\Exceptions\InvalidUrlException;
+use App\Exceptions\UsageLimitReached;
 use App\Models\Item;
 use App\Models\Tag;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -27,6 +28,7 @@ class ItemSaver
      * @param  string|iterable<mixed>|null  $tags
      *
      * @throws InvalidUrlException
+     * @throws UsageLimitReached
      */
     public function save(string $url, ?string $title = null, string|iterable|null $tags = [], ItemSource $source = ItemSource::Web): SaveResult
     {
@@ -41,14 +43,28 @@ class ItemSaver
             return $this->resave($existing, $title, $tagNames);
         }
 
-        try {
-            $item = Item::query()->create([
-                'url' => $url,
-                'normalized_url' => $normalised,
-                'title' => $title,
-                'source' => $source,
-            ]);
-        } catch (UniqueConstraintViolationException) {
+        $usage = app(Usage::class);
+
+        $item = $usage->exclusively(function () use ($usage, $url, $normalised, $title, $source): ?Item {
+            $usage->assertCanSave();
+
+            try {
+                $item = Item::query()->create([
+                    'url' => $url,
+                    'normalized_url' => $normalised,
+                    'title' => $title,
+                    'source' => $source,
+                ]);
+            } catch (UniqueConstraintViolationException) {
+                return null;
+            }
+
+            $usage->recordSave();
+
+            return $item;
+        });
+
+        if ($item === null) {
             // Saved twice at the same moment (a double-tapped share sheet).
             return $this->resave(
                 Item::withTrashed()->where('normalized_url', $normalised)->firstOrFail(),
@@ -56,7 +72,6 @@ class ItemSaver
                 $tagNames
             );
         }
-
         $item->attachTagNames($tagNames);
 
         app(FetchDispatcher::class)->dispatch($item);

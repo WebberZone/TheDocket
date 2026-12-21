@@ -34,6 +34,11 @@ class TrustCloudflare
 
     private function enabled(): bool
     {
+        // The server's edge is not a library's to configure.
+        if (config('docket.hosted')) {
+            return false;
+        }
+
         try {
             return (bool) settings('network.behind_cloudflare');
         } catch (Throwable) {

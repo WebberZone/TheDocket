@@ -49,10 +49,11 @@ if ($installed) {
             ->runInBackground();
     }
 
-    // In-process, so it also runs from the web cron URL.
+    // In-process, so it also runs from the web cron URL. It covers the current
+    // library only: running the schedule for each one is the add-on's job.
     Schedule::call(fn () => app(Trash::class)->purgeExpired())->name('docket:empty-trash')->hourly();
 
-    if (config('docket.updates.auto_check')) {
+    if (config('docket.updates.auto_check') && ! config('docket.hosted')) {
         Schedule::command('docket:check-updates')->dailyAt('06:15')->withoutOverlapping(1440);
     }
 

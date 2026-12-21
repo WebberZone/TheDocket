@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ItemSource;
 use App\Exceptions\InvalidUrlException;
+use App\Exceptions\UsageLimitReached;
 use App\Services\ItemSaver;
 use App\Services\UrlNormaliser;
 use Illuminate\Http\RedirectResponse;
@@ -45,6 +46,8 @@ class SaveController extends Controller
             $result = $saver->save($data['url'], $data['title'] ?? null, null, ItemSource::Bookmarklet);
         } catch (InvalidUrlException $e) {
             return response()->view('save.done', ['result' => null, 'error' => $e->getMessage()], 422);
+        } catch (UsageLimitReached $e) {
+            return response()->view('save.done', ['result' => null, 'error' => $e->getMessage()], $e->status, $e->retryAfter === null ? [] : ['Retry-After' => $e->retryAfter]);
         }
 
         return response()->view('save.done', ['result' => $result, 'error' => null]);
@@ -88,7 +91,7 @@ class SaveController extends Controller
 
         try {
             $result = $saver->save($data['url'], $data['title'] ?? null, null, ItemSource::Share);
-        } catch (InvalidUrlException $e) {
+        } catch (InvalidUrlException|UsageLimitReached $e) {
             return redirect()->route('items.index')->with('error', $e->getMessage());
         }
 

@@ -1,12 +1,16 @@
 <?php
 
+use App\Contracts\LibraryResolver;
 use App\Http\Controllers\UpdateRunController;
 use App\Http\Controllers\UpdateStatusController;
 use App\Http\Middleware\ContentSecurityPolicy;
 use App\Http\Middleware\EnsureNotInstalled;
+use App\Http\Middleware\HideWhenHosted;
 use App\Http\Middleware\RequirePassword;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrustCloudflare;
+use App\Services\Libraries;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,20 +27,20 @@ return Application::configure(basePath: dirname(__DIR__))
             // The web installer runs before the app is usable — the
             // database (and with it the session store) may not exist yet —
             // so its routes deliberately skip the 'web' middleware group.
-            Route::middleware([EnsureNotInstalled::class, SecurityHeaders::class, ContentSecurityPolicy::class])
+            Route::middleware([HideWhenHosted::class, EnsureNotInstalled::class, SecurityHeaders::class, ContentSecurityPolicy::class])
                 ->group(base_path('routes/install.php'));
 
             // The update screen keeps asking how far an update has got while
             // Docket is in maintenance mode and its database file is being
             // replaced, so this one route skips the session, auth and the
             // database; the unguessable run token is its only credential.
-            Route::middleware([SecurityHeaders::class])
+            Route::middleware([HideWhenHosted::class, SecurityHeaders::class])
                 ->get('tools/updates/status/{token}', UpdateStatusController::class)
                 ->where('token', '[a-f0-9]{40}')
                 ->name('tools.updates.status');
 
             // The two halves of an update; see UpdateRunController.
-            Route::middleware([SecurityHeaders::class])->group(function (): void {
+            Route::middleware([HideWhenHosted::class, SecurityHeaders::class])->group(function (): void {
                 Route::post('tools/updates/run/{token}/start', [UpdateRunController::class, 'start'])
                     ->where('token', '[a-f0-9]{40}')
                     ->name('tools.updates.start');
@@ -46,6 +50,12 @@ return Application::configure(basePath: dirname(__DIR__))
             });
         },
     )
+    // Before any provider boots, so nothing reads the database ahead of the choice.
+    ->booting(function (Application $app): void {
+        if ($app->bound(LibraryResolver::class)) {
+            $app->make(Libraries::class)->boot();
+        }
+    })
     ->withMiddleware(function (Middleware $middleware): void {
         // Which proxies to trust is config/trustedproxy.php
         // (DOCKET_TRUSTED_PROXIES), plus Cloudflare's edges when the
@@ -56,7 +66,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
         $middleware->prepend(TrustCloudflare::class);
 
-        $middleware->alias(['password.confirm' => RequirePassword::class]);
+        $middleware->alias(['password.confirm' => RequirePassword::class, 'self-hosted' => HideWhenHosted::class]);
+        // A hidden route is a 404 for everyone, not a sign-in or password prompt first.
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: HideWhenHosted::class);
 
         $middleware->preventRequestsDuringMaintenance(except: ['tools/updates/status/*', 'tools/updates/run/*']);
 
