@@ -106,6 +106,11 @@ return [
         'max_kb' => 20480,
     ],
 
+    'epub' => [
+        // Images packed into one book, and the largest book emailed, in kilobytes (20 MB).
+        'max_kb' => 20480,
+    ],
+
     'fetch' => [
         'user_agent' => env(
             'DOCKET_USER_AGENT',

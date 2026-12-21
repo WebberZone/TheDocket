@@ -99,6 +99,23 @@
                     </li>
                 </ul>
             </section>
+
+            @if (app(\App\Services\Epub\Kindle::class)->available())
+                <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+                    <h2 class="text-lg font-medium text-slate-900">{{ __('Send to Kindle') }}</h2>
+                    <p class="mt-1 text-sm text-slate-600">{{ __('Articles, lists and tags can be emailed to your Kindle as books. In your Amazon account, add the address Docket sends from to the approved senders.') }}</p>
+                    <form method="post" action="{{ route('kindle.update') }}" class="mt-4 flex flex-wrap items-end gap-3">
+                        @csrf
+                        @method('put')
+                        <div>
+                            <x-input-label for="kindle_email" :value="__('Your @kindle.com address')" />
+                            <x-text-input id="kindle_email" name="kindle_email" type="email" class="mt-1 block w-72" :value="old('kindle_email', app(\App\Services\Epub\Kindle::class)->address())" />
+                        </div>
+                        <x-primary-button>{{ __('Save') }}</x-primary-button>
+                    </form>
+                    <x-input-error class="mt-2" :messages="$errors->get('kindle_email')" />
+                </section>
+            @endif
         </div>
     </div>
 </x-app-layout>

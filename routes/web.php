@@ -5,6 +5,7 @@ use App\Http\Controllers\BulkItemController;
 use App\Http\Controllers\CaptureController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EmailCaptureController;
+use App\Http\Controllers\EpubController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\HighlightController;
@@ -101,6 +102,13 @@ Route::middleware('auth')->group(
 
         Route::post('pdfs', [PdfController::class, 'store'])->middleware('throttle:10,1,pdf-upload')->name('pdfs.store');
         Route::get('items/{item}/pdf', [PdfController::class, 'show'])->name('items.pdf');
+
+        Route::get('items/{item}/epub', [EpubController::class, 'item'])->name('items.epub');
+        Route::controller(EpubController::class)->middleware('throttle:10,1,kindle')->group(function (): void {
+            Route::post('items/{item}/kindle', 'sendItem')->name('items.kindle');
+            Route::post('lists/{list}/kindle', 'sendList')->whereNumber('list')->name('lists.kindle');
+            Route::post('tags/{tag}/kindle', 'sendTag')->whereNumber('tag')->name('tags.kindle');
+        });
 
         Route::get('items/{item}/page', [PageCopyController::class, 'show'])->name('items.page');
         Route::post('items/{item}/page', [PageCopyController::class, 'store'])->middleware('throttle:10,1,page-copy')->name('items.page.store');
@@ -204,6 +212,9 @@ Route::middleware('auth')->group(
         Route::middleware('password.confirm')->group(function (): void {
             Route::get('export/csv', [ExportController::class, 'csv'])->name('export.csv');
             Route::get('export/json', [ExportController::class, 'json'])->name('export.json');
+            Route::get('lists/{list}/epub', [EpubController::class, 'readingList'])->whereNumber('list')->name('lists.epub');
+            Route::get('tags/{tag}/epub', [EpubController::class, 'tag'])->whereNumber('tag')->name('tags.epub');
+            Route::put('kindle', [EpubController::class, 'configure'])->name('kindle.update');
             Route::get('export/opml', [FeedController::class, 'export'])->name('feeds.export');
             Route::get('export/highlights', [HighlightExportController::class, 'all'])->name('export.highlights');
 

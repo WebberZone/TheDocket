@@ -13,6 +13,7 @@ notes: the release workflow extracts a version's section from it
 - Add **Rules** that give links a tag or a list by domain, title or address, as they are saved, or on demand for links already saved.
 - Keep a copy of the original page, with its styles and images in one file, for any link or (in **Settings → Fetching & images**) for every newly fetched one. It counts towards storage.
 - Keep PDFs: upload one from **Save to Docket**, or save a link to one, and open it in the browser. It counts towards storage. Uploaded files have no web address, so the CSV export leaves them out and a JSON import does not bring them back. A linked PDF is kept up to 20 MB when its address ends `.pdf`, and otherwise up to the page size limit. Text inside PDFs is not searched or highlighted.
+- Download an article, a list or a tag as an EPUB book, or email it to your Kindle.
 - Highlight passages in the reader and add notes to them. They stay through a fresh fetch of the article; one that can no longer be placed with certainty stays in the list without marking anything.
 - Download highlights and notes as Markdown, for one article from the reader or for the whole library from **Import & export**.
 - Email capture: email a link or forward a newsletter through your own mail route, such as a Cloudflare Email Worker, then choose what to save. Off until you turn it on, and only mail from addresses you have verified is accepted. Articles saved from email are restored when a Docket JSON export is imported.

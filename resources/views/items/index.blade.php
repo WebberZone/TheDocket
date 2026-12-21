@@ -12,6 +12,18 @@
                 @isset($savedView)
                     <a href="{{ route('saved-views.edit', $savedView) }}" class="mt-1 inline-block text-sm text-teal-800 underline underline-offset-2">{{ __('Edit this saved view') }}</a>
                 @endisset
+                @if (\App\Services\Epub\EpubBuilder::supported() && (($view === 'list' && isset($list)) || ($view === 'tag' && isset($tag))))
+                    @php($group = $view === 'list' ? ['lists', $list] : ['tags', $tag])
+                    <div class="mt-2 flex flex-wrap items-center gap-3 text-sm">
+                        <a href="{{ route($group[0].'.epub', $group[1]) }}" class="text-teal-800 underline underline-offset-2">{{ __('Download as EPUB') }}</a>
+                        @if (app(\App\Services\Epub\Kindle::class)->available() && app(\App\Services\Epub\Kindle::class)->address())
+                            <form method="post" action="{{ route($group[0].'.kindle', $group[1]) }}">
+                                @csrf
+                                <button type="submit" class="text-teal-800 underline underline-offset-2">{{ __('Send to Kindle') }}</button>
+                            </form>
+                        @endif
+                    </div>
+                @endif
                 <p class="mt-1 text-sm text-slate-500">
                     @if ($q !== '')
                         {{ trans_choice(':count result for “:q”|:count results for “:q”', $items->total(), ['q' => $q]) }}

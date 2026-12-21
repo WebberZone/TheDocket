@@ -230,6 +230,18 @@
                 </p>
             @endif
 
+            @if ($item->hasArticle() && \App\Services\Epub\EpubBuilder::supported())
+                <div class="mb-6 flex flex-wrap items-center gap-3 font-sans">
+                    <a href="{{ route('items.epub', $item) }}" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Download EPUB') }}</a>
+                    @if (app(\App\Services\Epub\Kindle::class)->available() && app(\App\Services\Epub\Kindle::class)->address())
+                        <form method="post" action="{{ route('items.kindle', $item) }}" class="m-0">
+                            @csrf
+                            <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">{{ __('Send to Kindle') }}</button>
+                        </form>
+                    @endif
+                </div>
+            @endif
+
             @if ($item->hasArticle())
                 @if ($item->refreshFailed())
                     <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status">
