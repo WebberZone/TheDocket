@@ -12,6 +12,7 @@ use App\Services\Email\EmailInbox;
 use App\Services\HtmlSanitiser;
 use App\Services\ItemSaver;
 use App\Services\Usage;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -63,9 +64,11 @@ class EmailCaptureController extends Controller
             return back()->withErrors(['capture' => 'Choose what to save.']);
         }
 
+        $status = 'Saved to your Inbox.';
+
         try {
-            if ($article) {
-                $this->saveArticle($capture);
+            if ($article && ! $this->saveArticle($capture) && $links === []) {
+                $status = 'That email was already saved. It is in your Inbox.';
             }
 
             foreach ($links as $link) {
@@ -77,7 +80,7 @@ class EmailCaptureController extends Controller
 
         $capture->close();
 
-        return redirect()->route('email.index')->with('status', 'Saved to your Inbox.');
+        return redirect()->route('email.index')->with('status', $status);
     }
 
     /**
@@ -140,28 +143,27 @@ class EmailCaptureController extends Controller
 
     /**
      * The message as an article of its own. Its address can never resolve,
-     * so nothing is ever fetched for it.
+     * so nothing is ever fetched for it. One saved before is brought back
+     * to the Inbox instead.
+     *
+     * @return bool whether a new article was made
      */
-    private function saveArticle(EmailCapture $capture): void
+    private function saveArticle(EmailCapture $capture): bool
     {
         $url = 'https://'.Item::EMAIL_HOST.'/'.$capture->message_hash;
-        $existing = Item::withTrashed()->where('normalized_url', $url)->first();
-
-        if ($existing !== null) {
-            $existing->restore();
-
-            return;
-        }
-
         $usage = app(Usage::class);
 
-        $usage->exclusively(function () use ($usage, $capture, $url): void {
+        $created = $usage->exclusively(function () use ($usage, $capture, $url): bool {
+            if (Item::withTrashed()->where('normalized_url', $url)->exists()) {
+                return false;
+            }
+
             $usage->assertCanSave();
 
             $text = HtmlSanitiser::toText((string) $capture->html);
             $words = HtmlSanitiser::wordCount($text);
 
-            Item::query()->create([
+            $fields = [
                 'url' => $url,
                 'normalized_url' => $url,
                 'title' => $capture->subject !== '' ? $capture->subject : 'Email from '.$capture->sender,
@@ -174,9 +176,26 @@ class EmailCaptureController extends Controller
                 'reading_time' => (int) max(1, ceil($words / max(1, (int) settings('words_per_minute')))),
                 'fetch_status' => FetchStatus::Fetched,
                 'fetched_at' => now(),
-            ]);
+            ];
+
+            try {
+                Item::query()->create($fields);
+            } catch (UniqueConstraintViolationException) {
+                // Submitted twice at once.
+                return false;
+            }
 
             $usage->recordSave();
+
+            return true;
         });
+
+        if (! $created) {
+            $existing = Item::withTrashed()->where('normalized_url', $url)->firstOrFail();
+            $existing->restore();
+            $existing->unarchive();
+        }
+
+        return $created;
     }
 }

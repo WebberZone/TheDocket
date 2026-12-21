@@ -334,4 +334,24 @@ class EmailCaptureTest extends TestCase
 
         $this->assertSame(0, EmailCapture::query()->count());
     }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_an_email_saved_before_comes_back_to_the_inbox(): void
+    {
+        $capture = EmailCapture::query()->create(['message_hash' => 'abc', 'sender' => 'me@example.com', 'subject' => 's', 'html' => '<p>x</p>']);
+        $item = Item::factory()->create(['url' => 'https://email.invalid/abc', 'normalized_url' => 'https://email.invalid/abc']);
+        $item->archive();
+        $item->delete();
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('email.save', $capture), ['article' => '1'])
+            ->assertSessionHas('status', 'That email was already saved. It is in your Inbox.');
+
+        $this->assertSame(1, Item::withTrashed()->count());
+        $item->refresh();
+        $this->assertFalse($item->trashed());
+        $this->assertFalse($item->isArchived());
+    }
 }
