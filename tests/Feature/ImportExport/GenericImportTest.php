@@ -240,4 +240,17 @@ class GenericImportTest extends TestCase
         $this->assertSame(2, Item::query()->count());
         $this->assertSame('https://example.com/first', $this->item('/first')->url);
     }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_a_column_the_file_lacks_is_refused(): void
+    {
+        $this->upload('two.csv', "Name,Address\nA,https://example.com/a\n")->assertRedirect('/import/columns');
+
+        $this->post('/import/columns', ['columns' => ['url' => '5']])->assertSessionHasErrors('columns.url');
+        $this->post('/import/columns', ['columns' => ['url' => '1', 'title' => '2']])->assertSessionHasErrors('columns.url');
+
+        $this->assertNull(app(ImportStatus::class)->current());
+    }
 }

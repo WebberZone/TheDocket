@@ -199,7 +199,7 @@ class ImportController extends Controller
      *
      * @since 0.22.0
      */
-    public function storeColumns(Request $request, ImportStatus $status): RedirectResponse
+    public function storeColumns(Request $request, CsvConverter $csv, ImportStatus $status): RedirectResponse
     {
         $request->validate([
             'columns' => ['required', 'array:'.implode(',', array_keys(CsvConverter::FIELDS))],
@@ -225,6 +225,16 @@ class ImportController extends Controller
             }
 
             $columns = array_map('intval', array_filter((array) $request->input('columns'), fn (mixed $value): bool => $value !== null && $value !== ''));
+
+            try {
+                $count = count($csv->preview(Storage::disk('local')->path($source), 0)['header']);
+            } catch (RuntimeException $e) {
+                return redirect()->route('import.index')->withErrors(['file' => $e->getMessage()]);
+            }
+
+            if (max($columns) >= $count) {
+                return back()->withErrors(['columns.url' => 'That file does not have a column you chose. Choose the columns again.']);
+            }
 
             $status->start([['path' => dirname($source).'/rows.csv', 'offset' => 0, 'columns' => [], 'convert' => [
                 'source' => $source, 'format' => ImportFormat::Csv->value, 'options' => ['columns' => $columns],
