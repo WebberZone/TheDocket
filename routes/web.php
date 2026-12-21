@@ -48,8 +48,13 @@ Route::middleware('auth')->group(
 
         Route::get('trash', [TrashController::class, 'index'])->name('trash.index');
         Route::post('trash/restore', [TrashController::class, 'restore'])->name('trash.restore');
-        Route::delete('trash', [TrashController::class, 'empty'])->name('trash.empty');
-        Route::delete('trash/{item}', [TrashController::class, 'destroy'])->whereNumber('item')->name('trash.destroy');
+        Route::delete('trash', [TrashController::class, 'empty'])
+            ->middleware('throttle:5,1,trash-empty')
+            ->name('trash.empty');
+        Route::delete('trash/{item}', [TrashController::class, 'destroy'])
+            ->whereNumber('item')
+            ->middleware('throttle:60,1,trash-destroy')
+            ->name('trash.destroy');
 
         Route::get('saved-views', [SavedViewController::class, 'index'])->name('saved-views.index');
         Route::post('saved-views', [SavedViewController::class, 'store'])->name('saved-views.store');

@@ -152,6 +152,26 @@ class TrashTest extends TestCase
     }
 
     /**
+     * Each permanent delete has its own limit.
+     *
+     * @since 0.22.0
+     */
+    public function test_permanent_deletes_are_rate_limited(): void
+    {
+        $this->actingAs($this->user);
+
+        for ($i = 0; $i < 60; $i++) {
+            $this->delete('/trash/999')->assertNotFound();
+        }
+        $this->delete('/trash/999')->assertTooManyRequests();
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->delete('/trash')->assertRedirect();
+        }
+        $this->delete('/trash')->assertTooManyRequests();
+    }
+
+    /**
      * @since 0.22.0
      */
     public function test_saving_a_trashed_link_restores_it(): void
