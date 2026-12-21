@@ -32,7 +32,10 @@ const TEXTLESS_INPUTS = ['checkbox', 'radio', 'button', 'submit', 'reset'];
  * with a modifier held, while typing, or while a dialog is open.
  */
 export function actionFor(event, { dialogOpen = false, enabled = true } = {}) {
-    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey || dialogOpen) {
+    // Some layouts need Option or Alt to type #.
+    const altHeld = event.altKey && event.key !== '#';
+
+    if (event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || altHeld || dialogOpen) {
         return null;
     }
 

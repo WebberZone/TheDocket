@@ -38,3 +38,10 @@ test('the cursor stays within the list', () => {
     assert.equal(nextIndex(0, -1, 3), 0);
     assert.equal(nextIndex(0, 1, 0), -1);
 });
+
+test('Option is let through only to type #', () => {
+    assert.equal(actionFor(press('#', { altKey: true })), 'delete');
+    assert.equal(actionFor(press('e', { altKey: true })), null);
+    assert.equal(actionFor(press('#', { altKey: true, metaKey: true })), null);
+    assert.equal(actionFor(press('#', { altKey: true, ctrlKey: true })), null);
+});
