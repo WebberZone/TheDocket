@@ -219,14 +219,15 @@ class Item extends Model
 
     /**
      * Keep a passage. The same passage again is not stored twice; a note
-     * given with it fills in a missing one.
+     * given with it fills in a missing one, or replaces it when asked.
      *
      * @since 0.22.0
      *
      * @param  array<array-key, mixed>  $data  quote, prefix, suffix, note and created_at
+     * @param  bool  $replaceNote  true for the reader's own notes, false for imported ones
      * @return Highlight|null null when there is no quote or the article is full
      */
-    public function addHighlight(array $data): ?Highlight
+    public function addHighlight(array $data, bool $replaceNote = false): ?Highlight
     {
         $text = fn (string $key, int $limit): string => is_string($data[$key] ?? null) ? mb_substr($data[$key], 0, $limit) : '';
         $quote = trim($text('quote', Highlight::MAX_QUOTE));
@@ -240,7 +241,7 @@ class Item extends Model
         $highlight = $this->highlights()->where($anchor)->first();
 
         if ($highlight !== null) {
-            if ($highlight->note === null && $note !== '') {
+            if ($note !== '' && ($replaceNote || $highlight->note === null)) {
                 $highlight->update(['note' => $note]);
             }
 

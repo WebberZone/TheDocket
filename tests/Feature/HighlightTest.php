@@ -46,6 +46,23 @@ class HighlightTest extends TestCase
     /**
      * @since 0.22.0
      */
+    public function test_a_new_note_on_the_same_passage_replaces_the_old_one(): void
+    {
+        $item = Item::factory()->create();
+        $passage = ['quote' => 'cat', 'prefix' => 'The ', 'suffix' => ' sat.'];
+
+        foreach (['First', 'Second', ''] as $note) {
+            $this->postJson(route('items.highlights.store', $item), $passage + ['note' => $note])->assertCreated();
+        }
+
+        $this->assertSame('Second', Highlight::query()->sole()->note);
+        // An import never overwrites what is there.
+        $this->assertSame('Second', $item->addHighlight($passage + ['note' => 'Imported'])?->note);
+    }
+
+    /**
+     * @since 0.22.0
+     */
     public function test_half_a_character_in_the_request_is_refused_cleanly(): void
     {
         $item = Item::factory()->create();

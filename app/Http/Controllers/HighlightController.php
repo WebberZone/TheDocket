@@ -29,7 +29,7 @@ class HighlightController extends Controller
             'note' => ['nullable', 'string', 'max:'.Highlight::MAX_NOTE],
         ], ['quote.required' => 'The highlighted passage could not be read.']);
 
-        $highlight = $item->addHighlight($data);
+        $highlight = $item->addHighlight($data, replaceNote: true);
 
         if ($highlight === null) {
             return response()->json(['message' => 'This article has as many highlights as it can hold.'], 422);
