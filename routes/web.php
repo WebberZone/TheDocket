@@ -20,6 +20,7 @@ use App\Http\Controllers\MediaOptimizationController;
 use App\Http\Controllers\OfflineController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReadingListController;
+use App\Http\Controllers\RuleController;
 use App\Http\Controllers\SaveController;
 use App\Http\Controllers\SavedViewController;
 use App\Http\Controllers\SettingsController;
@@ -151,6 +152,11 @@ Route::middleware('auth')->group(
         Route::post('feeds', [FeedController::class, 'store'])->middleware('throttle:20,1,feeds')->name('feeds.store');
         Route::post('feeds/import', [FeedController::class, 'import'])->middleware('throttle:10,1,opml')->name('feeds.import');
         Route::delete('feeds/{feed}', [FeedController::class, 'destroy'])->name('feeds.destroy');
+
+        Route::get('rules', [RuleController::class, 'index'])->name('rules.index');
+        Route::post('rules', [RuleController::class, 'store'])->name('rules.store');
+        Route::post('rules/{rule}/apply', [RuleController::class, 'apply'])->middleware('throttle:10,1,rules')->name('rules.apply');
+        Route::delete('rules/{rule}', [RuleController::class, 'destroy'])->name('rules.destroy');
 
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::get('settings/{section}', [SettingsController::class, 'show'])->name('settings.show');

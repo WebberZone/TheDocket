@@ -61,6 +61,7 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Feeds**: follow RSS and Atom feeds and have new entries saved to your
   Inbox. Docket checks each about once an hour (up to 100 feeds, 20 new
   entries per check), and imports and exports OPML. It needs the scheduler.
+- **Rules**: tag or file links automatically by domain, title or address.
 - **Pocket import**: upload Pocket's export ZIP (or a CSV from it), or use
   `php artisan docket:import-pocket`. Dates, tags and Inbox/archive status
   are kept; extraction is queued at a gentle rate. Re-running it is safe.

@@ -10,6 +10,7 @@ use App\Models\Item;
 use App\Services\Email\EmailArticle;
 use App\Services\Email\EmailInbox;
 use App\Services\ItemSaver;
+use App\Services\Rules;
 use App\Services\Usage;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
@@ -167,7 +168,7 @@ class EmailCaptureController extends Controller
             ];
 
             try {
-                Item::query()->create($fields);
+                app(Rules::class)->apply(Item::query()->create($fields));
             } catch (UniqueConstraintViolationException) {
                 // Submitted twice at once.
                 return false;

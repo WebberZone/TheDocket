@@ -7,11 +7,13 @@ use App\Enums\ItemSource;
 use App\Exceptions\FetchFailedException;
 use App\Jobs\Middleware\LimitConcurrentFetches;
 use App\Models\Item;
+use App\Models\Rule;
 use App\Services\Extraction\ArticleExtractor;
 use App\Services\Fetching\SafeHttpClient;
 use App\Services\HtmlSanitiser;
 use App\Services\ImageLocaliser;
 use App\Services\MediaIndex;
+use App\Services\Rules;
 use App\Services\ScreenshotDispatcher;
 use App\Services\ThumbnailService;
 use App\Services\Usage;
@@ -178,6 +180,7 @@ class FetchItemContent implements ShouldQueue
                 }
 
                 $item->save();
+                $this->applyTitleRules($item);
 
                 if (is_string($previousLeadImage)
                     && preg_match('/^[a-f0-9]{64}\.(?:png|jpe?g|gif|webp)$/i', $previousLeadImage) === 1
@@ -216,6 +219,7 @@ class FetchItemContent implements ShouldQueue
             }
 
             $item->save();
+            $this->applyTitleRules($item);
             $this->recordFailure('Could not find any article text on this page. The original link still works.');
 
             return;
@@ -248,6 +252,8 @@ class FetchItemContent implements ShouldQueue
             'fetch_error' => null,
             'fetched_at' => now(),
         ])->save();
+
+        $this->applyTitleRules($item);
 
         if ($leadImage !== null) {
             $thumbnails->generate($item, $leadImage, $downloads->budget());
@@ -298,6 +304,18 @@ class FetchItemContent implements ShouldQueue
         return $this->job === null
             || $this->job instanceof SyncJob
             || $this->attempts() >= $this->tries();
+    }
+
+    /**
+     * A title rule cannot match before the page has given the link its title.
+     *
+     * @since 0.22.0
+     */
+    private function applyTitleRules(Item $item): void
+    {
+        if ($item->wasChanged('title')) {
+            app(Rules::class)->apply($item, [Rule::TITLE]);
+        }
     }
 
     /**

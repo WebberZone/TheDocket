@@ -73,6 +73,7 @@ class ItemSaver
             );
         }
         $item->attachTagNames($tagNames);
+        app(Rules::class)->apply($item);
 
         app(FetchDispatcher::class)->dispatch($item);
 

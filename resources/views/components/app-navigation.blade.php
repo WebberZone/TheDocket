@@ -22,6 +22,8 @@
             'icon' => 'M9.568 3H5.25A2.25 2.25 0 0 0 3 5.25v4.318c0 .597.237 1.17.659 1.591l9.581 9.581c.699.699 1.78.872 2.607.33a18.095 18.095 0 0 0 5.223-5.223c.542-.827.369-1.908-.33-2.607L11.16 3.66A2.25 2.25 0 0 0 9.568 3Z M6 6h.008v.008H6V6Z'],
         ['route' => 'lists.index', 'pattern' => ['lists.*'], 'label' => 'Lists',
             'icon' => 'M8.25 6.75h12m-12 5.25h12m-12 5.25h12M3.75 6.75h.008v.008H3.75V6.75Zm0 5.25h.008v.008H3.75V12Zm0 5.25h.008v.008H3.75v-.008Z'],
+        ['route' => 'rules.index', 'pattern' => ['rules.*'], 'label' => 'Rules',
+            'icon' => 'M3 4.5h18M6.75 12h10.5M10.5 19.5h3'],
         ['route' => 'capture.index', 'pattern' => ['capture.*'], 'label' => 'Save to Docket',
             'icon' => 'M12 4.5v15m7.5-7.5h-15'],
         ['route' => 'import.index', 'pattern' => ['import.*'], 'label' => 'Import & export',

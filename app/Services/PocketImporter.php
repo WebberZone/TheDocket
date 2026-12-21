@@ -8,6 +8,7 @@ use App\Exceptions\InvalidUrlException;
 use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\ReadingList;
+use App\Models\Rule;
 use App\Models\Tag;
 use App\Services\Email\EmailArticle;
 use App\Services\Import\ImportRows;
@@ -193,6 +194,7 @@ class PocketImporter
         $created = DB::transaction(function () use ($rows, $columns, $result, &$seen, $atomic, $spacing, $connection): array {
             $created = [];
             $remaining = app(Usage::class)->itemsRemaining();
+            $rules = Rule::query()->get();
 
             foreach ($rows as $row) {
                 $value = fn (string $column): string => trim((string) ($row[$columns[$column] ?? -1] ?? ''));
@@ -258,6 +260,7 @@ class PocketImporter
                 $item->attachTagNames($tags);
                 $item->readingLists()->syncWithoutDetaching($this->listIds($value('docket_lists')));
                 $this->addHighlights($item, $value('docket_highlights'), $result);
+                app(Rules::class)->apply($item, Rule::FIELDS, $rules);
                 $seen[$normalised] = $item->id;
                 $result->created++;
                 $remaining = $remaining === null ? null : $remaining - 1;
