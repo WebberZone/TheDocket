@@ -65,7 +65,7 @@ class CaptureItemScreenshot implements ShouldQueue
 
         $budget = app(Usage::class)->mediaBudget($this->item);
 
-        if (! Storage::disk(Item::disk())->exists($path) && ! $budget->fits(strlen($bytes))) {
+        if (! $budget->fits(strlen($bytes)) && ! Storage::disk(Item::disk())->exists($path)) {
             $this->item->forceFill(['screenshot_status' => 'failed'])->saveQuietly();
 
             return;
