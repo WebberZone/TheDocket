@@ -193,7 +193,8 @@ class OmnivoreConverter implements ImportConverter
         $highlights = [];
         $quoting = false;
 
-        foreach (preg_split('/\R/', $markdown) ?: [] as $line) {
+        // Without /u, \R also matches a byte inside many non-Latin characters.
+        foreach (preg_split('/\R/u', mb_scrub($markdown, 'UTF-8')) ?: [] as $line) {
             $line = trim((string) preg_replace('~\[[^\]]*\]\(https?://(?:www\.)?omnivore\.[^)]*\)~i', '', $line));
 
             if (str_starts_with($line, '>')) {
@@ -209,13 +210,13 @@ class OmnivoreConverter implements ImportConverter
 
             $quoting = false;
 
-            if ($highlights !== [] && preg_match('/^(?:#[^\s#]+\s*)+$/', $line) !== 1) {
+            if ($highlights !== [] && preg_match('/^(?:#[^\s#]+\s*)+$/u', $line) !== 1) {
                 $highlights[array_key_last($highlights)]['note'] .= "\n".$this->plain($line);
             }
         }
 
         $highlights = array_map(fn (array $highlight): array => [
-            'quote' => trim((string) preg_replace('/\s+/', ' ', $highlight['quote'])),
+            'quote' => trim((string) preg_replace('/\s+/u', ' ', $highlight['quote'])),
             'note' => trim($highlight['note']),
         ], $highlights);
 

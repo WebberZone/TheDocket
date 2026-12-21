@@ -122,6 +122,22 @@ class ServiceImportTest extends TestCase
     /**
      * @since 0.22.0
      */
+    public function test_omnivore_highlights_keep_non_latin_characters(): void
+    {
+        $this->upload('export.zip', $this->zip([
+            'metadata_0.json' => '[{"url":"https://example.com/a","slug":"a"}]',
+            'highlights/a.md' => "> Это хорошо и Å ą\r\n\r\nхорошая заметка\n\n> 这是很好的内容 情報\n",
+        ]));
+
+        $this->assertSame(
+            [['Это хорошо и Å ą', 'хорошая заметка'], ['这是很好的内容 情報', null]],
+            $this->item('a')->highlights->map(fn ($h): array => [$h->quote, $h->note])->all(),
+        );
+    }
+
+    /**
+     * @since 0.22.0
+     */
     public function test_an_omnivore_zip_cannot_unpack_past_the_cap(): void
     {
         config(['docket.import.max_unzipped_kb' => 1]);
