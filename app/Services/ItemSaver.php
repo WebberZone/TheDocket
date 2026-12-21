@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\ItemSource;
 use App\Enums\ItemStatus;
 use App\Exceptions\InvalidUrlException;
+use App\Exceptions\UsageLimitReached;
 use App\Models\Item;
 use App\Models\Tag;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -27,6 +28,7 @@ class ItemSaver
      * @param  string|iterable<mixed>|null  $tags
      *
      * @throws InvalidUrlException
+     * @throws UsageLimitReached
      */
     public function save(string $url, ?string $title = null, string|iterable|null $tags = [], ItemSource $source = ItemSource::Web): SaveResult
     {
@@ -40,6 +42,9 @@ class ItemSaver
         if ($existing !== null) {
             return $this->resave($existing, $title, $tagNames);
         }
+
+        $usage = app(Usage::class);
+        $usage->assertCanSave();
 
         try {
             $item = Item::query()->create([
@@ -57,6 +62,7 @@ class ItemSaver
             );
         }
 
+        $usage->recordSave();
         $item->attachTagNames($tagNames);
 
         app(FetchDispatcher::class)->dispatch($item);

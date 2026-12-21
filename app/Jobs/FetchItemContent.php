@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Enums\FetchStatus;
 use App\Enums\ItemSource;
 use App\Exceptions\FetchFailedException;
+use App\Jobs\Middleware\LimitConcurrentFetches;
 use App\Models\Item;
 use App\Services\Extraction\ArticleExtractor;
 use App\Services\Fetching\SafeHttpClient;
@@ -13,6 +14,7 @@ use App\Services\ImageLocaliser;
 use App\Services\MediaIndex;
 use App\Services\ScreenshotDispatcher;
 use App\Services\ThumbnailService;
+use App\Services\Usage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Jobs\SyncJob;
@@ -55,15 +57,22 @@ class FetchItemContent implements ShouldQueue
      * earlier fetch of the same item is still running is dropped, not run
      * alongside it (the running one is about to store the article anyway).
      *
-     * @return list<WithoutOverlapping>
+     * @return list<object>
      */
     public function middleware(): array
     {
-        return [
+        $middleware = [
             (new WithoutOverlapping('item-'.$this->item->getKey()))
                 ->dontRelease()
                 ->expireAfter($this->timeout + 60),
         ];
+        $limit = app(Usage::class)->limits()->concurrentFetches;
+
+        if ($limit !== null) {
+            $middleware[] = new LimitConcurrentFetches($limit);
+        }
+
+        return $middleware;
     }
 
     public function tries(): int

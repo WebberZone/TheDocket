@@ -6,6 +6,7 @@ use App\Models\Item;
 use App\Services\CloudflareBrowserRun;
 use App\Services\MediaIndex;
 use App\Services\ThumbnailService;
+use App\Services\Usage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
@@ -61,6 +62,12 @@ class CaptureItemScreenshot implements ShouldQueue
         $filename = hash('sha256', $bytes).'.jpg';
         $path = $this->item->storageDirectory().'/'.$filename;
         $previous = $this->item->screenshot_path;
+
+        if (! app(Usage::class)->canStore($this->item, strlen($bytes)) && ! Storage::disk(Item::disk())->exists($path)) {
+            $this->item->forceFill(['screenshot_status' => 'failed'])->saveQuietly();
+
+            return;
+        }
 
         if (! Storage::disk(Item::disk())->put($path, $bytes)) {
             throw new \RuntimeException('Could not store the screenshot preview.');

@@ -11,6 +11,7 @@ notes: the release workflow extracts a version's section from it
 
 - Hosted mode (`DOCKET_HOSTED`, off by default), for running Docket as a service. It hides the installer, the updater, the Email, Backups and Server settings, the server maintenance tools, the installation reset, the web cron URL and System status. Those routes return 404. Self-hosted installs see no change.
 - A hook for running one codebase for several separate libraries: bind `App\Contracts\LibraryResolver` to choose each request's, command's and queued job's SQLite database, storage folder and cache. Nothing changes without it.
+- Usage limits for hosted mode: saved links, image storage, new links an hour and fetches running at once. All are unlimited until a hosted add-on sets them. A reached limit refuses the save with a message and never deletes anything; export keeps working.
 
 ## [0.21.2] - 2026-12-16
 

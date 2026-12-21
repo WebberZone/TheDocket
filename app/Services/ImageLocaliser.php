@@ -145,6 +145,11 @@ class ImageLocaliser
         $filename = hash('sha256', $storedBody).'.'.$extension;
         $path = $item->storageDirectory().'/'.$filename;
 
+        // An image already on disk takes no more room, so a refetch keeps it.
+        if (! app(Usage::class)->canStore($item, strlen($storedBody)) && ! Storage::disk(Item::disk())->exists($path)) {
+            return [null, $bytes];
+        }
+
         // A failed write (full disk, permissions) must leave the working
         // remote src in place, not point the article at a missing file.
         try {
