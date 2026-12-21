@@ -69,7 +69,7 @@ class SearchTest extends TestCase
         DB::table('items')->where('id', $item->id)->update(['content_text' => 'zeppelin']);
         $this->actingAs($this->user)->get('/search?q=zeppelin')->assertSee('After the edit');
 
-        $item->delete();
+        $item->forceDelete();
         $this->assertSame(0, (int) DB::table('items_fts')->whereRaw('items_fts MATCH ?', ['zeppelin'])->count());
     }
 

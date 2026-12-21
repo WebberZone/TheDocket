@@ -280,8 +280,7 @@
                         <x-primary-button>{{ __('Save') }}</x-primary-button>
                     </form>
 
-                    <form method="post" action="{{ route('items.destroy', $item) }}" class="mt-6" data-shortcut="delete"
-                        data-confirm="{{ __('Delete this item? This cannot be undone.') }}">
+                    <form method="post" action="{{ route('items.destroy', $item) }}" class="mt-6" data-shortcut="delete">
                         @csrf
                         @method('delete')
                         <button type="submit" class="text-red-700 underline underline-offset-2">{{ __('Delete this item') }}</button>

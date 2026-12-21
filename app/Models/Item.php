@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -52,6 +53,7 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $added_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
  * @property-read Collection<int, Tag> $tags
  * @property-read Collection<int, ReadingList> $readingLists
  */
@@ -59,6 +61,8 @@ class Item extends Model
 {
     /** @use HasFactory<ItemFactory> */
     use HasFactory;
+
+    use SoftDeletes;
 
     /**
      * The disk article images are stored on. It is the private local disk:
@@ -86,7 +90,7 @@ class Item extends Model
         'word_count', 'reading_time', 'language', 'published_at', 'status',
         'archived_at', 'is_favourite', 'favourited_at', 'read_progress',
         'last_read_at', 'source', 'fetch_status', 'fetch_error',
-        'fetch_attempts', 'fetched_at', 'added_at', 'created_at', 'updated_at',
+        'fetch_attempts', 'fetched_at', 'added_at', 'created_at', 'updated_at', 'deleted_at',
     ];
 
     protected $fillable = [
@@ -162,10 +166,9 @@ class Item extends Model
             $item->added_at ??= now();
         });
 
-        // Stored images go with the item. Bulk deletes therefore load the
-        // models and delete them one by one rather than via the query
-        // builder, which would skip this.
-        static::deleted(function (Item $item): void {
+        // Stored images go when the item is removed for good, not when it is
+        // trashed. Bulk removals therefore delete models one by one.
+        static::forceDeleted(function (Item $item): void {
             Storage::disk(self::DISK)->deleteDirectory($item->storageDirectory());
         });
     }

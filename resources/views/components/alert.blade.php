@@ -26,5 +26,14 @@
             class="text-sm @if ($alertType === 'error') text-red-800 @elseif ($alertType === 'info') text-blue-800 @else text-green-800 @endif">
             {{ $alertMessage }}
         </p>
+        @if (! $message && session('undo'))
+            <form method="post" action="{{ route('trash.restore') }}" class="mt-2">
+                @csrf
+                @foreach (session('undo') as $id)
+                    <input type="hidden" name="ids[]" value="{{ $id }}">
+                @endforeach
+                <button type="submit" class="cursor-pointer text-sm font-semibold text-green-900 underline underline-offset-2">{{ __('Undo') }}</button>
+            </form>
+        @endif
     </div>
 @endif

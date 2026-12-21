@@ -172,6 +172,12 @@ class FetchItemContentTest extends TestCase
 
         $this->actingAs(User::factory()->create())->delete("/items/{$item->id}")->assertRedirect();
 
+        // Trashed, the files stay; removed for good, they go.
+        $this->assertSoftDeleted($item);
+        $this->assertNotEmpty(Storage::disk(Item::DISK)->files("items/{$item->id}"));
+
+        $this->delete("/trash/{$item->id}")->assertRedirect();
+
         $this->assertModelMissing($item);
         Storage::disk(Item::DISK)->assertMissing("items/{$item->id}");
     }

@@ -211,6 +211,7 @@ class ItemController extends Controller
         $item->delete();
 
         return ($fromReader ? redirect()->route('items.index') : back())
-            ->with('status', 'Deleted.');
+            ->with('status', 'Moved to Trash.')
+            ->with('undo', [$item->id]);
     }
 }

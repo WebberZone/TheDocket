@@ -96,7 +96,7 @@
             @else
                 <div x-data="bulkSelection"
                     data-ids="{{ $items->pluck('id')->map(fn ($id) => (string) $id)->values()->toJson() }}"
-                    data-confirm-delete="{{ __('Delete the selected items? This cannot be undone.') }}">
+                    data-confirm-delete="">
 
                     {{-- Bulk actions: the checkboxes below join this form via form="bulk". --}}
                     <form id="bulk" method="post" action="{{ route('items.bulk') }}" @submit="submit($event)"

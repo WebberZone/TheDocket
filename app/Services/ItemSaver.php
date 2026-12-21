@@ -17,7 +17,7 @@ use Illuminate\Database\UniqueConstraintViolationException;
  * De-duplication is on the normalised URL. Saving a link that is already
  * there works the way Pocket did: the item moves back to the top of the
  * unread list (keeping its tags, article and favourite) and any new tags
- * are added.
+ * are added. A link in the Trash is restored the same way.
  */
 class ItemSaver
 {
@@ -35,7 +35,7 @@ class ItemSaver
         $title = $this->cleanTitle($title);
         $tagNames = Tag::parseList($tags);
 
-        $existing = Item::query()->where('normalized_url', $normalised)->first();
+        $existing = Item::withTrashed()->where('normalized_url', $normalised)->first();
 
         if ($existing !== null) {
             return $this->resave($existing, $title, $tagNames);
@@ -51,7 +51,7 @@ class ItemSaver
         } catch (UniqueConstraintViolationException) {
             // Saved twice at the same moment (a double-tapped share sheet).
             return $this->resave(
-                Item::query()->where('normalized_url', $normalised)->firstOrFail(),
+                Item::withTrashed()->where('normalized_url', $normalised)->firstOrFail(),
                 $title,
                 $tagNames
             );
@@ -73,6 +73,7 @@ class ItemSaver
             'status' => ItemStatus::Unread,
             'archived_at' => null,
             'added_at' => now(),
+            'deleted_at' => null,
         ]);
 
         if ($title !== null && trim((string) $item->title) === '') {

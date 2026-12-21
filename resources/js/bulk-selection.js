@@ -1,7 +1,7 @@
 /**
  * Ticking items in a list and applying a bulk action. The item IDs on the
- * page and the delete confirmation come in as data attributes on the
- * component's root element:
+ * page and the delete confirmation (empty for none) come in as data
+ * attributes on the component's root element:
  *
  *   <div x-data="bulkSelection" data-ids='["1","2"]' data-confirm-delete="…">
  *
@@ -22,7 +22,7 @@ export default () => ({
             this.ids = [];
         }
 
-        this.confirmDelete = this.$el.dataset.confirmDelete || 'Delete the selected items?';
+        this.confirmDelete = this.$el.dataset.confirmDelete ?? 'Delete the selected items?';
         this.action = this.$el.dataset.action || '';
         this.confirmTitle = this.$el.dataset.confirmTitle || 'Delete selected links?';
     },
@@ -52,7 +52,8 @@ export default () => ({
     },
 
     submit(event) {
-        if (this.action !== 'delete' || this.approved) {
+        // An empty confirmation means the delete can be undone.
+        if (this.action !== 'delete' || this.approved || this.confirmDelete === '') {
             this.approved = false;
             return;
         }

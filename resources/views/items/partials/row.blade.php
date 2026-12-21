@@ -107,8 +107,7 @@
             <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer"
                 class="inline-flex min-h-8 items-center px-1 text-slate-600 hover:text-teal-800">{{ __('Original') }} ↗</a>
 
-            <form method="post" action="{{ route('items.destroy', $item) }}" data-shortcut="delete"
-                data-confirm="{{ __('Delete this item? This cannot be undone.') }}">
+            <form method="post" action="{{ route('items.destroy', $item) }}" data-shortcut="delete">
                 @csrf
                 @method('delete')
                 <button type="submit" class="min-h-8 px-1 text-slate-600 hover:text-red-700">{{ __('Delete') }}</button>

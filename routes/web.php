@@ -22,6 +22,7 @@ use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\StatusController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ToolsController;
+use App\Http\Controllers\TrashController;
 use App\Services\ImageLocaliser;
 use Illuminate\Support\Facades\Route;
 
@@ -44,6 +45,11 @@ Route::middleware('auth')->group(
         Route::get('favourites', [ItemController::class, 'index'])->defaults('view', 'favourites')->name('items.favourites');
         Route::get('search', [ItemController::class, 'index'])->defaults('view', 'search')->name('items.search');
         Route::get('tags/{tag}', [ItemController::class, 'tagged'])->whereNumber('tag')->name('items.tagged');
+
+        Route::get('trash', [TrashController::class, 'index'])->name('trash.index');
+        Route::post('trash/restore', [TrashController::class, 'restore'])->name('trash.restore');
+        Route::delete('trash', [TrashController::class, 'empty'])->name('trash.empty');
+        Route::delete('trash/{item}', [TrashController::class, 'destroy'])->whereNumber('item')->name('trash.destroy');
 
         Route::get('saved-views', [SavedViewController::class, 'index'])->name('saved-views.index');
         Route::post('saved-views', [SavedViewController::class, 'store'])->name('saved-views.store');

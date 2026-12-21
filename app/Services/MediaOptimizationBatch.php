@@ -22,6 +22,7 @@ class MediaOptimizationBatch
 
             $images = DB::table('media_images')
                 ->where('is_screenshot', false)
+                ->whereNotIn('item_id', DB::table('items')->whereNotNull('deleted_at')->select('id'))
                 ->where(fn ($query) => $query->where('is_featured', true)->orWhere('is_inline', true))
                 ->where(fn ($query) => $query->where('filename', 'like', '%.jpg')->orWhere('filename', 'like', '%.png'));
 

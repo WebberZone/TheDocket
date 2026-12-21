@@ -10,6 +10,11 @@ notes: the release workflow extracts a version's section from it
 ### Added
 
 - Add keyboard shortcuts to the lists and the reader: `j` and `k` to move, `o` to open, `e` to archive, `f` to favourite, `t` to tag, `#` to delete, `/` to search and `?` for help. The help dialog can turn them off in that browser.
+- Add a Trash. Restore deleted links, or remove them for good, from the new **Trash** screen; links left there for 30 days are removed automatically.
+
+### Changed
+
+- Deleting a link, or a selection of links, now moves it to the Trash and offers **Undo** instead of asking for confirmation and deleting it for good. Saving a trashed link again restores it.
 
 ## [0.21.2] - 2026-12-16
 

@@ -183,7 +183,7 @@ class OrganisingTest extends TestCase
         $this->assertSame(0, Item::query()->archived()->count());
     }
 
-    public function test_bulk_delete_removes_items_and_their_files(): void
+    public function test_bulk_delete_moves_items_to_the_trash(): void
     {
         Storage::fake(Item::DISK);
         $doomed = Item::factory()->create();
@@ -192,11 +192,11 @@ class OrganisingTest extends TestCase
 
         $this->actingAs($this->user)
             ->post('/items/bulk', ['action' => 'delete', 'ids' => [$doomed->id]])
-            ->assertSessionHas('status', 'Delete: 1 item.');
+            ->assertSessionHas('status', 'Moved to Trash: 1 item.');
 
-        $this->assertModelMissing($doomed);
-        $this->assertModelExists($kept);
-        Storage::disk(Item::DISK)->assertMissing("items/{$doomed->id}");
+        $this->assertSoftDeleted($doomed);
+        $this->assertNotSoftDeleted($kept);
+        Storage::disk(Item::DISK)->assertExists("items/{$doomed->id}/".sha1('a').'.png');
     }
 
     public function test_bulk_actions_need_a_valid_action_and_a_selection(): void
@@ -218,7 +218,7 @@ class OrganisingTest extends TestCase
         $item = Item::factory()->create();
 
         $this->actingAs($this->user)->from('/archive')->delete("/items/{$item->id}")->assertRedirect('/archive');
-        $this->assertModelMissing($item);
+        $this->assertSoftDeleted($item);
 
         // From the reader there is nothing to go back to, so it's the list.
         $other = Item::factory()->create();

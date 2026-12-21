@@ -40,6 +40,8 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Reader**: serif or sans, adjustable size, light, sepia or dark;
   remembered per browser. Your scroll position is saved as you read and
   restored when you come back, on any device.
+- **Trash**: deleted links can be undone straight away or restored from the
+  Trash. They are removed for good after 30 days, or when you empty it.
 - **Keyboard shortcuts**: `j`/`k` to move through a list, `o` to open, `e`
   to archive, `f` to favourite, `t` to tag, `#` to delete, `/` to search.
   Press `?` for the full list, or to turn them off.

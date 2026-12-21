@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\SchedulerHeartbeat;
+use App\Services\Trash;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -29,6 +30,8 @@ use Illuminate\Support\Facades\Schedule;
 | its runInBackground needs proc_open, which shared hosts often disable —
 | the web cron URL drains the queue inside the web request instead.
 |
+| Links that have been in the Trash for 30 days are removed hourly.
+|
 | Prune old backups first, then take the new one, then verify the newest
 | backup is fresh enough (emails if not).
 |
@@ -45,6 +48,9 @@ if ($installed) {
             ->withoutOverlapping(10)
             ->runInBackground();
     }
+
+    // In-process, so it also runs from the web cron URL.
+    Schedule::call(fn () => app(Trash::class)->purgeExpired())->name('docket:empty-trash')->hourly();
 
     if (config('docket.updates.auto_check')) {
         Schedule::command('docket:check-updates')->dailyAt('06:15')->withoutOverlapping(1440);

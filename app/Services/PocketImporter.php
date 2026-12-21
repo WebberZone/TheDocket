@@ -206,9 +206,10 @@ class PocketImporter
 
                 // Listed twice in the same file, or already in Docket: only
                 // the tags are merged, so a re-run converges on the same state.
+                // A link in the Trash counts as present and stays there.
                 $existing = isset($seen[$normalised])
-                    ? Item::query()->find($seen[$normalised])
-                    : Item::query()->where('normalized_url', $normalised)->first();
+                    ? Item::withTrashed()->find($seen[$normalised])
+                    : Item::withTrashed()->where('normalized_url', $normalised)->first();
 
                 if ($existing !== null) {
                     $existing->attachTagNames($tags);
