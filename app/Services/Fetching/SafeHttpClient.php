@@ -106,6 +106,40 @@ class SafeHttpClient
     }
 
     /**
+     * The status a URL ends on, error statuses included, vetted and followed
+     * like get().
+     *
+     * @since 0.22.0
+     *
+     * @param  'HEAD'|'GET'  $method
+     * @param  int  $maxBytes  abandon a GET's download past this many bytes
+     *
+     * @throws FetchFailedException when there is no answer to report
+     */
+    public function status(string $url, string $method, int $maxBytes, int $timeout): int
+    {
+        $maxRedirects = (int) config('docket.fetch.max_redirects', 5);
+
+        for ($hop = 0; ; $hop++) {
+            [$host, $port, $address] = $this->vet($url);
+
+            $response = $this->send($url, $host, $port, $address, 'text/html,*/*;q=0.5', $maxBytes, $timeout, [], $method);
+            $status = $response->status();
+            $location = $response->header('Location');
+
+            if ($status < 300 || $status >= 400 || $location === '') {
+                return $status;
+            }
+
+            if ($hop >= $maxRedirects) {
+                throw FetchFailedException::permanent("Gave up after more than {$maxRedirects} redirects.");
+            }
+
+            $url = (string) UriResolver::resolve(Utils::uriFor($url), Utils::uriFor($location));
+        }
+    }
+
+    /**
      * Check the URL's scheme and that every address its host resolves to
      * is public. Returns the host, port and the vetted address to pin.
      *
@@ -144,7 +178,7 @@ class SafeHttpClient
      *
      * @throws FetchFailedException
      */
-    protected function send(string $url, string $host, int $port, string $address, string $accept, int $maxBytes, int $timeout, array $headers = []): Response
+    protected function send(string $url, string $host, int $port, string $address, string $accept, int $maxBytes, int $timeout, array $headers = [], string $method = 'GET'): Response
     {
         $pinned = str_contains($address, ':') ? "[{$address}]" : $address;
 
@@ -181,11 +215,12 @@ class SafeHttpClient
                     // Returning true aborts the transfer. The expected size
                     // is known as soon as the headers arrive, so an
                     // oversized Content-Length stops before the body.
-                    'progress' => function (int $expected, int $downloaded) use ($maxBytes, &$tooLarge): bool {
-                        return $tooLarge = $expected > $maxBytes || $downloaded > $maxBytes;
+                    'progress' => function (int $expected, int $downloaded) use ($maxBytes, $method, &$tooLarge): bool {
+                        // A HEAD declares a length but sends nothing.
+                        return $tooLarge = ($method !== 'HEAD' && $expected > $maxBytes) || $downloaded > $maxBytes;
                     },
                 ])
-                ->get($url);
+                ->send($method, $url);
         } catch (ConnectionException|TransferException $e) {
             if ($tooLarge) {
                 throw new ResponseTooLargeException($this->tooLargeMessage($maxBytes), $maxBytes);

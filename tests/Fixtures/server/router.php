@@ -12,6 +12,10 @@ switch ($path) {
             .htmlspecialchars($_SERVER['HTTP_HOST'] ?? '').'</p></body></html>';
         break;
 
+    case '/missing':
+        http_response_code(404);
+        break;
+
     case '/redirect':
         header('Location: /article', true, 302);
         break;

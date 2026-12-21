@@ -106,6 +106,16 @@ class RealTransportTest extends TestCase
         $this->assertSame($this->url('/article'), $response->url);
     }
 
+    public function test_a_status_is_asked_for_without_the_body(): void
+    {
+        $http = app(SafeHttpClient::class);
+
+        // A HEAD declares the full length, past the cap, and is still answered.
+        $this->assertSame(200, $http->status($this->url('/declared-large'), 'HEAD', 10_000, 5));
+        $this->assertSame(404, $http->status($this->url('/missing'), 'HEAD', 10_000, 5));
+        $this->assertSame(200, $http->status($this->url('/redirect'), 'GET', 10_000, 5));
+    }
+
     public function test_the_size_cap_aborts_a_declared_oversized_body(): void
     {
         $this->expectException(FetchFailedException::class);

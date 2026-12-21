@@ -55,6 +55,12 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
+ * @property Carbon|null $link_next_check_at
+ * @property Carbon|null $link_checked_at
+ * @property int $link_failures
+ * @property Carbon|null $link_broken_at
+ * @property string|null $link_error
+ * @property Carbon|null $remind_on
  * @property-read Collection<int, Tag> $tags
  * @property-read Collection<int, ReadingList> $readingLists
  */
@@ -116,6 +122,7 @@ class Item extends Model
         'archived_at', 'is_favourite', 'favourited_at', 'read_progress',
         'last_read_at', 'source', 'fetch_status', 'fetch_error',
         'fetch_attempts', 'fetched_at', 'added_at', 'created_at', 'updated_at', 'deleted_at',
+        'link_failures', 'link_broken_at', 'link_error', 'remind_on',
     ];
 
     protected $fillable = [
@@ -166,6 +173,10 @@ class Item extends Model
     protected function casts(): array
     {
         return [
+            'link_next_check_at' => 'datetime',
+            'link_checked_at' => 'datetime',
+            'link_broken_at' => 'datetime',
+            'remind_on' => 'date',
             'status' => ItemStatus::class,
             'source' => ItemSource::class,
             'fetch_status' => FetchStatus::class,

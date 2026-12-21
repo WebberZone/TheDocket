@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Middleware;
 
+use App\Jobs\CheckLink;
 use App\Jobs\FetchItemContent;
 use App\Jobs\SavePageCopy;
 use Closure;
@@ -28,9 +29,9 @@ class LimitConcurrentFetches
     /**
      * @since 0.22.0
      *
-     * @param  Closure(FetchItemContent|SavePageCopy): mixed  $next
+     * @param  Closure(FetchItemContent|SavePageCopy|CheckLink): mixed  $next
      */
-    public function handle(FetchItemContent|SavePageCopy $job, Closure $next): void
+    public function handle(FetchItemContent|SavePageCopy|CheckLink $job, Closure $next): void
     {
         for ($slot = 0; $slot < $this->limit; $slot++) {
             $lock = Cache::lock('docket:fetch-slot:'.$slot, $job->timeout + 60);

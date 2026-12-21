@@ -91,6 +91,14 @@ return [
         'max_kb' => 2048,
     ],
 
+    'link_check' => [
+        'enabled' => false,
+        // Links asked about each hour, and how long before a good one is asked again.
+        'per_run' => 20,
+        'interval_days' => 30,
+        'timeout' => 15,
+    ],
+
     'page_copy' => [
         'enabled' => false,
         // The whole file, and each stylesheet or image in it, in kilobytes.

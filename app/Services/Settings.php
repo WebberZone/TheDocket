@@ -111,6 +111,13 @@ class Settings
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
             ],
+            'link_check.enabled' => [
+                'section' => SettingsSection::Fetching,
+                'label' => 'Check saved links',
+                'help' => 'Ask each saved site now and then whether the page is still there, and list the links that stop answering.',
+                'type' => 'boolean',
+                'rules' => ['required', 'boolean'],
+            ],
             'network.behind_cloudflare' => [
                 'section' => SettingsSection::Server,
                 'label' => 'Docket is behind Cloudflare',

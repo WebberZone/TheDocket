@@ -8,6 +8,7 @@ use App\Http\Controllers\EmailCaptureController;
 use App\Http\Controllers\EpubController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\FeedController;
+use App\Http\Controllers\FollowUpController;
 use App\Http\Controllers\HighlightController;
 use App\Http\Controllers\HighlightExportController;
 use App\Http\Controllers\ImportController;
@@ -170,6 +171,11 @@ Route::middleware('auth')->group(
         Route::post('feeds', [FeedController::class, 'store'])->middleware('throttle:20,1,feeds')->name('feeds.store');
         Route::post('feeds/import', [FeedController::class, 'import'])->middleware('throttle:10,1,opml')->name('feeds.import');
         Route::delete('feeds/{feed}', [FeedController::class, 'destroy'])->name('feeds.destroy');
+
+        Route::get('follow-ups', [FollowUpController::class, 'index'])->name('follow-ups.index');
+        Route::put('items/{item}/reminder', [FollowUpController::class, 'remind'])->name('items.remind');
+        Route::delete('items/{item}/reminder', [FollowUpController::class, 'clear'])->name('items.unremind');
+        Route::post('items/{item}/check-link', [FollowUpController::class, 'recheck'])->middleware('throttle:20,1,check-link')->name('items.check-link');
 
         Route::get('rules', [RuleController::class, 'index'])->name('rules.index');
         Route::post('rules', [RuleController::class, 'store'])->name('rules.store');
