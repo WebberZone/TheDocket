@@ -1,5 +1,6 @@
 <div class="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
-    <section aria-label="{{ __('Sharing') }}" class="rounded-lg border border-slate-200 bg-white p-4 text-sm">
+    <section aria-label="{{ __('Sharing') }}" class="space-y-3 rounded-lg border border-slate-200 bg-white p-4 text-sm">
+        @isset($list)
         @if ($list->share_token === null)
             <form method="post" action="{{ route('lists.share', $list) }}" class="flex flex-wrap items-center gap-3">
                 @csrf
@@ -17,5 +18,9 @@
                 </form>
             </div>
         @endif
+        @include('items.partials.feed-link', ['source' => $list, 'routes' => 'lists'])
+        @else
+            @include('items.partials.feed-link', ['source' => $tag, 'routes' => 'tags'])
+        @endisset
     </section>
 </div>

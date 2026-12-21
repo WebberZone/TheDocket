@@ -71,7 +71,8 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **E-books**: download an article, list or tag as EPUB (up to 100 articles),
   or email it to your `@kindle.com` address. Sending needs outgoing email.
 - **Public lists**: give a list an unlisted read-only page of titles and
-  original links. Turn it off at any time.
+  original links. Lists and tags can also have an unlisted RSS feed. Turn
+  either off at any time.
 - **Pocket import**: upload Pocket's export ZIP (or a CSV from it), or use
   `php artisan docket:import-pocket`. Dates, tags and Inbox/archive status
   are kept; extraction is queued at a gentle rate. Re-running it is safe.

@@ -217,6 +217,10 @@ Route::middleware('auth')->group(
             Route::get('tags/{tag}/epub', [EpubController::class, 'tag'])->whereNumber('tag')->middleware('throttle:10,1,epub')->name('tags.epub');
             Route::post('lists/{list}/share', [SharingController::class, 'store'])->whereNumber('list')->name('lists.share');
             Route::delete('lists/{list}/share', [SharingController::class, 'destroy'])->whereNumber('list')->name('lists.unshare');
+            Route::post('lists/{list}/feed', [SharingController::class, 'storeListFeed'])->whereNumber('list')->name('lists.feed');
+            Route::delete('lists/{list}/feed', [SharingController::class, 'destroyListFeed'])->whereNumber('list')->name('lists.unfeed');
+            Route::post('tags/{tag}/feed', [SharingController::class, 'storeTagFeed'])->whereNumber('tag')->name('tags.feed');
+            Route::delete('tags/{tag}/feed', [SharingController::class, 'destroyTagFeed'])->whereNumber('tag')->name('tags.unfeed');
             Route::put('kindle', [EpubController::class, 'configure'])->name('kindle.update');
             Route::get('export/opml', [FeedController::class, 'export'])->name('feeds.export');
             Route::get('export/highlights', [HighlightExportController::class, 'all'])->name('export.highlights');

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Item;
 use App\Models\ReadingList;
+use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
@@ -65,5 +66,39 @@ class PublicListTest extends TestCase
 
         $this->post(route('lists.share', $list))->assertRedirect(route('password.confirm'));
         $this->assertNull($list->refresh()->share_token);
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_a_list_or_tag_feed_holds_titles_and_links_until_turned_off(): void
+    {
+        $user = User::factory()->create();
+        $list = ReadingList::query()->create(['name' => 'A & <B>']);
+        $tag = Tag::factory()->create();
+        $item = Item::factory()->create(['title' => "Odd \x0B <title> & co", 'url' => 'https://example.com/a?x=1&y=2', 'excerpt' => 'SECRET', 'content_html' => '<p>SECRET</p>']);
+        $mail = Item::factory()->create(['title' => 'MAILED', 'url' => 'https://email.invalid/x', 'normalized_url' => 'https://email.invalid/x']);
+
+        foreach ([[$list, 'lists'], [$tag, 'tags']] as [$source, $routes]) {
+            $source->items()->attach([$item->id, $mail->id]);
+            $this->actingAs($user)->post(route($routes.'.feed', $source))->assertRedirect();
+            $token = (string) $source->refresh()->feed_token;
+            $page = $routes === 'lists' ? route('lists.show', $source) : route('items.tagged', $source);
+            $this->get($page)->assertOk()->assertSee(route('public.feed', $token));
+            auth()->logout();
+
+            $response = $this->get('/f/'.$token)->assertOk()->assertHeader('Content-Type', 'application/rss+xml; charset=utf-8')
+                ->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertDontSee(['SECRET', 'MAILED']);
+            $xml = simplexml_load_string((string) $response->getContent());
+            $this->assertNotFalse($xml);
+            $this->assertCount(1, $xml->channel->item);
+            $this->assertSame('https://example.com/a?x=1&y=2', (string) $xml->channel->item[0]->link);
+
+            $this->actingAs($user)->delete(route($routes.'.unfeed', $source));
+            auth()->logout();
+            $this->get('/f/'.$token)->assertNotFound();
+        }
+
+        $this->assertContains('throttle:60,1,public-feed', Route::getRoutes()->getByName('public.feed')?->gatherMiddleware() ?? []);
     }
 }

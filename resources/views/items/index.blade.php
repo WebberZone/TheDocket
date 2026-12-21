@@ -55,8 +55,8 @@
         </div>
     </x-slot>
 
-    @if ($view === 'list' && isset($list))
-        @include('items.partials.sharing')
+    @if (($view === 'list' && isset($list)) || ($view === 'tag' && isset($tag)))
+        @include('items.partials.sharing', $view === 'tag' ? ['list' => null] : [])
     @endif
 
     <div class="py-8">
