@@ -23,5 +23,5 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
 // Unauthenticated by design — the URL's token is the secret — and it runs
 // without the 'web' group, so no session or cookies are ever set.
 Route::get('cron/{token}', WebCronController::class)
-    ->middleware('throttle:10,1')
+    ->middleware(['self-hosted', 'throttle:10,1'])
     ->name('cron.run');

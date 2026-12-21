@@ -86,9 +86,9 @@ class BulkItemController extends Controller
             $count === 1 ? 'item' : 'items'
         );
 
-        if ($data['action'] === 'retry' && config('queue.default') === 'sync') {
+        if ($data['action'] === 'retry' && config('queue.default') === 'sync' && ! config('docket.hosted')) {
             $status .= ' Fetching is deferred: this server runs background jobs immediately (QUEUE_CONNECTION=sync), so they wait on the database queue until a queue worker runs. Set QUEUE_CONNECTION=database and set up the cron line or cron URL from Settings.';
-        } elseif ($data['action'] === 'retry' && ! app(SchedulerHeartbeat::class)->isHealthy()) {
+        } elseif ($data['action'] === 'retry' && ! config('docket.hosted') && ! app(SchedulerHeartbeat::class)->isHealthy()) {
             $status .= ' The scheduler is not running, so they will be fetched once it is. See Status for details.';
         }
 

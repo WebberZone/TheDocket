@@ -30,6 +30,10 @@
             'icon' => 'M12 6v6l4 2m6-2a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z'],
     ];
 
+    if (config('docket.hosted')) {
+        $navigation = array_values(array_filter($navigation, static fn (array $item): bool => $item['route'] !== 'status'));
+    }
+
     $readerRoute = request()->routeIs('items.show') && $currentItem
         ? ($currentItem->isArchived() ? 'items.archive' : 'items.index')
         : null;

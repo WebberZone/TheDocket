@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Added
+
+- Hosted mode (`DOCKET_HOSTED`, off by default), for running Docket as a service. It hides the installer, the updater, the Email, Backups and Server settings, the server maintenance tools, the installation reset, the web cron URL and System status. Those routes return 404. Self-hosted installs see no change.
+
 ## [0.21.2] - 2026-12-16
 
 ### Changed

@@ -20,14 +20,14 @@
                 <p class="mt-2 text-sm text-slate-600">
                     {{ __('Articles are fetched in the background, one every :seconds seconds, so a big import takes a while to fill in.', ['seconds' => settings('import.spacing_seconds')]) }}
                 </p>
-                @if ($syncQueue)
+                @if ($syncQueue && ! config('docket.hosted'))
                     <div class="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
                         <p class="text-sm text-amber-800">
                             {{ __('Fetching is deferred: this server runs background jobs immediately (QUEUE_CONNECTION=sync), so imported articles are queued on the database queue rather than fetched during the import, and wait there until a queue worker runs. Set QUEUE_CONNECTION=database in .env and set up the cron line or cron URL from Settings; the queued fetches then run.') }}
                         </p>
                     </div>
                 @endif
-                @unless ($schedulerHealthy)
+                @unless ($schedulerHealthy || config('docket.hosted'))
                     <div class="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3">
                         <p class="text-sm text-amber-800">
                             {{ __('Heads up: background tasks are not running on this server, so imported articles will not be fetched. Set up the cron line or the cron URL on the Settings page first.') }}

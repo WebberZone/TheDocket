@@ -51,7 +51,8 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $installedMarker = rtrim((string) config('docket.install.state_path'), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'installed';
-        if (is_file($installedMarker) && Schema::hasTable('settings')) {
+        // Hosted: mail and backups belong to the server, whatever a library's settings table holds.
+        if (! config('docket.hosted') && is_file($installedMarker) && Schema::hasTable('settings')) {
             app(BackupSettings::class)->apply();
             app(MailSettings::class)->apply();
         }

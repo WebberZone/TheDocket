@@ -46,7 +46,7 @@ if ($installed) {
             ->runInBackground();
     }
 
-    if (config('docket.updates.auto_check')) {
+    if (config('docket.updates.auto_check') && ! config('docket.hosted')) {
         Schedule::command('docket:check-updates')->dailyAt('06:15')->withoutOverlapping(1440);
     }
 
