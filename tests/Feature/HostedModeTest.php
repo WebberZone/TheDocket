@@ -63,6 +63,18 @@ class HostedModeTest extends TestCase
         $this->get('/status')->assertNotFound();
     }
 
+    public function test_the_installation_reset_is_not_found_before_sign_in_or_password_prompts(): void
+    {
+        config(['docket.hosted' => true]);
+
+        $this->post('/tools/reset/installation')->assertNotFound();
+
+        // Signed in, but without a recent password confirmation.
+        $this->be(User::factory()->create());
+        $this->post('/tools/reset/installation')->assertNotFound();
+        $this->post('/tools/reset/content')->assertRedirect(route('password.confirm'));
+    }
+
     public function test_reading_and_saving_pages_still_work_without_server_links(): void
     {
         config(['docket.hosted' => true, 'filesystems.disks.offsite.bucket' => 'backups']);

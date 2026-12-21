@@ -156,7 +156,7 @@ Route::middleware('auth')->group(
 
             Route::post('tools/reset/{mode}', [ToolsController::class, 'reset'])
                 ->whereIn('mode', ['content', 'installation'])
-                ->middleware('throttle:5,1')
+                ->middleware(['throttle:5,1', 'self-hosted:installation'])
                 ->name('tools.reset');
         });
     }
