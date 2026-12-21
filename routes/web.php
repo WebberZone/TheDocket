@@ -120,6 +120,8 @@ Route::middleware('auth')->group(
 
         Route::get('import', [ImportController::class, 'index'])->name('import.index');
         Route::post('import', [ImportController::class, 'store'])->name('import.store');
+        Route::get('import/columns', [ImportController::class, 'columns'])->name('import.columns');
+        Route::post('import/columns', [ImportController::class, 'storeColumns'])->name('import.columns.store');
 
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::get('settings/{section}', [SettingsController::class, 'show'])->name('settings.show');

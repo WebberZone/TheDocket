@@ -29,3 +29,11 @@ To move a library between installs, choose **Download JSON** on the old one and 
 Article text and images are not copied: Docket fetches each article again, so a page that has since disappeared arrives as a link only. Keep the JSON file if you need the old text.
 
 For a file larger than your server accepts, use `php artisan docket:import path/to/docket.json`.
+
+## Import bookmarks or a CSV
+
+Upload a bookmarks HTML file, as browsers, Raindrop, Linkwarden and Karakeep export it. Folders become reading lists, nested ones named `Parent/Child`, and tags and saved dates are kept where the file has them.
+
+For any other CSV, for example from Instapaper or Readwise Reader, Docket asks which columns hold the link, title, tags, folder, saved date, archived state and favourite, with its best guess filled in. Folders called Archive or Starred set that state instead of making a list. Notes and highlights are not imported.
+
+Links already in your library are not duplicated. Each new link is fetched; if the page has gone, the link is still saved.

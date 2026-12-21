@@ -16,6 +16,9 @@ class FormatDetector
 {
     private const HEAD_BYTES = 8192;
 
+    /** Headers Pocket's export, and Docket's CSV in its shape, can have. */
+    private const POCKET_HEADERS = ['url', 'title', 'tags', 'status', 'time_added', 'cursor'];
+
     /**
      * The converter an upload needs, or null when it is Pocket's CSV or ZIP.
      *
@@ -36,7 +39,31 @@ class FormatDetector
             throw new RuntimeException('That JSON file is not an export Docket can read.');
         }
 
-        return null;
+        if (str_starts_with($head, "PK\x03\x04")) {
+            return null;
+        }
+
+        if ($start !== '' && $start[0] === '<') {
+            if (BookmarksConverter::recognises($head)) {
+                return ImportFormat::Bookmarks;
+            }
+
+            throw new RuntimeException('That HTML file is not a bookmarks export.');
+        }
+
+        return $this->isPocketCsv($head) ? null : ImportFormat::Csv;
+    }
+
+    /**
+     * Pocket's shape is read as it is; any other CSV needs its columns chosen.
+     */
+    private function isPocketCsv(string $head): bool
+    {
+        $line = strtok(str_replace("\u{FEFF}", '', $head), "\r\n");
+        $names = array_map(fn (?string $name): string => strtolower(trim((string) $name)), str_getcsv((string) $line, ',', '"', ''));
+
+        return in_array('url', $names, true)
+            && (in_array('time_added', $names, true) || array_diff($names, self::POCKET_HEADERS) === []);
     }
 
     /**

@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use App\Services\Import\BookmarksConverter;
+use App\Services\Import\CsvConverter;
 use App\Services\Import\DocketJsonConverter;
 use App\Services\Import\ImportConverter;
 
@@ -14,6 +16,8 @@ use App\Services\Import\ImportConverter;
 enum ImportFormat: string
 {
     case DocketJson = 'docket-json';
+    case Bookmarks = 'bookmarks';
+    case Csv = 'csv';
 
     /**
      * @since 0.22.0
@@ -22,6 +26,8 @@ enum ImportFormat: string
     {
         return app(match ($this) {
             self::DocketJson => DocketJsonConverter::class,
+            self::Bookmarks => BookmarksConverter::class,
+            self::Csv => CsvConverter::class,
         });
     }
 
@@ -32,6 +38,6 @@ enum ImportFormat: string
      */
     public function large(): bool
     {
-        return true;
+        return $this !== self::Csv;
     }
 }

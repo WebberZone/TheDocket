@@ -60,6 +60,8 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Docket import**: upload another Docket's JSON export to move a library,
   with tags, lists, favourites, archive state, reading position and dates.
   Articles are fetched again.
+- **Other imports**: bookmarks HTML files (folders become lists), and any CSV
+  with a step to choose its columns.
 - **Export**: CSV in Pocket's shape, and a full JSON export including the
   article text and HTML.
 
