@@ -133,7 +133,10 @@ class EmailReceiver
     {
         $headers = $message->headers('from');
 
-        if (count($headers) !== 1) {
+        // Anything two readers might take differently is refused: the mail
+        // server's verdict is about the address it read.
+        if (count($headers) !== 1 || strpbrk($headers[0], '\\(') !== false
+            || substr_count($headers[0], '<') > 1 || substr_count($headers[0], '@') !== 1) {
             return null;
         }
 
@@ -157,22 +160,37 @@ class EmailReceiver
             return false;
         }
 
-        $domain = preg_quote(substr((string) strrchr($from, '@'), 1), '/');
+        $parsed = AuthenticationResults::parse($results[0]);
 
-        foreach (explode(';', (string) preg_replace('/\([^()]*\)/', ' ', $results[0])) as $result) {
-            // DMARC is always about the From domain, so a server may leave
-            // header.from out; one that names a domain must name this one.
-            if (preg_match('/^\s*dmarc=pass\b/i', $result) === 1
-                && (stripos($result, 'header.from=') === false || preg_match('/\bheader\.from=(?:[^\s;]*@)?'.$domain.'(?![\w.-])/i', $result) === 1)) {
-                return true;
-            }
+        if ($parsed === null || $parsed->authserv !== $this->inbox->authserv()) {
+            return false;
+        }
 
-            if (preg_match('/^\s*dkim=pass\b/i', $result) === 1 && preg_match('/\bheader\.(?:d=|i=[^\s;]*@)'.$domain.'(?![\w.-])/i', $result) === 1) {
-                return true;
+        $domain = substr((string) strrchr($from, '@'), 1);
+        $passed = false;
+
+        foreach ($parsed->results as ['method' => $method, 'result' => $result, 'properties' => $properties]) {
+            if ($method === 'dmarc') {
+                // DMARC is always about the From domain, so a server may leave
+                // header.from out; one that names a domain must name this one.
+                if ($result === 'fail') {
+                    return false;
+                }
+
+                if ($result === 'pass') {
+                    if (isset($properties['header.from']) && AuthenticationResults::domain($properties['header.from']) !== $domain) {
+                        return false;
+                    }
+
+                    $passed = true;
+                }
+            } elseif ($method === 'dkim' && $result === 'pass') {
+                $signer = $properties['header.d'] ?? $properties['header.i'] ?? '';
+                $passed = $passed || AuthenticationResults::domain($signer) === $domain;
             }
         }
 
-        return false;
+        return $passed;
     }
 
     /**

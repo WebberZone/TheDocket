@@ -233,4 +233,59 @@ class EmailCaptureTest extends TestCase
 
         $this->assertSame("café here\n", $message->text());
     }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_quoted_and_commented_text_cannot_forge_a_result(): void
+    {
+        $forged = 'a;dmarc=pass';
+
+        foreach ([
+            "spf=pass smtp.mailfrom=\"{$forged}\"@attacker.example; dmarc=fail header.from=example.com",
+            "spf=pass smtp.mailfrom=\"{$forged}\"@attacker.example",
+            "spf=pass smtp.helo=\"{$forged}\"",
+            "dkim=pass header.i=\"{$forged}\"@attacker.example header.d=attacker.example",
+            'dkim=pass header.i="x@example.com"@attacker.example',
+            'dkim=pass header.i=@attacker."@example.com"',
+            'spf=pass (a (nested; dmarc=pass) comment)',
+            'spf=pass (unbalanced; dmarc=pass',
+            'spf=pass smtp.helo="unbalanced; dmarc=pass',
+            'dmarc=pass header.from=example.com)',
+            'dmarc=pass header.from=example.com; spf',
+            'dkim=pass header.d=example.com; dmarc=fail header.from=example.com',
+            'reason="x; dmarc=pass"',
+        ] as $position => $results) {
+            $this->deliver($this->mail('x', auth: 'mx.cloudflare.net; '.$results, id: "forged{$position}"))->assertStatus(202);
+        }
+
+        $this->assertSame(0, EmailCapture::query()->count());
+
+        foreach ([
+            'spf=pass (mx.cloudflare.net: domain of (x); ok) smtp.mailfrom="a;b"@example.com; dmarc=pass header.from=example.com policy.dmarc=none',
+            'dkim=pass header.d=example.com header.s=s1 header.b=AbC+de/fg==',
+            'dkim/1=pass header.i=@example.com',
+        ] as $position => $results) {
+            $this->deliver($this->mail('x', auth: 'mx.cloudflare.net 1; '.$results, id: "real{$position}"))->assertCreated();
+        }
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_an_ambiguous_from_header_is_refused(): void
+    {
+        foreach ([
+            'me@example.com (other@evil.test)',
+            'Me (home) <me@example.com>',
+            '"A \\" B" <me@example.com>',
+            '<x> <me@example.com>',
+            '"me@example.com" <me@example.com>',
+            'me@example.com, other@evil.test',
+        ] as $position => $from) {
+            $this->deliver($this->mail('x', from: $from, id: "from{$position}"))->assertStatus(202);
+        }
+
+        $this->assertSame(0, EmailCapture::query()->count());
+    }
 }
