@@ -9,6 +9,7 @@ use App\Services\Epub\EpubBuilder;
 use App\Services\Epub\Kindle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -179,5 +180,15 @@ class EpubTest extends TestCase
         $this->post(route('items.kindle', $item))->assertRedirect()->assertSessionHas('status', 'The book could not be made, so nothing was sent.');
 
         $this->assertSame($before, glob(sys_get_temp_dir().'/epu*'));
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_building_books_is_rate_limited(): void
+    {
+        foreach (['items.epub', 'lists.epub', 'tags.epub'] as $name) {
+            $this->assertContains('throttle:10,1,epub', Route::getRoutes()->getByName($name)?->gatherMiddleware() ?? []);
+        }
     }
 }
