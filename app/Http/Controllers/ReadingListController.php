@@ -55,7 +55,7 @@ class ReadingListController extends Controller
 
         $deleted = $rules->deleteLists(array_values(array_map(intval(...), $data['ids'])));
 
-        return redirect()->route('lists.index')->with('status', trans_choice('Deleted :count list. Your saved links were kept.|Deleted :count lists. Your saved links were kept.', $deleted['lists']).$this->ruleNote($deleted['rules']));
+        return redirect()->route('lists.index')->with('status', trans_choice('Deleted :count list. Your saved links were kept.|Deleted :count lists. Your saved links were kept.', $deleted['lists']).$this->ruleNote($deleted));
     }
 
     public function show(Request $request, ReadingList $list): View
@@ -89,14 +89,18 @@ class ReadingListController extends Controller
     {
         $deleted = $rules->deleteLists([$list->id]);
 
-        return redirect()->route('lists.index')->with('status', 'List deleted. Your saved links were kept.'.$this->ruleNote($deleted['rules']));
+        return redirect()->route('lists.index')->with('status', 'List deleted. Your saved links were kept.'.$this->ruleNote($deleted));
     }
 
     /**
      * @since 0.22.0
+     *
+     * @param  array{lists: int, rules: int}  $deleted
      */
-    private function ruleNote(int $count): string
+    private function ruleNote(array $deleted): string
     {
-        return $count === 0 ? '' : ' '.trans_choice(':count rule that filed into it was changed or removed.|:count rules that filed into them were changed or removed.', $count);
+        return $deleted['rules'] === 0 ? '' : ' '.trans_choice(':count rule that filed into :lists was changed or removed.|:count rules that filed into :lists were changed or removed.', $deleted['rules'], [
+            'lists' => trans_choice('the deleted list|the deleted lists', $deleted['lists']),
+        ]);
     }
 }
