@@ -12,9 +12,11 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Facade;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 
 /**
  * Points the running process at one library's database, files and cache.
@@ -91,6 +93,10 @@ class Libraries
             return;
         }
 
+        if ($library !== null) {
+            $this->assertIsolatable();
+        }
+
         config($this->replaced);
         $this->replaced = [];
         DB::purge(self::CONNECTION);
@@ -105,6 +111,36 @@ class Libraries
         Cache::forgetDriver(array_keys((array) config('cache.stores')));
         $this->app->forgetInstance('cache.store');
         Facade::clearResolvedInstance('cache.store');
+
+        if ($this->app->resolved('session')) {
+            $this->app->make('session')->forgetDrivers();
+        }
+    }
+
+    /**
+     * Refuse drivers that would share state between libraries.
+     *
+     * @since 0.22.0
+     *
+     * @throws RuntimeException
+     */
+    private function assertIsolatable(): void
+    {
+        if (config('session.driver') === 'cookie') {
+            throw new RuntimeException('The "cookie" session driver cannot be used with a library resolver; use "database", "file" or "redis" so a session never crosses libraries.');
+        }
+
+        $store = (string) config('cache.default');
+        $driver = (string) config("cache.stores.{$store}.driver");
+        $allowed = ['database', 'redis', 'memcached', 'file'];
+
+        if ($this->app->runningUnitTests()) {
+            $allowed[] = 'array';
+        }
+
+        if (! in_array($driver, $allowed, true)) {
+            throw new RuntimeException("The \"{$driver}\" cache driver cannot be used with a library resolver; use one of: database, redis, memcached, file.");
+        }
     }
 
     private function apply(Library $library): void
@@ -117,7 +153,12 @@ class Libraries
             'filesystems.disks.local.root' => $library->storage.'/private',
             'docket.install.state_path' => $library->storage.'/install',
             'cache.prefix' => config('cache.prefix').$library->key.'-',
+            'cache.stores.file.path' => $library->storage.'/cache',
+            'cache.stores.file.lock_path' => $library->storage.'/cache',
+            'session.files' => $library->storage.'/sessions',
         ], $library->config);
+
+        File::ensureDirectoryExists($library->storage.'/sessions');
 
         foreach ($overrides as $key => $value) {
             $this->replaced[$key] = config($key);

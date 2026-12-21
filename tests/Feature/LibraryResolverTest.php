@@ -19,6 +19,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use RuntimeException;
 use Tests\Support\FakeLibraryResolver;
 use Tests\TestCase;
 
@@ -171,10 +172,55 @@ class LibraryResolverTest extends TestCase
         $this->get('/status')->assertNotFound();
     }
 
+    public function test_file_cache_and_sessions_follow_the_library(): void
+    {
+        $this->libraries()->use($this->beta);
+
+        $this->assertSame($this->beta->storage.'/cache', config('cache.stores.file.path'));
+        $this->assertSame($this->beta->storage.'/cache', config('cache.stores.file.lock_path'));
+        $this->assertSame($this->beta->storage.'/sessions', config('session.files'));
+        $this->assertDirectoryExists($this->beta->storage.'/sessions');
+
+        $this->libraries()->use(null);
+        $this->assertSame(storage_path('framework/cache/data'), config('cache.stores.file.path'));
+        $this->assertSame(storage_path('framework/sessions'), config('session.files'));
+    }
+
+    public function test_a_cookie_session_driver_is_refused(): void
+    {
+        $this->libraries()->use(null);
+        config(['session.driver' => 'cookie']);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('cookie');
+        $this->libraries()->use($this->alpha);
+    }
+
+    public function test_a_cache_driver_that_cannot_be_isolated_is_refused(): void
+    {
+        $this->libraries()->use(null);
+        config(['cache.default' => 'octane', 'cache.stores.octane' => ['driver' => 'octane']]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('octane');
+        $this->libraries()->use($this->alpha);
+    }
+
+    public function test_the_array_cache_driver_is_allowed_under_tests(): void
+    {
+        $this->libraries()->use(null);
+        config(['cache.default' => 'array']);
+
+        $this->libraries()->use($this->alpha);
+
+        $this->assertSame($this->alpha->key, $this->libraries()->current()?->key);
+    }
+
     private function library(string $key): Library
     {
-        File::ensureDirectoryExists($this->root.'/'.$key);
-        File::put($this->root.'/'.$key.'/database.sqlite', '');
+        // Runs before the application exists, so no facades.
+        mkdir($this->root.'/'.$key, 0777, true);
+        touch($this->root.'/'.$key.'/database.sqlite');
 
         return new Library($key, $this->root.'/'.$key.'/database.sqlite', $this->root.'/'.$key);
     }
