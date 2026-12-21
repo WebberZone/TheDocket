@@ -142,6 +142,11 @@ function offsetOf(parts, container, offset) {
     return last ? last.start + last.node.textContent.length : 0;
 }
 
+/** The server's words only for a refused highlight; "Failed to fetch" helps nobody. */
+export function failureMessage(status, message) {
+    return status === 422 && message ? message : 'The highlight could not be saved. Check your connection and try again.';
+}
+
 function unmark(content, id) {
     for (const mark of content.querySelectorAll(`mark[data-highlight-mark="${id}"]`)) {
         mark.replaceWith(...mark.childNodes);
@@ -263,6 +268,9 @@ export default function highlights(root) {
     toolbar.addEventListener('pointerdown', (event) => event.preventDefault());
 
     const save = async (passage, note) => {
+        let status = 0;
+        let message = '';
+
         try {
             const response = await fetch(section.dataset.highlightsUrl, {
                 method: 'POST',
@@ -273,10 +281,12 @@ export default function highlights(root) {
                 },
                 body: JSON.stringify({ ...passage, note }),
             });
+            status = response.status;
             const body = await response.json();
 
             if (!response.ok) {
-                throw new Error(body.message);
+                message = body.message;
+                throw new Error(message);
             }
 
             const template = document.createElement('template');
@@ -294,8 +304,8 @@ export default function highlights(root) {
             place(content, entry);
             window.getSelection()?.removeAllRanges();
             toolbar.hidden = true;
-        } catch (failure) {
-            error.textContent = failure.message || 'The highlight could not be saved. Check your connection and try again.';
+        } catch {
+            error.textContent = failureMessage(status, message);
             error.hidden = false;
             toolbar.hidden = false;
         }

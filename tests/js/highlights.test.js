@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { describe, locate } from '../../resources/js/highlights.js';
+import { describe, failureMessage, locate } from '../../resources/js/highlights.js';
 
 const article = 'The cat sat on the mat.  Later,\nthe dog sat on the rug. The end.';
 
@@ -56,4 +56,13 @@ test('the context never ends in half a character, on either side', () => {
     assert.equal(passage.suffix, 'b'.repeat(63));
     assert.ok(passage.prefix.isWellFormed() && passage.suffix.isWellFormed());
     assert.equal(found(text, passage), 'QUOTE');
+});
+
+test('only a refused highlight shows the server\u2019s message', () => {
+    const friendly = 'The highlight could not be saved. Check your connection and try again.';
+
+    assert.equal(failureMessage(422, 'This article is full.'), 'This article is full.');
+    assert.equal(failureMessage(0, ''), friendly);
+    assert.equal(failureMessage(419, 'CSRF token mismatch.'), friendly);
+    assert.equal(failureMessage(500, 'Server Error'), friendly);
 });
