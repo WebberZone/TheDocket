@@ -30,7 +30,7 @@ use App\Services\Pdf\PdfText;
 use App\Services\Pdfs;
 use App\Services\Rules;
 use App\Services\Settings;
-use App\Services\Sync\SyncSettings;
+use App\Services\Sync\Destinations;
 use App\Support\Icon;
 use Closure;
 use Illuminate\Console\Scheduling\Schedule;
@@ -76,8 +76,8 @@ class FeatureManagerTest extends TestCase
             [Feature::Pdfs, ['pdfs.store', 'items.pdf'], null, ['/capture', ':pdfs.store']],
             [Feature::PageCopies, ['items.page', 'items.page.store', 'items.page.destroy'], null, ['article', 'Keep a copy']],
             [Feature::Screenshots, ['items.screenshot'], null, ['/settings/reading', 'settings/screenshots']],
-            [Feature::Ai, ['items.ai.summary', 'items.ai.tags', 'items.ai.apply', 'items.ai.destroy', 'ai.update', 'ai.key.destroy'], null, ['article', 'Stored summary']],
-            [Feature::HighlightSync, ['sync.now', 'sync.update', 'sync.token.destroy', 'api.highlights.notes'], null, ['/settings/security', 'name="read_highlights"']],
+            [Feature::Ai, ['items.ai.summary', 'items.ai.tags', 'items.ai.apply', 'items.ai.destroy', 'ai.update', 'ai.chatgpt.start', 'ai.chatgpt.finish', 'ai.connect', 'ai.disconnect', 'ai.models.refresh', 'ai.test'], null, ['article', 'Stored summary']],
+            [Feature::HighlightSync, ['sync.now', 'highlights.connect', 'highlights.disconnect', 'api.highlights.notes'], null, ['/settings/security', 'name="read_highlights"']],
             [Feature::Digest, ['digest.update'], null, ['/', 'digest-title']],
             [Feature::Epub, ['items.epub', 'items.kindle', 'lists.kindle', 'tags.kindle', 'lists.epub', 'tags.epub', 'kindle.update'], null, ['article', '/epub']],
             [Feature::Sharing, ['lists.share', 'lists.unshare', 'lists.feed', 'lists.unfeed', 'tags.feed', 'tags.unfeed', 'public.list', 'public.feed'], null, ['tag', ':tags.feed']],
@@ -237,7 +237,7 @@ class FeatureManagerTest extends TestCase
 
                 return ['job' => fn (): bool => $requests(fn () => app()->call([new CaptureItemScreenshot($item), 'handle']))];
             case Feature::HighlightSync:
-                app(SyncSettings::class)->save(['readwise' => true, 'notion' => false, 'notion_parent' => null], ['readwise' => 'token']);
+                app(Destinations::class)->all()['readwise']->save(['token' => 'token']);
                 $item->highlights()->create(['quote' => 'Kept words']);
 
                 return [

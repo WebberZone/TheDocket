@@ -7,9 +7,6 @@
 
     <div class="py-8">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
-            @if (session('status'))
-                <p class="rounded-lg border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900" role="status">{{ session('status') }}</p>
-            @endif
             <x-input-error :messages="$errors->all()" />
 
             @forelse ($captures as $capture)

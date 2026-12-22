@@ -6,7 +6,7 @@ use App\Exceptions\FetchFailedException;
 use App\Services\Fetching\SafeHttpClient;
 
 /**
- * JSON requests to a sync service.
+ * JSON requests to an outside service, without following redirects.
  *
  * @since 0.22.0
  */
@@ -18,15 +18,15 @@ class ApiClient
      * @since 0.22.0
      *
      * @param  array<string, string>  $headers
-     * @param  array<string, mixed>  $body
+     * @param  ?array<string, mixed>  $body
      * @return array<mixed>
      *
      * @throws SyncException
      */
-    public function send(string $service, string $method, string $url, #[\SensitiveParameter] array $headers, array $body): array
+    public function send(string $service, string $method, string $url, #[\SensitiveParameter] array $headers, ?array $body = null): array
     {
         try {
-            $response = $this->http->post($url, json_encode($body, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE), $headers, 5 * 1024 * 1024, 30, $method);
+            $response = $this->http->api($method, $url, $headers, $body === null ? null : json_encode($body, JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE), maxBytes: 5 * 1024 * 1024, timeout: 30);
         } catch (FetchFailedException) {
             throw new SyncException("{$service} could not be reached.");
         }

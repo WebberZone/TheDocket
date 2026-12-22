@@ -33,8 +33,8 @@ class HostedModeTest extends TestCase
             'email settings' => ['get', '/settings/email'],
             'backup settings' => ['get', '/settings/backups'],
             'server settings' => ['get', '/settings/server'],
-            'save mail' => ['put', '/settings/mail'],
-            'reset mail' => ['delete', '/settings/mail'],
+            'save mail' => ['put', '/connections/mail/smtp'],
+            'reset mail' => ['delete', '/connections/mail/smtp'],
             'test mail' => ['post', '/settings/mail/test'],
             'save backups' => ['put', '/settings/backups'],
             'remove backups' => ['delete', '/settings/backups'],
@@ -60,7 +60,7 @@ class HostedModeTest extends TestCase
     {
         config(['docket.hosted' => true]);
 
-        $this->put('/settings/mail')->assertNotFound();
+        $this->put('/connections/mail/smtp')->assertNotFound();
         $this->get('/status')->assertNotFound();
     }
 

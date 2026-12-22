@@ -15,6 +15,8 @@ notes: the release workflow extracts a version's section from it
 - Add a **Remind me** bell to every link and to the reader, with Tomorrow, This weekend, Next week and Pick a date.
 - Add a grid view to Inbox, Archive, Favorites, tags, lists, saved views and search. Each browser remembers its choice.
 - Add a **Views** menu beside search, with **Save this view**. A view can now hold Favorites or a list.
+- Add a **Guide** link to the heading of each screen and Settings tab.
+- Add connection cards for outside services, each showing whether it is connected. A key or token is checked with the service before it is stored.
 
 ### Changed
 
@@ -22,7 +24,14 @@ notes: the release workflow extracts a version's section from it
 - Group **Settings** into Reading, Saving, Connections and System. Rules, email capture setup and the Kindle address move there.
 - Show only waiting messages on the **Email capture** page.
 - Put Docket updates first on the **Tools** page.
-- Use switches, not checkboxes, for highlight services, the digest email and keyboard shortcuts.
+- Use switches, not checkboxes, for the digest email and keyboard shortcuts.
+- Rename highlight sync to **Send highlights to other apps**, with a card each for Readwise, Notion and Obsidian, marked Beta.
+- The `docket.highlight.destinations` filter lets an add-on add or remove a highlight destination.
+- Redo the **AI** screen: a card for each service, a model list loaded from the chosen one, a **Test** button and a short **What gets sent?** note. An AI service that is not connected is never swapped for another.
+- Add **ChatGPT account** (beta): sign in with ChatGPT and use the plan you already pay for, on a Docket you host yourself.
+- The `docket.ai.providers` filter lets an add-on add or remove an AI service.
+- Redo **Settings → Email** as a card for each way of sending: SMTP with presets, server mail, Amazon SES, Brevo, Cloudflare, Mailgun, Postmark and Resend. A test email can go to any address, and the last successful one is shown.
+- The `docket.mail.providers` filter lets an add-on add or remove a way of sending email.
 - Split **Follow-ups** into **Reminders** and **Broken links**.
 - Switch link checks, page copies, screenshots, AI and email capture on and off under **Settings → Features** instead of on their own pages. While link checks or page copies are off, **Check again** and **Keep a copy** are hidden too.
 - The `docket.navigation` filter now receives grouped items, and `icon` is the name of a bundled icon.

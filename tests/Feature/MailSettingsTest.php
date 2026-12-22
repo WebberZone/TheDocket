@@ -4,9 +4,16 @@ namespace Tests\Feature;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Connections\Field;
 use App\Services\EncryptedSetting;
+use App\Services\Hooks;
+use App\Services\Mail\BaseMailProvider;
 use App\Services\MailSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 class MailSettingsTest extends TestCase
@@ -32,9 +39,22 @@ class MailSettingsTest extends TestCase
         ], $overrides);
     }
 
+    /**
+     * @param  array<string, mixed>  $overrides
+     */
+    private function connect(array $overrides = []): TestResponse
+    {
+        $values = $this->payload($overrides);
+
+        return $this->put(route('mail.connect', $values['driver']), [
+            'connection' => array_diff_key($values, ['driver' => 1, 'password' => 1]),
+            'secret' => ['password' => $values['password']],
+        ]);
+    }
+
     public function test_guests_cannot_reach_mail_settings(): void
     {
-        $this->put('/settings/mail', $this->payload())->assertRedirect('/login');
+        $this->connect()->assertRedirect('/login');
         $this->post('/settings/mail/test')->assertRedirect('/login');
     }
 
@@ -42,9 +62,10 @@ class MailSettingsTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->put('/settings/mail', $this->payload())
+        $this->actingAs($user);
+        $this->connect()
             ->assertSessionHasNoErrors()
-            ->assertRedirect('/settings/email');
+            ->assertRedirect('/settings/email#connection-smtp');
 
         $stored = Setting::query()->where('key', 'mail.password')->firstOrFail()->value;
         $this->assertNotSame(self::PASSWORD, $stored['encrypted']);
@@ -68,11 +89,13 @@ class MailSettingsTest extends TestCase
     {
         $user = User::factory()->create();
 
-        $this->actingAs($user)->put('/settings/mail', $this->payload(['encryption' => 'ssl', 'port' => 465]));
+        $this->actingAs($user);
+        $this->connect(['encryption' => 'ssl', 'port' => 465]);
         app(MailSettings::class)->apply();
         $this->assertSame('smtps', config('mail.mailers.smtp.scheme'));
 
-        $this->actingAs($user)->put('/settings/mail', $this->payload(['encryption' => 'none', 'port' => 25]));
+        $this->actingAs($user);
+        $this->connect(['encryption' => 'none', 'port' => 25]);
         app(MailSettings::class)->apply();
         $this->assertSame('smtp', config('mail.mailers.smtp.scheme'));
         $this->assertFalse(config('mail.mailers.smtp.auto_tls'));
@@ -88,55 +111,121 @@ class MailSettingsTest extends TestCase
         $this->assertSame('env@example.test', config('mail.from.address'));
     }
 
-    public function test_log_driver_can_be_saved_without_smtp_details(): void
-    {
-        $this->actingAs(User::factory()->create())
-            ->put('/settings/mail', ['driver' => 'log', 'encryption' => 'tls', 'from_address' => 'docket@example.test'])
-            ->assertSessionHasNoErrors();
-
-        app(MailSettings::class)->apply();
-
-        $this->assertSame('log', config('mail.default'));
-    }
-
     public function test_smtp_requires_host_and_port_and_validates_input(): void
     {
-        $this->actingAs(User::factory()->create())
-            ->put('/settings/mail', $this->payload(['host' => '', 'port' => 70000, 'from_address' => 'nope']))
-            ->assertSessionHasErrors(['host', 'port', 'from_address']);
+        $this->actingAs(User::factory()->create());
+        $this->connect(['host' => '', 'port' => 70000, 'from_address' => 'nope'])
+            ->assertSessionHasErrors(['host', 'port', 'from_address'], errorBag: 'connection-smtp');
 
         $this->assertFalse(app(MailSettings::class)->hasSaved());
     }
 
     public function test_password_is_kept_when_blank_replaced_or_removed_and_never_rendered(): void
     {
-        $user = User::factory()->create();
-        $this->actingAs($user)->put('/settings/mail', $this->payload());
+        $this->actingAs(User::factory()->create());
+        $this->connect();
 
-        $this->actingAs($user)->put('/settings/mail', $this->payload(['password' => '']));
+        $this->connect(['password' => '']);
         $this->assertSame(self::PASSWORD, app(EncryptedSetting::class)->get('mail.password'));
 
-        $page = $this->actingAs($user)->get('/settings/email')->assertOk()
-            ->assertSee('A password is saved.')
+        $this->get('/settings/email')->assertOk()
+            ->assertSee('Replace password')
+            ->assertSee('smtp.example.test')
             ->assertDontSee(self::PASSWORD);
-        $page->assertSee('smtp.example.test');
 
-        $this->actingAs($user)->put('/settings/mail', $this->payload(['password' => 'replacement-value']));
+        $this->connect(['password' => 'replacement-value']);
         $this->assertSame('replacement-value', app(EncryptedSetting::class)->get('mail.password'));
 
-        $this->actingAs($user)->put('/settings/mail', $this->payload(['password' => '', 'remove_password' => '1']));
+        $this->delete(route('mail.disconnect', 'smtp'));
         $this->assertNull(app(EncryptedSetting::class)->get('mail.password'));
     }
 
     public function test_reset_removes_saved_settings(): void
     {
-        $user = User::factory()->create();
-        $this->actingAs($user)->put('/settings/mail', $this->payload());
+        $this->actingAs(User::factory()->create());
+        $this->connect();
 
-        $this->actingAs($user)->delete('/settings/mail')->assertRedirect('/settings/email');
+        $this->delete(route('mail.disconnect', 'smtp'))->assertRedirect('/settings/email#connection-smtp');
 
         $this->assertFalse(app(MailSettings::class)->hasSaved());
         $this->assertSame(0, Setting::query()->where('key', 'like', 'mail.%')->count());
+    }
+
+    public function test_a_provider_that_is_no_longer_offered_only_logs(): void
+    {
+        config(['mail.default' => 'array']);
+        app(MailSettings::class)->activate('gone');
+
+        app(MailSettings::class)->apply();
+
+        $this->assertSame('log', config('mail.default'));
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_an_api_key_is_checked_and_its_transport_built(): void
+    {
+        $this->actingAs(User::factory()->create());
+        Http::fake(['api.brevo.com/*' => Http::sequence()->push([], 401)->push([]), 'api.resend.com/*' => Http::response(['name' => 'restricted_api_key'], 401)]);
+        $values = ['connection' => ['from_address' => 'docket@example.test'], 'secret' => ['key' => 'api-secret']];
+
+        $this->put(route('mail.connect', 'brevo'), $values)->assertSessionHasErrors(['connection' => 'Brevo rejected the key.'], errorBag: 'connection-brevo');
+        $this->assertFalse(app(MailSettings::class)->hasSaved());
+
+        foreach (['brevo' => 'brevo+api', 'resend' => 'resend+api'] as $id => $transport) {
+            $this->put(route('mail.connect', $id), $values)->assertSessionHasNoErrors();
+            app(MailSettings::class)->apply();
+            $this->assertStringStartsWith($transport, (string) Mail::mailer()->getSymfonyTransport());
+        }
+
+        // The rest are built, never used: no message leaves the test.
+        $others = [
+            'ses' => [['region' => 'eu-west-1'], ['key' => 'AKIATEST', 'secret' => 'shh'], 'ses-v2'],
+            'mailgun' => [['domain' => 'mg.example.test', 'region' => 'eu'], ['key' => 'k'], 'mailgun+https://api.eu.mailgun.net'],
+            'postmark' => [[], ['key' => 'k'], 'postmark+api'],
+            'cloudflare' => [['account_id' => str_repeat('a', 32)], ['key' => 'k'], 'cloudflare'],
+        ];
+        Http::fake(['*' => Http::response([])]);
+
+        foreach ($others as $id => [$plain, $secret, $transport]) {
+            $this->put(route('mail.connect', $id), ['connection' => $plain + $values['connection'], 'secret' => $secret])->assertSessionHasNoErrors();
+            app(MailSettings::class)->apply();
+            $this->assertStringStartsWith($transport, (string) Mail::mailer()->getSymfonyTransport(), $id);
+        }
+
+        $this->assertStringNotContainsString('api-secret', (string) json_encode(Setting::query()->get()->toArray()));
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_a_provider_added_through_the_hook_gets_a_card_and_sends(): void
+    {
+        app(Hooks::class)->addFilter('docket.mail.providers', fn (array $providers): array => $providers + ['fake' => app(FakeMailProvider::class)]);
+        $this->actingAs(User::factory()->create());
+        $this->get('/settings/email')->assertSee('Fake post');
+
+        $this->put(route('mail.connect', 'fake'), ['connection' => ['from_address' => 'docket@example.test'], 'secret' => ['key' => 'fake-secret']])->assertSessionHasNoErrors();
+        $this->get('/settings/email')->assertSee('Needs attention');
+        $this->post('/settings/mail/test', ['to' => 'someone@example.test'])->assertSessionHas('mail_test_status');
+
+        $transport = Mail::mailer()->getSymfonyTransport();
+        $this->assertInstanceOf(ArrayTransport::class, $transport);
+        $this->assertSame('someone@example.test', $transport->messages()->sole()->getEnvelope()->getRecipients()[0]->getAddress());
+        $this->get('/settings/email')->assertSee('Last successful test')->assertDontSee('Needs attention')->assertDontSee('fake-secret');
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_secrets_are_removed_from_errors(): void
+    {
+        app(EncryptedSetting::class)->set('mail.password', self::PASSWORD);
+        app(MailSettings::class)->activate('smtp');
+        $error = app(MailSettings::class)->scrub('Refused '.self::PASSWORD.' and '.base64_encode(self::PASSWORD));
+
+        $this->assertSame('Refused [hidden] and [hidden]', $error);
     }
 
     public function test_test_email_is_sent_to_the_logged_in_user(): void
@@ -153,7 +242,8 @@ class MailSettingsTest extends TestCase
     public function test_test_email_reports_a_friendly_error_without_leaking_the_password(): void
     {
         $user = User::factory()->create();
-        $this->actingAs($user)->put('/settings/mail', $this->payload(['host' => '127.0.0.1', 'port' => 1, 'encryption' => 'none']));
+        $this->actingAs($user);
+        $this->connect(['host' => '127.0.0.1', 'port' => 1, 'encryption' => 'none']);
 
         $this->actingAs($user)->post('/settings/mail/test')
             ->assertSessionHas('mail_test_error')
@@ -176,11 +266,9 @@ class MailSettingsTest extends TestCase
     {
         config(['mail.default' => 'smtp', 'mail.mailers.smtp.host' => 'env-host.test', 'mail.mailers.smtp.port' => 465]);
 
-        $form = app(MailSettings::class)->form();
-
-        $this->assertSame('env-host.test', $form['host']);
-        $this->assertSame('ssl', $form['encryption']);
-        $this->assertFalse($form['saved']);
+        $this->actingAs(User::factory()->create())->get('/settings/email')->assertOk()
+            ->assertSee('value="env-host.test"', false)->assertSee('value="ssl" selected', false);
+        $this->get('/settings/email?preset=gmail')->assertSee('value="smtp.gmail.com"', false);
     }
 
     private function withoutSendmail(): void
@@ -199,7 +287,7 @@ class MailSettingsTest extends TestCase
         config(['mail.mailers.sendmail.path' => '/bin/sh -bs -i']);
 
         $this->actingAs(User::factory()->create())
-            ->put('/settings/mail', ['driver' => 'sendmail', 'encryption' => 'tls', 'from_address' => 'docket@example.test'])
+            ->put(route('mail.connect', 'sendmail'), ['connection' => ['from_address' => 'docket@example.test']])
             ->assertSessionHasNoErrors();
 
         config(['mail.default' => 'array']);
@@ -214,8 +302,8 @@ class MailSettingsTest extends TestCase
         $this->withoutSendmail();
 
         $this->actingAs(User::factory()->create())
-            ->put('/settings/mail', ['driver' => 'sendmail', 'encryption' => 'tls', 'from_address' => 'docket@example.test'])
-            ->assertSessionHasErrors('driver');
+            ->put(route('mail.connect', 'sendmail'), ['connection' => ['from_address' => 'docket@example.test']])
+            ->assertNotFound();
 
         $this->assertFalse(app(MailSettings::class)->hasSaved());
     }
@@ -232,11 +320,39 @@ class MailSettingsTest extends TestCase
     {
         config(['mail.mailers.sendmail.path' => '/bin/sh -bs -i']);
         $this->actingAs(User::factory()->create())
-            ->put('/settings/mail', ['driver' => 'sendmail', 'encryption' => 'tls', 'from_address' => 'docket@example.test']);
+            ->put(route('mail.connect', 'sendmail'), ['connection' => ['from_address' => 'docket@example.test']]);
 
         $this->withoutSendmail();
         app(MailSettings::class)->apply();
 
         $this->assertSame('log', config('mail.default'));
+    }
+}
+
+class FakeMailProvider extends BaseMailProvider
+{
+    public function id(): string
+    {
+        return 'fake';
+    }
+
+    public function name(): string
+    {
+        return 'Fake post';
+    }
+
+    public function description(): string
+    {
+        return 'For tests.';
+    }
+
+    protected function ownFields(): array
+    {
+        return [Field::secret('key', 'Fake key')];
+    }
+
+    public function transport(): array
+    {
+        return ['transport' => 'array'];
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Services\Sync;
 
 use App\Models\Highlight;
+use App\Services\Connections\Field;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -12,11 +13,61 @@ use Illuminate\Support\Facades\DB;
  *
  * @since 0.22.0
  */
-class ReadwiseSync
+class ReadwiseSync extends BaseDestination
 {
     private const URL = 'https://readwise.io/api/v2/highlights/';
 
-    public function __construct(private readonly ApiClient $api, private readonly SyncSettings $settings) {}
+    private const CHECK_URL = 'https://readwise.io/api/v2/auth/';
+
+    public function id(): string
+    {
+        return 'readwise';
+    }
+
+    public function name(): string
+    {
+        return 'Readwise';
+    }
+
+    public function icon(): string
+    {
+        return 'book-open';
+    }
+
+    public function description(): string
+    {
+        return 'For reviewing your highlights: Readwise brings them back to you.';
+    }
+
+    public function beta(): bool
+    {
+        return true;
+    }
+
+    public function fields(): array
+    {
+        return [Field::secret('token', 'Access token', 'From readwise.io/access_token. A different account gets every highlight again.', 'sync.readwise_token')];
+    }
+
+    public function check(array $values): array
+    {
+        $this->probe(self::CHECK_URL, ['Authorization' => 'Token '.$values['token']]);
+
+        return $values;
+    }
+
+    /**
+     * A different account has none of the highlights, so they are sent again.
+     */
+    public function save(array $values): void
+    {
+        if (filled($values['token'] ?? null)
+            && $this->settings->changed('readwise_account', hash_hmac('sha256', (string) $values['token'], (string) config('app.key')))) {
+            DB::table('highlights')->update(['readwise_hash' => null]);
+        }
+
+        parent::save($values);
+    }
 
     /**
      * @since 0.22.0
@@ -27,7 +78,7 @@ class ReadwiseSync
      */
     public function run(int $deadline): array
     {
-        $token = (string) $this->settings->token('readwise');
+        $token = (string) $this->value('token');
         $sent = 0;
         $refused = 0;
 

@@ -5,9 +5,8 @@ namespace Tests\Feature;
 use App\Enums\FetchStatus;
 use App\Models\Item;
 use App\Models\User;
-use App\Services\Ai\AiSettings;
 use App\Services\Ai\ArticleAssistant;
-use App\Services\Ai\Provider;
+use App\Services\Ai\Providers;
 use App\Services\ItemSaver;
 use App\Services\Pdfs;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -276,7 +275,7 @@ class PdfTextTest extends TestCase
     public function test_ai_is_offered_for_a_pdf_with_text_and_not_for_email(): void
     {
         $this->fakePdftotext('Words');
-        app(AiSettings::class)->save(true, Provider::Anthropic, [], ['anthropic' => 'k']);
+        app(Providers::class)->all()['anthropic']->save(['key' => 'k']);
         $pdf = $this->upload($this->pdf([$this->page('x')]));
         $mail = Item::factory()->create(['url' => 'https://email.invalid/a', 'content_text' => 'Words']);
 

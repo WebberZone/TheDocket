@@ -5,6 +5,8 @@ use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\BrokenLinkController;
 use App\Http\Controllers\BulkItemController;
 use App\Http\Controllers\CaptureController;
+use App\Http\Controllers\ChatGptController;
+use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceSessionController;
 use App\Http\Controllers\DigestController;
@@ -185,9 +187,11 @@ Route::middleware('auth')->group(
             Route::middleware('throttle:5,1,ai')->group(function (): void {
                 Route::post('items/{item}/ai/summary', 'summarise')->name('items.ai.summary')->middleware('feature:ai');
                 Route::post('items/{item}/ai/tags', 'suggest')->name('items.ai.tags')->middleware('feature:ai');
+                Route::post('ai/test', 'test')->name('ai.test')->middleware('feature:ai');
             });
             Route::post('items/{item}/ai/apply', 'apply')->name('items.ai.apply')->middleware('feature:ai');
             Route::delete('items/{item}/ai', 'destroy')->name('items.ai.destroy')->middleware('feature:ai');
+            Route::post('ai/models', 'refreshModels')->name('ai.models.refresh')->middleware('feature:ai');
         });
         Route::post('sync', [SyncController::class, 'now'])->middleware('throttle:3,1,sync')->name('sync.now')->middleware('feature:highlight-sync');
         Route::put('digest', [DigestController::class, 'update'])->name('digest.update')->middleware('feature:digest');
@@ -252,9 +256,12 @@ Route::middleware('auth')->group(
             Route::post('tags/{tag}/feed', [SharingController::class, 'storeTagFeed'])->whereNumber('tag')->name('tags.feed')->middleware('feature:sharing');
             Route::delete('tags/{tag}/feed', [SharingController::class, 'destroyTagFeed'])->whereNumber('tag')->name('tags.unfeed')->middleware('feature:sharing');
             Route::put('ai', [AiController::class, 'update'])->name('ai.update')->middleware('feature:ai');
-            Route::delete('ai/key', [AiController::class, 'removeKey'])->name('ai.key.destroy')->middleware('feature:ai');
-            Route::put('sync', [SyncController::class, 'update'])->name('sync.update')->middleware('feature:highlight-sync');
-            Route::delete('sync/token', [SyncController::class, 'removeToken'])->name('sync.token.destroy')->middleware('feature:highlight-sync');
+            Route::post('connections/ai/chatgpt/start', [ChatGptController::class, 'start'])->name('ai.chatgpt.start')->middleware(['feature:ai', 'self-hosted']);
+            Route::post('connections/ai/chatgpt/finish', [ChatGptController::class, 'finish'])->name('ai.chatgpt.finish')->middleware(['feature:ai', 'self-hosted']);
+            Route::put('connections/ai/{connection}', [ConnectionController::class, 'update'])->name('ai.connect')->defaults('kind', 'ai')->middleware('feature:ai');
+            Route::delete('connections/ai/{connection}', [ConnectionController::class, 'destroy'])->name('ai.disconnect')->defaults('kind', 'ai')->middleware('feature:ai');
+            Route::put('connections/highlights/{connection}', [ConnectionController::class, 'update'])->name('highlights.connect')->defaults('kind', 'highlights')->middleware('feature:highlight-sync');
+            Route::delete('connections/highlights/{connection}', [ConnectionController::class, 'destroy'])->name('highlights.disconnect')->defaults('kind', 'highlights')->middleware('feature:highlight-sync');
             Route::put('kindle', [EpubController::class, 'configure'])->name('kindle.update')->middleware('feature:epub');
             // Some switches send data elsewhere or publish it.
             Route::put('settings/features', [FeatureController::class, 'update'])->name('settings.features.update');
@@ -263,8 +270,8 @@ Route::middleware('auth')->group(
 
             Route::put('settings/backups', [SettingsController::class, 'updateBackups'])->name('settings.backups.update')->middleware('self-hosted');
             Route::delete('settings/backups', [SettingsController::class, 'removeBackups'])->name('settings.backups.destroy')->middleware('self-hosted');
-            Route::put('settings/mail', [SettingsController::class, 'updateMail'])->name('settings.mail.update')->middleware('self-hosted');
-            Route::delete('settings/mail', [SettingsController::class, 'resetMail'])->name('settings.mail.destroy')->middleware('self-hosted');
+            Route::put('connections/mail/{connection}', [ConnectionController::class, 'update'])->name('mail.connect')->defaults('kind', 'mail')->middleware('self-hosted');
+            Route::delete('connections/mail/{connection}', [ConnectionController::class, 'destroy'])->name('mail.disconnect')->defaults('kind', 'mail')->middleware('self-hosted');
             Route::post('settings/tokens', [ApiTokenController::class, 'store'])->name('tokens.store');
 
             Route::post('tools/reset/{mode}', [ToolsController::class, 'reset'])

@@ -9,7 +9,7 @@ use App\Services\Feeds\FeedPoller;
 use App\Services\ImportStatus;
 use App\Services\LinkChecker;
 use App\Services\SchedulerHeartbeat;
-use App\Services\Sync\SyncSettings;
+use App\Services\Sync\Destinations;
 use App\Services\Trash;
 use Illuminate\Support\Facades\Schedule;
 
@@ -66,9 +66,7 @@ if ($installed) {
     Schedule::call(fn () => app(LinkChecker::class)->dispatchDue())->name('docket:check-links')->hourly();
     Schedule::call(fn () => app(Digest::class)->sendDue())->name('docket:digest')->hourly();
     Schedule::call(function (): void {
-        $sync = app(SyncSettings::class);
-
-        if (app(Features::class)->enabled(Feature::HighlightSync) && ($sync->enabled('readwise') || $sync->enabled('notion'))) {
+        if (app(Features::class)->enabled(Feature::HighlightSync) && app(Destinations::class)->sending() !== []) {
             SyncHighlights::dispatch();
         }
     })->name('docket:sync-highlights')->hourly();

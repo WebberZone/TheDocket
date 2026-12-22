@@ -34,18 +34,22 @@ cd "$out_dir"
 
 composer install --no-dev --optimize-autoloader --no-interaction --quiet
 
-# The application uses the AWS SDK only through its S3-compatible storage
-# driver. Keep its S3 client, shared SDK code, and S3 model, not other services.
+# The application uses the AWS SDK for S3-compatible storage and for sending
+# through Amazon SES. Keep those clients, shared SDK code, and their models,
+# not other services.
 aws_src="vendor/aws/aws-sdk-php/src"
 if [ -d "$aws_src" ]; then
     find "$aws_src" -mindepth 2 -maxdepth 2 -type f -name '*Client.php' -exec dirname {} \; | sort -u | while IFS= read -r service_dir; do
-        [ "${service_dir##*/}" = S3 ] || rm -rf "$service_dir"
+        case "${service_dir##*/}" in
+            S3 | SesV2) ;;
+            *) rm -rf "$service_dir" ;;
+        esac
     done
 fi
 
 aws_data="vendor/aws/aws-sdk-php/src/data"
 if [ -d "$aws_data" ]; then
-    find "$aws_data" -mindepth 1 -maxdepth 1 -type d ! -name s3 -exec rm -rf {} +
+    find "$aws_data" -mindepth 1 -maxdepth 1 -type d ! -name s3 ! -name sesv2 -exec rm -rf {} +
 fi
 
 composer dump-autoload --no-dev --optimize --no-interaction --quiet

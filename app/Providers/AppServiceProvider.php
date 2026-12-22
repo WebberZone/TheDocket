@@ -17,12 +17,17 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Backup\Events\BackupHasFailed;
 use Spatie\Backup\Events\BackupWasSuccessful;
+use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\Mailer\Bridge\Brevo\Transport\BrevoTransportFactory;
+use Symfony\Component\Mailer\Bridge\Resend\Transport\ResendTransportFactory;
+use Symfony\Component\Mailer\Transport\Dsn;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -52,6 +57,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Mail::extend('docket-brevo', fn (array $config) => (new BrevoTransportFactory(null, HttpClient::create(['max_redirects' => 0, 'timeout' => 30])))
+            ->create(new Dsn('brevo+api', 'default', (string) $config['key'])));
+        Mail::extend('docket-resend', fn (array $config) => (new ResendTransportFactory(null, HttpClient::create(['max_redirects' => 0, 'timeout' => 30])))
+            ->create(new Dsn('resend+api', 'default', (string) $config['key'])));
+
         // Passkeys are bound to the configured address, never to a request header.
         config(PasskeySite::config((string) config('app.url')));
 
@@ -59,7 +69,8 @@ class AppServiceProvider extends ServiceProvider
         // Hosted: mail and backups belong to the server, whatever a library's settings table holds.
         if (! config('docket.hosted') && is_file($installedMarker) && Schema::hasTable('settings')) {
             app(BackupSettings::class)->apply();
-            app(MailSettings::class)->apply();
+            // Once every package has booted, so an add-on's mail provider is registered.
+            $this->app->booted(fn () => app(MailSettings::class)->apply());
         }
 
         // Production deployments are HTTPS-only (the PWA install and the

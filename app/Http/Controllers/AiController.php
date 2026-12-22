@@ -7,6 +7,7 @@ use App\Services\Ai\AiException;
 use App\Services\Ai\AiSettings;
 use App\Services\Ai\ArticleAssistant;
 use App\Services\Ai\Provider;
+use App\Services\Ai\Providers;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -20,37 +21,53 @@ use Illuminate\Validation\ValidationException;
 class AiController extends Controller
 {
     /**
+     * Choose the provider and its model. Keys are saved by its card.
+     *
      * @since 0.22.0
      */
-    public function update(Request $request, AiSettings $settings): RedirectResponse
+    public function update(Request $request, AiSettings $settings, Providers $providers): RedirectResponse
     {
         $data = $request->validate([
-            'provider' => ['required', Rule::enum(Provider::class)],
-            'models' => ['array'],
-            'models.*' => ['nullable', 'string', 'max:128', 'regex:/^[A-Za-z0-9][A-Za-z0-9._:\/-]*$/'],
-            'api_keys' => ['array'],
-            'api_keys.*' => ['nullable', 'string', 'max:512', 'regex:/^[\x21-\x7e]+$/'],
+            'provider' => ['required', 'string', Rule::in(array_keys(array_filter($providers->all(), fn (Provider $provider): bool => $provider->connected())))],
+            'model' => ['nullable', 'string', 'max:128', 'regex:/^[A-Za-z0-9][A-Za-z0-9._:\/-]*$/'],
         ]);
-        $provider = Provider::from($data['provider']);
+        $provider = $providers->all()[$data['provider']];
 
-        if ($provider->defaultModel() === '' && blank($data['models'][$provider->value] ?? null)) {
-            throw ValidationException::withMessages(["models.{$provider->value}" => __('Name the model to use with :provider.', ['provider' => $provider->label()])]);
+        // Choosing a card sends no model: it is picked afterwards.
+        if ($request->has('model') && $provider->defaultModel() === '' && blank($data['model'] ?? null)) {
+            throw ValidationException::withMessages(['model' => __('Name the model to use with :provider.', ['provider' => $provider->name()])]);
         }
 
-        $settings->save(null, $provider, $data['models'] ?? [], $data['api_keys'] ?? []);
+        $settings->choose($provider->id(), $data['model'] ?? null);
 
         return redirect()->route('settings.show', 'ai')->with('status', 'AI settings saved.');
     }
 
     /**
-     * @since 0.22.0
+     * Load the chosen provider's model list again.
+     *
+     * @since 0.23.0
      */
-    public function removeKey(Request $request, AiSettings $settings): RedirectResponse
+    public function refreshModels(AiSettings $settings): RedirectResponse
     {
-        $data = $request->validate(['provider' => ['required', Rule::enum(Provider::class)]]);
-        $settings->removeKey(Provider::from($data['provider']));
+        $settings->provider()?->refreshModels();
 
-        return redirect()->route('settings.show', 'ai')->with('status', 'API key removed.');
+        return redirect()->route('settings.show', 'ai')->with('status', 'Model list refreshed.');
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test(AiSettings $settings, ArticleAssistant $assistant): RedirectResponse
+    {
+        try {
+            $assistant->test();
+            $message = __(':provider answered with :model.', ['provider' => $settings->provider()?->name(), 'model' => $settings->model()]);
+        } catch (AiException $e) {
+            $message = $e->getMessage();
+        }
+
+        return redirect()->route('settings.show', 'ai')->with('status', $message);
     }
 
     /**

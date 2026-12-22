@@ -22,9 +22,9 @@ class SensitiveActionConfirmationTest extends TestCase
             'API token' => ['post', '/settings/tokens'],
             'content reset' => ['post', '/tools/reset/content'],
             'backup credentials' => ['put', '/settings/backups'],
-            'mail credentials' => ['put', '/settings/mail'],
+            'mail credentials' => ['put', '/connections/mail/smtp'],
             'removing backups' => ['delete', '/settings/backups'],
-            'resetting mail' => ['delete', '/settings/mail'],
+            'resetting mail' => ['delete', '/connections/mail/smtp'],
         ];
     }
 

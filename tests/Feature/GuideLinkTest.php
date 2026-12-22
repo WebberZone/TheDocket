@@ -1,0 +1,39 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Area;
+use App\Enums\SettingsSection;
+use App\Models\User;
+use App\Support\Guide;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+/**
+ * Each screen links to its page in the documentation.
+ *
+ * @since 0.23.0
+ */
+class GuideLinkTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_screens_and_settings_tabs_link_to_pages_that_exist(): void
+    {
+        foreach (Guide::PAGES as $screen => $slug) {
+            $this->assertFileExists(base_path("docs/{$slug}.md"));
+            $this->assertTrue(str_starts_with($screen, 'settings.') || Area::tryFrom($screen) !== null, $screen);
+        }
+
+        foreach (SettingsSection::cases() as $section) {
+            $this->assertArrayHasKey('settings.'.$section->value, Guide::PAGES);
+        }
+
+        $this->actingAs(User::factory()->create());
+        $this->get('/settings/email')->assertSee(Guide::url('email'), false);
+        $this->get(route('dashboard'))->assertSee(Guide::url('dashboard-and-status'), false);
+    }
+}

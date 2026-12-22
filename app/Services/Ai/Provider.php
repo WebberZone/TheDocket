@@ -2,54 +2,47 @@
 
 namespace App\Services\Ai;
 
+use App\Services\Connections\Connection;
+
 /**
- * The services the owner can choose, each with its fixed official address.
+ * An AI service the owner can choose.
  *
  * @since 0.22.0
  */
-enum Provider: string
+interface Provider extends Connection
 {
-    case Anthropic = 'anthropic';
-    case OpenAi = 'openai';
-    case OpenRouter = 'openrouter';
-    case Xai = 'xai';
-
-    /**
-     * @since 0.22.0
-     */
-    public function label(): string
-    {
-        return match ($this) {
-            self::Anthropic => 'Anthropic',
-            self::OpenAi => 'OpenAI',
-            self::OpenRouter => 'OpenRouter',
-            self::Xai => 'xAI (Grok)',
-        };
-    }
-
-    /**
-     * Passed to the package explicitly, so no environment variable can
-     * redirect an article or a key.
-     *
-     * @since 0.22.0
-     */
-    public function url(): string
-    {
-        return match ($this) {
-            self::Anthropic => 'https://api.anthropic.com/v1',
-            self::OpenAi => 'https://api.openai.com/v1',
-            self::OpenRouter => 'https://openrouter.ai/api/v1',
-            self::Xai => 'https://api.x.ai/v1',
-        };
-    }
-
     /**
      * Blank when the owner has to name the model.
-     *
-     * @since 0.22.0
      */
-    public function defaultModel(): string
-    {
-        return (string) config('docket.ai.models.'.$this->value);
-    }
+    public function defaultModel(): string;
+
+    /**
+     * The models that can write text, by ID, or null when the list cannot be
+     * loaded.
+     *
+     * @return array<string, string>|null
+     */
+    public function models(): ?array;
+
+    public function refreshModels(): void;
+
+    /**
+     * Whether the list is too long to pick from without searching.
+     */
+    public function searchable(): bool;
+
+    /**
+     * Who pays for a request.
+     */
+    public function billing(): string;
+
+    /**
+     * Anything else the owner should know about where text goes.
+     */
+    public function privacyNote(): ?string;
+
+    /**
+     * @throws AiException
+     */
+    public function ask(Question $question): Answer;
 }

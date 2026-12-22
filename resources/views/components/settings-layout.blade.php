@@ -4,7 +4,7 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <x-page-header :area="\App\Enums\Area::Settings" :title="__('Settings')" />
+        <x-page-header :area="\App\Enums\Area::Settings" :title="__('Settings')" :guide="\App\Support\Guide::PAGES['settings.'.$section->value] ?? null" />
     </x-slot>
 
     <div class="py-8">

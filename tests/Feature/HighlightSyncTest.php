@@ -7,6 +7,7 @@ use App\Models\Highlight;
 use App\Models\Item;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Sync\Destinations;
 use App\Services\Sync\SyncSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -44,9 +45,49 @@ class HighlightSyncTest extends TestCase
         return $item->highlights()->create(['quote' => 'Kept words', 'note' => 'Mine']);
     }
 
-    private function turnOn(string $service): void
+    /**
+     * Connected as the card would, without its check with the service.
+     */
+    private function turnOn(string $service, ?string $token = null, string $parent = self::PAGE): void
     {
-        $this->put('/sync', [$service => '1', $service.'_token' => 'secret-'.$service, 'notion_parent' => 'https://www.notion.so/Reading-'.self::PAGE])->assertSessionHasNoErrors();
+        $values = ['token' => $token ?? 'secret-'.$service] + ($service === 'notion' ? ['parent' => $parent] : []);
+        app(Destinations::class)->all()[$service]->save($values);
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_a_token_is_checked_with_the_service_before_it_is_stored(): void
+    {
+        $this->withSession(['auth.password_confirmed_at' => time()]);
+        Http::fake([
+            'readwise.io/api/v2/auth/' => Http::sequence()->push('', 401)->push('', 204),
+            'api.notion.com/v1/users/me' => Http::response(['id' => 'me']),
+            'api.notion.com/v1/pages/*' => Http::sequence()->push([], 404)->push(['id' => 'page']),
+        ]);
+
+        $this->put(route('highlights.connect', 'readwise'), ['secret' => ['token' => 'bad']])->assertSessionHasErrors('connection', errorBag: 'connection-readwise');
+        $this->assertNull(app(Destinations::class)->all()['readwise']->value('token'));
+        $this->put(route('highlights.connect', 'readwise'), ['secret' => ['token' => 'good']])->assertSessionHasNoErrors();
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'GET' && $request->header('Authorization') === ['Token good']);
+
+        $notion = ['secret' => ['token' => 'good'], 'connection' => ['parent' => 'https://www.notion.so/Reading-'.self::PAGE]];
+        $this->put(route('highlights.connect', 'notion'), $notion)->assertSessionHasErrors('connection', errorBag: 'connection-notion');
+        $this->put(route('highlights.connect', 'notion'), $notion)->assertSessionHasNoErrors();
+        $this->assertSame(self::PAGE, app(Destinations::class)->all()['notion']->value('parent'));
+        $this->put(route('highlights.connect', 'notion'), ['connection' => ['parent' => 'nonsense']])->assertSessionHasErrors('parent', errorBag: 'connection-notion');
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_a_stored_notion_page_moves_to_where_its_card_reads_it(): void
+    {
+        Setting::query()->create(['key' => 'sync', 'value' => ['notion' => true, 'notion_parent' => self::PAGE]]);
+
+        (require database_path('migrations/2026_12_23_000016_move_notion_parent_setting.php'))->up();
+
+        $this->assertSame(self::PAGE, app(Destinations::class)->all()['notion']->value('parent'));
     }
 
     /**
@@ -197,20 +238,20 @@ class HighlightSyncTest extends TestCase
         $this->turnOn('readwise');
         SyncHighlights::dispatchSync();
 
-        $this->delete('/sync/token', ['service' => 'readwise']);
+        $this->delete(route('highlights.disconnect', 'readwise'));
         $this->turnOn('readwise');
         SyncHighlights::dispatchSync();
         Http::assertSentCount(1);
 
-        $this->put('/sync', ['readwise' => '1', 'readwise_token' => 'another']);
+        $this->turnOn('readwise', 'another');
         SyncHighlights::dispatchSync();
         Http::assertSentCount(2);
 
         $this->turnOn('notion');
         DB::table('highlights')->update(['notion_block_id' => 'kept']);
-        $this->put('/sync', ['notion' => '1', 'notion_token' => 'rotated', 'notion_parent' => self::PAGE]);
+        $this->turnOn('notion', 'rotated');
         $this->assertSame('kept', $highlight->refresh()->getAttribute('notion_block_id'));
-        $this->put('/sync', ['notion' => '1', 'notion_parent' => str_repeat('b', 32)]);
+        $this->turnOn('notion', parent: str_repeat('b', 32));
         $this->assertNull($highlight->refresh()->getAttribute('notion_block_id'));
     }
 

@@ -92,9 +92,10 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   email a day. Off by default.
 - **AI (optional)**: summaries and suggested tags on request, with your own
   API key for Anthropic, OpenAI, OpenRouter or xAI (Grok). Off by default;
-  suggested tags wait for your approval.
-- **Highlight sync (optional)**: Readwise and Notion from the server, with your
-  own tokens. For Obsidian, create an API token with "Can read highlights", then
+  suggested tags wait for your approval. On a Docket you host yourself you can
+  use your ChatGPT plan instead (beta).
+- **Send highlights to other apps (optional, beta)**: Readwise and Notion from
+  the server, with your own tokens. For Obsidian, create an API token with "Can read highlights", then
   run `clients/obsidian-sync.mjs` on the computer that holds your vault. It writes
   one note per article and rewrites those notes on each run.
 - **Pocket import**: upload Pocket's export ZIP (or a CSV from it), or use
@@ -543,6 +544,9 @@ register callbacks in `register()` or `boot()`.
 | Hook | Kind | Arguments | Where |
 | --- | --- | --- | --- |
 | `docket.navigation` | filter | the menu groups (below) | Sidebar and mobile menu, after hosted-mode and feature filtering. |
+| `docket.ai.providers` | filter | AI providers keyed by ID | Settings → AI. Implement `App\Services\Ai\Provider` (extend `BaseProvider`). |
+| `docket.mail.providers` | filter | ways of sending email keyed by ID | Settings → Email. Implement `App\Services\Mail\MailProvider` (extend `BaseMailProvider`). |
+| `docket.highlight.destinations` | filter | destinations keyed by ID | Settings → Highlights to apps. Implement `App\Services\Sync\HighlightDestination` (extend `BaseDestination`). |
 | `docket.layout.notices` | action | none | Top of `<main>`, above the status and error messages. Echo your own escaped HTML. |
 | `docket.profile.sections` | action | the signed-in `User` | Profile page, after the password card. Echo your own escaped HTML. |
 
