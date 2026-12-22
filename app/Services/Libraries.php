@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Contracts\LibraryResolver;
 use App\Support\Library;
+use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Queue\Events\JobProcessing;
@@ -16,6 +17,7 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use ReflectionProperty;
 use RuntimeException;
 
 /**
@@ -111,10 +113,26 @@ class Libraries
         Cache::forgetDriver(array_keys((array) config('cache.stores')));
         $this->app->forgetInstance('cache.store');
         Facade::clearResolvedInstance('cache.store');
+        $this->repointRateLimiter();
 
         if ($this->app->resolved('session')) {
             $this->app->make('session')->forgetDrivers();
         }
+    }
+
+    /**
+     * The rate limiter, and the throttle middleware with it, keeps the store
+     * it was built with. It is repointed, not rebuilt, so the limiters named
+     * with RateLimiter::for() stay registered.
+     */
+    private function repointRateLimiter(): void
+    {
+        if (! $this->app->resolved(RateLimiter::class)) {
+            return;
+        }
+
+        $store = $this->app->make('cache')->driver(config('cache.limiter'));
+        (new ReflectionProperty(RateLimiter::class, 'cache'))->setValue($this->app->make(RateLimiter::class), $store);
     }
 
     /**

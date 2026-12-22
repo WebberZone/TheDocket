@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -311,5 +313,32 @@ class LibraryResolverTest extends TestCase
     private function libraries(): Libraries
     {
         return app(Libraries::class);
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_rate_limits_are_not_shared_between_libraries(): void
+    {
+        config(['cache.default' => 'file']);
+        $this->libraries()->use(null);
+        $this->libraries()->use($this->alpha);
+        Queue::fake();
+        $this->actingAs(User::factory()->create());
+
+        RateLimiter::hit('docket:ai-day', 86400);
+        foreach (range(1, 3) as $attempt) {
+            $this->post(route('sync.now'))->assertRedirect();
+        }
+        $this->post(route('sync.now'))->assertTooManyRequests();
+
+        $this->libraries()->use($this->beta);
+        $this->actingAs(User::factory()->create());
+        $this->assertSame(0, RateLimiter::attempts('docket:ai-day'));
+        $this->post(route('sync.now'))->assertRedirect();
+        $this->assertNotNull(RateLimiter::limiter('api'));
+
+        $this->libraries()->use($this->alpha);
+        $this->assertSame(1, RateLimiter::attempts('docket:ai-day'));
     }
 }

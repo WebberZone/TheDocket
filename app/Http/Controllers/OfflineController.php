@@ -26,7 +26,7 @@ class OfflineController extends Controller
 
         $items = $limit < 1 ? collect() : Item::query()
             ->withoutBodies()
-            ->addSelect('items.content_html')
+            ->addSelect(['items.content_html', 'items.ai_summary', 'items.ai_tags'])
             ->unread()
             ->whereNotNull('items.content_html')
             ->where('items.content_html', '!=', '')

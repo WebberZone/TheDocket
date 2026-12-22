@@ -157,4 +157,21 @@ class OfflineReadingTest extends TestCase
         $this->assertStringContainsString('item.fetch_url', $worker);
         $this->assertFileExists(public_path('offline.js'));
     }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_the_version_changes_with_the_ai_summary_and_suggestions(): void
+    {
+        $item = Item::factory()->create(['content_html' => '<p>Text</p>', 'content_text' => 'Text']);
+        $version = fn (): string => $this->actingAs($this->user)->getJson('/offline/articles')->json('items.0.version');
+        $before = $version();
+
+        $item->forceFill(['ai_summary' => 'Short.'])->save();
+        $summarised = $version();
+        $item->forceFill(['ai_tags' => ['php']])->save();
+
+        $this->assertNotSame($before, $summarised);
+        $this->assertNotSame($summarised, $version());
+    }
 }
