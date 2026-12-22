@@ -12,6 +12,7 @@ notes: the release workflow extracts a version's section from it
 - Follow RSS and Atom feeds: new entries are saved to your Inbox, checked about once an hour. Import and export subscriptions as OPML.
 - Add **Rules** that give links a tag or a list by domain, title or address, as they are saved, or on demand for links already saved.
 - Keep a copy of the original page, with its styles and images in one file, for any link or (in **Settings → Fetching & images**) for every newly fetched one. It counts towards storage.
+- Sign in with a passkey (fingerprint, face, device PIN or security key). Add and remove them in **Settings → Security**. They need Docket to be served over HTTPS at a domain name.
 - Keep PDFs: upload one from **Save to Docket**, or save a link to one, and open it in the browser. It counts towards storage. Uploaded files have no web address, so the CSV export leaves them out and a JSON import does not bring them back. A linked PDF is kept up to 20 MB when its address ends `.pdf`, and otherwise up to the page size limit. Where the server has `pdftotext` or PHP's GD extension, the text of a PDF can be searched, highlighted and listened to. Scans have no text, and Arabic may come out in the wrong order.
 - Download an article, a list or a tag as an EPUB book, or email it to your Kindle.
 - Share a list with a public link showing its titles and original links, never your saved copies. Turn it off at any time.

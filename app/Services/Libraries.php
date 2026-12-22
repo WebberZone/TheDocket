@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Contracts\LibraryResolver;
 use App\Support\Library;
+use App\Support\PasskeySite;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Queue\Job;
@@ -174,7 +175,7 @@ class Libraries
             'cache.stores.file.path' => $library->storage.'/cache',
             'cache.stores.file.lock_path' => $library->storage.'/cache',
             'session.files' => $library->storage.'/sessions',
-        ], $library->config);
+        ], isset($library->config['app.url']) ? PasskeySite::config((string) $library->config['app.url']) : [], $library->config);
 
         File::ensureDirectoryExists($library->storage.'/sessions');
 

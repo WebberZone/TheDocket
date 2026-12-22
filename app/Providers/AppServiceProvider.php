@@ -9,6 +9,7 @@ use App\Services\GdWebpEncoder;
 use App\Services\Libraries;
 use App\Services\MailSettings;
 use App\Services\WebpEncoder;
+use App\Support\PasskeySite;
 use App\Support\UsageLimits;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Routing\ResponseFactory;
@@ -57,6 +58,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Passkeys are bound to the configured address, never to a request header.
+        config(PasskeySite::config((string) config('app.url')));
+
         $installedMarker = rtrim((string) config('docket.install.state_path'), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'installed';
         // Hosted: mail and backups belong to the server, whatever a library's settings table holds.
         if (! config('docket.hosted') && is_file($installedMarker) && Schema::hasTable('settings')) {

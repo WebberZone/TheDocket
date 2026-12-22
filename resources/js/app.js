@@ -11,6 +11,7 @@ import highlights from './highlights';
 import listen from './listen';
 import mediaProgress from './media-progress';
 import navigation from './navigation';
+import { initPasskeys } from './passkeys';
 import offline from './offline';
 import reader from './reader';
 import releaseDetails from './release-details';
@@ -34,6 +35,7 @@ mediaProgress(document);
 highlights(document);
 updateProgress(document);
 initCaptureShare(document, window);
+initPasskeys(document, window);
 shortcuts(document);
 
 Alpine.start();

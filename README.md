@@ -17,6 +17,8 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   testing while store listings are pending.
 - **Saved views** keep library filters and sort order together. A view of
   Inbox articles of ten minutes or less updates automatically.
+- **Passkeys** (optional): sign in with your fingerprint, face, device PIN or
+  security key. Needs HTTPS at a domain name.
 - **Optional two-factor authentication** protects sign-ins with an
   authenticator app. Keep the [recovery codes](docs/security-and-privacy.md) somewhere safe.
 - **Extraction**: a queued job fetches the page and runs it through

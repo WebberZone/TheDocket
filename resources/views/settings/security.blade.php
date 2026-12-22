@@ -46,6 +46,49 @@
 
             <section>
                 <header>
+                    <h2 class="text-lg font-medium text-slate-900">{{ __('Passkeys') }}</h2>
+                    <p class="mt-1 text-sm text-slate-600">{{ __('Sign in with your fingerprint, face, device PIN or security key instead of your password. A passkey does not ask for an authenticator code. Your password keeps working, so you can still sign in if you lose a passkey.') }}</p>
+                </header>
+
+                @if ($passkeys->isNotEmpty())
+                    <ul class="mt-4 divide-y divide-slate-200 rounded-md border border-slate-200">
+                        @foreach ($passkeys as $passkey)
+                            <li class="flex items-center justify-between gap-3 px-4 py-2 text-sm">
+                                <div>
+                                    <span class="font-medium text-slate-900">{{ $passkey->name }}</span>
+                                    <span class="ml-2 text-slate-500">
+                                        {{ __('added :date', ['date' => $passkey->created_at?->format('j M Y')]) }},
+                                        {{ $passkey->last_used_at ? __('last used :when', ['when' => $passkey->last_used_at->diffForHumans()]) : __('never used') }}
+                                    </span>
+                                </div>
+                                <form method="post" action="{{ route('passkey.destroy', $passkey) }}"
+                                    data-confirm="{{ __('Remove this passkey? You will not be able to sign in with it again.') }}">
+                                    @csrf
+                                    @method('delete')
+                                    <button type="submit" class="text-slate-500 hover:text-red-700">{{ __('Remove') }}</button>
+                                </form>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+
+                @if (\App\Support\PasskeySite::supports(config('app.url')))
+                    <form method="post" action="{{ route('passkey.store') }}" class="mt-4 flex flex-wrap items-end gap-3" data-passkey-register
+                        data-options-url="{{ route('passkey.registration-options') }}" data-confirm-url="{{ route('passkey.confirm-identity') }}">
+                        <div class="flex-1">
+                            <x-input-label for="passkey_name" :value="__('Passkey name')" />
+                            <x-text-input id="passkey_name" name="name" type="text" class="mt-1 block w-full" placeholder="{{ __('e.g. My laptop') }}" required maxlength="100" />
+                        </div>
+                        <x-primary-button>{{ __('Add passkey') }}</x-primary-button>
+                    </form>
+                    <p class="mt-2 text-sm text-red-700" role="alert" data-passkey-status></p>
+                @else
+                    <p class="mt-4 text-sm text-slate-600">{{ __('Passkeys need Docket to be served over HTTPS at a domain name. Set APP_URL to that address.') }}</p>
+                @endif
+            </section>
+
+            <section>
+                <header>
                     <h2 class="text-lg font-medium text-slate-900">{{ __('API tokens') }}</h2>
                     <p class="mt-1 text-sm text-slate-600">
                         {{ __('Create revocable tokens for scripts and integrations that send links to the Docket API. The iPhone Shortcut uses your signed-in session and does not need a token.') }}

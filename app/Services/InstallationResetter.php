@@ -41,6 +41,7 @@ class InstallationResetter
                 $this->deleteLibraryRows();
 
                 foreach ([
+                    'passkeys',
                     'personal_access_tokens',
                     'password_reset_tokens',
                     'sessions',

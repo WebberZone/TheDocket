@@ -69,6 +69,7 @@ class SettingsController extends Controller
             ],
             SettingsSection::Security => [
                 'tokens' => $request->user()->tokens()->latest()->get(),
+                'passkeys' => $request->user()->passkeys()->latest()->get(),
                 'plainToken' => $request->session()->get('plain_token'),
             ],
             SettingsSection::Server => $this->serverData($request),

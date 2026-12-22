@@ -15,6 +15,7 @@ use App\Services\SchedulerHeartbeat;
 use App\Services\Trash;
 use App\Services\Usage;
 use App\Support\Library;
+use App\Support\PasskeySite;
 use App\Support\UsageLimits;
 use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Contracts\Console\Kernel;
@@ -32,6 +33,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use RuntimeException;
+use Tests\Support\FakeAuthenticator;
 use Tests\Support\FakeLibraryResolver;
 use Tests\TestCase;
 
@@ -174,6 +176,50 @@ class LibraryResolverTest extends TestCase
         }
     }
 
+    public function test_a_passkey_of_one_library_never_signs_in_to_another(): void
+    {
+        config(PasskeySite::config('http://localhost'));
+        $device = new FakeAuthenticator();
+        $handles = [];
+
+        foreach ([$this->alpha, $this->beta] as $library) {
+            $this->libraries()->use($library);
+            $handles[] = User::factory()->create()->getPasskeyUserHandle();
+        }
+
+        $this->assertNotSame($handles[0], $handles[1]);
+
+        $this->libraries()->use($this->alpha);
+        $user = User::query()->sole();
+        $options = $this->actingAs($user)->withSession(['auth.password_confirmed_at' => time()])->getJson(route('passkey.registration-options'))->json('options');
+        $this->postJson(route('passkey.store'), ['name' => 'Laptop', 'credential' => $device->create($options)])->assertOk();
+        $this->app['auth']->guard('web')->logout();
+
+        $this->libraries()->use($this->beta);
+        $options = $this->getJson(route('passkey.login-options'))->json('options');
+        $this->postJson(route('passkey.login'), ['credential' => $device->get($options)])->assertStatus(422);
+        $this->assertGuest();
+
+        $this->libraries()->use($this->alpha);
+        $options = $this->getJson(route('passkey.login-options'))->json('options');
+        $this->postJson(route('passkey.login'), ['credential' => $device->get($options)])->assertOk();
+        $this->assertAuthenticated();
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_a_library_with_its_own_address_has_its_own_passkey_domain(): void
+    {
+        $this->libraries()->use(new Library('gamma', $this->alpha->database, $this->alpha->storage, ['app.url' => 'https://gamma.example.com']));
+        $this->assertSame('gamma.example.com', config('passkeys.relying_party_id'));
+        $this->libraries()->use(null);
+        $this->assertSame('localhost', config('passkeys.relying_party_id'));
+    }
+
+    /**
+     * @since 0.22.0
+     */
     public function test_pdf_text_is_read_in_the_library_that_saved_the_file(): void
     {
         config(['docket.pdf.pdftotext' => '/usr/bin/pdftotext']);
