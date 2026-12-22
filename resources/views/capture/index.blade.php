@@ -22,7 +22,7 @@
 
             <section aria-labelledby="pdf-heading" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 id="pdf-heading" class="text-lg font-semibold text-slate-900">{{ __('Upload a PDF') }}</h2>
-                <p class="mt-2 text-sm text-slate-600">{{ __('Keep a PDF from your device. A link to a PDF can be saved like any other link. Text inside PDFs is not searched yet.') }}</p>
+                <p class="mt-2 text-sm text-slate-600">{{ __('Keep a PDF from your device. A link to a PDF can be saved like any other link. Where the server can read a PDF\'s text, you can search and highlight it.') }}</p>
                 <form method="post" action="{{ route('pdfs.store') }}" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-center gap-3">
                     @csrf
                     <input name="pdf" type="file" accept="application/pdf,.pdf" required aria-label="{{ __('PDF file') }}" class="text-sm">
