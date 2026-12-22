@@ -92,7 +92,13 @@ return [
     ],
 
     'ai' => [
-        'model' => 'claude-opus-5-5',
+        // The model used when the owner names none. Blank means they must.
+        'models' => [
+            'anthropic' => 'claude-opus-5-5',
+            'openai' => 'gpt-6.3-astra',
+            'openrouter' => '',
+            'xai' => 'grok-4.7',
+        ],
         // Characters of the article sent, and tokens the reply may use.
         'max_input_chars' => 40000,
         'max_output_tokens' => 4000,

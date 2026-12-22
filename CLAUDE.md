@@ -38,7 +38,7 @@ CI (`.github/workflows/ci.yml`) runs Pint `--test`, PHPStan and the test suite o
 
 ## Invariants — do not break
 
-- **All outbound HTTP goes through `SafeHttpClient`.** Never call `Http::` directly for user-supplied URLs. Keep the forced `CurlHandler` (address pinning via `CURLOPT_RESOLVE` depends on it), manual redirect following and the byte caps.
+- **All outbound HTTP goes through `SafeHttpClient`.** Never call `Http::` directly for user-supplied URLs. Keep the forced `CurlHandler` (address pinning via `CURLOPT_RESOLVE` depends on it), manual redirect following and the byte caps. One exception: the AI calls go through `laravel/ai`, which uses Laravel's `Http` client. Their addresses are fixed in `App\Services\Ai\Provider`, `ArticleAssistant` blocks redirects and forgets the built provider afterwards; never give them a user-supplied or environment URL.
 - **Stored article HTML is sanitised before saving** and printed unescaped in the reader; the sanitiser allow-list is the security boundary.
 - **Strict CSP** (`ContentSecurityPolicy` middleware): no inline scripts, `onclick`, or `style` attributes. Put behaviour in `resources/js/` (Alpine components or `data-*` hooks in `behaviours.js`); inline `<script>` must carry the Vite nonce.
 - **Exactly one account.** No registration; installer and seeder refuse to create a second user.

@@ -23,7 +23,7 @@ class AiSettings
      */
     public function enabled(): bool
     {
-        return (bool) ($this->all()['enabled'] ?? false) && $this->apiKey() !== null;
+        return $this->wanted() && $this->apiKey() !== null && $this->model() !== '';
     }
 
     /**
@@ -37,39 +37,75 @@ class AiSettings
     /**
      * @since 0.22.0
      */
-    public function model(): string
+    public function provider(): Provider
     {
-        return (string) ($this->all()['model'] ?? '') ?: (string) config('docket.ai.model');
+        return Provider::tryFrom((string) ($this->all()['provider'] ?? '')) ?? Provider::Anthropic;
     }
 
     /**
+     * The model for the given provider, or the chosen one.
+     *
      * @since 0.22.0
      */
-    public function apiKey(): ?string
+    public function model(?Provider $provider = null): string
     {
-        return $this->secrets->get(self::API_KEY);
+        $provider ??= $this->provider();
+
+        return (string) ($this->models()[$provider->value] ?? '') ?: $provider->defaultModel();
+    }
+
+    /**
+     * The key for the given provider, or the chosen one. Each has its own.
+     *
+     * @since 0.22.0
+     */
+    public function apiKey(?Provider $provider = null): ?string
+    {
+        return $this->secrets->get($this->keyName($provider ?? $this->provider()));
     }
 
     /**
      * A blank key leaves the stored one.
      *
      * @since 0.22.0
+     *
+     * @param  array<string, string|null>  $models  by provider
+     * @param  array<string, string|null>  $apiKeys  by provider
      */
-    public function save(bool $enabled, string $model, #[\SensitiveParameter] ?string $apiKey): void
+    public function save(bool $enabled, Provider $provider, array $models, #[\SensitiveParameter] array $apiKeys = []): void
     {
-        Setting::query()->updateOrCreate(['key' => self::KEY], ['value' => ['enabled' => $enabled, 'model' => trim($model)]]);
+        $models = array_filter(array_map(fn (?string $model): string => trim((string) $model), [...$this->models(), ...$models]));
+        Setting::query()->updateOrCreate(['key' => self::KEY], ['value' => ['enabled' => $enabled, 'provider' => $provider->value, 'models' => $models]]);
 
-        if (filled($apiKey)) {
-            $this->secrets->set(self::API_KEY, $apiKey);
+        foreach (Provider::cases() as $case) {
+            if (filled($apiKeys[$case->value] ?? null)) {
+                $this->secrets->set($this->keyName($case), $apiKeys[$case->value]);
+            }
         }
     }
 
     /**
      * @since 0.22.0
      */
-    public function removeKey(): void
+    public function removeKey(Provider $provider): void
     {
-        $this->secrets->set(self::API_KEY, null);
+        $this->secrets->set($this->keyName($provider), null);
+    }
+
+    // Anthropic keeps the name its key had when it was the only provider.
+    private function keyName(Provider $provider): string
+    {
+        return $provider === Provider::Anthropic ? self::API_KEY : self::API_KEY.'.'.$provider->value;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private function models(): array
+    {
+        $value = $this->all();
+
+        return is_array($value['models'] ?? null) ? $value['models'] : array_filter(['anthropic' => (string) ($value['model'] ?? '')]);
     }
 
     /**

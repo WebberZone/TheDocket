@@ -6,8 +6,11 @@ use App\Models\Item;
 use App\Services\Ai\AiException;
 use App\Services\Ai\AiSettings;
 use App\Services\Ai\ArticleAssistant;
+use App\Services\Ai\Provider;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * The AI settings and the actions on an article.
@@ -23,10 +26,19 @@ class AiController extends Controller
     {
         $data = $request->validate([
             'enabled' => ['nullable', 'boolean'],
-            'model' => ['required', 'string', 'max:64', 'regex:/^claude-[a-z0-9-]+$/'],
-            'api_key' => ['nullable', 'string', 'max:512', 'regex:/^[\x21-\x7e]+$/'],
+            'provider' => ['required', Rule::enum(Provider::class)],
+            'models' => ['array'],
+            'models.*' => ['nullable', 'string', 'max:128', 'regex:/^[A-Za-z0-9][A-Za-z0-9._:\/-]*$/'],
+            'api_keys' => ['array'],
+            'api_keys.*' => ['nullable', 'string', 'max:512', 'regex:/^[\x21-\x7e]+$/'],
         ]);
-        $settings->save($request->boolean('enabled'), $data['model'], $data['api_key'] ?? null);
+        $provider = Provider::from($data['provider']);
+
+        if ($request->boolean('enabled') && $provider->defaultModel() === '' && blank($data['models'][$provider->value] ?? null)) {
+            throw ValidationException::withMessages(["models.{$provider->value}" => __('Name the model to use with :provider.', ['provider' => $provider->label()])]);
+        }
+
+        $settings->save($request->boolean('enabled'), $provider, $data['models'] ?? [], $data['api_keys'] ?? []);
 
         return redirect()->route('settings.show', 'ai')->with('status', 'AI settings saved.');
     }
@@ -34,9 +46,10 @@ class AiController extends Controller
     /**
      * @since 0.22.0
      */
-    public function removeKey(AiSettings $settings): RedirectResponse
+    public function removeKey(Request $request, AiSettings $settings): RedirectResponse
     {
-        $settings->removeKey();
+        $data = $request->validate(['provider' => ['required', Rule::enum(Provider::class)]]);
+        $settings->removeKey(Provider::from($data['provider']));
 
         return redirect()->route('settings.show', 'ai')->with('status', 'API key removed.');
     }

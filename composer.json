@@ -16,6 +16,7 @@
         "ext-mbstring": "*",
         "ext-zip": "*",
         "fivefilters/readability.php": "^3.3",
+        "laravel/ai": "^1.7",
         "laravel/fortify": "^1.45",
         "laravel/framework": "^13.8",
         "laravel/sanctum": "^4.3",

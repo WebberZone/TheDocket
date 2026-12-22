@@ -18,7 +18,7 @@ notes: the release workflow extracts a version's section from it
 - Give a list or tag a private RSS feed address for other apps, and turn it off at any time.
 - Set a date to be reminded to read something, and optionally have saved links checked so ones that stop answering are listed under **Follow-ups**.
 - A daily digest of unread links on the Dashboard (oldest, shortest or from a tag), and optionally by email.
-- Optional AI summaries and tag suggestions for an article, using your own Anthropic API key. Off by default; nothing is sent unless you ask.
+- Optional AI summaries and tag suggestions for an article, using your own API key for Anthropic, OpenAI, OpenRouter or xAI (Grok). Off by default; nothing is sent unless you ask.
 - Send highlights and notes to Readwise or Notion with your own token, or into an Obsidian vault with `clients/obsidian-sync.mjs`. Off by default.
 - Highlight passages in the reader and add notes to them. They stay through a fresh fetch of the article; one that can no longer be placed with certainty stays in the list without marking anything.
 - Download highlights and notes as Markdown, for one article from the reader or for the whole library from **Import & export**.

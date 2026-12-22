@@ -78,7 +78,8 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Daily digest**: a few unread links on the Dashboard, and optionally one
   email a day. Off by default.
 - **AI (optional)**: summaries and suggested tags on request, with your own
-  Anthropic API key. Off by default; suggested tags wait for your approval.
+  API key for Anthropic, OpenAI, OpenRouter or xAI (Grok). Off by default;
+  suggested tags wait for your approval.
 - **Highlight sync (optional)**: Readwise and Notion from the server, with your
   own tokens. For Obsidian, create an API token with "Can read highlights", then
   run `clients/obsidian-sync.mjs` on the computer that holds your vault. It writes
