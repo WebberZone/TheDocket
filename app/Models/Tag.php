@@ -12,6 +12,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string $name
  * @property string $slug
+ * @property string|null $feed_token
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -23,6 +24,8 @@ class Tag extends Model
     public const MAX_LENGTH = 100;
 
     protected $fillable = ['name', 'slug'];
+
+    protected $hidden = ['feed_token'];
 
     /**
      * @return BelongsToMany<Item, $this>

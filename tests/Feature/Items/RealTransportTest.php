@@ -3,6 +3,7 @@
 namespace Tests\Feature\Items;
 
 use App\Exceptions\FetchFailedException;
+use App\Exceptions\UnsafeUrlException;
 use App\Services\Fetching\IpGuard;
 use App\Services\Fetching\SafeHttpClient;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -104,6 +105,24 @@ class RealTransportTest extends TestCase
         $response = app(SafeHttpClient::class)->get($this->url('/redirect'), 10_000);
 
         $this->assertSame($this->url('/article'), $response->url);
+    }
+
+    public function test_a_status_is_asked_for_without_the_body(): void
+    {
+        $http = app(SafeHttpClient::class);
+
+        // A HEAD declares the full length, past the cap, and is still answered.
+        $this->assertSame(200, $http->status($this->url('/declared-large'), 'HEAD', 10_000, 5));
+        $this->assertSame(404, $http->status($this->url('/missing'), 'HEAD', 10_000, 5));
+        $this->assertSame(200, $http->status($this->url('/redirect'), 'GET', 10_000, 5));
+    }
+
+    public function test_a_status_check_refuses_a_redirect_to_a_private_address(): void
+    {
+        $this->dns->set('docket-private.test', '10.0.0.1');
+        $this->expectException(UnsafeUrlException::class);
+
+        app(SafeHttpClient::class)->status($this->url('/redirect-private'), 'HEAD', 10_000, 5);
     }
 
     public function test_the_size_cap_aborts_a_declared_oversized_body(): void

@@ -6,8 +6,11 @@ use App\Http\Middleware\RequirePassword;
 use App\Services\BackupSettings;
 use App\Services\Fetching\HostResolver;
 use App\Services\GdWebpEncoder;
+use App\Services\Libraries;
 use App\Services\MailSettings;
 use App\Services\WebpEncoder;
+use App\Support\PasskeySite;
+use App\Support\UsageLimits;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -18,7 +21,6 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
-use Laravel\Fortify\FortifyServiceProvider as FortifyPackageProvider;
 use Spatie\Backup\Events\BackupHasFailed;
 use Spatie\Backup\Events\BackupWasSuccessful;
 
@@ -29,11 +31,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        // Older updaters run the health check with a package manifest that predates Fortify.
-        $this->app->register(FortifyPackageProvider::class);
-
         // One resolver per process; tests swap it for a fixed host map.
         $this->app->singleton(HostResolver::class);
+        $this->app->singleton(Libraries::class);
+        // Unlimited unless a hosted add-on has bound its own or gives each library its own.
+        $this->app->bindIf(UsageLimits::class, fn () => new UsageLimits());
         $this->app->bind(WebpEncoder::class, GdWebpEncoder::class);
 
         // As the framework binds its own RequirePassword, so the
@@ -50,8 +52,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Passkeys are bound to the configured address, never to a request header.
+        config(PasskeySite::config((string) config('app.url')));
+
         $installedMarker = rtrim((string) config('docket.install.state_path'), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'installed';
-        if (is_file($installedMarker) && Schema::hasTable('settings')) {
+        // Hosted: mail and backups belong to the server, whatever a library's settings table holds.
+        if (! config('docket.hosted') && is_file($installedMarker) && Schema::hasTable('settings')) {
             app(BackupSettings::class)->apply();
             app(MailSettings::class)->apply();
         }

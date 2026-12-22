@@ -16,13 +16,18 @@
         "ext-mbstring": "*",
         "ext-zip": "*",
         "fivefilters/readability.php": "^3.3",
+        "laravel/ai": "^1.7",
         "laravel/fortify": "^1.45",
         "laravel/framework": "^13.8",
         "laravel/sanctum": "^4.3",
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.35",
+        "prinsfrank/pdfparser": "^4.11",
         "spatie/laravel-backup": "^10.3",
         "symfony/html-sanitizer": "^7.4"
+    },
+    "suggest": {
+        "ext-gd": "Lets Docket read the text of PDFs where pdftotext is not installed."
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -105,7 +110,8 @@
         "preferred-install": "dist",
         "sort-packages": true,
         "platform": {
-            "php": "8.3.6"
+            "php": "8.3.6",
+            "ext-gd": "8.3.6"
         },
         "allow-plugins": {
             "pestphp/pest-plugin": true,

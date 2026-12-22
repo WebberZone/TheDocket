@@ -10,6 +10,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Events\TwoFactorAuthenticationConfirmed;
 use Laravel\Fortify\Fortify;
+use Laravel\Passkeys\Events\PasskeyVerified;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -22,6 +23,12 @@ class FortifyServiceProvider extends ServiceProvider
     {
         RateLimiter::for('two-factor', fn (Request $request) => Limit::perMinute(6)
             ->by('two-factor:'.$request->session()->get('login.id')));
+
+        // Five sign-ins a minute, as for passwords: each takes two requests.
+        RateLimiter::for('passkeys', fn (Request $request) => Limit::perMinute(10)->by('passkeys:'.$request->ip()));
+
+        // A half-finished password sign-in ends with a passkey one.
+        Event::listen(PasskeyVerified::class, fn () => session()->forget('login'));
 
         Event::listen(TwoFactorAuthenticationConfirmed::class, function (TwoFactorAuthenticationConfirmed $event): void {
             $event->user->setRememberToken(Str::random(60));

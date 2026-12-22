@@ -145,15 +145,14 @@ class PocketImportTest extends TestCase
         );
     }
 
-    public function test_a_csv_without_a_url_column_is_rejected(): void
+    public function test_a_csv_without_a_url_column_asks_for_its_columns(): void
     {
         $file = UploadedFile::fake()->createWithContent('wrong.csv', "name,link\nFoo,https://example.com/\n");
 
         $this->actingAs(User::factory()->create())
             ->from('/import')
             ->post('/import', ['file' => $file])
-            ->assertRedirect('/import')
-            ->assertSessionHasErrors('file');
+            ->assertRedirect('/import/columns');
 
         $this->assertSame(0, Item::query()->count());
 

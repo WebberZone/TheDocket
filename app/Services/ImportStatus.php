@@ -22,7 +22,10 @@ use Illuminate\Support\Facades\Storage;
  * until a slice has unpacked it; "unpacked" counts the bytes written so
  * far against the size cap.
  *
- * @phpstan-type FileToImport array{path: string, offset: int, columns: array<string, int>, zip?: string, entry?: string}
+ * Another service's export names the upload and its format under "convert"
+ * until a slice has turned it into the rows file at "path".
+ *
+ * @phpstan-type FileToImport array{path: string, offset: int, columns: array<string, int>, zip?: string, entry?: string, convert?: array{source: string, format: string, options?: array<string, mixed>, attempts?: int}}
  * @phpstan-type Checkpoint array{file: FileToImport, remaining: list<FileToImport>, unpacked?: int}
  */
 class ImportStatus
@@ -34,6 +37,9 @@ class ImportStatus
      * by a new upload; until then only it can run.
      */
     public const STALE_AFTER_MINUTES = 15;
+
+    /** An upload nobody started is deleted after this long. */
+    public const PENDING_HOURS = 24;
 
     /**
      * Begin importing $files in order, discarding the leftovers of an
@@ -52,12 +58,19 @@ class ImportStatus
     }
 
     /**
-     * Record how far the import got.
+     * Record how far the import got. A slice that has been overtaken, or
+     * whose import has ended, changes nothing.
      *
      * @param  Checkpoint  $checkpoint
      */
     public function advance(int $sequence, array $checkpoint, ImportResult $result, int $restarts = 0): void
     {
+        $current = $this->current();
+
+        if ($current !== null && ($current['state'] !== 'running' || (int) ($current['sequence'] ?? 0) > $sequence)) {
+            return;
+        }
+
         $this->write('running', $result, checkpoint: $checkpoint, sequence: $sequence, restarts: $restarts);
     }
 
@@ -130,6 +143,38 @@ class ImportStatus
     }
 
     /**
+     * Delete uploads still waiting for their columns, or left behind. The
+     * files of a running import and the command line's folders stay.
+     *
+     * @since 0.22.0
+     *
+     * @param  int|null  $olderThanHours  keep anything newer than this
+     */
+    public function discardPending(?int $olderThanHours = null): void
+    {
+        $disk = Storage::disk('local');
+        $current = $this->current();
+        $checkpoint = $current !== null && $current['state'] === 'running' ? ($current['checkpoint'] ?? null) : null;
+        $keep = $checkpoint === null ? [] : array_column([$checkpoint['file'], ...$checkpoint['remaining']], 'path');
+        $keepFolders = array_map('dirname', $keep);
+        $cutoff = $olderThanHours === null ? null : now()->subHours($olderThanHours)->getTimestamp();
+        $old = fn (array $files): bool => $cutoff === null
+            || array_filter($files, fn (string $path): bool => $disk->lastModified($path) > $cutoff) === [];
+
+        foreach ($disk->files('imports') as $path) {
+            if (! in_array($path, $keep, true) && $old([$path])) {
+                $disk->delete($path);
+            }
+        }
+
+        foreach ($disk->directories('imports') as $folder) {
+            if (! in_array($folder, $keepFolders, true) && ! str_starts_with(basename($folder), 'cli-') && $old($disk->allFiles($folder))) {
+                $disk->deleteDirectory($folder);
+            }
+        }
+    }
+
+    /**
      * One browser import runs at a time, so anything else in imports/ is
      * left over from one that was abandoned or killed before it started
      * (a ZIP unpacked, then the request cut off). The command line
@@ -169,7 +214,7 @@ class ImportStatus
         $disk = Storage::disk('local');
 
         foreach ([$checkpoint['file'], ...$checkpoint['remaining']] as $file) {
-            $disk->delete(array_filter([$file['path'], $file['zip'] ?? null]));
+            $disk->delete(array_filter([$file['path'], $file['zip'] ?? null, $file['convert']['source'] ?? null]));
             $folder = dirname($file['path']);
 
             // A ZIP's CSV files sit in a folder of their own.

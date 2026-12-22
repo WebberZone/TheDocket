@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Highlight;
 use App\Models\Item;
 use App\Services\ImageLocaliser;
 use Illuminate\Http\JsonResponse;
@@ -25,12 +26,12 @@ class OfflineController extends Controller
 
         $items = $limit < 1 ? collect() : Item::query()
             ->withoutBodies()
-            ->addSelect('items.content_html')
+            ->addSelect(['items.content_html', 'items.ai_summary', 'items.ai_tags'])
             ->unread()
             ->whereNotNull('items.content_html')
             ->where('items.content_html', '!=', '')
             ->sorted('newest')
-            ->with('tags')
+            ->with(['tags', 'highlights'])
             ->limit($limit)
             ->get();
 
@@ -63,12 +64,18 @@ class OfflineController extends Controller
             $item->status->value,
             $item->fetch_status->value,
             $item->fetch_error,
+            $item->remind_on?->toDateString(),
+            $item->link_broken_at?->format('U.u'),
+            $item->link_error,
+            $item->ai_summary,
+            $item->ai_tags,
             $item->fetched_at?->format('U.u'),
             $item->screenshot_path,
             $item->screenshot_status,
             $item->screenshot_at?->format('U.u'),
             $item->content_html,
             $item->tags->pluck('name')->all(),
+            $item->highlights->map(fn (Highlight $highlight): array => [$highlight->id, $highlight->note])->all(),
         ]));
     }
 

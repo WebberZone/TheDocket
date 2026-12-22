@@ -14,4 +14,6 @@
         </div>
         <div class="mt-4 flex items-center justify-end"><x-primary-button>{{ __('Sign in') }}</x-primary-button></div>
     </form>
+
+    @include('auth.partials.passkey')
 </x-guest-layout>

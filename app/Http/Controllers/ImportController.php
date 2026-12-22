@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ImportFormat;
 use App\Jobs\ImportPocketCsv;
 use App\Models\Item;
+use App\Services\Import\CsvConverter;
+use App\Services\Import\FormatDetector;
 use App\Services\ImportResult;
 use App\Services\ImportStatus;
 use App\Services\PocketExportArchive;
@@ -24,16 +27,21 @@ class ImportController extends Controller
 
     public const STARTED = 'Your import has started. Links appear in your Inbox as it works through the file; this page shows its progress.';
 
+    /** Session key holding the folder of a CSV waiting for its columns. */
+    protected const PENDING = 'import.pending';
+
     protected const ALREADY_RUNNING = 'An import is already running. Wait for it to finish, then upload the next file.';
 
     public function index(ImportStatus $status): View
     {
         $this->resumeStalledImport($status);
+        $status->discardPending(ImportStatus::PENDING_HOURS);
         $import = $status->current();
 
         return view('import.index', [
             'itemCount' => Item::query()->count(),
             'maxKb' => (int) config('docket.import.max_kb'),
+            'maxLargeKb' => (int) config('docket.import.max_large_kb'),
             'schedulerHealthy' => app(SchedulerHeartbeat::class)->isHealthy(),
             'importNeedsPage' => ! self::hasQueueWorker(),
             'syncQueue' => config('queue.default') === 'sync',
@@ -48,14 +56,15 @@ class ImportController extends Controller
      * thousands of them, more than one web request should try to handle.
      *
      * Pocket's ZIP is accepted as it downloaded: its CSV files are
-     * unpacked and checked here, then imported one after another.
+     * unpacked and checked here, then imported one after another. Other
+     * exports are recognised here and converted in the background.
      */
     public function store(Request $request, PocketImporter $importer, PocketExportArchive $archive, ImportStatus $status): RedirectResponse
     {
         $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt,zip', 'max:'.(int) config('docket.import.max_kb')],
+            'file' => ['required', 'file', 'mimes:csv,txt,zip,json,html,htm', 'max:'.(int) max(config('docket.import.max_kb'), config('docket.import.max_large_kb'))],
         ], [
-            'file.mimes' => 'Upload the zip from Pocket\'s export, or the CSV inside it.',
+            'file.mimes' => 'Upload a zip, CSV, JSON or bookmarks HTML export.',
         ]);
 
         $file = $request->file('file');
@@ -73,23 +82,50 @@ class ImportController extends Controller
         }
 
         try {
-            return $this->startImport($file, $importer, $archive, $status);
+            return $this->startImport($request, $file, $importer, $archive, $status);
         } finally {
             $lock->release();
         }
     }
 
-    protected function startImport(UploadedFile $file, PocketImporter $importer, PocketExportArchive $archive, ImportStatus $status): RedirectResponse
+    protected function startImport(Request $request, UploadedFile $file, PocketImporter $importer, PocketExportArchive $archive, ImportStatus $status): RedirectResponse
     {
         if ($status->isRunning()) {
             return back()->withErrors(['file' => self::ALREADY_RUNNING]);
         }
 
+        // Only the newest upload can still be waiting for its columns.
+        $status->discardPending();
+
         $disk = Storage::disk('local');
         $upload = (string) $file->getRealPath();
 
         try {
-            if (PocketExportArchive::isZip($upload)) {
+            $format = app(FormatDetector::class)->detect($upload);
+            $limit = (int) config($format?->large() ? 'docket.import.max_large_kb' : 'docket.import.max_kb');
+
+            if ($file->getSize() > $limit * 1024) {
+                throw new RuntimeException(sprintf('That file is larger than %d MB.', intdiv($limit, 1024)));
+            }
+
+            if ($format !== null) {
+                $folder = 'imports/'.Str::uuid();
+                $source = $file->storeAs($folder, 'source', 'local');
+
+                if ($source === false || ! $disk->exists($source)) {
+                    throw new RuntimeException('Docket could not store the upload. Check that storage/app is writable.');
+                }
+
+                // A CSV waits for its columns to be chosen before anything starts.
+                if ($format === ImportFormat::Csv) {
+                    app(CsvConverter::class)->preview($disk->path($source));
+                    $request->session()->put(self::PENDING, $folder);
+
+                    return redirect()->route('import.columns');
+                }
+
+                $files = [['path' => $folder.'/rows.csv', 'offset' => 0, 'columns' => [], 'convert' => ['source' => $source, 'format' => $format->value]]];
+            } elseif (PocketExportArchive::isZip($upload)) {
                 // Only checked here (cheap: each CSV's first line). The
                 // CSV files are unpacked by the import's background slices,
                 // one at a time, so a large ZIP never holds this request.
@@ -134,6 +170,93 @@ class ImportController extends Controller
         $this->queueImport();
 
         return redirect()->route('import.index')->with('status', self::STARTED);
+    }
+
+    /**
+     * Ask which column holds what.
+     *
+     * @since 0.22.0
+     */
+    public function columns(Request $request, CsvConverter $csv): View|RedirectResponse
+    {
+        $source = $this->pendingSource($request);
+
+        if ($source === null) {
+            return redirect()->route('import.index')->withErrors(['file' => 'Upload the file again.']);
+        }
+
+        try {
+            $preview = $csv->preview(Storage::disk('local')->path($source));
+        } catch (RuntimeException $e) {
+            return redirect()->route('import.index')->withErrors(['file' => $e->getMessage()]);
+        }
+
+        return view('import.columns', $preview);
+    }
+
+    /**
+     * Start importing the waiting CSV with the chosen columns.
+     *
+     * @since 0.22.0
+     */
+    public function storeColumns(Request $request, CsvConverter $csv, ImportStatus $status): RedirectResponse
+    {
+        $request->validate([
+            'columns' => ['required', 'array:'.implode(',', array_keys(CsvConverter::FIELDS))],
+            'columns.url' => ['required', 'integer', 'min:0'],
+            'columns.*' => ['nullable', 'integer', 'min:0', 'max:1000'],
+        ], ['columns.url.required' => 'Choose which column holds the link.']);
+
+        $lock = Cache::lock(self::UPLOAD_LOCK, 600);
+
+        if (! $lock->get()) {
+            return back()->withErrors(['columns.url' => self::ALREADY_RUNNING]);
+        }
+
+        try {
+            $source = $this->pendingSource($request);
+
+            if ($source === null) {
+                return redirect()->route('import.index')->withErrors(['file' => 'Upload the file again.']);
+            }
+
+            if ($status->isRunning()) {
+                return back()->withErrors(['columns.url' => self::ALREADY_RUNNING]);
+            }
+
+            $columns = array_map('intval', array_filter((array) $request->input('columns'), fn (mixed $value): bool => $value !== null && $value !== ''));
+
+            try {
+                $count = count($csv->preview(Storage::disk('local')->path($source), 0)['header']);
+            } catch (RuntimeException $e) {
+                return redirect()->route('import.index')->withErrors(['file' => $e->getMessage()]);
+            }
+
+            if (max($columns) >= $count) {
+                return back()->withErrors(['columns.url' => 'That file does not have a column you chose. Choose the columns again.']);
+            }
+
+            $status->start([['path' => dirname($source).'/rows.csv', 'offset' => 0, 'columns' => [], 'convert' => [
+                'source' => $source, 'format' => ImportFormat::Csv->value, 'options' => ['columns' => $columns],
+            ]]]);
+            $request->session()->forget(self::PENDING);
+            $this->queueImport();
+
+            return redirect()->route('import.index')->with('status', self::STARTED);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * The waiting CSV, unless another import has since cleared it away.
+     */
+    private function pendingSource(Request $request): ?string
+    {
+        $folder = $request->session()->get(self::PENDING);
+        $source = is_string($folder) ? $folder.'/source' : null;
+
+        return $source !== null && Storage::disk('local')->exists($source) ? $source : null;
     }
 
     /**

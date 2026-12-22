@@ -6,6 +6,7 @@ use App\Models\Item;
 use App\Services\CloudflareBrowserRun;
 use App\Services\MediaIndex;
 use App\Services\ThumbnailService;
+use App\Services\Usage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
@@ -62,8 +63,22 @@ class CaptureItemScreenshot implements ShouldQueue
         $path = $this->item->storageDirectory().'/'.$filename;
         $previous = $this->item->screenshot_path;
 
-        if (! Storage::disk(Item::DISK)->put($path, $bytes)) {
+        $budget = app(Usage::class)->mediaBudget($this->item);
+
+        if (! $budget->fits(strlen($bytes)) && ! Storage::disk(Item::disk())->exists($path)) {
+            $this->item->forceFill(['screenshot_status' => 'failed'])->saveQuietly();
+
+            return;
+        }
+
+        $existed = $budget->limited() && Storage::disk(Item::disk())->exists($path);
+
+        if (! Storage::disk(Item::disk())->put($path, $bytes)) {
             throw new \RuntimeException('Could not store the screenshot preview.');
+        }
+
+        if (! $existed) {
+            $budget->spend(strlen($bytes));
         }
 
         $this->item->forceFill([
@@ -72,13 +87,13 @@ class CaptureItemScreenshot implements ShouldQueue
             'screenshot_at' => now(),
         ])->save();
 
-        $thumbnails->generate($this->item, $filename);
+        $thumbnails->generate($this->item, $filename, $budget);
 
         if (is_string($previous)
             && preg_match('/^[a-f0-9]{64}\.jpg$/', $previous) === 1
             && $previous !== $filename
             && $previous !== $this->item->lead_image_path) {
-            Storage::disk(Item::DISK)->delete($this->item->storageDirectory().'/'.$previous);
+            Storage::disk(Item::disk())->delete($this->item->storageDirectory().'/'.$previous);
         }
 
         if ($previous !== $filename && $previous !== $this->item->lead_image_path) {

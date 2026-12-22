@@ -57,6 +57,15 @@ class TrustedProxiesTest extends TestCase
             ->assertJson(['ip' => '203.0.113.9', 'secure' => true, 'host' => 'localhost']);
     }
 
+    public function test_the_behind_cloudflare_setting_is_ignored_when_hosted(): void
+    {
+        config(['trustedproxy.proxies' => null, 'docket.hosted' => true]);
+        settings()->set('network.behind_cloudflare', true);
+
+        $this->probe('172.70.1.1')
+            ->assertJson(['ip' => '172.70.1.1', 'secure' => false]);
+    }
+
     public function test_the_behind_cloudflare_setting_still_ignores_other_addresses(): void
     {
         config(['trustedproxy.proxies' => null]);

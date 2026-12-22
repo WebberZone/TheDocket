@@ -9,6 +9,7 @@ return [
     'home' => '/unread',
     'views' => false,
     'features' => [
+        Features::passkeys(['confirmPassword' => true]),
         Features::twoFactorAuthentication(),
     ],
 ];

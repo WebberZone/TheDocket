@@ -13,22 +13,26 @@
             <a href="{{ route('items.index', ['fetch' => 'pending']) }}" class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:ring-teal-500">
                 <p class="text-sm font-medium text-slate-600">Waiting to fetch</p><p class="mt-2 text-3xl font-semibold">{{ $pendingCount }}</p>
             </a>
+            @unless (config('docket.hosted'))
             <a href="{{ route('status') }}" class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:ring-teal-500">
                 <p class="text-sm font-medium text-slate-600">System health</p><p class="mt-2 text-base font-semibold text-teal-800">View status</p>
             </a>
+            @endunless
         </section>
+
+        @include('dashboard.digest')
 
         <section class="grid grid-cols-1 gap-8 wrap-anywhere lg:grid-cols-3">
             <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:col-span-2">
                 <div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-semibold">Inbox</h2><a class="text-sm font-medium text-teal-800 underline" href="{{ route('items.index') }}">View all</a></div>
                 @forelse ($newestUnread as $item)
-                    <a class="block border-t border-slate-100 py-3 hover:bg-slate-50" href="{{ route('items.show', $item) }}"><span class="font-medium">{{ $item->title ?: $item->url }}</span><span class="mt-1 block truncate text-sm text-slate-600">{{ $item->site_name ?: $item->url }}</span></a>
+                    <a class="block border-t border-slate-100 py-3 hover:bg-slate-50" href="{{ route('items.show', $item) }}"><span class="font-medium">{{ $item->displayTitle() }}</span><span class="mt-1 block truncate text-sm text-slate-600">{{ $item->site_name ?: ($item->hasNoPage() ? $item->host() : $item->url) }}</span></a>
                 @empty <p class="text-sm text-slate-600">Your Inbox is empty.</p> @endforelse
             </div>
             <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
                 <h2 class="mb-4 text-lg font-semibold">Recently opened</h2>
                 @forelse ($recentlyRead as $item)
-                    <a class="block border-t border-slate-100 py-3 hover:bg-slate-50" href="{{ route('items.show', $item) }}"><span class="font-medium">{{ $item->title ?: $item->url }}</span><span class="mt-1 block text-sm text-slate-600">Opened {{ $item->last_read_at?->diffForHumans() }}</span></a>
+                    <a class="block border-t border-slate-100 py-3 hover:bg-slate-50" href="{{ route('items.show', $item) }}"><span class="font-medium">{{ $item->displayTitle() }}</span><span class="mt-1 block text-sm text-slate-600">Opened {{ $item->last_read_at?->diffForHumans() }}</span></a>
                 @empty <p class="text-sm text-slate-600">Articles you open will appear here.</p> @endforelse
             </div>
         </section>
@@ -53,7 +57,7 @@
                 </div>
                 @foreach ($failedItems as $item)
                     <div class="flex items-center justify-between gap-3 border-t border-amber-200 py-3">
-                        <a class="min-w-0 truncate font-medium text-slate-800" href="{{ route('items.show', $item) }}">{{ $item->title ?: $item->url }}</a>
+                        <a class="min-w-0 truncate font-medium text-slate-800" href="{{ route('items.show', $item) }}">{{ $item->displayTitle() }}</a>
                         <form method="post" action="{{ route('items.retry', $item) }}">@csrf<button type="submit" class="cursor-pointer whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50">Retry fetch</button></form>
                     </div>
                 @endforeach

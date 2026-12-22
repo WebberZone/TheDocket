@@ -1,16 +1,19 @@
 # WebberZone Docket browser extensions
 
-Save the current page to a self-hosted Docket site from Chrome, Firefox or Safari. All three use the same save flow and Docket's existing `POST /api/items` endpoint; no server-side changes are needed.
+Save the current page to a self-hosted Docket site from Chrome, Firefox or Safari. All three use the same save flow and Docket's `POST /api/items` endpoint.
 
 ## Connect your Docket site
 
-1. Open **Settings → API tokens** in Docket.
-2. Create a token named **Docket browser add-on** and copy it. The token is shown once.
-3. Open the add-on settings, enter the base URL you use to open Docket (for example, `https://app.example.com/`) and paste the token, then confirm the data-use notice. The add-on appends `/api/items` automatically.
-4. Approve access to that Docket site when the browser asks.
-5. Open a page and click the add-on button to save it.
+1. Open the add-on settings and enter the base URL you use to open Docket (for example, `https://app.example.com/`).
+2. Confirm the data-use notice, choose **Connect to Docket** and approve access to that site when the browser asks.
+3. Sign in to Docket if asked, then choose **Allow**.
+4. Open a page and click the add-on button to save it.
 
-Use HTTPS for your Docket site. HTTP is supported only for `localhost` and `127.0.0.1` development sites. Disconnecting the add-on removes its local token and site permission; revoke the token in Docket as well if it is no longer needed.
+Or choose **Use an API token instead** and paste a token created under Docket's **Settings → Security**.
+
+The connection is an authorisation code with PKCE (S256). Docket redirects only to its own `/extensions/connected` page, with the single-use code after the `#`; the settings page reads it from that tab and exchanges it at `/api/extensions/token`.
+
+Use HTTPS for your Docket site. HTTP is supported only for `localhost` and `127.0.0.1` development sites. Disconnecting removes the local token and site permission, and ends the connection in Docket; revoke a pasted token in Docket yourself.
 
 ## Build packages
 
@@ -18,7 +21,7 @@ Run `./browser-extension/build.sh` from the repository root. It creates the Chro
 
 ### Safari local testing and distribution
 
-On macOS, Safari can temporarily load the Safari package without Xcode: open **Safari → Settings → Advanced** and enable web developer features, then open the **Developer** tab and click **Add Temporary Extension…**. Select the `docket-safari-extension` folder. Safari removes temporary extensions when it quits or after 24 hours. The settings page still requires the user to enter their Docket base URL and API token, then approve access to that site.
+On macOS, Safari can temporarily load the Safari package without Xcode: open **Safari → Settings → Advanced** and enable web developer features, then open the **Developer** tab and click **Add Temporary Extension…**. Select the `docket-safari-extension` folder. Safari removes temporary extensions when it quits or after 24 hours. The settings page still requires the user to enter their Docket base URL, then approve access to that site.
 
 Safari extensions require a containing app for durable installation. Apple's [Safari Web Extension Packager](https://developer.apple.com/documentation/safariservices/packaging-a-web-extension-for-safari) can create a macOS and iOS Xcode project from the folder. With Xcode installed, run `xcrun safari-web-extension-packager --copy-resources browser-extension/dist/docket-safari-extension` from the repository root and choose the target platforms when prompted. The extension can also be submitted to the web packager in App Store Connect. An iOS build needs that app wrapper; the extension zip alone is not installable on iPhone or iPad. App Store/TestFlight distribution also needs the relevant Apple developer account and signing setup. None of those signing or store steps are part of this source build.
 

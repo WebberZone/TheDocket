@@ -22,19 +22,24 @@
             <input id="docket-url" name="docket-url" type="url" inputmode="url" placeholder="https://docket.example/" autocomplete="url" required>
             <p class="hint">Enter the address you use to open your Docket site, such as <strong>https://app.example.com/</strong>. The add-on adds <code>/api/items</code> automatically.</p>
 
-            <label for="token">API token</label>
-            <input id="token" name="token" type="password" autocomplete="off" spellcheck="false" required>
-            <p class="hint">Create a separate token named “Docket browser add-on”. You can revoke it in Docket at any time.</p>
-
             <label class="consent">
                 <input id="consent" name="consent" type="checkbox" required>
-                <span>I understand that when I click the add-on, it sends the current page’s URL and title, along with this token, to the Docket server I configured. The add-on does not send this information to WebberZone.</span>
+                <span>I understand that when I click the add-on, it sends the current page’s URL and title, along with its access token, to the Docket server I configured. The add-on does not send this information to WebberZone.</span>
             </label>
 
             <div class="buttons">
-                <button type="submit">Save settings</button>
+                <button type="submit" id="connect">Connect to Docket</button>
                 <button id="clear" class="secondary" type="button">Disconnect</button>
             </div>
+            <p class="hint">Docket opens in a tab, where you sign in if needed and choose <strong>Allow</strong>. Keep this page open until it says you are connected.</p>
+
+            <details>
+                <summary>Use an API token instead</summary>
+                <label for="token">API token</label>
+                <input id="token" name="token" type="password" autocomplete="off" spellcheck="false">
+                <p class="hint">Create a separate token in Docket under Settings → Security.</p>
+                <button id="save-token" class="secondary" type="button">Save token</button>
+            </details>
             <p id="status" class="status" role="status" aria-live="polite"></p>
         </form>
 

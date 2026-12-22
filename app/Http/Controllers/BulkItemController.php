@@ -41,6 +41,7 @@ class BulkItemController extends Controller
 
         $tags = Tag::parseList($data['tags'] ?? null);
         $count = 0;
+        $trashed = [];
         $spacing = max(0, (int) settings('import.spacing_seconds'));
 
         // In batches, without the article bodies: a thousand ticked items
@@ -48,7 +49,7 @@ class BulkItemController extends Controller
         Item::query()
             ->withoutBodies()
             ->whereIn('items.id', $data['ids'])
-            ->chunkById(100, function ($items) use ($data, $tags, $spacing, &$count): void {
+            ->chunkById(100, function ($items) use ($data, $tags, $spacing, &$count, &$trashed): void {
                 foreach ($items as $item) {
                     $count++;
 
@@ -72,8 +73,8 @@ class BulkItemController extends Controller
                             $this->retry($item, ($count - 1) * $spacing);
                             break;
                         case 'delete':
-                            // One by one, so each item's stored images go too.
                             $item->delete();
+                            $trashed[] = $item->id;
                             break;
                     }
                 }
@@ -81,18 +82,20 @@ class BulkItemController extends Controller
 
         $status = sprintf(
             '%s: %d %s.',
-            self::ACTIONS[$data['action']],
+            $data['action'] === 'delete' ? 'Moved to Trash' : self::ACTIONS[$data['action']],
             $count,
             $count === 1 ? 'item' : 'items'
         );
 
-        if ($data['action'] === 'retry' && config('queue.default') === 'sync') {
+        if ($data['action'] === 'retry' && config('queue.default') === 'sync' && ! config('docket.hosted')) {
             $status .= ' Fetching is deferred: this server runs background jobs immediately (QUEUE_CONNECTION=sync), so they wait on the database queue until a queue worker runs. Set QUEUE_CONNECTION=database and set up the cron line or cron URL from Settings.';
-        } elseif ($data['action'] === 'retry' && ! app(SchedulerHeartbeat::class)->isHealthy()) {
+        } elseif ($data['action'] === 'retry' && ! config('docket.hosted') && ! app(SchedulerHeartbeat::class)->isHealthy()) {
             $status .= ' The scheduler is not running, so they will be fetched once it is. See Status for details.';
         }
 
-        return back()->with('status', $status);
+        $response = back()->with('status', $status);
+
+        return $trashed === [] ? $response : $response->with('undo', $trashed);
     }
 
     /**

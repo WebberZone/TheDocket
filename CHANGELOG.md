@@ -5,6 +5,51 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [0.22.0] - 2026-12-22
+
+### Added
+
+- Follow RSS and Atom feeds: new entries are saved to your Inbox, checked about once an hour. Import and export subscriptions as OPML.
+- Add **Rules** that give links a tag or a list by domain, title or address, as they are saved, or on demand for links already saved.
+- Keep a copy of the original page, with its styles and images in one file, for any link or (in **Settings → Fetching & images**) for every newly fetched one. It counts towards storage.
+- Connect the browser add-on with **Connect to Docket**: approve it on your own site instead of copying an API token. See and end website sessions and connected add-ons in **Settings → Security**, one at a time, several at once or everywhere.
+- Sign in with a passkey (fingerprint, face, device PIN or security key). Add and remove them in **Settings → Security**. They need Docket to be served over HTTPS at a domain name.
+- Keep PDFs: upload one from **Save to Docket**, or save a link to one, and open it in the browser. It counts towards storage. Uploaded files have no web address, so the CSV export leaves them out and a JSON import does not bring them back. A linked PDF is kept up to 20 MB when its address ends `.pdf`, and otherwise up to the page size limit. Where the server has `pdftotext` or PHP's GD extension, the text of a PDF can be searched, highlighted and listened to. Scans have no text, and Arabic may come out in the wrong order.
+- Download an article, a list or a tag as an EPUB book, or email it to your Kindle.
+- Share a list with a public link showing its titles and original links, never your saved copies. Turn it off at any time.
+- Give a list or tag a private RSS feed address for other apps, and turn it off at any time.
+- Set a date to be reminded to read something, and optionally have saved links checked so ones that stop answering are listed under **Follow-ups**.
+- A daily digest of unread links on the Dashboard (oldest, shortest or from a tag), and optionally by email.
+- Optional AI summaries and tag suggestions for an article, using your own API key for Anthropic, OpenAI, OpenRouter or xAI (Grok). Off by default; nothing is sent unless you ask.
+- Send highlights and notes to Readwise or Notion with your own token, or into an Obsidian vault with `clients/obsidian-sync.mjs`. Off by default.
+- Highlight passages in the reader and add notes to them. They stay through a fresh fetch of the article; one that can no longer be placed with certainty stays in the list without marking anything.
+- Download highlights and notes as Markdown, for one article from the reader or for the whole library from **Import & export**.
+- Email capture: email a link or forward a newsletter through your own mail route, such as a Cloudflare Email Worker, then choose what to save. Off until you turn it on, and only mail from addresses you have verified is accepted. Articles saved from email are restored when a Docket JSON export is imported.
+- Add keyboard shortcuts to the lists and the reader: `j` and `k` to move, `o` to open, `e` to archive, `f` to favourite, `t` to tag, `#` to delete, `/` to search and `?` for help. The help dialog can turn them off in that browser.
+- Add a Trash. Restore deleted links, or remove them for good, from the new **Trash** screen; links left there for 30 days are removed automatically.
+- Add **Listen** to the reader, which reads the article aloud with the voices installed on your device, with play, pause, stop, speed and voice choice. It remembers your place in each article in that browser.
+- Import Docket's own JSON export, keeping tags, lists, highlights and notes, favourites, Inbox or archived status, reading position and saved dates, from the Import page or `php artisan docket:import`. The JSON export now includes each link's lists and highlights.
+- Import a bookmarks HTML file from a browser, Raindrop, Linkwarden or Karakeep, with folders as lists, or any CSV after choosing which columns hold the link, title, tags, folder, date, archived state and favourites.
+- Import wallabag's JSON export and Omnivore's export zip, keeping tags, archived state and saved dates, and Omnivore's highlights and notes. Instapaper and Raindrop exports fill in the CSV columns for you, with Archive and Starred folders setting that state.
+- A CSV upload nobody finishes choosing columns for is deleted when the next file arrives, or after a day, and uploads are rate limited.
+- Hosted mode (`DOCKET_HOSTED`, off by default), for running Docket as a service. It hides the installer, the updater, the Email, Backups and Server settings, the server maintenance tools, the installation reset, the web cron URL and System status. Those routes return 404. The "behind Cloudflare" setting is ignored. Self-hosted installs see no change.
+- A hook for running one codebase for several separate libraries: bind `App\Contracts\LibraryResolver` to choose each request's, command's and queued job's SQLite database, storage folder and cache. Binding one also turns hosted mode on, and, as hardening, gives each library its own file cache and file session folder (the file cache store would otherwise share values between libraries); cookie sessions and cache drivers that cannot be kept apart per library are refused at start-up. Nothing changes without it.
+- Usage limits for hosted mode: saved links, image storage, new links an hour and fetches running at once. All are unlimited until a hosted add-on sets them, for every library or for each one. Thumbnails count towards image storage, which is measured once for each fetch rather than for each image. Saves are checked and counted one at a time for each library, so simultaneous saves cannot pass the item or hourly limit, and the hourly refusal carries a `Retry-After` header on the API and the bookmarklet (the paste form and share sheet redirect without one), as does the "busy with other saves" refusal, which says to retry after 5 seconds. A fetch limit below 1 is refused rather than read as 1. A reached limit refuses the save with a message and never deletes anything; export keeps working.
+
+### Changed
+
+- Deleting a link, or a selection of links, now moves it to the Trash and offers **Undo** instead of asking for confirmation and deleting it for good. Saving a trashed link again restores it.
+- New API tokens can only save links. Tick **Can read highlights** when creating one for the Obsidian script.
+
+### Fixed
+
+- Report an oversized page as too large, not as a failed connection, when it arrives compressed or without a declared length.
+- Keep the database intact when an update run with `php artisan docket:update` fails and is rolled back. The updater's lock could write to the restored file and corrupt it, or block another try for up to 15 minutes.
+
+### Security
+
+- Update dependencies, including Laravel, Guzzle and the Symfony components, for published security fixes.
+
 ## [0.21.2] - 2026-12-16
 
 ### Changed

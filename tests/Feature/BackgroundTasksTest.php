@@ -165,6 +165,7 @@ class BackgroundTasksTest extends TestCase
             $events->contains(fn ($event): bool => $event instanceof CallbackEvent),
             'The heartbeat must beat even before installation.'
         );
+        $this->assertFalse($events->contains(fn ($event): bool => $event->description === 'docket:empty-trash'));
 
         // Once the marker exists they register.
         $events = collect($this->scheduledEvents(true, installed: true));
@@ -175,6 +176,7 @@ class BackgroundTasksTest extends TestCase
         $this->assertTrue(
             $events->contains(fn ($event): bool => is_string($event->command) && str_contains($event->command, 'backup:run')),
         );
+        $this->assertTrue($events->contains(fn ($event): bool => $event->description === 'docket:empty-trash'));
     }
 
     public function test_backup_events_are_not_registered_without_offsite_credentials(): void

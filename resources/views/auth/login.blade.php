@@ -43,4 +43,6 @@
             </x-primary-button>
         </div>
     </form>
+
+    @include('auth.partials.passkey')
 </x-guest-layout>

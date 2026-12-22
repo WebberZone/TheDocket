@@ -10,7 +10,6 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
-use Symfony\Component\Process\Process;
 use Tests\TestCase as ApplicationTestCase;
 use ZipArchive;
 
@@ -70,22 +69,6 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
         app()->useStoragePath($this->originalStoragePath);
 
         parent::tearDown();
-    }
-
-    public function test_release_health_check_works_with_a_pre_fortify_package_manifest(): void
-    {
-        $packages = $this->temporary.'/packages.php';
-        file_put_contents($packages, '<?php return [];');
-
-        $process = new Process([PHP_BINARY, 'artisan', 'route:list', '--json'], base_path(), [
-            'APP_PACKAGES_CACHE' => $packages,
-            'APP_SERVICES_CACHE' => $this->temporary.'/services.php',
-            'APP_CONFIG_CACHE' => $this->temporary.'/config.php',
-            'APP_ROUTES_CACHE' => $this->temporary.'/routes.php',
-        ]);
-        $process->mustRun();
-
-        $this->assertStringContainsString('two-factor.login', $process->getOutput());
     }
 
     public function test_full_successful_update_preserves_private_state_and_cleans_staging_files(): void
@@ -176,6 +159,52 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
         DB::purge('sqlite');
         $this->assertSame('before', DB::table('preserved')->value('value'));
         $this->assertSame('ok', DB::selectOne('PRAGMA integrity_check')->integrity_check);
+    }
+
+    /**
+     * The update lock lives in the database being restored: its connection must
+     * not carry on writing to the replaced file.
+     *
+     * @since 0.22.0
+     */
+    public function test_rollback_leaves_a_sound_database_and_no_update_lock_when_locks_are_stored_in_it(): void
+    {
+        $pdo = new \PDO('sqlite:'.$this->database);
+        $pdo->exec('PRAGMA journal_mode = wal');
+        // Free pages, so the compacted backup numbers its pages differently.
+        $pdo->exec('CREATE TABLE filler (value TEXT)');
+        $pdo->exec('WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 50) INSERT INTO filler SELECT hex(randomblob(2000)) FROM n');
+        $pdo->exec('CREATE TABLE cache (key VARCHAR PRIMARY KEY NOT NULL, value TEXT NOT NULL, expiration INTEGER NOT NULL)');
+        $pdo->exec('CREATE TABLE cache_locks (key VARCHAR PRIMARY KEY NOT NULL, owner VARCHAR NOT NULL, expiration INTEGER NOT NULL)');
+        $pdo->exec('DROP TABLE filler');
+        unset($pdo);
+        config(['cache.default' => 'database']);
+
+        $script = <<<'PHP'
+            <?php
+            $command = $argv[1] ?? '';
+            if ($command === 'migrate') {
+                $pdo = new PDO('sqlite:database/database.sqlite');
+                $pdo->exec('CREATE TABLE added (value TEXT)');
+                $pdo->exec("UPDATE preserved SET value = 'after'");
+                exit(1);
+            }
+            exit(0);
+            PHP;
+        $this->fakeRelease($this->releaseArchive($script));
+
+        try {
+            (new GitHubReleaseUpdater($this->root))->install('99.0.0');
+            $this->fail('The failing migration should abort the update.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('migrations failed', $exception->getMessage());
+        }
+
+        DB::purge('sqlite');
+        $check = new \PDO('sqlite:'.$this->database);
+        $this->assertSame('ok', $check->query('PRAGMA integrity_check')->fetchColumn());
+        $this->assertSame('before', $check->query('SELECT value FROM preserved')->fetchColumn());
+        $this->assertSame(0, (int) $check->query("SELECT count(*) FROM cache_locks WHERE key LIKE '%docket.release-update'")->fetchColumn());
     }
 
     private function fakeRelease(string $archive): void

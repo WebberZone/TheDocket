@@ -119,7 +119,7 @@ export async function fetchJsonWithTimeout(url, options = {}, timeoutMs = SAVE_T
 
 export function saveResultMessage(status, created) {
     if (status === 401 || status === 403) {
-        return 'Docket rejected this token. Check it in the add-on settings or create a new token.';
+        return 'Docket rejected this token. Connect again in the add-on settings.';
     }
 
     if (status === 422) {

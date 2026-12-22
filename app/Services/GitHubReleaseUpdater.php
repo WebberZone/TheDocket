@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Support\Docket;
+use Illuminate\Cache\DatabaseStore;
+use Illuminate\Database\Connection;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -19,6 +21,8 @@ use ZipArchive;
 
 class GitHubReleaseUpdater
 {
+    private const LOCK_KEY = 'docket.release-update';
+
     private const NOTICE_KEY = 'docket.release-update.notice';
 
     private const API = 'https://api.github.com/repos/WebberZone/TheDocket/releases/latest';
@@ -227,7 +231,7 @@ class GitHubReleaseUpdater
     /** @return array<string, mixed> */
     private function stage(string $version, ?UpdateProgress $progress): array
     {
-        $lock = Cache::lock('docket.release-update', 900);
+        $lock = Cache::lock(self::LOCK_KEY, 900);
         if (! $lock->get()) {
             throw new RuntimeException('Another Docket update is already running.');
         }
@@ -318,7 +322,7 @@ class GitHubReleaseUpdater
      */
     private function complete(array $state, ?UpdateProgress $progress, bool $inProcess): void
     {
-        $lock = Cache::lock('docket.release-update', 900);
+        $lock = Cache::lock(self::LOCK_KEY, 900);
         if (! $lock->get()) {
             throw new RuntimeException('Another Docket update is already running.');
         }
@@ -669,6 +673,7 @@ class GitHubReleaseUpdater
     {
         $database = $this->databaseFile();
 
+        $this->closeCacheConnections();
         DB::purge();
         try {
             $checkpoint = DB::connection()->getPdo()->query('PRAGMA wal_checkpoint(TRUNCATE)');
@@ -685,6 +690,28 @@ class GitHubReleaseUpdater
         if (! copy($backup, $incoming) || ! rename($incoming, $database)) {
             @unlink($incoming);
             throw new RuntimeException('The SQLite database backup could not be restored.');
+        }
+
+        // The backup was taken while the update was locked.
+        if (Cache::getStore() instanceof DatabaseStore) {
+            Cache::lock(self::LOCK_KEY)->forceRelease();
+        }
+    }
+
+    /**
+     * The cache and the update lock keep a connection of their own, which
+     * would go on writing to the replaced file. They reconnect when next used.
+     *
+     * @since 0.22.0
+     */
+    private function closeCacheConnections(): void
+    {
+        $store = Cache::getStore();
+
+        foreach ($store instanceof DatabaseStore ? [$store->getConnection(), $store->getLockConnection()] : [] as $connection) {
+            if ($connection instanceof Connection) {
+                $connection->disconnect();
+            }
         }
     }
 

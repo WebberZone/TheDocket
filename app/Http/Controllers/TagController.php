@@ -85,7 +85,7 @@ class TagController extends Controller
         }
 
         DB::transaction(function () use ($tag, $target): void {
-            $target->items()->syncWithoutDetaching($tag->items()->pluck('items.id')->all());
+            $target->items()->syncWithoutDetaching($tag->items()->withTrashed()->pluck('items.id')->all());
             $tag->delete();
         });
 

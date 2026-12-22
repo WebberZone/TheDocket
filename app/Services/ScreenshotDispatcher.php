@@ -16,6 +16,11 @@ class ScreenshotDispatcher
 
     public function dispatch(Item $item): string
     {
+        // An email or uploaded file has no page, and its address stays here.
+        if ($item->hasNoPage()) {
+            return 'no-page';
+        }
+
         if (! settings('screenshots.enabled') || ! $this->browserRun->configured()) {
             return 'unavailable';
         }
