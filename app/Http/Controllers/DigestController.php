@@ -26,6 +26,8 @@ class DigestController extends Controller
         ]);
         $digest->save($data['mode'], isset($data['tag_id']) ? (int) $data['tag_id'] : null, $request->boolean('email'));
 
-        return redirect()->route('dashboard')->with('status', 'Daily digest saved.');
+        $unsent = $digest->preferences()['email'] && config('mail.default') === 'log';
+
+        return redirect()->route('dashboard')->with('status', 'Daily digest saved.'.($unsent ? ' Outgoing email is not set up, so no email is sent until it is.' : ''));
     }
 }

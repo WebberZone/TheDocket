@@ -1,6 +1,8 @@
 <section aria-labelledby="digest-title" class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 wrap-anywhere">
     <h2 id="digest-title" class="text-lg font-semibold">{{ __('Daily digest') }}</h2>
-    @if ($digest['mode'] !== 'off')
+    @if ($digest['mode'] === 'tag' && ! $allTags->contains('id', $digest['tag_id']))
+        <p class="mt-2 text-sm text-slate-600" role="status">{{ __('The tag chosen for this digest no longer exists. Choose another below.') }}</p>
+    @elseif ($digest['mode'] !== 'off')
         <div class="mt-2">
             @forelse ($digestItems as $item)
                 <a class="block border-t border-slate-100 py-3 hover:bg-slate-50" href="{{ route('items.show', $item) }}"><span class="font-medium">{{ $item->displayTitle() }}</span><span class="mt-1 block text-sm text-slate-600">{{ $item->host() }}@if ($item->reading_time > 0) · {{ __(':count min', ['count' => $item->reading_time]) }}@endif</span></a>
@@ -34,6 +36,9 @@
                     <input type="checkbox" name="email" value="1" class="rounded border-slate-300" @checked($digest['email'])>
                     {{ __('Email it to me once a day') }}
                 </label>
+                @if (config('mail.default') === 'log')
+                    <p class="w-full text-slate-600">{{ __('Outgoing email is not set up, so no digest email is sent until it is.') }}</p>
+                @endif
             @endif
             <x-primary-button>{{ __('Save') }}</x-primary-button>
         </form>

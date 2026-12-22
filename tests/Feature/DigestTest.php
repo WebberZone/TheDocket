@@ -106,4 +106,30 @@ class DigestTest extends TestCase
         $this->assertFalse(app(Digest::class)->sendDue());
         $this->get(route('dashboard'))->assertDontSee('Email it to me');
     }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_the_owner_is_told_when_the_email_cannot_be_sent(): void
+    {
+        config(['mail.default' => 'log']);
+
+        $this->put('/digest', ['mode' => 'oldest', 'email' => '1'])
+            ->assertSessionHas('status', 'Daily digest saved. Outgoing email is not set up, so no email is sent until it is.');
+
+        $this->assertTrue(app(Digest::class)->preferences()['email']);
+        $this->get(route('dashboard'))->assertSee('Outgoing email is not set up, so no digest email is sent');
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_a_deleted_digest_tag_is_pointed_out(): void
+    {
+        $tag = Tag::factory()->create();
+        $this->put('/digest', ['mode' => 'tag', 'tag_id' => $tag->id]);
+        $tag->delete();
+
+        $this->get(route('dashboard'))->assertSee('no longer exists')->assertDontSee('Nothing unread to suggest.');
+    }
 }
