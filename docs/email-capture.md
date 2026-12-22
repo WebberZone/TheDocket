@@ -1,6 +1,7 @@
 ---
 title: Email capture
 description: Email a link or forward a newsletter to Docket, and set up the mail route with Cloudflare Email Routing.
+order: 4
 ---
 
 ## Save a link by email
