@@ -90,6 +90,8 @@ class PublicListTest extends TestCase
 
             $response = $this->get('/f/'.$token)->assertOk()->assertHeader('Content-Type', 'application/rss+xml; charset=utf-8')
                 ->assertHeader('X-Robots-Tag', 'noindex, nofollow')->assertDontSee(['SECRET', 'MAILED']);
+            $this->assertStringContainsString("default-src 'none'", (string) $response->headers->get('Content-Security-Policy'));
+            $this->assertSame([], $response->headers->getCookies());
             $xml = simplexml_load_string((string) $response->getContent());
             $this->assertNotFalse($xml);
             $this->assertCount(1, $xml->channel->item);
