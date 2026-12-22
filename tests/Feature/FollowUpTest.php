@@ -11,6 +11,7 @@ use App\Services\Settings;
 use App\Support\UsageLimits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -114,5 +115,24 @@ class FollowUpTest extends TestCase
         $this->get(route('items.show', $item))->assertSee('Remove reminder');
         $this->delete(route('items.unremind', $item));
         $this->assertNull($item->refresh()->remind_on);
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_the_menu_count_takes_due_reminders_and_broken_links_by_index(): void
+    {
+        Item::factory()->create(['remind_on' => today()]);
+        Item::factory()->create(['remind_on' => today()->addDay()]);
+        Item::factory()->create()->forceFill(['link_broken_at' => now()])->save();
+
+        Item::factory()->create(['remind_on' => today(), 'deleted_at' => now()]);
+
+        $query = Item::needingFollowUp();
+        $this->assertSame(2, $query->count());
+
+        $plan = collect(DB::select('explain query plan select count(*) from ('.$query->toSql().')', $query->getBindings()))->pluck('detail')->implode("\n");
+        $this->assertStringContainsString('items_remind_on_index', $plan);
+        $this->assertStringContainsString('items_link_broken_at_index', $plan);
     }
 }

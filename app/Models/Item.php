@@ -444,6 +444,24 @@ class Item extends Model
     }
 
     /**
+     * Reminders that are due and links found broken, shown beside the menu
+     * entry on every page. Each half is looked up by its own index: with one
+     * OR, SQLite scans the table. The + stops it preferring deleted_at.
+     *
+     * @since 0.22.0
+     *
+     * @return Builder<Item>
+     */
+    public static function needingFollowUp(): Builder
+    {
+        // Written out: the query builder wraps each half of a union in "select *".
+        return static::withTrashed()->whereRaw(
+            'items.id in (select id from items where remind_on < ? union select id from items where link_broken_at is not null) and +items.deleted_at is null',
+            [today()->addDay()->toDateTimeString()]
+        );
+    }
+
+    /**
      * Items with a web page behind them: not emails or uploaded files.
      *
      * @since 0.22.0
