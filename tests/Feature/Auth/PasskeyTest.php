@@ -136,6 +136,11 @@ class PasskeyTest extends TestCase
         $this->get('/login', ['Host' => 'evil.test', 'X-Forwarded-Host' => 'evil.test']);
         $this->getJson('/passkeys/login/options', ['Host' => 'evil.test'])->assertJsonPath('options.rpId', 'localhost');
         $this->assertSame(['passkeys.relying_party_id' => 'read.example.com', 'passkeys.allowed_origins' => ['https://read.example.com:8443']], PasskeySite::config('https://read.example.com:8443/docket/'));
+        // As the browser reports an origin: lower case, without the default port.
+        $expected = ['passkeys.relying_party_id' => 'read.example.com', 'passkeys.allowed_origins' => ['https://read.example.com']];
+        $this->assertSame($expected, PasskeySite::config('HTTPS://Read.Example.com:443/x'));
+        $this->assertSame(['http://localhost'], PasskeySite::config('http://LocalHost:80')['passkeys.allowed_origins']);
+        $this->assertTrue(PasskeySite::supports('HTTPS://Read.Example.com'));
         $this->assertTrue(PasskeySite::supports('https://read.example.com'));
         $this->assertFalse(PasskeySite::supports('http://read.example.com'));
         $this->assertFalse(PasskeySite::supports('https://192.0.2.1'));

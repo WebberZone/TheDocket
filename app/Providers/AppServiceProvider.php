@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Ai\AiServiceProvider as AiPackageProvider;
 use Laravel\Fortify\FortifyServiceProvider as FortifyPackageProvider;
+use Laravel\Passkeys\PasskeysServiceProvider as PasskeysPackageProvider;
 use Spatie\Backup\Events\BackupHasFailed;
 use Spatie\Backup\Events\BackupWasSuccessful;
 
@@ -36,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
         // Older updaters run the health check with a package manifest that predates these packages.
         $this->app->register(FortifyPackageProvider::class);
         $this->app->register(AiPackageProvider::class);
+        $this->app->register(PasskeysPackageProvider::class);
 
         // One resolver per process; tests swap it for a fixed host map.
         $this->app->singleton(HostResolver::class);

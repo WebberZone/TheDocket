@@ -17,9 +17,12 @@ final class PasskeySite
      */
     public static function config(string $url): array
     {
-        $parts = parse_url($url) ?: [];
+        // Browsers report an origin in lower case and without the default port.
+        $parts = parse_url(strtolower($url)) ?: [];
         $host = (string) ($parts['host'] ?? '');
-        $origin = ($parts['scheme'] ?? 'https').'://'.$host.(isset($parts['port']) ? ':'.$parts['port'] : '');
+        $scheme = $parts['scheme'] ?? 'https';
+        $port = $parts['port'] ?? null;
+        $origin = $scheme.'://'.$host.($port === null || $port === ($scheme === 'http' ? 80 : 443) ? '' : ':'.$port);
 
         return ['passkeys.relying_party_id' => $host, 'passkeys.allowed_origins' => [$origin]];
     }
@@ -31,6 +34,7 @@ final class PasskeySite
      */
     public static function supports(string $url): bool
     {
+        $url = strtolower($url);
         $host = (string) parse_url($url, PHP_URL_HOST);
 
         return $host === 'localhost'
