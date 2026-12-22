@@ -22,7 +22,7 @@ while IFS= read -r entry; do
             echo "Brand source assets must not ship: $entry" >&2
             exit 1
             ;;
-        "$root/phpstan.neon"|"$root/pint.json"|"$root/phpunit.xml"|"$root/composer.lock"|"$root/package.json"|"$root/package-lock.json"|"$root/vite.config.js"|"$root/AGENTS.md"|"$root/CLAUDE.md"|"$root/CHANGELOG.md")
+        "$root/phpstan.neon"|"$root/pint.json"|"$root/phpunit.xml"|"$root/composer.lock"|"$root/package.json"|"$root/pnpm-lock.yaml"|"$root/pnpm-workspace.yaml"|"$root/vite.config.js"|"$root/AGENTS.md"|"$root/CLAUDE.md"|"$root/CHANGELOG.md")
             echo "Dev file must not ship: $entry" >&2
             exit 1
             ;;

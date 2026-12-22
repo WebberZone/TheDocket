@@ -1,0 +1,3 @@
+# pnpm blocks install scripts and packages under a day old by default.
+allowBuilds:
+  fsevents: false

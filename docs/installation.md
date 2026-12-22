@@ -47,4 +47,4 @@ Git checkouts can use the tools/update.sh script; it is not included in the rele
 
 ## Source installation
 
-For development, clone the repository, install PHP dependencies with Composer and JavaScript dependencies with npm, copy `.env.example` to `.env`, generate an app key, and build the assets with `npm run build`. See the repository README for development commands.
+For development, clone the repository, install PHP dependencies with Composer and JavaScript dependencies with pnpm, copy `.env.example` to `.env`, generate an app key, and build the assets with `pnpm run build`. See the repository README for development commands.

@@ -51,8 +51,8 @@ fi
 composer dump-autoload --no-dev --optimize --no-interaction --quiet
 
 if [ -f package.json ]; then
-    npm ci --silent
-    npm run build
+    pnpm install --frozen-lockfile --silent
+    pnpm run build
 fi
 
 # Strip everything not needed at runtime. composer.json stays: vendor/
@@ -60,10 +60,10 @@ fi
 # tools/ holds dev-only scripts (the release scripts themselves, plus
 # update.sh, which needs a git checkout the zip is not).
 rm -rf node_modules tests .github tools services browser-extension
-rm -f .env .env.backup .env.production .npmrc .editorconfig .phpactor.json \
+rm -f .env .env.backup .env.production .editorconfig .phpactor.json \
       .gitattributes .gitignore .styleci.yml .mcp.json phpcs.xml.dist phpstan.neon \
       pint.json phpunit.xml CLAUDE.md AGENTS.md composer.lock package.json \
-      package-lock.json vite.config.js
+      pnpm-lock.yaml pnpm-workspace.yaml vite.config.js
 
 # Keep the storage/ skeleton (its .gitignore files came along with the
 # archive; nothing else under storage/ is tracked anyway).

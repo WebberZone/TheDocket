@@ -54,13 +54,13 @@ if [ "$ASSUME_YES" -eq 0 ]; then
     esac
 fi
 
-# Decide the branch and check tools up front, so a missing composer/npm
+# Decide the branch and check tools up front, so a missing composer/pnpm
 # is caught before the site ever goes into maintenance mode.
 branch="$(git rev-parse --abbrev-ref HEAD)"
 if [ "$branch" != "dist" ]; then
     command -v composer >/dev/null 2>&1 || die "composer not found (needed on the '$branch' branch)."
     if [ -f package.json ]; then
-        command -v npm >/dev/null 2>&1 || die "npm not found (needed to rebuild assets)."
+        command -v pnpm >/dev/null 2>&1 || die "pnpm not found (needed to rebuild assets)."
     fi
 fi
 
@@ -100,8 +100,8 @@ branch="$(git rev-parse --abbrev-ref HEAD)"
 if [ "$branch" != "dist" ]; then
     composer install --no-dev --optimize-autoloader --no-interaction
     if [ -f package.json ]; then
-        npm ci
-        npm run build
+        pnpm install --frozen-lockfile
+        pnpm run build
     fi
 fi
 

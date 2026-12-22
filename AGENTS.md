@@ -14,7 +14,7 @@ composer test       # config:clear + artisan test
 composer lint       # Pint (source of truth for style)
 composer lint:test  # Pint --test, as CI runs it
 composer stan       # PHPStan (Larastan), level 5
-npm run build       # frontend; npm, not pnpm (package-lock.json is tracked)
+pnpm run build      # frontend; pnpm, not npm (pnpm-lock.yaml is tracked)
 ```
 
 CI (`.github/workflows/ci.yml`) runs Pint `--test`, PHPStan and the test suite on PHP 8.3. Run all three before committing. `phpcs.xml.dist` exists only for IDE diagnostics.

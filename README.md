@@ -272,7 +272,7 @@ apt install nginx php8.3-fpm php8.3-cli php8.3-sqlite3 php8.3-mbstring \
 git clone https://github.com/WebberZone/TheDocket.git /var/www/docket   # or --branch dist
 cd /var/www/docket
 composer install --no-dev --optimize-autoloader   # not needed on dist
-npm ci && npm run build                           # not needed on dist
+pnpm install --frozen-lockfile && pnpm run build                           # not needed on dist
 ```
 
 Point nginx at the site (root `public/`, `try_files` to `index.php`).
@@ -504,7 +504,7 @@ hostile:
   than inline in the markup; add behaviour there (or as a `data-*` hook in
   `resources/js/behaviours.js`), never as an `onclick` attribute. Images
   use only the app's origin; failed or unsafe remote images are removed.
-  `npm run dev` is allowed automatically while it runs.
+  `pnpm run dev` is allowed automatically while it runs.
 - The bookmarklet and share target open a confirmation page with a
   CSRF-protected POST form. A cross-site link can open the confirmation,
   but cannot save a link without a user action.

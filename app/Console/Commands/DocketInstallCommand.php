@@ -226,7 +226,7 @@ class DocketInstallCommand extends Command
         ];
 
         if (! file_exists(public_path('build/manifest.json'))) {
-            $steps[] = 'Build the frontend: npm install && npm run build';
+            $steps[] = 'Build the frontend: pnpm install && pnpm run build';
         }
 
         if ($this->option('dev') || $installer->isLocalUrl($url)) {
