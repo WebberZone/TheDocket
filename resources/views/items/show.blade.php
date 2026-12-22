@@ -51,20 +51,20 @@
 
             <div class="flex items-center gap-1 text-sm">
                 @if ($item->isArchived())
-                    <form method="post" action="{{ route('items.archive.destroy', $item) }}">
+                    <form method="post" action="{{ route('items.archive.destroy', $item) }}" data-shortcut="archive">
                         @csrf
                         @method('delete')
                         <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">{{ __('Move to Inbox') }}</button>
                     </form>
                 @else
-                    <form method="post" action="{{ route('items.archive.store', $item) }}">
+                    <form method="post" action="{{ route('items.archive.store', $item) }}" data-shortcut="archive">
                         @csrf
                         <input type="hidden" name="then" value="list">
                         <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600">{{ __('Archive this') }}</button>
                     </form>
                 @endif
 
-                <form method="post" action="{{ $item->is_favourite ? route('items.favourite.destroy', $item) : route('items.favourite.store', $item) }}">
+                <form method="post" action="{{ $item->is_favourite ? route('items.favourite.destroy', $item) : route('items.favourite.store', $item) }}" data-shortcut="favourite">
                     @csrf
                     @if ($item->is_favourite)
                         @method('delete')
@@ -136,12 +136,16 @@
 
         <article>
             <header class="mb-8">
-                <h1 class="reader-title text-3xl font-bold leading-tight sm:text-4xl">{{ $item->displayTitle() }}</h1>
+                <h1 data-listen-text class="reader-title text-3xl font-bold leading-tight sm:text-4xl">{{ $item->displayTitle() }}</h1>
 
                 <p class="reader-muted mt-3 flex flex-wrap gap-x-2 font-sans text-sm">
-                    <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:opacity-80">
-                        {{ $item->site_name ?: $item->host() }} ↗
-                    </a>
+                    @if ($item->hasNoPage())
+                        <span>{{ $item->isEmailArticle() ? $item->site_name : __('Uploaded PDF') }}</span>
+                    @else
+                        <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:opacity-80">
+                            {{ $item->site_name ?: $item->host() }} ↗
+                        </a>
+                    @endif
                     @if ($item->author)
                         <span aria-hidden="true">·</span><span>{{ $item->author }}</span>
                     @endif
@@ -175,7 +179,7 @@
             @if (! $pending || settings('screenshots.enabled'))
                 <div class="mb-6 flex flex-wrap items-start gap-3 font-sans">
                     <a href="{{ route('items.images', $item) }}" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Manage images') }}</a>
-                    @if (! $pending)
+                    @if (! $pending && ! $item->hasNoPage())
                         <form method="post" action="{{ route('items.retry', $item) }}" class="m-0">
                             @csrf
                             <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">
@@ -184,7 +188,27 @@
                         </form>
                     @endif
 
-                    @if (settings('screenshots.enabled'))
+                    @if (! $pending && ! $item->hasNoPage())
+                        @if ($item->page_copy_at)
+                            <a href="{{ route('items.page', $item) }}" target="_blank" rel="noopener" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Original page copy, :date', ['date' => \Illuminate\Support\Carbon::parse($item->page_copy_at)->format('j F Y')]) }}</a>
+                        @endif
+                        <form method="post" action="{{ route('items.page.store', $item) }}" class="m-0">
+                            @csrf
+                            <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">{{ $item->page_copy_at ? __('Copy the page again') : __('Keep a copy of the page') }}</button>
+                            @if ($item->page_copy_error)
+                                <p class="reader-muted mt-2 text-sm" role="status">{{ $item->page_copy_error }}</p>
+                            @endif
+                        </form>
+                        @if ($item->page_copy_at)
+                            <form method="post" action="{{ route('items.page.destroy', $item) }}" class="m-0" data-confirm="{{ __('Delete the copy of the original page? If the page has gone, it cannot be copied again.') }}">
+                                @csrf
+                                @method('delete')
+                                <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">{{ __('Delete copy') }}</button>
+                            </form>
+                        @endif
+                    @endif
+
+                    @if (settings('screenshots.enabled') && ! $item->hasNoPage())
                         <form method="post" action="{{ route('items.screenshot', $item) }}" class="m-0">
                             @csrf
                             <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">
@@ -200,6 +224,53 @@
                 </div>
             @endif
 
+            @include('items.partials.ai')
+
+            @if ($item->pdf_bytes > 0)
+                <p class="mb-6 font-sans">
+                    <a href="{{ route('items.pdf', $item) }}" target="_blank" rel="noopener" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Open the PDF') }}</a>
+                </p>
+            @endif
+
+            @if ($item->link_broken_at !== null)
+                <p class="reader-panel mb-6 rounded-lg border p-4 font-sans text-sm">{{ __('The original page has stopped answering: :error', ['error' => $item->link_error]) }}</p>
+            @endif
+
+            <div class="mb-6 flex flex-wrap items-center gap-3 font-sans text-sm">
+                <form method="post" action="{{ route('items.remind', $item) }}" class="m-0 flex flex-wrap items-center gap-2">
+                    @csrf
+                    @method('put')
+                    <label for="remind_on">{{ __('Remind me on') }}</label>
+                    <input id="remind_on" name="remind_on" type="date" required min="{{ today()->toDateString() }}" value="{{ $item->remind_on?->toDateString() }}" class="reader-action rounded-md border text-sm">
+                    <button type="submit" class="reader-action rounded-md border px-3 py-2 font-medium">{{ __('Set reminder') }}</button>
+                </form>
+                @if ($item->remind_on !== null)
+                    <form method="post" action="{{ route('items.unremind', $item) }}" class="m-0">
+                        @csrf
+                        @method('delete')
+                        <button type="submit" class="underline underline-offset-2">{{ __('Remove reminder') }}</button>
+                    </form>
+                @endif
+            </div>
+
+            @if ($item->hasArticle() && \App\Services\Epub\EpubBuilder::supported())
+                <div class="mb-6 flex flex-wrap items-center gap-3 font-sans">
+                    <a href="{{ route('items.epub', $item) }}" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Download EPUB') }}</a>
+                    @if (app(\App\Services\Epub\Kindle::class)->available() && app(\App\Services\Epub\Kindle::class)->address())
+                        <form method="post" action="{{ route('items.kindle', $item) }}" class="m-0">
+                            @csrf
+                            <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">{{ __('Send to Kindle') }}</button>
+                        </form>
+                    @endif
+                </div>
+            @endif
+
+            @if ($item->pdf_bytes > 0 && $item->pdf_text_note !== null)
+                <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status">{{ $item->pdf_text_note }}</p>
+            @elseif ($item->pdf_bytes > 0 && ! $item->hasArticle() && $item->pdf_hash !== $item->pdf_text_hash)
+                <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status">{{ __('The text of this PDF is being read. Reload this page in about a minute.') }}</p>
+            @endif
+
             @if ($item->hasArticle())
                 @if ($item->refreshFailed())
                     <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status">
@@ -209,10 +280,11 @@
                         ]) }}
                     </p>
                 @endif
-                <div class="reader-content">
+                @include('items.partials.listen')
+                <div class="reader-content" data-listen-text>
                     {!! $item->content_html !!}
                 </div>
-            @else
+            @elseif ($item->pdf_bytes === 0)
                 <div class="reader-panel rounded-lg border p-6 font-sans">
                     @if ($pending)
                         <p>{{ __('Docket is fetching this article. Reload this page in about a minute to check for it; some sites take longer.') }}</p>
@@ -231,17 +303,25 @@
                         <p class="reader-muted mt-4">{{ $item->excerpt }}</p>
                     @endif
 
-                    <div class="mt-5 flex flex-wrap items-center gap-4 text-sm">
-                        <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer"
-                            class="font-semibold underline underline-offset-2">{{ __('Open the original') }} ↗</a>
-                    </div>
+                    @unless ($item->hasNoPage())
+                        <div class="mt-5 flex flex-wrap items-center gap-4 text-sm">
+                            <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer"
+                                class="font-semibold underline underline-offset-2">{{ __('Open the original') }} ↗</a>
+                        </div>
+                    @endunless
                 </div>
             @endif
+
+            @include('items.partials.highlights')
 
             <footer class="reader-border mt-16 border-t pt-6 font-sans text-sm">
                 <p class="reader-muted">
                     {{ __('Saved :date.', ['date' => $item->added_at?->format('j F Y')]) }}
-                    <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer" class="break-all underline underline-offset-2">{{ $item->originalUrl() }}</a>
+                    @if ($item->hasNoPage())
+                        {{ $item->isEmailArticle() ? __('Received by email.') : __('Uploaded by you.') }}
+                    @else
+                        <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer" class="break-all underline underline-offset-2">{{ $item->originalUrl() }}</a>
+                    @endif
                 </p>
 
                 <details class="mt-6">
@@ -257,7 +337,7 @@
                         </div>
                         <div>
                             <label for="tags" class="reader-muted block text-xs font-semibold uppercase tracking-wide">{{ __('Tags (comma-separated)') }}</label>
-                            <input id="tags" name="tags" type="text" value="{{ $item->tags->pluck('name')->implode(', ') }}"
+                            <input id="tags" name="tags" type="text" data-shortcut-tags value="{{ $item->tags->pluck('name')->implode(', ') }}"
                                 class="mt-1 block w-full rounded-md border-slate-300 text-slate-900 shadow-sm focus:border-teal-500 focus:ring-teal-500">
                         </div>
                         <fieldset>
@@ -280,8 +360,7 @@
                         <x-primary-button>{{ __('Save') }}</x-primary-button>
                     </form>
 
-                    <form method="post" action="{{ route('items.destroy', $item) }}" class="mt-6"
-                        data-confirm="{{ __('Delete this item? This cannot be undone.') }}">
+                    <form method="post" action="{{ route('items.destroy', $item) }}" class="mt-6" data-shortcut="delete">
                         @csrf
                         @method('delete')
                         <button type="submit" class="text-red-700 underline underline-offset-2">{{ __('Delete this item') }}</button>
@@ -308,6 +387,7 @@
         </form>
     </dialog>
     @include('partials.quick-add')
+    @include('partials.shortcuts')
     <x-scroll-to-top />
 </body>
 

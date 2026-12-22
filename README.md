@@ -17,6 +17,10 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   testing while store listings are pending.
 - **Saved views** keep library filters and sort order together. A view of
   Inbox articles of ten minutes or less updates automatically.
+- **Devices and sessions**: connect the browser add-on by approving it on your
+  own site, and end any sign-in or connection from Settings.
+- **Passkeys** (optional): sign in with your fingerprint, face, device PIN or
+  security key. Needs HTTPS at a domain name.
 - **Optional two-factor authentication** protects sign-ins with an
   authenticator app. Keep the [recovery codes](docs/security-and-privacy.md) somewhere safe.
 - **Extraction**: a queued job fetches the page and runs it through
@@ -40,6 +44,17 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Reader**: serif or sans, adjustable size, light, sepia or dark;
   remembered per browser. Your scroll position is saved as you read and
   restored when you come back, on any device.
+- **Trash**: deleted links can be undone straight away or restored from the
+  Trash. They are removed for good after 30 days, or when you empty it.
+- **Keyboard shortcuts**: `j`/`k` to move through a list, `o` to open, `e`
+  to archive, `f` to favourite, `t` to tag, `#` to delete, `/` to search.
+  Press `?` for the full list, or to turn them off.
+- **Listen**: the reader reads an article aloud with the voices installed on
+  your device. Nothing is sent to a speech service.
+- **Highlights and notes**: keep passages from the reader, with a note on each.
+- **Email capture**: email a link or forward a newsletter, then choose what to
+  save. Needs a mail route such as a Cloudflare Email Worker; see
+  [docs/email-capture.md](docs/email-capture.md).
 - **Offline reading**: the installed app keeps the newest Inbox articles
   (30 by default), with their stored images, on each device, and refreshes
   them whenever it is opened online.
@@ -47,11 +62,47 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   previews. It is off by default; no browser software is installed on your
   server. Configure an account ID and encrypted API token in Settings. See
   the [screenshot setup guide](https://thedocket.uk/docs/screenshot-previews/).
+- **Feeds**: follow RSS and Atom feeds and have new entries saved to your
+  Inbox. Docket checks each about once an hour (up to 100 feeds, 20 new
+  entries per check), and imports and exports OPML. It needs the scheduler.
+- **Rules**: tag or file links automatically by domain, title or address.
+- **Page copies** (optional): keep the original page as one file, with its
+  styles and images, shown sandboxed so nothing in it can run.
+- **PDFs**: upload one (up to 20 MB, subject to PHP's upload limit) or save a
+  link to one, and open it in your browser. A link is kept up to 20 MB when its
+  address ends `.pdf`, and otherwise up to the page size limit in Settings
+  (5 MB by default). Where the server can read their text, you can search,
+  highlight and listen to it. Scans have no text, and Arabic may come out in the
+  wrong order.
+- **E-books**: download an article, list or tag as EPUB (up to 100 articles),
+  or email it to your `@kindle.com` address. Sending needs outgoing email.
+- **Public lists**: give a list an unlisted read-only page of titles and
+  original links. Lists and tags can also have an unlisted RSS feed. Turn
+  either off at any time.
+- **Follow-ups**: set reading reminders, and optionally check saved links
+  (off by default) to list the ones that stop answering.
+- **Daily digest**: a few unread links on the Dashboard, and optionally one
+  email a day. Off by default.
+- **AI (optional)**: summaries and suggested tags on request, with your own
+  API key for Anthropic, OpenAI, OpenRouter or xAI (Grok). Off by default;
+  suggested tags wait for your approval.
+- **Highlight sync (optional)**: Readwise and Notion from the server, with your
+  own tokens. For Obsidian, create an API token with "Can read highlights", then
+  run `clients/obsidian-sync.mjs` on the computer that holds your vault. It writes
+  one note per article and rewrites those notes on each run.
 - **Pocket import**: upload Pocket's export ZIP (or a CSV from it), or use
   `php artisan docket:import-pocket`. Dates, tags and Inbox/archive status
   are kept; extraction is queued at a gentle rate. Re-running it is safe.
+- **Docket import**: upload another Docket's JSON export to move a library,
+  with tags, lists, highlights and notes, favourites, archive state, reading
+  position and dates. Articles are fetched again.
+- **Other imports**: bookmarks HTML files (folders become lists), and any CSV
+  with a step to choose its columns. wallabag, Omnivore, Instapaper and
+  Raindrop exports keep tags, folders and read state where the file has them,
+  and Omnivore's highlights and notes come too.
 - **Export**: CSV in Pocket's shape, and a full JSON export including the
-  article text and HTML.
+  article text and HTML and your highlights and notes. Highlights and notes
+  also download as Markdown, for one article or the whole library.
 
 Saving a link that is already there works the way Pocket did: no
 duplicate, the item moves back to the top of the Inbox, and any new
@@ -221,7 +272,7 @@ apt install nginx php8.3-fpm php8.3-cli php8.3-sqlite3 php8.3-mbstring \
 git clone https://github.com/WebberZone/TheDocket.git /var/www/docket   # or --branch dist
 cd /var/www/docket
 composer install --no-dev --optimize-autoloader   # not needed on dist
-npm ci && npm run build                           # not needed on dist
+pnpm install --frozen-lockfile && pnpm run build                           # not needed on dist
 ```
 
 Point nginx at the site (root `public/`, `try_files` to `index.php`).
@@ -453,7 +504,7 @@ hostile:
   than inline in the markup; add behaviour there (or as a `data-*` hook in
   `resources/js/behaviours.js`), never as an `onclick` attribute. Images
   use only the app's origin; failed or unsafe remote images are removed.
-  `npm run dev` is allowed automatically while it runs.
+  `pnpm run dev` is allowed automatically while it runs.
 - The bookmarklet and share target open a confirmation page with a
   CSRF-protected POST form. A cross-site link can open the confirmation,
   but cannot save a link without a user action.
@@ -476,7 +527,6 @@ the knobs on the Settings page override it from the database.
 
 ## Not in version 1
 
-Highlights and notes, a wallabag-compatible API, saving by email, RSS
-feeds, and multiple users. The schema leaves room for them: notes and
-highlights hang off `items.id`, and multi-user means adding `user_id` and
+A wallabag-compatible API, RSS feeds, and multiple users.
+The schema leaves room for them: multi-user means adding `user_id` and
 widening the unique key to `(user_id, normalized_url)`.

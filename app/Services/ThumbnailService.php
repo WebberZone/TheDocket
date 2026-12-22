@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Item;
+use App\Support\MediaBudget;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -17,7 +18,7 @@ class ThumbnailService
 
     public function url(Item $item, string $filename): string
     {
-        return $this->previewUrl($item->id, $filename, Storage::disk(Item::DISK)->exists($this->pathFor($item, $filename)));
+        return $this->previewUrl($item->id, $filename, Storage::disk(Item::disk())->exists($this->pathFor($item, $filename)));
     }
 
     public function previewUrl(int $itemId, string $filename, bool $hasThumbnail): string
@@ -27,9 +28,14 @@ class ThumbnailService
             : route('items.image', [$itemId, $filename], false);
     }
 
-    public function generate(Item $item, string $filename): ?string
+    /**
+     * Make the thumbnail for a stored image, if the media limit has room.
+     *
+     * @param  ?MediaBudget  $budget  The job's room for media; one is made when null.
+     */
+    public function generate(Item $item, string $filename, ?MediaBudget $budget = null): ?string
     {
-        $disk = Storage::disk(Item::DISK);
+        $disk = Storage::disk(Item::disk());
         $sourcePath = $item->storageDirectory().'/'.$filename;
 
         if (! $this->encoder->available() || ! preg_match('/^'.ImageLocaliser::FILENAME_PATTERN.'$/', $filename)) {
@@ -76,9 +82,13 @@ class ThumbnailService
                 return null;
             }
 
-            if (! $disk->put($path, $thumbnail)) {
+            $budget ??= app(Usage::class)->mediaBudget($item);
+
+            if (! $budget->fits(strlen($thumbnail)) || ! $disk->put($path, $thumbnail)) {
                 return null;
             }
+
+            $budget->spend(strlen($thumbnail));
 
             return 'thumbnails/'.$filename.'.webp';
         } catch (Throwable $exception) {
@@ -91,7 +101,7 @@ class ThumbnailService
     public function delete(Item $item, ?string $filename): void
     {
         if (is_string($filename) && preg_match('/^'.ImageLocaliser::FILENAME_PATTERN.'$/', $filename)) {
-            Storage::disk(Item::DISK)->delete($this->pathFor($item, $filename));
+            Storage::disk(Item::disk())->delete($this->pathFor($item, $filename));
         }
     }
 }

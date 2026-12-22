@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Item;
+use App\Support\MediaBudget;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
@@ -38,7 +39,7 @@ class MediaOptimizer
             return $this->skipped();
         }
 
-        $disk = Storage::disk(Item::DISK);
+        $disk = Storage::disk(Item::disk());
         $sourcePath = $item->storageDirectory().'/'.$filename;
         if (! $disk->exists($sourcePath)) {
             return $this->skipped();
@@ -90,7 +91,8 @@ class MediaOptimizer
             $newThumbnailExisted = $disk->exists($thumbnailPath);
             $oldThumbnailExisted = $disk->exists($oldThumbnailPath);
             if (! $newThumbnailExisted && ($isFeatured || $oldThumbnailExisted)) {
-                $this->thumbnails->generate($item, $newFilename);
+                // The net-saving check below guarantees the conversion shrinks usage, so it is never refused.
+                $this->thumbnails->generate($item, $newFilename, new MediaBudget(null, fn (): int => 0));
                 $createdNewThumbnail = $disk->exists($thumbnailPath);
             }
 

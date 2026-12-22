@@ -14,6 +14,8 @@ final class FetchedResponse
         public readonly string $contentType,
         public readonly ?string $charset,
         public readonly string $body,
+        public readonly ?string $etag = null,
+        public readonly ?string $lastModified = null,
     ) {}
 
     public function isHtml(): bool

@@ -46,3 +46,33 @@ Docket saves your position in the article and restores it when you return, inclu
 Docket keeps the newest readable Inbox articles and their saved images on each device. See [Offline reading](/docs/offline-reading/) for setup and limits.
 
 Links inside an extracted article open in a new browser tab. Docket adds `noopener noreferrer nofollow` to those links for safety and privacy.
+
+## Highlights and notes
+
+Select text in the saved article and choose **Highlight**, or **Highlight with note**. With a keyboard, select with your browser's caret browsing and press `h`. Highlights are listed below the article, where you can add or edit a note, jump to the passage or delete it.
+
+Each highlight remembers its words and a little of the text around them, so it stays after **Refresh article**. If the passage has gone, or Docket cannot tell which of several matches it was, the highlight stays in the list and nothing is marked.
+
+Adding and editing highlights needs a connection. An offline copy shows the highlights it had when it was last synced. Highlights go to the Trash with their article and are removed when it is deleted for good. The JSON export includes them.
+
+To take them to a notes app, choose **Download as Markdown** below an article, or **Download highlights as Markdown** on **Import & export** for one file with every article.
+
+## Reading PDFs
+
+Docket reads the text of a PDF after saving it. You can then search, highlight and listen to the text, and **Open the PDF** shows the file itself. If there is no text, the page says why.
+
+These are limits of reading PDFs:
+
+- Scanned pages without a text layer have no searchable text.
+- Arabic text may come out in the wrong order, so search and highlighting may not work for it.
+- Text quality depends on the program that made the PDF.
+- Text needs either `pdftotext` or PHP's GD extension. Without them PDFs still save and open.
+- Very large or password-protected files are not read, and only the first million characters of a long one are kept.
+
+`pdftotext` is found automatically. Set `DOCKET_PDFTOTEXT` in `.env` to its path if it is somewhere unusual.
+
+## Listen to an article
+
+Choose **Listen** above an article to have it read aloud. You can pause, stop, and change the speed or voice. Docket remembers your place in each article in that browser.
+
+Only voices installed on your device are offered, so the article is not sent to a speech service. If **Listen** says there are no voices, add one in your device's speech settings.

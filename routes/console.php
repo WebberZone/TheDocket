@@ -1,6 +1,14 @@
 <?php
 
+use App\Jobs\SyncHighlights;
+use App\Models\EmailCapture;
+use App\Services\Digest;
+use App\Services\Feeds\FeedPoller;
+use App\Services\ImportStatus;
+use App\Services\LinkChecker;
 use App\Services\SchedulerHeartbeat;
+use App\Services\Sync\SyncSettings;
+use App\Services\Trash;
 use Illuminate\Support\Facades\Schedule;
 
 /*
@@ -29,6 +37,10 @@ use Illuminate\Support\Facades\Schedule;
 | its runInBackground needs proc_open, which shared hosts often disable —
 | the web cron URL drains the queue inside the web request instead.
 |
+| Links that have been in the Trash for 30 days are removed hourly, as are
+| import uploads nobody started within a day, and email captures after 30.
+| Feeds that are due are queued every 15 minutes, and links due a check hourly.
+|
 | Prune old backups first, then take the new one, then verify the newest
 | backup is fresh enough (emails if not).
 |
@@ -46,7 +58,23 @@ if ($installed) {
             ->runInBackground();
     }
 
-    if (config('docket.updates.auto_check')) {
+    // In-process, so it also runs from the web cron URL. It covers the current
+    // library only: running the schedule for each one is the add-on's job.
+    Schedule::call(fn () => app(FeedPoller::class)->dispatchDue())->name('docket:poll-feeds')->everyFifteenMinutes();
+    Schedule::call(fn () => app(LinkChecker::class)->dispatchDue())->name('docket:check-links')->hourly();
+    Schedule::call(fn () => app(Digest::class)->sendDue())->name('docket:digest')->hourly();
+    Schedule::call(function (): void {
+        $sync = app(SyncSettings::class);
+
+        if ($sync->enabled('readwise') || $sync->enabled('notion')) {
+            SyncHighlights::dispatch();
+        }
+    })->name('docket:sync-highlights')->hourly();
+    Schedule::call(fn () => app(Trash::class)->purgeExpired())->name('docket:empty-trash')->hourly();
+    Schedule::call(fn () => app(ImportStatus::class)->discardPending(ImportStatus::PENDING_HOURS))->name('docket:purge-uploads')->hourly();
+    Schedule::call(fn () => EmailCapture::query()->where('created_at', '<=', now()->subDays(EmailCapture::RETENTION_DAYS))->delete())->name('docket:purge-email')->hourly();
+
+    if (config('docket.updates.auto_check') && ! config('docket.hosted')) {
         Schedule::command('docket:check-updates')->dailyAt('06:15')->withoutOverlapping(1440);
     }
 

@@ -271,7 +271,7 @@ class Installer
             'label' => 'Frontend assets built (public/build)',
             'ok' => file_exists(public_path('build/manifest.json')),
             'blocking' => false,
-            'hint' => 'Run: npm install && npm run build',
+            'hint' => 'Run: pnpm install && pnpm run build',
         ];
 
         $checks[] = [
@@ -533,11 +533,13 @@ class Installer
      */
     protected function sqlitePath(): ?string
     {
-        if (config('database.default') !== 'sqlite') {
+        $connection = 'database.connections.'.config('database.default');
+
+        if (config($connection.'.driver') !== 'sqlite') {
             return null;
         }
 
-        $path = config('database.connections.sqlite.database');
+        $path = config($connection.'.database');
 
         return is_string($path) && $path !== ':memory:' ? $path : null;
     }

@@ -55,7 +55,7 @@ class ContentSecurityPolicy
         $font = ["'self'"];
         $connect = ["'self'"];
 
-        // `npm run dev`: assets come from the Vite dev server, which also
+        // `pnpm run dev`: assets come from the Vite dev server, which also
         // injects CSS through <style> tags and talks over a websocket.
         if (Vite::isRunningHot()) {
             $hot = rtrim(trim((string) file_get_contents(Vite::hotFile())), '/');

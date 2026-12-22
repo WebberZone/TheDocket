@@ -1,14 +1,14 @@
 {
-  "node_modules/@fontsource-variable/figtree/files/figtree-latin-ext-wght-normal.woff2": {
+  "node_modules/.pnpm/@fontsource-variable+figtree@5.3.1/node_modules/@fontsource-variable/figtree/files/figtree-latin-ext-wght-normal.woff2": {
     "file": "assets/figtree-latin-ext-wght-normal-DCwSJGxG.woff2",
-    "src": "node_modules/@fontsource-variable/figtree/files/figtree-latin-ext-wght-normal.woff2"
+    "src": "node_modules/.pnpm/@fontsource-variable+figtree@5.3.1/node_modules/@fontsource-variable/figtree/files/figtree-latin-ext-wght-normal.woff2"
   },
-  "node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2": {
+  "node_modules/.pnpm/@fontsource-variable+figtree@5.3.1/node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2": {
     "file": "assets/figtree-latin-wght-normal-D_ZTVpCC.woff2",
-    "src": "node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2"
+    "src": "node_modules/.pnpm/@fontsource-variable+figtree@5.3.1/node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CjARdPIN.css",
+    "file": "assets/app-xyQXIdqQ.css",
     "name": "app",
     "names": [
       "app.css"
@@ -21,7 +21,7 @@
     ]
   },
   "resources/js/app.js": {
-    "file": "assets/app-Bal64DlO.js",
+    "file": "assets/app-BVbELIaz.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true

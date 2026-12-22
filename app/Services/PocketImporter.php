@@ -7,7 +7,11 @@ use App\Enums\ItemStatus;
 use App\Exceptions\InvalidUrlException;
 use App\Jobs\FetchItemContent;
 use App\Models\Item;
+use App\Models\ReadingList;
+use App\Models\Rule;
 use App\Models\Tag;
+use App\Services\Email\EmailArticle;
+use App\Services\Import\ImportRows;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -189,6 +193,8 @@ class PocketImporter
         /** @var list<Item> $created */
         $created = DB::transaction(function () use ($rows, $columns, $result, &$seen, $atomic, $spacing, $connection): array {
             $created = [];
+            $remaining = app(Usage::class)->itemsRemaining();
+            $rules = Rule::query()->get();
 
             foreach ($rows as $row) {
                 $value = fn (string $column): string => trim((string) ($row[$columns[$column] ?? -1] ?? ''));
@@ -198,6 +204,7 @@ class PocketImporter
                     $normalised = $this->normaliser->normalise($url);
                 } catch (InvalidUrlException) {
                     $result->invalid++;
+                    $result->highlightsInvalid += $this->countHighlights($value('docket_highlights'));
 
                     continue;
                 }
@@ -206,14 +213,24 @@ class PocketImporter
 
                 // Listed twice in the same file, or already in Docket: only
                 // the tags are merged, so a re-run converges on the same state.
+                // A link in the Trash counts as present and stays there.
                 $existing = isset($seen[$normalised])
-                    ? Item::query()->find($seen[$normalised])
-                    : Item::query()->where('normalized_url', $normalised)->first();
+                    ? Item::withTrashed()->find($seen[$normalised])
+                    : Item::withTrashed()->where('normalized_url', $normalised)->first();
 
                 if ($existing !== null) {
                     $existing->attachTagNames($tags);
+                    $existing->readingLists()->syncWithoutDetaching($this->listIds($value('docket_lists')));
+                    $this->addHighlights($existing, $value('docket_highlights'), $result);
                     $seen[$normalised] = $existing->id;
                     $result->existing++;
+
+                    continue;
+                }
+
+                if ($remaining === 0) {
+                    $result->limited++;
+                    $result->highlightsLimited += $this->countHighlights($value('docket_highlights'));
 
                     continue;
                 }
@@ -222,21 +239,35 @@ class PocketImporter
                 $status = ItemStatus::fromPocket($value('status'));
                 $title = $value('title');
 
-                $item = Item::query()->create([
+                $email = $this->emailArticle($url, $value('docket_email'));
+
+                $item = Item::query()->create(array_merge([
                     'url' => $url,
                     'normalized_url' => $normalised,
                     // Pocket uses the URL as the title for links it never
                     // managed to parse; leave those for the extractor.
                     'title' => $title !== '' && $title !== $url ? mb_substr($title, 0, 1000) : null,
-                    'source' => ItemSource::Pocket,
+                    'source' => $value('docket_format') === '' ? ItemSource::Pocket : ItemSource::Import,
                     'status' => $status,
-                    'archived_at' => $status === ItemStatus::Archived ? $added : null,
+                    'archived_at' => $status === ItemStatus::Archived ? $this->timestamp($value('docket_archived_at'), $added) : null,
                     'added_at' => $added,
-                ]);
+                    'is_favourite' => $value('docket_favourite') === '1',
+                    'favourited_at' => $value('docket_favourite') === '1' ? $this->timestamp($value('docket_favourited_at'), $added) : null,
+                    'read_progress' => (float) $value('docket_progress'),
+                    'last_read_at' => $value('docket_last_read_at') === '' ? null : $this->timestamp($value('docket_last_read_at')),
+                ], $email));
 
                 $item->attachTagNames($tags);
+                $item->readingLists()->syncWithoutDetaching($this->listIds($value('docket_lists')));
+                $this->addHighlights($item, $value('docket_highlights'), $result);
+                app(Rules::class)->apply($item, Rule::FIELDS, $rules);
                 $seen[$normalised] = $item->id;
                 $result->created++;
+                $remaining = $remaining === null ? null : $remaining - 1;
+
+                if ($email !== []) {
+                    continue;
+                }
 
                 if ($atomic) {
                     $this->queueFetch($item, $result, $spacing, $connection);
@@ -251,6 +282,89 @@ class PocketImporter
         foreach ($created as $item) {
             $this->queueFetch($item, $result, $spacing, $connection);
         }
+    }
+
+    /**
+     * The columns of an article that came by email, sanitised again. Only the
+     * reserved email address gets them: any other link is fetched.
+     *
+     * @since 0.22.0
+     *
+     * @return array<string, mixed>
+     */
+    protected function emailArticle(string $url, string $json): array
+    {
+        $data = $json === '' ? null : json_decode($json, true);
+
+        if (! is_array($data) || ! is_string($data['html'] ?? null) || parse_url($url, PHP_URL_HOST) !== Item::EMAIL_HOST) {
+            return [];
+        }
+
+        $article = app(EmailArticle::class);
+        $siteName = is_string($data['site_name'] ?? null) ? $data['site_name'] : '';
+
+        return $article->fields($article->clean($data['html'])) + ['site_name' => mb_substr($siteName, 0, 200) ?: null];
+    }
+
+    /**
+     * How many highlights a converted row carries.
+     *
+     * @since 0.22.0
+     */
+    protected function countHighlights(string $json): int
+    {
+        $highlights = $json === '' ? [] : json_decode($json, true);
+
+        return is_array($highlights) ? count(array_filter($highlights, 'is_array')) : 0;
+    }
+
+    /**
+     * The highlights carried in a converted row; ones already there are left.
+     *
+     * @since 0.22.0
+     */
+    protected function addHighlights(Item $item, string $json, ImportResult $result): void
+    {
+        $highlights = $json === '' ? [] : json_decode($json, true);
+
+        foreach (is_array($highlights) ? $highlights : [] as $highlight) {
+            if (! is_array($highlight)) {
+                continue;
+            }
+
+            if (isset($highlight['created_at'])) {
+                $seconds = ImportRows::timestamp($highlight['created_at']);
+                $highlight['created_at'] = $seconds === '' ? null : Carbon::createFromTimestamp((int) $seconds);
+            }
+
+            // Refused with a quote to keep: the article is full.
+            if ($item->addHighlight($highlight) === null && is_string($highlight['quote'] ?? null) && trim($highlight['quote']) !== '') {
+                $result->highlightsCapped++;
+            }
+        }
+    }
+
+    /**
+     * The reading lists named in a converted row, made if need be.
+     *
+     * @since 0.22.0
+     *
+     * @return list<int>
+     */
+    protected function listIds(string $json): array
+    {
+        $names = $json === '' ? [] : json_decode($json, true);
+        $ids = [];
+
+        foreach (is_array($names) ? $names : [] as $name) {
+            $name = is_string($name) ? mb_substr(trim($name), 0, 100) : '';
+
+            if ($name !== '') {
+                $ids[] = ReadingList::query()->firstOrCreate(['name' => $name])->id;
+            }
+        }
+
+        return $ids;
     }
 
     protected function queueFetch(Item $item, ImportResult $result, int $spacing, string $connection): void
@@ -292,12 +406,12 @@ class PocketImporter
         return $columns;
     }
 
-    protected function timestamp(string $value): Carbon
+    protected function timestamp(string $value, ?Carbon $otherwise = null): Carbon
     {
         if (ctype_digit($value) && (int) $value > 0) {
             return Carbon::createFromTimestamp((int) $value);
         }
 
-        return now();
+        return $otherwise ?? now();
     }
 }

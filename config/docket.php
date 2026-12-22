@@ -16,6 +16,22 @@ return [
     */
 
     /*
+    | Hosted mode, for a service that runs Docket for other people. It hides
+    | everything that belongs to whoever runs the server (installer, updater,
+    | mail, backup and server settings, maintenance tools, system status) and
+    | turns on usage limits. Self-hosted installs leave it off.
+    */
+    'hosted' => (bool) env('DOCKET_HOSTED', false),
+
+    /*
+    | The filesystem disk for article images. A library can point this at
+    | another disk, such as an S3 prefix.
+    */
+    'media' => [
+        'disk' => 'local',
+    ],
+
+    /*
     | Optional db:seed inputs for rebuilding an EMPTY database. The
     | installer writes none of them to .env and the running app never
     | reads them — the owner's identity lives only in the users table.
@@ -66,6 +82,67 @@ return [
     | resolution, follows redirects itself (re-checking each hop) and stops
     | reading once a body passes the size cap.
     */
+    'feeds' => [
+        // Subscriptions, and new entries saved from one at each check.
+        'max' => 100,
+        'per_poll' => 20,
+        'interval_minutes' => 60,
+        // Largest feed read, in kilobytes (2 MB).
+        'max_kb' => 2048,
+    ],
+
+    'ai' => [
+        // The model used when the owner names none. Blank means they must.
+        'models' => [
+            'anthropic' => 'claude-haiku-5-5',
+            'openai' => 'gpt-6.3-astra',
+            'openrouter' => '',
+            'xai' => 'grok-4.7',
+        ],
+        // Characters of the article sent, and tokens the reply may use.
+        'max_input_chars' => 40000,
+        'max_output_tokens' => 4000,
+        'timeout' => 60,
+        'per_day' => 50,
+    ],
+
+    'link_check' => [
+        'enabled' => false,
+        // Links asked about each hour, and how long before a good one is asked again.
+        'per_run' => 20,
+        'interval_days' => 30,
+        'timeout' => 15,
+    ],
+
+    'page_copy' => [
+        'enabled' => false,
+        // The whole file, and each stylesheet or image in it, in kilobytes.
+        'max_kb' => 10240,
+        'max_asset_kb' => 2048,
+        'max_assets' => 60,
+        // No more files are fetched after this long.
+        'seconds' => 90,
+    ],
+
+    'pdf' => [
+        // Largest PDF uploaded or fetched, in kilobytes (20 MB).
+        'max_kb' => 20480,
+        // Path to pdftotext; unset looks for it, blank turns it off.
+        'pdftotext' => env('DOCKET_PDFTOTEXT'),
+        // Use the PHP parser (needs the GD extension) when there is no pdftotext.
+        'php_parser' => true,
+        // Limits on reading one file's text, and the characters kept.
+        'max_pages' => 1500,
+        'timeout' => 30,
+        'memory_limit' => '256M',
+        'max_chars' => 1000000,
+    ],
+
+    'epub' => [
+        // Images packed into one book, and the largest book emailed, in kilobytes (20 MB).
+        'max_kb' => 20480,
+    ],
+
     'fetch' => [
         'user_agent' => env(
             'DOCKET_USER_AGENT',
@@ -167,10 +244,17 @@ return [
     | few thousand saved links don't hammer the sites (or the queue worker)
     | all at once.
     */
+    // Largest message the email capture intake accepts.
+    'email' => [
+        'max_kb' => 2048,
+    ],
+
     'import' => [
         'spacing_seconds' => 10,
         // Upload cap for the CSV or Pocket's ZIP, in kilobytes (20 MB).
         'max_kb' => 20480,
+        // Upload cap for exports that carry article text, such as Docket's JSON.
+        'max_large_kb' => 204800,
         // The most CSV a ZIP may unpack to, in kilobytes (500 MB).
         'max_unzipped_kb' => 512000,
     ],

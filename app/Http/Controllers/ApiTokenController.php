@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\SettingsSection;
+use App\Http\Controllers\Api\HighlightNotesController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -16,9 +17,10 @@ class ApiTokenController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:100'],
+            'read_highlights' => ['nullable', 'boolean'],
         ]);
 
-        $token = $request->user()->createToken($data['name']);
+        $token = $request->user()->createToken($data['name'], $request->boolean('read_highlights') ? ['items:save', HighlightNotesController::ABILITY] : ['items:save']);
 
         return redirect()->route('settings.show', SettingsSection::Security)
             ->with('status', "Token \"{$data['name']}\" created. Copy it now: it will not be shown again.")

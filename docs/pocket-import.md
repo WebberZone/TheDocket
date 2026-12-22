@@ -21,3 +21,28 @@ Fetching the articles is separate. New articles are fetched in the background wi
 ## Export from Docket
 
 Use **Export CSV** or **Export JSON** on the Import & export page to download your saved link data. Keep separate backups of the SQLite database and stored images for a full restore.
+
+## Import from another Docket
+
+To move a library between installs, choose **Download JSON** on the old one and upload that file on the new one's **Import & export** page. Tags, lists, favourites, Inbox or archived status, reading position and saved dates come with it. Links already there, including any in the Trash, are not duplicated or changed, apart from gaining missing tags and lists.
+
+Article text and images are not copied: Docket fetches each article again, so a page that has since disappeared arrives as a link only. Keep the JSON file if you need the old text.
+
+For a file larger than your server accepts, use `php artisan docket:import path/to/docket.json`.
+
+## Import bookmarks or a CSV
+
+Upload a bookmarks HTML file, as browsers, Raindrop, Linkwarden and Karakeep export it. Folders become reading lists, nested ones named `Parent/Child`, and tags and saved dates are kept where the file has them.
+
+A file whose first row already holds a link, such as a plain list with one address per line, is read as having no header. For any other CSV, for example from Instapaper or Readwise Reader, Docket asks which columns hold the link, title, tags, folder, saved date, archived state and favourite, with its best guess filled in. A folder becomes a reading list, apart from these names, in any capitals: Archive and Archived archive the link, Starred makes it a favourite, and Unread, Inbox and Unsorted are ignored. Notes and highlights are not imported.
+
+Links already in your library are not duplicated. Each new link is fetched; if the page has gone, the link is still saved.
+
+## Import from Instapaper, Omnivore, wallabag or Raindrop
+
+- **Instapaper:** upload the CSV from its settings page and check the columns Docket picked. Links in Archive arrive archived, Starred links become favourites and other folders become lists.
+- **Raindrop:** upload its HTML export, or its CSV and check the columns. Collections become lists, nested ones named `Parent/Child`.
+- **wallabag:** upload the JSON export from **All articles**. Tags, archived and starred state and saved dates are kept.
+- **Omnivore:** upload the export ZIP as it downloaded. Labels become tags, and archived state, reading position and saved dates are kept where the export has them. Highlights and notes are added to their links; the result says how many highlight files could not be matched or read.
+
+Docket fetches each article again rather than using the copy in the export.

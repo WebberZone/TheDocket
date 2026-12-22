@@ -24,6 +24,8 @@ New links appear in **Inbox**. Saving a link already in Docket moves it back to 
 
 Open a saved item to read it, change its title or tags, add it to lists, mark it favourite, archive it, or delete it. The list pages support sorting, searching and bulk actions. Deleting a list does not delete the links in it.
 
+Deleting a link moves it to the **Trash**. Choose **Undo** straight away, or restore it later from the Trash screen. Saving the same link again also restores it. Links left in the Trash for 30 days are removed for good with their stored images; **Delete for good** and **Empty Trash** remove them sooner. Exports do not include trashed links.
+
 ## Search
 
 Search matches saved metadata and extracted article text. Use the sort control to order results by relevance, newest, oldest or article length.

@@ -14,6 +14,8 @@ use Laravel\Fortify\Http\Controllers\ConfirmedTwoFactorAuthenticationController;
 use Laravel\Fortify\Http\Controllers\RecoveryCodeController as FortifyRecoveryCodeController;
 use Laravel\Fortify\Http\Controllers\TwoFactorAuthenticatedSessionController;
 use Laravel\Fortify\Http\Controllers\TwoFactorAuthenticationController;
+use Laravel\Passkeys\Http\Controllers\PasskeyLoginController;
+use Laravel\Passkeys\Http\Controllers\PasskeyRegistrationController;
 
 // Single-user app: registration routes removed; the one account is seeded.
 Route::middleware('guest')->group(
@@ -42,8 +44,23 @@ Route::middleware(['guest', RequirePendingLogin::class])->group(function (): voi
     Route::post('two-factor-challenge', [TwoFactorAuthenticatedSessionController::class, 'store'])->middleware('throttle:two-factor')->name('two-factor.login.store');
 });
 
+// A passkey is a sign-in method of its own, so it is open to a pending
+// two-factor challenge too.
+Route::middleware(['guest', 'throttle:passkeys'])->group(function (): void {
+    Route::get('passkeys/login/options', [PasskeyLoginController::class, 'index'])->name('passkey.login-options');
+    Route::post('passkeys/login', [PasskeyLoginController::class, 'store'])->name('passkey.login');
+});
+
 Route::middleware('auth')->group(
     function () {
+        Route::middleware(['password.confirm', 'throttle:passkeys'])->group(function (): void {
+            Route::get('user/passkeys/options', [PasskeyRegistrationController::class, 'index'])->name('passkey.registration-options');
+            Route::post('user/passkeys', [PasskeyRegistrationController::class, 'store'])->name('passkey.store');
+        });
+        Route::delete('user/passkeys/{passkey}', [PasskeyRegistrationController::class, 'destroy'])->middleware('password.confirm')->name('passkey.destroy');
+        // Where the Security page sends a browser whose confirmation has expired.
+        Route::get('user/passkeys/confirm-identity', fn () => redirect()->route('settings.show', 'security'))->middleware('password.confirm')->name('passkey.confirm-identity');
+
         Route::get('verify-email', EmailVerificationPromptController::class)
             ->name('verification.notice');
 

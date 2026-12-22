@@ -1,0 +1,163 @@
+<?php
+
+namespace App\Services;
+
+use App\Exceptions\UsageLimitReached;
+use App\Models\Item;
+use App\Support\MediaBudget;
+use App\Support\UsageLimits;
+use Closure;
+use Illuminate\Cache\RateLimiter;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+/**
+ * Checks the current library against its usage limits. Only hosted mode has
+ * any. Reaching one refuses something new; nothing is ever deleted.
+ *
+ * @since 0.22.0
+ */
+class Usage
+{
+    private const SAVES_KEY = 'docket:saves';
+
+    private const LOCK_KEY = 'docket:save-lock:';
+
+    /**
+     * The limits in force: none at all unless hosted. The current library's
+     * own come first, then the container binding.
+     *
+     * @since 0.22.0
+     */
+    public function limits(): UsageLimits
+    {
+        if (! config('docket.hosted')) {
+            return new UsageLimits();
+        }
+
+        return app(Libraries::class)->current()->limits ?? app(UsageLimits::class);
+    }
+
+    /**
+     * Run a check-and-create step for one library at a time, so parallel
+     * saves cannot together pass the item or hourly limit. Without either
+     * limit it just runs.
+     *
+     * @since 0.22.0
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     *
+     * @throws UsageLimitReached
+     */
+    public function exclusively(Closure $callback): mixed
+    {
+        $limits = $this->limits();
+
+        if ($limits->items === null && $limits->savesPerHour === null) {
+            return $callback();
+        }
+
+        try {
+            return Cache::lock(self::LOCK_KEY.(app(Libraries::class)->current()->key ?? 'default'), 10)->block(5, $callback);
+        } catch (LockTimeoutException) {
+            throw new UsageLimitReached('Nothing was saved: Docket is busy with other saves. Try again in a moment.', 429, 5);
+        }
+    }
+
+    /**
+     * Refuse a new link when a limit is reached. Links and images in the Trash
+     * still count, or deleting and restoring would get past the limits.
+     *
+     * @since 0.22.0
+     *
+     * @throws UsageLimitReached
+     */
+    public function assertCanSave(): void
+    {
+        $limits = $this->limits();
+
+        if ($limits->items !== null && Item::withTrashed()->count() >= $limits->items) {
+            throw new UsageLimitReached("Nothing was saved: this library has reached its limit of {$limits->items} saved links. Delete some and empty the Trash to make room.");
+        }
+
+        if ($this->storageFull()) {
+            throw new UsageLimitReached('Nothing was saved: this library has used all of its image storage. Remove some images in the Media library, or empty the Trash, to make room.');
+        }
+
+        if ($limits->savesPerHour !== null && $this->saves()->tooManyAttempts(self::SAVES_KEY, $limits->savesPerHour)) {
+            $seconds = max(1, $this->saves()->availableIn(self::SAVES_KEY));
+            $minutes = (int) ceil($seconds / 60);
+
+            throw new UsageLimitReached("Nothing was saved: the limit is {$limits->savesPerHour} new links an hour. Try again in {$minutes} ".($minutes === 1 ? 'minute.' : 'minutes.'), 429, $seconds);
+        }
+    }
+
+    /**
+     * Count a new link towards the hourly limit.
+     *
+     * @since 0.22.0
+     */
+    public function recordSave(): void
+    {
+        if ($this->limits()->savesPerHour !== null) {
+            $this->saves()->hit(self::SAVES_KEY, 3600);
+        }
+    }
+
+    /**
+     * How many more links a bulk import may add, or null when unlimited.
+     *
+     * @since 0.22.0
+     */
+    public function itemsRemaining(): ?int
+    {
+        if ($this->storageFull()) {
+            return 0;
+        }
+
+        $limit = $this->limits()->items;
+
+        return $limit === null ? null : max(0, $limit - Item::withTrashed()->count());
+    }
+
+    /**
+     * The room one job has for new media files, thumbnails included. Measured
+     * once, when first needed. The item's own files are read from disk, as they
+     * are not indexed until its job ends.
+     *
+     * @since 0.22.0
+     */
+    public function mediaBudget(Item $item): MediaBudget
+    {
+        return new MediaBudget($this->limits()->mediaBytes, function () use ($item): int {
+            $used = (int) DB::table('media_images')->where('item_id', '!=', $item->id)->sum('bytes')
+                + (int) DB::table('items')->where('id', '!=', $item->id)->sum(DB::raw('page_copy_bytes + pdf_bytes'));
+            $disk = Storage::disk(Item::disk());
+
+            foreach ($disk->allFiles($item->storageDirectory()) as $path) {
+                $used += $disk->size($path);
+            }
+
+            return $used;
+        });
+    }
+
+    private function storageFull(): bool
+    {
+        $limit = $this->limits()->mediaBytes;
+
+        return $limit !== null
+            && (int) DB::table('media_images')->sum('bytes') + (int) DB::table('items')->sum(DB::raw('page_copy_bytes + pdf_bytes')) >= $limit;
+    }
+
+    // Built on each use so it follows the current library's cache.
+    private function saves(): RateLimiter
+    {
+        return new RateLimiter(Cache::store());
+    }
+}

@@ -13,4 +13,8 @@ enum ItemSource: string
     case Share = 'share';
     case Api = 'api';
     case Pocket = 'pocket';
+    case Import = 'import';
+    case Email = 'email';
+    case Feed = 'feed';
+    case Upload = 'upload';
 }

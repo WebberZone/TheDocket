@@ -7,17 +7,22 @@ import behaviours from './behaviours';
 import bulkSelection from './bulk-selection';
 import { initCaptureShare } from './capture-share';
 import dialogs from './dialogs';
+import highlights from './highlights';
+import listen from './listen';
 import mediaProgress from './media-progress';
 import navigation from './navigation';
+import { initPasskeys } from './passkeys';
 import offline from './offline';
 import reader from './reader';
 import releaseDetails from './release-details';
 import scrollToTop from './scroll-to-top';
+import shortcuts from './shortcuts';
 import updateProgress from './update-progress';
 
 window.Alpine = Alpine;
 
 Alpine.data('bulkSelection', bulkSelection);
+Alpine.data('listen', listen);
 Alpine.data('navigation', navigation);
 Alpine.data('reader', reader);
 Alpine.data('scrollToTop', scrollToTop);
@@ -27,7 +32,10 @@ dialogs(document);
 releaseDetails(document);
 offline(document);
 mediaProgress(document);
+highlights(document);
 updateProgress(document);
 initCaptureShare(document, window);
+initPasskeys(document, window);
+shortcuts(document);
 
 Alpine.start();

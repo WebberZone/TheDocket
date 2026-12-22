@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Enums\ItemSource;
 use App\Exceptions\InvalidUrlException;
+use App\Exceptions\UsageLimitReached;
 use App\Http\Controllers\Controller;
 use App\Models\Item;
 use App\Models\Tag;
@@ -38,6 +39,8 @@ class ItemController extends Controller
             $result = $saver->save($data['url'], $data['title'] ?? null, $tags, ItemSource::Api);
         } catch (InvalidUrlException $e) {
             throw ValidationException::withMessages(['url' => $e->getMessage()]);
+        } catch (UsageLimitReached $e) {
+            return response()->json(['message' => $e->getMessage()], $e->status, $e->retryAfter === null ? [] : ['Retry-After' => $e->retryAfter]);
         }
 
         return response()->json(
@@ -53,7 +56,7 @@ class ItemController extends Controller
     {
         return [
             'id' => $item->id,
-            'url' => $item->url,
+            'url' => $item->hasNoPage() ? null : $item->url,
             'title' => $item->title,
             'status' => $item->status->value,
             'is_favourite' => $item->is_favourite,

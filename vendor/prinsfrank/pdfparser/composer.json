@@ -1,0 +1,70 @@
+{
+    "name": "prinsfrank/pdfparser",
+    "description": "PHP library to Read and extract text, markdown, metadata & images from PDFs - Fast & Low memory - Built from scratch",
+    "keywords": ["PDF", "parser", "parse", "extract", "extraction", "markdown", "images", "XMP", "metadata"],
+    "type": "library",
+    "license": "MIT",
+    "autoload": {
+        "psr-4": {
+            "PrinsFrank\\PdfParser\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "PrinsFrank\\PdfParser\\Tests\\": "tests/",
+            "PrinsFrank\\PdfParser\\Dev\\": "dev/"
+        }
+    },
+    "require": {
+        "php": "^8.2",
+        "ext-gd": "*",
+        "ext-iconv": "*",
+        "ext-zlib": "*",
+        "prinsfrank/core-14-font-metrics": "^1.0",
+        "prinsfrank/glyph-lists": "^1.0",
+        "prinsfrank/markdown-dom": "^0.2.1"
+    },
+    "require-dev": {
+        "friendsofphp/php-cs-fixer": "^3.65",
+        "phpstan/phpstan": "2.4.0",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpstan/phpstan-phpunit": "^2.1",
+        "phpstan/phpstan-strict-rules": "^2",
+        "phpunit/phpunit": "^11.5",
+        "prinsfrank/phpstan-doc-code-analyzer": "^0.0.3",
+        "symfony/yaml": "7.4.18"
+    },
+    "scripts": {
+        "cs": "php-cs-fixer fix --allow-risky=yes --dry-run",
+        "cs:fix": "php-cs-fixer fix --allow-risky=yes",
+        "stan": "phpstan analyse --memory-limit 4G -v",
+        "unit": "phpunit --testsuite=Unit",
+        "feature": "phpunit --testsuite=Feature",
+        "update-content": "php -d memory_limit=2G ./tests/Samples/update-content"
+    },
+    "config": {
+        "sort-packages": true,
+        "platform": {
+            "php": "8.2"
+        }
+    },
+    "authors": [
+        {
+            "name": "Frank Prins",
+            "email": "pdfparser@prinsfrank.nl",
+            "homepage": "https://prinsfrank.nl",
+            "role": "Developer"
+        }
+    ],
+    "support": {
+        "email": "pdfparser@prinsfrank.nl",
+        "issues": "https://github.com/PrinsFrank/pdfparser/issues",
+        "security": "https://github.com/PrinsFrank/pdfparser/security"
+    },
+    "funding": [
+        {
+            "type": "github",
+            "url": "https://github.com/sponsors/PrinsFrank/"
+        }
+    ]
+}

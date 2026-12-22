@@ -7,13 +7,16 @@ use App\Http\Requests\BackupSettingsRequest;
 use App\Http\Requests\MailSettingsRequest;
 use App\Http\Requests\SettingsRequest;
 use App\Notifications\BackupNotifiable;
+use App\Services\Ai\AiSettings;
 use App\Services\BackupSettings;
 use App\Services\CloudflareBrowserRun;
+use App\Services\DeviceSessions;
 use App\Services\EncryptedSetting;
 use App\Services\Installer;
 use App\Services\MailSettings;
 use App\Services\SchedulerHeartbeat;
 use App\Services\Settings;
+use App\Services\Sync\SyncSettings;
 use App\Support\Cloudflare;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -41,6 +44,8 @@ class SettingsController extends Controller
      */
     public function show(Request $request, SettingsSection $section): View
     {
+        abort_unless($section->isAvailable(), 404);
+
         return view('settings.'.$section->value, ['section' => $section] + match ($section) {
             SettingsSection::Reading, SettingsSection::Fetching => [
                 'fields' => Settings::fieldsFor($section),
@@ -50,6 +55,12 @@ class SettingsController extends Controller
                 'settings' => $this->settings,
                 'cloudflareTokenConfigured' => app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token') !== null,
             ],
+            SettingsSection::Ai => [
+                'ai' => app(AiSettings::class),
+            ],
+            SettingsSection::Sync => [
+                'sync' => app(SyncSettings::class),
+            ],
             SettingsSection::Email => [
                 'mailSettings' => app(MailSettings::class)->form(),
                 'sendmailAvailable' => app(MailSettings::class)->sendmailBinary() !== null,
@@ -58,7 +69,11 @@ class SettingsController extends Controller
                 'backupSettings' => app(BackupSettings::class)->status(),
             ],
             SettingsSection::Security => [
-                'tokens' => $request->user()->tokens()->latest()->get(),
+                'tokens' => $request->user()->tokens()->whereNull('client')->latest()->get(),
+                'extensions' => app(DeviceSessions::class)->extensions($request->user()),
+                'webSessions' => app(DeviceSessions::class)->web($request->user(), $request->session()->getId()),
+                'sessionsListable' => app(DeviceSessions::class)->listable(),
+                'passkeys' => $request->user()->passkeys()->latest()->get(),
                 'plainToken' => $request->session()->get('plain_token'),
             ],
             SettingsSection::Server => $this->serverData($request),
@@ -71,6 +86,11 @@ class SettingsController extends Controller
     public function update(SettingsRequest $request): RedirectResponse
     {
         $section = null;
+
+        // Refused before anything is written.
+        foreach (array_keys(Settings::fields()) as $key) {
+            abort_if($request->exists(Settings::formKey($key)) && Settings::sectionFor($key)?->isAvailable() === false, 404);
+        }
 
         foreach (array_keys(Settings::fields()) as $key) {
             if (! $request->exists(Settings::formKey($key))) {

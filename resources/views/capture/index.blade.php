@@ -20,9 +20,21 @@
                 <p class="mt-3 text-xs text-slate-500">{{ __('If your bookmarks bar is hidden, turn it on in your browser settings first.') }}</p>
             </section>
 
+            <section aria-labelledby="pdf-heading" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+                <h2 id="pdf-heading" class="text-lg font-semibold text-slate-900">{{ __('Upload a PDF') }}</h2>
+                <p class="mt-2 text-sm text-slate-600">{{ __('Keep a PDF from your device. A link to a PDF can be saved like any other link. Where the server can read a PDF\'s text, you can search and highlight it.') }}</p>
+                <form method="post" action="{{ route('pdfs.store') }}" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-center gap-3">
+                    @csrf
+                    <input name="pdf" type="file" accept="application/pdf,.pdf" required aria-label="{{ __('PDF file') }}" class="text-sm">
+                    <x-primary-button>{{ __('Upload') }}</x-primary-button>
+                </form>
+                <x-input-error class="mt-2" :messages="$errors->get('pdf')" />
+            </section>
+
             <section aria-labelledby="extensions-heading" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 id="extensions-heading" class="text-lg font-semibold text-slate-900">{{ __('Browser extensions') }}</h2>
                 <p class="mt-2 text-sm text-slate-600">{{ __('These extensions are being developed. There are no official store versions to install yet.') }}</p>
+                <p class="mt-2 text-sm text-slate-600">{{ __('To connect one, open its settings, enter this site’s address and choose Connect to Docket, then Allow. Disconnect it in Settings → Security.') }}</p>
                 <ul class="mt-4 space-y-3 text-sm">
                     <li><span class="font-medium text-slate-800">{{ __('Chrome') }}</span> <span class="text-slate-600">— {{ __('In development; not available from the Chrome Web Store yet.') }}</span></li>
                     <li><span class="font-medium text-slate-800">{{ __('Firefox') }}</span> <span class="text-slate-600">— {{ __('In development; not available from Firefox Add-ons yet.') }}</span></li>

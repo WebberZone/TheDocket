@@ -30,6 +30,10 @@ Image filenames are SHA-256 hashes of the downloaded image bytes, followed by th
 
 The library thumbnail uses a Cloudflare Browser Run screenshot when one has been captured, then the page's Open Graph or Readability lead image, then a bundled placeholder. Screenshot previews are optional and off by default. See [Screenshot previews](/docs/screenshot-previews/) to configure a Cloudflare account and token. Docket sends saved page URLs to Cloudflare only after you configure the credentials and enable the setting.
 
+## A PDF has no searchable text
+
+The page says why. Scans have no text layer, and the server needs `pdftotext` or PHP's `gd` extension. See [Reading PDFs](/docs/reading/#reading-pdfs).
+
 ## Backups are missing
 
 Confirm the off-site destination credentials and bucket, then check that the scheduler is healthy. Run a backup manually from **Tools** and inspect the result there.

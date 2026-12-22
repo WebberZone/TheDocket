@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Highlight;
 use App\Models\Item;
 use App\Models\Tag;
 use Illuminate\Support\Carbon;
@@ -33,6 +34,11 @@ class Exporter
         fputcsv($handle, self::CSV_COLUMNS, ',', '"', '');
 
         foreach ($this->items(withBodies: false) as $item) {
+            // A list of links: an email or uploaded file has none.
+            if ($item->hasNoPage()) {
+                continue;
+            }
+
             $row = [
                 $item->title ?? '',
                 $item->url,
@@ -86,8 +92,10 @@ class Exporter
 
         return [
             'id' => $item->id,
-            'url' => $item->url,
-            'normalized_url' => $item->normalized_url,
+            'url' => $item->hasNoPage() ? null : $item->url,
+            'normalized_url' => $item->hasNoPage() ? null : $item->normalized_url,
+            // Tells one email or upload from another, in place of an address.
+            'placeholder_id' => $item->hasNoPage() ? basename((string) parse_url($item->url, PHP_URL_PATH)) : null,
             'resolved_url' => $item->resolved_url,
             'title' => $item->title,
             'author' => $item->author,
@@ -99,6 +107,14 @@ class Exporter
             'status' => $item->status->value,
             'is_favourite' => $item->is_favourite,
             'tags' => $item->tags->map(fn (Tag $tag): string => $tag->name)->values()->all(),
+            'lists' => $item->readingLists->pluck('name')->values()->all(),
+            'highlights' => $item->highlights->map(fn (Highlight $highlight): array => [
+                'quote' => $highlight->quote,
+                'prefix' => $highlight->prefix,
+                'suffix' => $highlight->suffix,
+                'note' => $highlight->note,
+                'created_at' => $date($highlight->created_at),
+            ])->values()->all(),
             'word_count' => $item->word_count,
             'reading_time' => $item->reading_time,
             'read_progress' => $item->read_progress,
@@ -126,7 +142,7 @@ class Exporter
     {
         return Item::query()
             ->when(! $withBodies, fn ($query) => $query->withoutBodies())
-            ->with('tags')
+            ->with($withBodies ? ['tags', 'readingLists', 'highlights'] : ['tags'])
             ->lazyById($withBodies ? 25 : 500, 'items.id', 'id');
     }
 }

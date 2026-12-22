@@ -5,14 +5,22 @@ namespace App\Jobs;
 use App\Enums\FetchStatus;
 use App\Enums\ItemSource;
 use App\Exceptions\FetchFailedException;
+use App\Exceptions\ResponseTooLargeException;
+use App\Jobs\Middleware\LimitConcurrentFetches;
 use App\Models\Item;
+use App\Models\Rule;
 use App\Services\Extraction\ArticleExtractor;
 use App\Services\Fetching\SafeHttpClient;
 use App\Services\HtmlSanitiser;
 use App\Services\ImageLocaliser;
 use App\Services\MediaIndex;
+use App\Services\PageCopies\PageCopies;
+use App\Services\Pdf\PdfText;
+use App\Services\Pdfs;
+use App\Services\Rules;
 use App\Services\ScreenshotDispatcher;
 use App\Services\ThumbnailService;
+use App\Services\Usage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Jobs\SyncJob;
@@ -55,15 +63,22 @@ class FetchItemContent implements ShouldQueue
      * earlier fetch of the same item is still running is dropped, not run
      * alongside it (the running one is about to store the article anyway).
      *
-     * @return list<WithoutOverlapping>
+     * @return list<object>
      */
     public function middleware(): array
     {
-        return [
+        $middleware = [
             (new WithoutOverlapping('item-'.$this->item->getKey()))
                 ->dontRelease()
                 ->expireAfter($this->timeout + 60),
         ];
+        $limit = app(Usage::class)->limits()->concurrentFetches;
+
+        if ($limit !== null) {
+            $middleware[] = new LimitConcurrentFetches($limit);
+        }
+
+        return $middleware;
     }
 
     public function tries(): int
@@ -97,14 +112,37 @@ class FetchItemContent implements ShouldQueue
         ignore_user_abort(true);
 
         $item = $this->item;
+
+        // Nothing to fetch: the email or uploaded file is all there is.
+        if ($item->hasNoPage()) {
+            $item->forceFill(['fetch_status' => $item->hasArticle() ? FetchStatus::Fetched : FetchStatus::NoArticle, 'fetch_error' => null])->save();
+
+            return;
+        }
+
         $item->forceFill(['fetch_attempts' => $item->fetch_attempts + 1])->saveQuietly();
 
         try {
+            // Only an address that says it is a PDF gets the larger limit.
+            $isPdfAddress = str_ends_with(strtolower((string) parse_url($item->url, PHP_URL_PATH)), '.pdf');
             $response = $http->get(
                 $item->url,
-                max(1, (int) settings('fetch.max_kb')) * 1024,
+                max(1, (int) ($isPdfAddress ? config('docket.pdf.max_kb') : settings('fetch.max_kb'))) * 1024,
                 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5'
             );
+
+            if (Pdfs::looksLikePdf($response->body)) {
+                $this->keepPdf($response->body);
+
+                return;
+            }
+
+            // The larger limit was for a PDF, and this is not one.
+            $pageLimit = max(1, (int) settings('fetch.max_kb')) * 1024;
+
+            if (strlen($response->body) > $pageLimit) {
+                throw new ResponseTooLargeException('The page is larger than the '.number_format($pageLimit / 1024).' KB limit.', $pageLimit);
+            }
 
             if (! $response->isHtml()) {
                 throw FetchFailedException::permanent(
@@ -121,6 +159,15 @@ class FetchItemContent implements ShouldQueue
             }
 
             throw $e;
+        }
+
+        // Only the first: the point is to keep the page as it was, readable or not.
+        if (settings('page_copy.enabled') && $item->page_copy_at === null) {
+            try {
+                app(PageCopies::class)->dispatch($item);
+            } catch (Throwable $exception) {
+                Log::warning('Could not start the page copy.', ['item' => $item->id, 'exception' => $exception::class]);
+            }
         }
 
         $html = $article->html !== null ? $sanitiser->sanitise($article->html) : '';
@@ -161,11 +208,12 @@ class FetchItemContent implements ShouldQueue
                 }
 
                 $item->save();
+                $this->applyTitleRules($item);
 
                 if (is_string($previousLeadImage)
                     && preg_match('/^[a-f0-9]{64}\.(?:png|jpe?g|gif|webp)$/i', $previousLeadImage) === 1
                     && $previousLeadImage !== $item->screenshot_path) {
-                    Storage::disk(Item::DISK)->delete($item->storageDirectory().'/'.$previousLeadImage);
+                    Storage::disk(Item::disk())->delete($item->storageDirectory().'/'.$previousLeadImage);
                 }
                 if ($previousLeadImage !== $item->screenshot_path) {
                     $thumbnails->delete($item, $previousLeadImage);
@@ -199,6 +247,7 @@ class FetchItemContent implements ShouldQueue
             }
 
             $item->save();
+            $this->applyTitleRules($item);
             $this->recordFailure('Could not find any article text on this page. The original link still works.');
 
             return;
@@ -227,13 +276,18 @@ class FetchItemContent implements ShouldQueue
             'word_count' => $words,
             'reading_time' => $words > 0 ? (int) max(1, ceil($words / $wordsPerMinute)) : 0,
             'lead_image_path' => $leadImage,
+            // Any text here is no longer the PDF's.
+            'pdf_text_hash' => null,
+            'pdf_text_note' => null,
             'fetch_status' => FetchStatus::Fetched,
             'fetch_error' => null,
             'fetched_at' => now(),
         ])->save();
 
+        $this->applyTitleRules($item);
+
         if ($leadImage !== null) {
-            $thumbnails->generate($item, $leadImage);
+            $thumbnails->generate($item, $leadImage, $downloads->budget());
         }
 
         if ($previousLeadImage !== $leadImage && $previousLeadImage !== $item->screenshot_path) {
@@ -265,6 +319,34 @@ class FetchItemContent implements ShouldQueue
         $this->recordFailure('Extraction failed unexpectedly. Try again, or open the original link.');
     }
 
+    /**
+     * The link is a PDF: keep the file, and read its text afterwards.
+     *
+     * @since 0.22.0
+     */
+    private function keepPdf(string $contents): void
+    {
+        $item = $this->item;
+
+        if (! app(Pdfs::class)->store($item, $contents)) {
+            $this->recordFailure('There is not enough storage left for this PDF. The original link still works.');
+
+            return;
+        }
+
+        $name = rawurldecode(pathinfo((string) parse_url($item->url, PHP_URL_PATH), PATHINFO_FILENAME));
+
+        if (trim((string) $item->title) === '' && $name !== '') {
+            $item->title = mb_substr(mb_scrub($name), 0, 1000);
+        }
+
+        // The same file again keeps the text already read from it.
+        $read = $item->pdf_text_hash === $item->pdf_hash && $item->hasArticle();
+        $item->forceFill(['fetch_status' => $read ? FetchStatus::Fetched : FetchStatus::NoArticle, 'fetch_error' => null, 'fetched_at' => now()])->save();
+        $this->applyTitleRules($item);
+        app(PdfText::class)->dispatch($item);
+    }
+
     protected function recordFailure(string $message): void
     {
         $this->item->forceFill([
@@ -281,6 +363,18 @@ class FetchItemContent implements ShouldQueue
         return $this->job === null
             || $this->job instanceof SyncJob
             || $this->attempts() >= $this->tries();
+    }
+
+    /**
+     * A title rule cannot match before the page has given the link its title.
+     *
+     * @since 0.22.0
+     */
+    private function applyTitleRules(Item $item): void
+    {
+        if ($item->wasChanged('title')) {
+            app(Rules::class)->apply($item, [Rule::TITLE]);
+        }
     }
 
     /**

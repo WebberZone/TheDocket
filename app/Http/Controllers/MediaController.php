@@ -22,12 +22,15 @@ class MediaController extends Controller
             'sort' => ['nullable', 'in:newest,oldest,largest'],
         ]);
 
+        // Images of links in the Trash are kept but not listed.
         $totals = DB::table('media_images')
+            ->whereNotIn('item_id', DB::table('items')->whereNotNull('deleted_at')->select('id'))
             ->selectRaw('count(*) as images, sum(bytes) as bytes, sum(thumbnail_bytes) as thumbnails')
             ->first();
 
         $query = DB::table('media_images as m')
             ->join('items as i', 'i.id', '=', 'm.item_id')
+            ->whereNull('i.deleted_at')
             ->select('m.*')
             ->selectRaw("coalesce(nullif(i.title, ''), i.url) as title");
 

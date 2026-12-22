@@ -106,7 +106,7 @@ class ItemImageManager
             $item->saveOrFail();
         }
 
-        if (! Storage::disk(Item::DISK)->delete($paths)) {
+        if (! Storage::disk(Item::disk())->delete($paths)) {
             $this->index->syncItem($item);
 
             return false;

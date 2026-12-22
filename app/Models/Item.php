@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +36,9 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $screenshot_at
  * @property string|null $content_html
  * @property string|null $content_text
+ * @property string|null $pdf_hash
+ * @property string|null $pdf_text_hash
+ * @property string|null $pdf_text_note
  * @property int $word_count
  * @property int $reading_time
  * @property string|null $language
@@ -52,19 +57,56 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $added_at
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
+ * @property Carbon|null $deleted_at
+ * @property Carbon|null $link_next_check_at
+ * @property Carbon|null $link_checked_at
+ * @property int $link_failures
+ * @property Carbon|null $link_broken_at
+ * @property string|null $link_error
+ * @property Carbon|null $remind_on
+ * @property string|null $ai_summary
+ * @property string|null $ai_summary_hash
+ * @property list<string>|null $ai_tags
+ * @property string|null $ai_tags_hash
  * @property-read Collection<int, Tag> $tags
  * @property-read Collection<int, ReadingList> $readingLists
  */
 class Item extends Model
 {
+    /**
+     * Reserved by RFC 2606, so it can never resolve.
+     *
+     * @since 0.22.0
+     */
+    public const EMAIL_HOST = 'email.invalid';
+
+    /**
+     * Stands for the address of an uploaded PDF; nothing is ever fetched from it.
+     *
+     * @since 0.22.0
+     */
+    public const PDF_HOST = 'pdf.invalid';
+
     /** @use HasFactory<ItemFactory> */
     use HasFactory;
+
+    use SoftDeletes;
 
     /**
      * The disk article images are stored on. It is the private local disk:
      * images are only ever served through the authenticated image route.
      */
     public const DISK = 'local';
+
+    /**
+     * The disk holding article images: DISK unless a library moves its media.
+     *
+     * @since 0.22.0
+     */
+    public static function disk(): string
+    {
+        return (string) config('docket.media.disk', self::DISK);
+    }
 
     /**
      * Sort orders the lists offer, keyed by their query-string value.
@@ -86,7 +128,8 @@ class Item extends Model
         'word_count', 'reading_time', 'language', 'published_at', 'status',
         'archived_at', 'is_favourite', 'favourited_at', 'read_progress',
         'last_read_at', 'source', 'fetch_status', 'fetch_error',
-        'fetch_attempts', 'fetched_at', 'added_at', 'created_at', 'updated_at',
+        'fetch_attempts', 'fetched_at', 'added_at', 'created_at', 'updated_at', 'deleted_at',
+        'link_failures', 'link_broken_at', 'link_error', 'remind_on', 'notion_page_id',
     ];
 
     protected $fillable = [
@@ -137,6 +180,11 @@ class Item extends Model
     protected function casts(): array
     {
         return [
+            'link_next_check_at' => 'datetime',
+            'link_checked_at' => 'datetime',
+            'link_broken_at' => 'datetime',
+            'remind_on' => 'date',
+            'ai_tags' => 'array',
             'status' => ItemStatus::class,
             'source' => ItemSource::class,
             'fetch_status' => FetchStatus::class,
@@ -162,11 +210,10 @@ class Item extends Model
             $item->added_at ??= now();
         });
 
-        // Stored images go with the item. Bulk deletes therefore load the
-        // models and delete them one by one rather than via the query
-        // builder, which would skip this.
-        static::deleted(function (Item $item): void {
-            Storage::disk(self::DISK)->deleteDirectory($item->storageDirectory());
+        // Stored images go when the item is removed for good, not when it is
+        // trashed. Bulk removals therefore delete models one by one.
+        static::forceDeleted(function (Item $item): void {
+            Storage::disk(self::disk())->deleteDirectory($item->storageDirectory());
         });
     }
 
@@ -184,6 +231,57 @@ class Item extends Model
     public function readingLists(): BelongsToMany
     {
         return $this->belongsToMany(ReadingList::class)->orderBy('name');
+    }
+
+    /**
+     * @since 0.22.0
+     *
+     * @return HasMany<Highlight, $this>
+     */
+    public function highlights(): HasMany
+    {
+        return $this->hasMany(Highlight::class)->orderBy('id');
+    }
+
+    /**
+     * Keep a passage. The same passage again is not stored twice; a note
+     * given with it fills in a missing one, or replaces it when asked.
+     *
+     * @since 0.22.0
+     *
+     * @param  array<array-key, mixed>  $data  quote, prefix, suffix, note and created_at
+     * @param  bool  $replaceNote  true for the reader's own notes, false for imported ones
+     * @return Highlight|null null when there is no quote or the article is full
+     */
+    public function addHighlight(array $data, bool $replaceNote = false): ?Highlight
+    {
+        $text = fn (string $key, int $limit): string => is_string($data[$key] ?? null) ? mb_substr($data[$key], 0, $limit) : '';
+        $quote = trim($text('quote', Highlight::MAX_QUOTE));
+        $note = trim($text('note', Highlight::MAX_NOTE));
+
+        if ($quote === '') {
+            return null;
+        }
+
+        $anchor = ['quote' => $quote, 'prefix' => $text('prefix', Highlight::MAX_CONTEXT), 'suffix' => $text('suffix', Highlight::MAX_CONTEXT)];
+        $highlight = $this->highlights()->where($anchor)->first();
+
+        if ($highlight !== null) {
+            if ($note !== '' && ($replaceNote || $highlight->note === null)) {
+                $highlight->update(['note' => $note]);
+            }
+
+            return $highlight;
+        }
+
+        if ($this->highlights()->count() >= Highlight::MAX_PER_ITEM) {
+            return null;
+        }
+
+        return $this->highlights()->create($anchor + [
+            'note' => $note === '' ? null : $note,
+            'created_at' => $data['created_at'] ?? now(),
+        ]);
     }
 
     /**
@@ -209,6 +307,11 @@ class Item extends Model
      */
     public function host(): string
     {
+        // Never show the reserved address standing in for one.
+        if ($this->hasNoPage()) {
+            return $this->isEmailArticle() ? 'Email' : 'PDF';
+        }
+
         $host = (string) parse_url($this->resolved_url ?: $this->url, PHP_URL_HOST);
 
         return (string) preg_replace('/^www\./i', '', $host);
@@ -217,9 +320,30 @@ class Item extends Model
     /**
      * The link to the original page.
      */
-    public function originalUrl(): string
+    public function originalUrl(): ?string
     {
-        return $this->resolved_url ?: $this->url;
+        // A reserved address is never shown or linked to.
+        return $this->hasNoPage() ? null : ($this->resolved_url ?: $this->url);
+    }
+
+    /**
+     * Whether this article came from an email and has no web page behind it.
+     *
+     * @since 0.22.0
+     */
+    public function isEmailArticle(): bool
+    {
+        return parse_url((string) $this->url, PHP_URL_HOST) === self::EMAIL_HOST;
+    }
+
+    /**
+     * Whether there is no web page behind it: nothing to fetch, link to or copy.
+     *
+     * @since 0.22.0
+     */
+    public function hasNoPage(): bool
+    {
+        return $this->isEmailArticle() || parse_url((string) $this->url, PHP_URL_HOST) === self::PDF_HOST;
     }
 
     public function isArchived(): bool
@@ -325,6 +449,38 @@ class Item extends Model
     public function scopeFavourites(Builder $query): void
     {
         $query->where('is_favourite', true);
+    }
+
+    /**
+     * Reminders that are due and links found broken, shown beside the menu
+     * entry on every page. Each half is looked up by its own index: with one
+     * OR, SQLite scans the table. The + stops it preferring deleted_at.
+     *
+     * @since 0.22.0
+     *
+     * @return Builder<Item>
+     */
+    public static function needingFollowUp(): Builder
+    {
+        // Written out: the query builder wraps each half of a union in "select *".
+        return static::withTrashed()->whereRaw(
+            'items.id in (select id from items where remind_on < ? union select id from items where link_broken_at is not null) and +items.deleted_at is null',
+            [today()->addDay()->toDateTimeString()]
+        );
+    }
+
+    /**
+     * Items with a web page behind them: not emails or uploaded files.
+     *
+     * @since 0.22.0
+     *
+     * @param  Builder<Item>  $query
+     */
+    public function scopeLinked(Builder $query): void
+    {
+        foreach ([self::EMAIL_HOST, self::PDF_HOST] as $host) {
+            $query->where($query->qualifyColumn('url'), 'not like', 'https://'.$host.'/%');
+        }
     }
 
     /**

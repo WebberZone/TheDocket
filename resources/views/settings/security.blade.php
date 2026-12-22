@@ -46,6 +46,123 @@
 
             <section>
                 <header>
+                    <h2 class="text-lg font-medium text-slate-900">{{ __('Passkeys') }}</h2>
+                    <p class="mt-1 text-sm text-slate-600">{{ __('Sign in with your fingerprint, face, device PIN or security key instead of your password. A passkey does not ask for an authenticator code. Your password keeps working, so you can still sign in if you lose a passkey.') }}</p>
+                </header>
+
+                @if ($passkeys->isNotEmpty())
+                    <ul class="mt-4 divide-y divide-slate-200 rounded-md border border-slate-200">
+                        @foreach ($passkeys as $passkey)
+                            <li class="flex items-center justify-between gap-3 px-4 py-2 text-sm">
+                                <div>
+                                    <span class="font-medium text-slate-900">{{ $passkey->name }}</span>
+                                    <span class="ml-2 text-slate-500">
+                                        {{ __('added :date', ['date' => $passkey->created_at?->format('j M Y')]) }},
+                                        {{ $passkey->last_used_at ? __('last used :when', ['when' => $passkey->last_used_at->diffForHumans()]) : __('never used') }}
+                                    </span>
+                                </div>
+                                <form method="post" action="{{ route('passkey.destroy', $passkey) }}"
+                                    data-confirm="{{ __('Remove this passkey? You will not be able to sign in with it again.') }}">
+                                    @csrf
+                                    @method('delete')
+                                    <button type="submit" class="text-slate-500 hover:text-red-700">{{ __('Remove') }}</button>
+                                </form>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+
+                @if (\App\Support\PasskeySite::supports(config('app.url')))
+                    <form method="post" action="{{ route('passkey.store') }}" class="mt-4 flex flex-wrap items-end gap-3" data-passkey-register
+                        data-options-url="{{ route('passkey.registration-options') }}" data-confirm-url="{{ route('passkey.confirm-identity') }}">
+                        <div class="flex-1">
+                            <x-input-label for="passkey_name" :value="__('Passkey name')" />
+                            <x-text-input id="passkey_name" name="name" type="text" class="mt-1 block w-full" placeholder="{{ __('e.g. My laptop') }}" required maxlength="100" />
+                        </div>
+                        <x-primary-button>{{ __('Add passkey') }}</x-primary-button>
+                    </form>
+                    <p class="mt-2 text-sm text-red-700" role="alert" data-passkey-status></p>
+                @else
+                    <p class="mt-4 text-sm text-slate-600">{{ __('Passkeys need Docket to be served over HTTPS at a domain name. Set APP_URL to that address.') }}</p>
+                @endif
+            </section>
+
+            <section>
+                <header>
+                    <h2 class="text-lg font-medium text-slate-900">{{ __('Devices & sessions') }}</h2>
+                    <p class="mt-1 text-sm text-slate-600">{{ __('The browsers signed in to Docket and the extensions connected to it. API tokens are listed separately below.') }}</p>
+                </header>
+
+                <form id="revoke-selected" method="post" action="{{ route('sessions.destroy') }}">
+                    @csrf
+                    @method('delete')
+                </form>
+
+                <h3 class="mt-4 text-sm font-semibold text-slate-800">{{ __('Website sessions') }}</h3>
+                @if ($sessionsListable)
+                    <ul class="mt-2 divide-y divide-slate-200 rounded-md border border-slate-200">
+                        @foreach ($webSessions as $webSession)
+                            <li class="flex items-center justify-between gap-3 px-4 py-2 text-sm">
+                                <label class="flex items-center gap-3">
+                                    <input type="checkbox" name="sessions[]" value="{{ $webSession['key'] }}" form="revoke-selected" class="rounded border-slate-300">
+                                    <span>
+                                        <span class="font-medium text-slate-900">{{ $webSession['label'] }}</span>
+                                        @if ($webSession['current'])<span class="ml-1 rounded bg-teal-100 px-1.5 text-xs font-medium text-teal-900">{{ __('This session') }}</span>@endif
+                                        <span class="ml-2 text-slate-500">{{ __('last active :when', ['when' => $webSession['active']->diffForHumans()]) }}@if ($webSession['address']), {{ $webSession['address'] }}@endif</span>
+                                    </span>
+                                </label>
+                                <form method="post" action="{{ route('sessions.destroy') }}">
+                                    @csrf
+                                    @method('delete')
+                                    <input type="hidden" name="sessions[]" value="{{ $webSession['key'] }}">
+                                    <button type="submit" class="text-slate-500 hover:text-red-700">{{ __('End') }}</button>
+                                </form>
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="mt-2 text-sm text-slate-600">{{ __('Website sessions can be listed and ended only when SESSION_DRIVER is set to database.') }}</p>
+                @endif
+
+                <h3 class="mt-4 text-sm font-semibold text-slate-800">{{ __('Connected extensions') }}</h3>
+                @if ($extensions->isNotEmpty())
+                    <ul class="mt-2 divide-y divide-slate-200 rounded-md border border-slate-200">
+                        @foreach ($extensions as $extension)
+                            <li class="flex items-center justify-between gap-3 px-4 py-2 text-sm">
+                                <label class="flex items-center gap-3">
+                                    <input type="checkbox" name="extensions[]" value="{{ $extension->id }}" form="revoke-selected" class="rounded border-slate-300">
+                                    <span>
+                                        <span class="font-medium text-slate-900">{{ $extension->name }}</span>
+                                        <span class="ml-2 text-slate-500">{{ __(':browser extension', ['browser' => \App\Services\ExtensionPairing::CLIENTS[$extension->client] ?? $extension->client]) }}, {{ $extension->last_used_at ? __('last active :when', ['when' => $extension->last_used_at->diffForHumans()]) : __('never used') }}</span>
+                                    </span>
+                                </label>
+                                <form method="post" action="{{ route('sessions.destroy') }}">
+                                    @csrf
+                                    @method('delete')
+                                    <input type="hidden" name="extensions[]" value="{{ $extension->id }}">
+                                    <button type="submit" class="text-slate-500 hover:text-red-700">{{ __('Disconnect') }}</button>
+                                </form>
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="mt-2 text-sm text-slate-600">{{ __('No extensions are connected.') }}</p>
+                @endif
+
+                <div class="mt-4 flex flex-wrap gap-3">
+                    <x-secondary-button type="submit" form="revoke-selected">{{ __('End selected') }}</x-secondary-button>
+                    @if ($sessionsListable)
+                        <form method="post" action="{{ route('sessions.destroy-all') }}" data-confirm="{{ __('Sign out everywhere? Every browser, including this one, is signed out and every extension is disconnected. API tokens keep working.') }}">
+                            @csrf
+                            @method('delete')
+                            <x-danger-button>{{ __('Sign out everywhere') }}</x-danger-button>
+                        </form>
+                    @endif
+                </div>
+            </section>
+
+            <section>
+                <header>
                     <h2 class="text-lg font-medium text-slate-900">{{ __('API tokens') }}</h2>
                     <p class="mt-1 text-sm text-slate-600">
                         {{ __('Create revocable tokens for scripts and integrations that send links to the Docket API. The iPhone Shortcut uses your signed-in session and does not need a token.') }}
@@ -56,8 +173,20 @@
                 @if ($plainToken)
                     <div class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-4">
                         <p class="text-sm font-medium text-amber-900">{{ __('Your new token. Copy it now: it will not be shown again.') }}</p>
-                        <input type="text" readonly value="{{ $plainToken }}" data-select-on-click
-                            class="mt-2 block w-full rounded-md border-amber-300 bg-white font-mono text-sm shadow-sm">
+                        <label for="new-api-token" class="sr-only">{{ __('New API token') }}</label>
+                        <div class="mt-2 flex items-center gap-2">
+                            <input id="new-api-token" type="text" readonly value="{{ $plainToken }}" data-select-on-click
+                                class="block w-full min-w-0 rounded-md border-amber-300 bg-white font-mono text-sm shadow-sm">
+                            <button type="button" data-copy-target="#new-api-token" data-copy-feedback="#new-api-token-copy-feedback"
+                                aria-label="{{ __('Copy API token') }}"
+                                class="shrink-0 cursor-pointer rounded-md border border-amber-300 bg-white p-2 text-amber-900 hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700">
+                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
+                                    <rect x="8" y="8" width="12" height="12" rx="2" />
+                                    <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
+                                </svg>
+                            </button>
+                        </div>
+                        <p id="new-api-token-copy-feedback" class="mt-2 text-sm text-amber-900" role="status"></p>
                     </div>
                 @endif
 
@@ -68,6 +197,10 @@
                         <x-text-input id="token_name" name="name" type="text" class="mt-1 block w-full"
                             placeholder="{{ __('e.g. Research script') }}" required maxlength="100" />
                     </div>
+                    <label class="flex w-full items-center gap-2 text-sm">
+                        <input type="checkbox" name="read_highlights" value="1" class="rounded border-slate-300">
+                        {{ __('Can read highlights (for the Obsidian script)') }}
+                    </label>
                     <x-primary-button>{{ __('Create token') }}</x-primary-button>
                 </form>
                 <x-input-error class="mt-2" :messages="$errors->get('name')" />
@@ -80,7 +213,7 @@
                                     <span class="font-medium text-slate-900">{{ $token->name }}</span>
                                     <span class="ml-2 text-slate-500">
                                         {{ __('created :date', ['date' => $token->created_at?->format('j M Y')]) }},
-                                        {{ $token->last_used_at ? __('last used :when', ['when' => $token->last_used_at->diffForHumans()]) : __('never used') }}
+                                        {{ $token->last_used_at ? __('last used :when', ['when' => $token->last_used_at->diffForHumans()]) : __('never used') }}@if (in_array('highlights:read', $token->abilities ?? [], true)), {{ __('can read highlights') }}@endif
                                     </span>
                                 </div>
                                 <form method="post" action="{{ route('tokens.destroy', $token->id) }}"

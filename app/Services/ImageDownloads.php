@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Item;
+use App\Support\MediaBudget;
 
 /**
  * One article's image-download budget, shared by its inline images and its
@@ -36,6 +37,7 @@ class ImageDownloads
     public function __construct(
         protected ImageLocaliser $localiser,
         protected Item $item,
+        protected MediaBudget $budget,
     ) {
         $this->attemptsLeft = config('docket.images.enabled') ? max(0, (int) settings('images.max_per_item')) : 0;
         $this->bytesLeft = max(0, (int) config('docket.images.max_total_kb')) * 1024;
@@ -53,6 +55,14 @@ class ImageDownloads
     public function lead(?string $url): ?string
     {
         return $url === null ? null : $this->download($url);
+    }
+
+    /**
+     * The job's room for media, to share with thumbnails made afterwards.
+     */
+    public function budget(): MediaBudget
+    {
+        return $this->budget;
     }
 
     /**
@@ -82,6 +92,7 @@ class ImageDownloads
             $url,
             min((int) config('docket.images.max_kb') * 1024, $this->bytesLeft),
             min($secondsLeft, (int) settings('fetch.timeout')),
+            $this->budget,
         );
 
         $this->bytesLeft -= $bytes;
