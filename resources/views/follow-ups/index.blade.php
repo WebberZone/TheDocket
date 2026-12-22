@@ -30,7 +30,7 @@
             <section aria-labelledby="broken-title" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 id="broken-title" class="text-lg font-medium text-slate-900">{{ __('Broken links') }}</h2>
                 @unless ($checking)
-                    <p class="mt-1 text-sm text-slate-600">{{ __('Link checking is off. Turn it on under Settings, Fetching.') }}</p>
+                    <p class="mt-1 text-sm text-slate-600">{{ __('Link checking is off. Turn it on under Settings, Fetching & images.') }}</p>
                 @endunless
                 <ul class="mt-3 divide-y divide-slate-200 text-sm">
                     @forelse ($broken as $item)

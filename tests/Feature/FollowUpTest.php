@@ -111,7 +111,7 @@ class FollowUpTest extends TestCase
 
         $this->put(route('items.remind', $item), ['remind_on' => now()->subDay()->toDateString()])->assertSessionHasErrors('remind_on');
         $this->put(route('items.remind', $item), ['remind_on' => today()->toDateString()])->assertSessionHasNoErrors();
-        $this->get('/follow-ups')->assertSee('Read later')->assertSee('Due');
+        $this->get('/follow-ups')->assertSee('Read later')->assertSee('Due')->assertSee('Settings, Fetching & images');
         $this->get(route('items.show', $item))->assertSee('Remove reminder');
         $this->delete(route('items.unremind', $item));
         $this->assertNull($item->refresh()->remind_on);
