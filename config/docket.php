@@ -94,7 +94,7 @@ return [
     'ai' => [
         // The model used when the owner names none. Blank means they must.
         'models' => [
-            'anthropic' => 'claude-opus-5-5',
+            'anthropic' => 'claude-haiku-5-5',
             'openai' => 'gpt-6.3-astra',
             'openrouter' => '',
             'xai' => 'grok-4.7',

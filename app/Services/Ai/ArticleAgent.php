@@ -17,7 +17,7 @@ class ArticleAgent implements Agent, HasProviderOptions
     use Promptable;
 
     /** Anthropic models that take an effort level. */
-    private const WITH_EFFORT = ['claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5'];
+    private const WITH_EFFORT = ['claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5', 'claude-haiku-5-5'];
 
     public function __construct(private readonly string $task, private readonly string $model) {}
 
@@ -44,8 +44,11 @@ class ArticleAgent implements Agent, HasProviderOptions
      */
     public function providerOptions(Lab|string $provider): array
     {
-        return $provider === Lab::Anthropic && in_array($this->model, self::WITH_EFFORT, true)
-            ? ['output_config' => ['effort' => 'low']]
-            : [];
+        return match (true) {
+            // Asks xAI not to store the request.
+            $provider === Lab::xAI => ['store' => false],
+            $provider === Lab::Anthropic && in_array($this->model, self::WITH_EFFORT, true) => ['output_config' => ['effort' => 'low']],
+            default => [],
+        };
     }
 }

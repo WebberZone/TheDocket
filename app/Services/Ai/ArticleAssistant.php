@@ -33,7 +33,7 @@ class ArticleAssistant
 
     private const DAY_KEY = 'docket:ai-day';
 
-    public function __construct(private readonly AiManager $ai, private readonly AiSettings $settings) {}
+    public function __construct(private readonly AiSettings $settings) {}
 
     /**
      * Whether the two actions are offered for this item.
@@ -146,11 +146,16 @@ class ArticleAssistant
     {
         $provider = $this->settings->provider();
 
+        // Resolved here only, so a fault in the package cannot stop an article being read.
+        $ai = app(AiManager::class);
+
         try {
-            $built = $this->ai->build([
+            $built = $ai->build([
                 'driver' => $provider->value,
                 'key' => $this->settings->apiKey(),
                 'url' => $provider->url(),
+                // OpenAI is asked not to store the request; other drivers do not read this.
+                'store' => false,
             ]);
 
             return Http::withoutGlobalConfiguration(function () use ($agent, $input, $built): AgentResponse {
@@ -161,7 +166,7 @@ class ArticleAssistant
         } catch (Throwable $e) {
             throw $this->explain($e);
         } finally {
-            $this->ai->flushState();
+            $ai->flushState();
         }
     }
 
@@ -169,7 +174,7 @@ class ArticleAssistant
     private function explain(Throwable $e): AiException
     {
         $status = $e instanceof RequestException ? $e->response->status() : (int) $e->getCode();
-        Log::warning('An AI request failed.', ['status' => $status]);
+        Log::warning('An AI request failed.', ['status' => $status, 'exception' => $e::class]);
 
         return new AiException(match (true) {
             $e instanceof InvalidApiKeyException, $status === 401, $status === 403 => 'The AI service rejected the API key.',
