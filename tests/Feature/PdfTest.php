@@ -12,6 +12,7 @@ use App\Services\Settings;
 use App\Support\UsageLimits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -135,5 +136,26 @@ class PdfTest extends TestCase
         app(Exporter::class)->writeCsv($handle);
         rewind($handle);
         $this->assertStringNotContainsString('.invalid', (string) stream_get_contents($handle));
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_two_uploads_of_one_pdf_at_once_keep_one_item(): void
+    {
+        Queue::fake();
+        $raced = false;
+        // The other upload saves first, between the check and the insert.
+        Item::creating(function (Item $item) use (&$raced): void {
+            if (! $raced) {
+                $raced = true;
+                DB::table('items')->insert($item->getAttributes() + ['added_at' => now(), 'created_at' => now(), 'updated_at' => now()]);
+            }
+        });
+
+        $this->post('/pdfs', ['pdf' => UploadedFile::fake()->createWithContent('a.pdf', self::PDF)])
+            ->assertRedirect()->assertSessionHas('status', 'You had already saved that PDF.');
+
+        $this->assertSame(1, Item::query()->count());
     }
 }

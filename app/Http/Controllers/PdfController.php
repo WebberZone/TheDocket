@@ -9,6 +9,7 @@ use App\Models\Item;
 use App\Services\Pdfs;
 use App\Services\Rules;
 use App\Services\Usage;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -39,28 +40,30 @@ class PdfController extends Controller
         }
 
         $url = 'https://'.Item::PDF_HOST.'/'.hash('sha256', $contents);
-        $existing = Item::withTrashed()->where('normalized_url', $url)->first();
-
-        if ($existing !== null) {
-            $existing->restore();
-            $existing->unarchive();
-
-            return redirect()->route('items.show', $existing)->with('status', 'You had already saved that PDF.');
-        }
+        $find = fn (): ?Item => Item::withTrashed()->where('normalized_url', $url)->first();
 
         try {
-            $item = $usage->exclusively(function () use ($usage, $pdfs, $file, $url, $contents): Item {
+            $item = $usage->exclusively(function () use ($usage, $pdfs, $file, $url, $contents, $find): Item {
+                if (($existing = $find()) !== null) {
+                    return $existing;
+                }
+
                 $usage->assertCanSave();
                 $name = pathinfo((string) $file?->getClientOriginalName(), PATHINFO_FILENAME);
 
-                $item = Item::query()->create([
-                    'url' => $url,
-                    'normalized_url' => $url,
-                    'title' => mb_substr(trim(mb_scrub($name)), 0, 1000) ?: 'PDF',
-                    'source' => ItemSource::Upload,
-                    'fetch_status' => FetchStatus::NoArticle,
-                    'fetched_at' => now(),
-                ]);
+                try {
+                    $item = Item::query()->create([
+                        'url' => $url,
+                        'normalized_url' => $url,
+                        'title' => mb_substr(trim(mb_scrub($name)), 0, 1000) ?: 'PDF',
+                        'source' => ItemSource::Upload,
+                        'fetch_status' => FetchStatus::NoArticle,
+                        'fetched_at' => now(),
+                    ]);
+                } catch (UniqueConstraintViolationException $e) {
+                    // The same file arrived twice at once and the other upload won.
+                    return $find() ?? throw $e;
+                }
 
                 if (! $pdfs->store($item, $contents)) {
                     $item->forceDelete();
@@ -74,6 +77,13 @@ class PdfController extends Controller
             });
         } catch (UsageLimitReached $e) {
             throw ValidationException::withMessages(['pdf' => $e->getMessage()]);
+        }
+
+        if (! $item->wasRecentlyCreated) {
+            $item->restore();
+            $item->unarchive();
+
+            return redirect()->route('items.show', $item)->with('status', 'You had already saved that PDF.');
         }
 
         $rules->apply($item);
