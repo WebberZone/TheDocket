@@ -236,7 +236,8 @@ class SafeHttpClient
                     // oversized Content-Length stops before the body.
                     'progress' => function (int $expected, int $downloaded) use ($maxBytes, $method, &$tooLarge): bool {
                         // A HEAD declares a length but sends nothing.
-                        return $tooLarge = ($method !== 'HEAD' && $expected > $maxBytes) || $downloaded > $maxBytes;
+                        // Kept once set: the sink may already have refused the body.
+                        return $tooLarge = $tooLarge || ($method !== 'HEAD' && $expected > $maxBytes) || $downloaded > $maxBytes;
                     },
                 ]);
 
