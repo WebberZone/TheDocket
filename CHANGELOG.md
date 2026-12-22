@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Fixed
+
+- Show the notes for every version since yours in **View update details**, instead of a "Check for updates again" notice above only the latest.
+
 ## [0.22.0] - 2026-12-22
 
 ### Added

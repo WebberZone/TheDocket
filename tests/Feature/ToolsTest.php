@@ -6,9 +6,10 @@ use App\Enums\FetchStatus;
 use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\User;
-use App\Support\Docket;
+use App\Services\GitHubReleaseUpdater;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
@@ -72,6 +73,7 @@ class ToolsTest extends TestCase
     public function test_release_history_renders_safe_markdown_for_each_newer_stable_release(): void
     {
         Cache::flush();
+        Cache::put(GitHubReleaseUpdater::NOTICE_KEY, '99.0.1');
         config(['app.timezone' => 'UTC']);
         Http::fake([
             'https://api.github.com/repos/WebberZone/TheDocket/releases*' => Http::response([
@@ -93,14 +95,6 @@ class ToolsTest extends TestCase
         ]);
 
         $response = $this->actingAs(User::factory()->create())
-            ->withSession(['release_update' => [
-                'available' => true,
-                'latest' => '99.0.1',
-                'current' => Docket::VERSION,
-                'download_size' => 1_000_000,
-                'notes' => 'Latest only',
-                'current_is_newer' => false,
-            ]])
             ->getJson('/tools/updates/history');
 
         $response->assertOk()
@@ -121,22 +115,59 @@ class ToolsTest extends TestCase
         $this->assertStringNotContainsString('javascript:', $html);
     }
 
+    public function test_release_history_still_loads_after_the_tools_page_has_shown_the_update(): void
+    {
+        Cache::flush();
+        $archive = 'docket-99.0.1.zip';
+        $release = fn (string $version): array => [
+            'tag_name' => 'v'.$version,
+            'draft' => false,
+            'prerelease' => false,
+            'published_at' => '2026-12-15T00:00:00Z',
+            'body' => 'Notes for '.$version,
+        ];
+        $asset = fn (string $name): array => [
+            'name' => $name,
+            'size' => 1000,
+            'browser_download_url' => 'https://github.com/WebberZone/TheDocket/releases/download/v99.0.1/'.$name,
+        ];
+        Http::fake([
+            'https://api.github.com/repos/WebberZone/TheDocket/releases/latest' => Http::response(
+                [...$release('99.0.1'), 'assets' => [$asset($archive), $asset($archive.'.sha256')]],
+            ),
+            'https://api.github.com/repos/WebberZone/TheDocket/releases*' => Http::response([$release('99.0.1'), $release('99.0.0')]),
+        ]);
+
+        $root = storage_path('framework/testing/release-root');
+        File::ensureDirectoryExists($root.'/public');
+        File::put($root.'/public/index.php', '');
+        $this->app->instance(GitHubReleaseUpdater::class, new GitHubReleaseUpdater($root));
+
+        try {
+            $this->actingAs(User::factory()->create())->post('/tools/updates/check')->assertRedirect('/tools');
+            $this->get('/tools')->assertOk()->assertSee('Docket 99.0.1 is available');
+
+            for ($opening = 1; $opening <= 2; $opening++) {
+                $this->getJson('/tools/updates/history')
+                    ->assertOk()
+                    ->assertJsonPath('ok', true)
+                    ->assertJsonPath('releases.0.version', '99.0.1')
+                    ->assertJsonPath('releases.1.version', '99.0.0');
+            }
+        } finally {
+            File::deleteDirectory($root);
+        }
+    }
+
     public function test_release_history_failure_falls_back_without_blocking_installation(): void
     {
         Cache::flush();
+        Cache::put(GitHubReleaseUpdater::NOTICE_KEY, '99.0.0');
         Http::fake([
             'https://api.github.com/repos/WebberZone/TheDocket/releases*' => Http::response('rate limited', 429),
         ]);
 
         $this->actingAs(User::factory()->create())
-            ->withSession(['release_update' => [
-                'available' => true,
-                'latest' => '99.0.0',
-                'current' => Docket::VERSION,
-                'download_size' => 1_000_000,
-                'notes' => 'Latest only',
-                'current_is_newer' => false,
-            ]])
             ->getJson('/tools/updates/history')
             ->assertOk()
             ->assertJsonPath('ok', false)
