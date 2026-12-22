@@ -63,7 +63,9 @@ class ReadingListController extends Controller
         $q = trim($request->string('q')->toString());
         $sort = $request->query('sort');
         $sort = is_string($sort) && array_key_exists($sort, Item::SORTS) ? $sort : null;
-        $query = $list->items()->withoutBodies()->with('tags');
+        // Not $list->items(): paginating the relation would select items.*, bodies included.
+        $query = Item::query()->withoutBodies()->with('tags')
+            ->whereHas('readingLists', fn ($lists) => $lists->whereKey($list->id));
 
         if ($q !== '') {
             $query->search($q, $sort === null);

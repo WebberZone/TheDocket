@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Item;
 use App\Models\ReadingList;
 use Illuminate\Http\Response;
 
@@ -20,8 +21,9 @@ class PublicListController extends Controller
     {
         $list = ReadingList::query()->where('share_token', $token)->firstOrFail();
 
-        // Only what the page prints is loaded.
-        $items = $list->items()->linked()
+        // Only what the page prints is loaded; paginating the relation would add items.*.
+        $items = Item::query()->linked()
+            ->whereHas('readingLists', fn ($query) => $query->whereKey($list->id))
             ->select(['items.id', 'items.url', 'items.resolved_url', 'items.title'])
             ->orderByDesc('items.added_at')->orderByDesc('items.id')
             ->simplePaginate(100);
