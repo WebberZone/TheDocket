@@ -15,6 +15,7 @@ use App\Services\Installer;
 use App\Services\MailSettings;
 use App\Services\SchedulerHeartbeat;
 use App\Services\Settings;
+use App\Services\Sync\SyncSettings;
 use App\Support\Cloudflare;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -55,6 +56,9 @@ class SettingsController extends Controller
             ],
             SettingsSection::Ai => [
                 'ai' => app(AiSettings::class),
+            ],
+            SettingsSection::Sync => [
+                'sync' => app(SyncSettings::class),
             ],
             SettingsSection::Email => [
                 'mailSettings' => app(MailSettings::class)->form(),

@@ -126,7 +126,7 @@ class Item extends Model
         'archived_at', 'is_favourite', 'favourited_at', 'read_progress',
         'last_read_at', 'source', 'fetch_status', 'fetch_error',
         'fetch_attempts', 'fetched_at', 'added_at', 'created_at', 'updated_at', 'deleted_at',
-        'link_failures', 'link_broken_at', 'link_error', 'remind_on',
+        'link_failures', 'link_broken_at', 'link_error', 'remind_on', 'notion_page_id',
     ];
 
     protected $fillable = [

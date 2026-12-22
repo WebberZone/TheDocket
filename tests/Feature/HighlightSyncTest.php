@@ -1,0 +1,147 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Jobs\SyncHighlights;
+use App\Models\Highlight;
+use App\Models\Item;
+use App\Models\Setting;
+use App\Models\User;
+use App\Services\Sync\SyncSettings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+/**
+ * Sending highlights to Readwise, Notion and an Obsidian vault.
+ *
+ * @since 0.22.0
+ */
+class HighlightSyncTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const PAGE = '0123456789abcdef0123456789abcdef';
+
+    /**
+     * @since 0.22.0
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs(User::factory()->create());
+        $this->dns->set('readwise.io', '93.184.216.34');
+        $this->dns->set('api.notion.com', '93.184.216.34');
+    }
+
+    private function highlight(): Highlight
+    {
+        $item = Item::factory()->create(['title' => 'A/B: testing?']);
+
+        return $item->highlights()->create(['quote' => 'Kept words', 'note' => 'Mine']);
+    }
+
+    private function turnOn(string $service): void
+    {
+        $this->put('/sync', [$service => '1', $service.'_token' => 'secret-'.$service, 'notion_parent' => 'https://www.notion.so/Reading-'.self::PAGE])->assertSessionHasNoErrors();
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_nothing_is_sent_until_a_service_is_turned_on(): void
+    {
+        Http::fake();
+        $this->highlight();
+
+        SyncHighlights::dispatchSync();
+        $this->getJson('/api/highlights/notes')->assertNotFound();
+
+        Http::assertNothingSent();
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_readwise_gets_each_highlight_once_until_it_changes(): void
+    {
+        Http::fake(['readwise.io/*' => Http::response([])]);
+        $highlight = $this->highlight();
+        $this->turnOn('readwise');
+
+        SyncHighlights::dispatchSync();
+        SyncHighlights::dispatchSync();
+        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request): bool => $request->header('Authorization') === ['Token secret-readwise']
+            && json_decode($request->body(), true)['highlights'][0]['note'] === 'Mine');
+
+        $highlight->update(['note' => 'Changed']);
+        SyncHighlights::dispatchSync();
+        Http::assertSentCount(2);
+        $this->assertStringNotContainsString('secret-readwise', (string) json_encode(Setting::query()->get()->toArray()));
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_notion_adds_one_page_and_block_then_updates_the_block(): void
+    {
+        $page = 'aaaaaaaa-0000-0000-0000-000000000001';
+        $block = 'bbbbbbbb-0000-0000-0000-000000000002';
+        Http::fake([
+            'api.notion.com/v1/pages' => Http::response(['id' => $page]),
+            "api.notion.com/v1/blocks/{$page}/children" => Http::response(['results' => [['id' => $block]]]),
+            "api.notion.com/v1/blocks/{$block}" => Http::response(['id' => $block]),
+        ]);
+        $highlight = $this->highlight();
+        $this->turnOn('notion');
+
+        SyncHighlights::dispatchSync();
+        SyncHighlights::dispatchSync();
+        Http::assertSentCount(2);
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
+            && json_decode($request->body(), true)['parent']['page_id'] === self::PAGE);
+
+        $highlight->update(['note' => str_repeat('n', 4500)]);
+        SyncHighlights::dispatchSync();
+        Http::assertSent(fn (Request $request): bool => $request->method() === 'PATCH' && str_ends_with($request->url(), $block)
+            && count(json_decode($request->body(), true)['quote']['rich_text']) === 3);
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_a_refusal_is_recorded_and_retried_next_time(): void
+    {
+        Http::fake(['readwise.io/*' => Http::sequence()->push([], 401)->push([])]);
+        $this->highlight();
+        $this->turnOn('readwise');
+
+        SyncHighlights::dispatchSync();
+        $this->assertStringContainsString('rejected the token', (string) app(SyncSettings::class)->lastResult('readwise'));
+        SyncHighlights::dispatchSync();
+
+        $this->assertStringContainsString('1 sent.', (string) app(SyncSettings::class)->lastResult('readwise'));
+        $this->get(route('settings.show', 'sync'))->assertOk()->assertDontSee('secret-readwise');
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_the_obsidian_notes_need_a_token_and_leave_out_the_trash(): void
+    {
+        $kept = $this->highlight();
+        $this->highlight()->item->delete();
+        $this->put('/sync', ['obsidian' => '1']);
+        $this->app['auth']->forgetGuards();
+
+        $this->getJson('/api/highlights/notes')->assertUnauthorized();
+        $token = User::query()->firstOrFail()->createToken('vault')->plainTextToken;
+
+        $this->withToken($token)->getJson('/api/highlights/notes')->assertOk()
+            ->assertJsonCount(1, 'notes')
+            ->assertJsonPath('notes.0.file', "A B testing (docket-{$kept->item_id}).md")
+            ->assertJsonPath('next', null);
+    }
+}

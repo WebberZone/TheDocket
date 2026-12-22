@@ -32,6 +32,7 @@ use App\Http\Controllers\SavedViewController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SharingController;
 use App\Http\Controllers\StatusController;
+use App\Http\Controllers\SyncController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ToolsController;
 use App\Http\Controllers\TrashController;
@@ -182,6 +183,7 @@ Route::middleware('auth')->group(
             Route::post('items/{item}/ai/apply', 'apply')->name('items.ai.apply');
             Route::delete('items/{item}/ai', 'destroy')->name('items.ai.destroy');
         });
+        Route::post('sync', [SyncController::class, 'now'])->middleware('throttle:3,1,sync')->name('sync.now');
         Route::put('digest', [DigestController::class, 'update'])->name('digest.update');
         Route::get('follow-ups', [FollowUpController::class, 'index'])->name('follow-ups.index');
         Route::put('items/{item}/reminder', [FollowUpController::class, 'remind'])->name('items.remind');
@@ -240,6 +242,8 @@ Route::middleware('auth')->group(
             Route::delete('tags/{tag}/feed', [SharingController::class, 'destroyTagFeed'])->whereNumber('tag')->name('tags.unfeed');
             Route::put('ai', [AiController::class, 'update'])->name('ai.update');
             Route::delete('ai/key', [AiController::class, 'removeKey'])->name('ai.key.destroy');
+            Route::put('sync', [SyncController::class, 'update'])->name('sync.update');
+            Route::delete('sync/token', [SyncController::class, 'removeToken'])->name('sync.token.destroy');
             Route::put('kindle', [EpubController::class, 'configure'])->name('kindle.update');
             Route::get('export/opml', [FeedController::class, 'export'])->name('feeds.export');
             Route::get('export/highlights', [HighlightExportController::class, 'all'])->name('export.highlights');

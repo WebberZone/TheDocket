@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\HighlightNotesController;
 use App\Http\Controllers\Api\ItemController;
 use App\Http\Controllers\EmailInboundController;
 use App\Http\Controllers\WebCronController;
@@ -18,6 +19,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::post('items', [ItemController::class, 'store'])->name('api.items.store');
+    Route::get('highlights/notes', HighlightNotesController::class)->name('api.highlights.notes');
 });
 
 // Email capture: the mail route's intake token is the only credential.

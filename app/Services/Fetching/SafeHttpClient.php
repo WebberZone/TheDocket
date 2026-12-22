@@ -140,7 +140,7 @@ class SafeHttpClient
     }
 
     /**
-     * POST a body to an API, vetted like get(). Redirects are not followed,
+     * Send a body to an API, vetted like get(). Redirects are not followed,
      * and error statuses are returned for the caller to explain.
      *
      * @since 0.22.0
@@ -149,10 +149,10 @@ class SafeHttpClient
      *
      * @throws FetchFailedException
      */
-    public function post(string $url, string $body, #[\SensitiveParameter] array $headers, int $maxBytes, int $timeout): FetchedResponse
+    public function post(string $url, string $body, #[\SensitiveParameter] array $headers, int $maxBytes, int $timeout, string $method = 'POST'): FetchedResponse
     {
         [$host, $port, $address] = $this->vet($url);
-        $response = $this->send($url, $host, $port, $address, 'application/json', $maxBytes, $timeout, $headers, 'POST', $body);
+        $response = $this->send($url, $host, $port, $address, 'application/json', $maxBytes, $timeout, $headers, $method, $body);
         [$contentType, $charset] = $this->parseContentType($response->header('Content-Type'));
 
         return new FetchedResponse(url: $url, status: $response->status(), contentType: $contentType, charset: $charset, body: $this->body($response, $maxBytes));
