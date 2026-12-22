@@ -1,6 +1,6 @@
 # WebberZone Docket browser extensions
 
-Save the current page to a self-hosted Docket site from Chrome, Firefox or Safari. All three use the same save flow and Docket's `POST /api/items` endpoint. **Connect to Docket** needs Docket 0.22.0 or later; a pasted API token works with earlier versions.
+Save the current page to a self-hosted Docket site from Chrome, Firefox or Safari. All three use the same save flow and Docket's `POST /api/items` endpoint.
 
 ## Connect your Docket site
 
