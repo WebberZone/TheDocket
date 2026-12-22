@@ -31,7 +31,7 @@
         @unless ($assetsBuilt)
             <li>
                 Build the frontend assets:
-                <code>npm install &amp;&amp; npm run build</code>
+                <code>pnpm install &amp;&amp; pnpm run build</code>
             </li>
         @endunless
 

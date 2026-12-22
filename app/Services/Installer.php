@@ -271,7 +271,7 @@ class Installer
             'label' => 'Frontend assets built (public/build)',
             'ok' => file_exists(public_path('build/manifest.json')),
             'blocking' => false,
-            'hint' => 'Run: npm install && npm run build',
+            'hint' => 'Run: pnpm install && pnpm run build',
         ];
 
         $checks[] = [

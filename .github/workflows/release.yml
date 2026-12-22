@@ -78,6 +78,9 @@ jobs:
         with:
           node-version: '22'
 
+      - name: Set up pnpm
+        run: corepack enable pnpm
+
       - name: Build the release
         run: tools/build-release.sh "${{ steps.version.outputs.version }}"
 

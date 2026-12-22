@@ -214,7 +214,7 @@ class LibraryResolverTest extends TestCase
         $this->libraries()->use(new Library('gamma', $this->alpha->database, $this->alpha->storage, ['app.url' => 'https://gamma.example.com']));
         $this->assertSame('gamma.example.com', config('passkeys.relying_party_id'));
         $this->libraries()->use(null);
-        $this->assertSame('localhost', config('passkeys.relying_party_id'));
+        $this->assertSame(parse_url((string) config('app.url'), PHP_URL_HOST), config('passkeys.relying_party_id'));
     }
 
     /**
