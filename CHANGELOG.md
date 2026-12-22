@@ -5,7 +5,7 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
-## [Unreleased]
+## [0.22.0] - 2026-12-22
 
 ### Added
 
@@ -39,6 +39,7 @@ notes: the release workflow extracts a version's section from it
 ### Changed
 
 - Deleting a link, or a selection of links, now moves it to the Trash and offers **Undo** instead of asking for confirmation and deleting it for good. Saving a trashed link again restores it.
+- New API tokens can only save links. Tick **Can read highlights** when creating one for the Obsidian script.
 
 ### Fixed
 
