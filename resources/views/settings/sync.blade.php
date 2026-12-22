@@ -32,7 +32,7 @@
                     <input type="checkbox" name="obsidian" value="1" class="rounded border-slate-300" @checked($sync->obsidian())>
                     {{ __('Let the Obsidian script read highlights') }}
                 </label>
-                <p class="text-sm text-slate-600">{{ __('Obsidian keeps its notes on your computer, so run tools/obsidian-sync.mjs there with an API token from Settings, Security. While this is on, any of your API tokens can read your highlights.') }}</p>
+                <p class="text-sm text-slate-600">{{ __('Obsidian keeps its notes on your computer, so run clients/obsidian-sync.mjs there with an API token from Settings, Security. While this is on, any of your API tokens can read your highlights.') }}</p>
             </fieldset>
             <x-primary-button>{{ __('Save') }}</x-primary-button>
         </form>

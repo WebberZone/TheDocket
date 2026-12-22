@@ -3,7 +3,7 @@ import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { sync } from '../../tools/obsidian-sync.mjs';
+import { sync } from '../../clients/obsidian-sync.mjs';
 
 test('writes one note per article, keeps it on rename and stays inside the folder', async () => {
     const folder = await mkdtemp(join(tmpdir(), 'docket-'));
