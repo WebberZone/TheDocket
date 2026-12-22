@@ -44,6 +44,7 @@ notes: the release workflow extracts a version's section from it
 ### Fixed
 
 - Report an oversized page as too large, not as a failed connection, when it arrives compressed or without a declared length.
+- Keep the database intact when an update run with `php artisan docket:update` fails and is rolled back. The updater's lock could write to the restored file and corrupt it, or block another try for up to 15 minutes.
 
 ### Security
 
