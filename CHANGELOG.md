@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Added
+
+- Add filters and actions (`App\Services\Hooks`) so an add-on package can add menu items, notices above the page and sections on the Profile page. Nothing changes without one.
+
 ## [0.22.1] - 2026-12-22
 
 ### Fixed
