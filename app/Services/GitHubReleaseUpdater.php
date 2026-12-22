@@ -23,7 +23,7 @@ class GitHubReleaseUpdater
 {
     private const LOCK_KEY = 'docket.release-update';
 
-    private const NOTICE_KEY = 'docket.release-update.notice';
+    public const NOTICE_KEY = 'docket.release-update.notice';
 
     private const API = 'https://api.github.com/repos/WebberZone/TheDocket/releases/latest';
 

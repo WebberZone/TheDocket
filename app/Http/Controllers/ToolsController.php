@@ -129,12 +129,10 @@ class ToolsController extends Controller
      * A failure here only affects the details dialog; installation still
      * uses the latest-release check.
      */
-    public function releaseHistory(Request $request, GitHubReleaseUpdater $updater): JsonResponse
+    public function releaseHistory(GitHubReleaseUpdater $updater): JsonResponse
     {
-        $release = $request->session()->get('release_update');
-        $latest = is_array($release) ? ($release['latest'] ?? null) : null;
-        if (! is_array($release) || ($release['available'] ?? false) !== true
-            || ! is_string($latest) || preg_match('/^\d+\.\d+\.\d+$/', $latest) !== 1) {
+        $latest = $updater->availableVersion();
+        if ($latest === null) {
             return response()->json([
                 'ok' => false,
                 'message' => 'Check for updates again before viewing release details.',
