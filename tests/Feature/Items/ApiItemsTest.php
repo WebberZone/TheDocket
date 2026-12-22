@@ -124,7 +124,8 @@ class ApiItemsTest extends TestCase
         $this->assertSame(1, $user->tokens()->count());
 
         // Shown once, on the page right after creation.
-        $this->actingAs($user)->get('/settings/security')->assertSee($plain);
+        $this->actingAs($user)->get('/settings/security')->assertSee($plain)
+            ->assertSee('data-copy-target="#new-api-token"', false);
         $this->actingAs($user)->get('/settings/security')->assertDontSee($plain);
 
         // Drop the logged-in session so only the token can authenticate.
