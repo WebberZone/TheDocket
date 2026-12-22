@@ -38,6 +38,10 @@ notes: the release workflow extracts a version's section from it
 
 - Deleting a link, or a selection of links, now moves it to the Trash and offers **Undo** instead of asking for confirmation and deleting it for good. Saving a trashed link again restores it.
 
+### Security
+
+- Update dependencies, including Laravel, Guzzle and the Symfony components, for published security fixes.
+
 ## [0.21.2] - 2026-12-16
 
 ### Changed
