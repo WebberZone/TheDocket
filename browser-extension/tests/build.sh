@@ -18,7 +18,7 @@ for browser in chrome firefox safari; do
     unzip -Z1 "$archive" > "$listing"
 
     for required in "manifest.json" "popup.html" "popup.js" "options.html" \
-        "options.js" "logic.js" "PRIVACY.md" "icons/icon-128.png"; do
+        "options.js" "logic.js" "pairing.js" "PRIVACY.md" "icons/icon-128.png"; do
         grep -F -x -q -- "$required" "$listing" || { echo "$browser package is missing $required." >&2; exit 1; }
     done
 
@@ -28,7 +28,7 @@ for browser in chrome firefox safari; do
     fi
 done
 
-for required in manifest.json popup.html popup.js options.html options.js logic.js PRIVACY.md icons/icon-128.png; do
+for required in manifest.json popup.html popup.js options.html options.js logic.js pairing.js PRIVACY.md icons/icon-128.png; do
     [ -f "$packages/docket-safari-extension/$required" ] || { echo "Safari extension folder is missing $required." >&2; exit 1; }
 done
 

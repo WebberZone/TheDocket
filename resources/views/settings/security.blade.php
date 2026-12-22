@@ -89,6 +89,80 @@
 
             <section>
                 <header>
+                    <h2 class="text-lg font-medium text-slate-900">{{ __('Devices & sessions') }}</h2>
+                    <p class="mt-1 text-sm text-slate-600">{{ __('The browsers signed in to Docket and the extensions connected to it. API tokens are listed separately below.') }}</p>
+                </header>
+
+                <form id="revoke-selected" method="post" action="{{ route('sessions.destroy') }}">
+                    @csrf
+                    @method('delete')
+                </form>
+
+                <h3 class="mt-4 text-sm font-semibold text-slate-800">{{ __('Website sessions') }}</h3>
+                @if ($sessionsListable)
+                    <ul class="mt-2 divide-y divide-slate-200 rounded-md border border-slate-200">
+                        @foreach ($webSessions as $webSession)
+                            <li class="flex items-center justify-between gap-3 px-4 py-2 text-sm">
+                                <label class="flex items-center gap-3">
+                                    <input type="checkbox" name="sessions[]" value="{{ $webSession['key'] }}" form="revoke-selected" class="rounded border-slate-300">
+                                    <span>
+                                        <span class="font-medium text-slate-900">{{ $webSession['label'] }}</span>
+                                        @if ($webSession['current'])<span class="ml-1 rounded bg-teal-100 px-1.5 text-xs font-medium text-teal-900">{{ __('This session') }}</span>@endif
+                                        <span class="ml-2 text-slate-500">{{ __('last active :when', ['when' => $webSession['active']->diffForHumans()]) }}@if ($webSession['address']), {{ $webSession['address'] }}@endif</span>
+                                    </span>
+                                </label>
+                                <form method="post" action="{{ route('sessions.destroy') }}">
+                                    @csrf
+                                    @method('delete')
+                                    <input type="hidden" name="sessions[]" value="{{ $webSession['key'] }}">
+                                    <button type="submit" class="text-slate-500 hover:text-red-700">{{ __('End') }}</button>
+                                </form>
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="mt-2 text-sm text-slate-600">{{ __('Website sessions can be listed and ended only when SESSION_DRIVER is set to database.') }}</p>
+                @endif
+
+                <h3 class="mt-4 text-sm font-semibold text-slate-800">{{ __('Connected extensions') }}</h3>
+                @if ($extensions->isNotEmpty())
+                    <ul class="mt-2 divide-y divide-slate-200 rounded-md border border-slate-200">
+                        @foreach ($extensions as $extension)
+                            <li class="flex items-center justify-between gap-3 px-4 py-2 text-sm">
+                                <label class="flex items-center gap-3">
+                                    <input type="checkbox" name="extensions[]" value="{{ $extension->id }}" form="revoke-selected" class="rounded border-slate-300">
+                                    <span>
+                                        <span class="font-medium text-slate-900">{{ $extension->name }}</span>
+                                        <span class="ml-2 text-slate-500">{{ __(':browser extension', ['browser' => \App\Services\ExtensionPairing::CLIENTS[$extension->client] ?? $extension->client]) }}, {{ $extension->last_used_at ? __('last active :when', ['when' => $extension->last_used_at->diffForHumans()]) : __('never used') }}</span>
+                                    </span>
+                                </label>
+                                <form method="post" action="{{ route('sessions.destroy') }}">
+                                    @csrf
+                                    @method('delete')
+                                    <input type="hidden" name="extensions[]" value="{{ $extension->id }}">
+                                    <button type="submit" class="text-slate-500 hover:text-red-700">{{ __('Disconnect') }}</button>
+                                </form>
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="mt-2 text-sm text-slate-600">{{ __('No extensions are connected.') }}</p>
+                @endif
+
+                <div class="mt-4 flex flex-wrap gap-3">
+                    <x-secondary-button type="submit" form="revoke-selected">{{ __('End selected') }}</x-secondary-button>
+                    @if ($sessionsListable)
+                        <form method="post" action="{{ route('sessions.destroy-all') }}" data-confirm="{{ __('Sign out everywhere? Every browser, including this one, is signed out and every extension is disconnected. API tokens keep working.') }}">
+                            @csrf
+                            @method('delete')
+                            <x-danger-button>{{ __('Sign out everywhere') }}</x-danger-button>
+                        </form>
+                    @endif
+                </div>
+            </section>
+
+            <section>
+                <header>
                     <h2 class="text-lg font-medium text-slate-900">{{ __('API tokens') }}</h2>
                     <p class="mt-1 text-sm text-slate-600">
                         {{ __('Create revocable tokens for scripts and integrations that send links to the Docket API. The iPhone Shortcut uses your signed-in session and does not need a token.') }}

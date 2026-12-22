@@ -5,10 +5,12 @@ use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\BulkItemController;
 use App\Http\Controllers\CaptureController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DeviceSessionController;
 use App\Http\Controllers\DigestController;
 use App\Http\Controllers\EmailCaptureController;
 use App\Http\Controllers\EpubController;
 use App\Http\Controllers\ExportController;
+use App\Http\Controllers\ExtensionConnectionController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\FollowUpController;
 use App\Http\Controllers\HighlightController;
@@ -202,6 +204,8 @@ Route::middleware('auth')->group(
         Route::delete('settings/cloudflare-token', [SettingsController::class, 'clearCloudflareToken'])->name('settings.cloudflare-token.destroy');
         Route::post('settings/cron-token', [SettingsController::class, 'regenerateCronToken'])->name('settings.cron-token')->middleware('self-hosted');
         Route::delete('settings/tokens/{token}', [ApiTokenController::class, 'destroy'])->whereNumber('token')->name('tokens.destroy');
+        Route::delete('settings/sessions', [DeviceSessionController::class, 'destroy'])->name('sessions.destroy');
+        Route::delete('settings/sessions/all', [DeviceSessionController::class, 'destroyAll'])->name('sessions.destroy-all');
 
         // Maintenance tools: {tool} is a key into ToolsController::tools(),
         // never a raw command; unknown keys 404.
@@ -230,6 +234,9 @@ Route::middleware('auth')->group(
         // backups or mail (which carries password-reset emails), and
         // wiping data.
         Route::middleware('password.confirm')->group(function (): void {
+            // Connecting an extension issues a token, like creating one by hand.
+            Route::get('extensions/connect', [ExtensionConnectionController::class, 'show'])->name('extensions.connect');
+            Route::post('extensions/connect', [ExtensionConnectionController::class, 'store'])->name('extensions.approve');
             Route::get('export/csv', [ExportController::class, 'csv'])->name('export.csv');
             Route::get('export/json', [ExportController::class, 'json'])->name('export.json');
             Route::get('lists/{list}/epub', [EpubController::class, 'readingList'])->whereNumber('list')->middleware('throttle:10,1,epub')->name('lists.epub');
@@ -263,3 +270,6 @@ Route::middleware('auth')->group(
 );
 
 require __DIR__.'/auth.php';
+
+// Where an extension reads its one-time code; it carries no account data.
+Route::get('extensions/connected', [ExtensionConnectionController::class, 'connected'])->name('extensions.connected');

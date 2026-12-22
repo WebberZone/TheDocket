@@ -16,7 +16,7 @@ for browser in chrome firefox safari; do
     mkdir -p "$package_dir/icons"
     cp "$script_dir/manifest.$browser.json" "$package_dir/manifest.json"
     cp "$script_dir/popup.html" "$script_dir/popup.js" "$script_dir/options.html" \
-        "$script_dir/options.js" "$script_dir/logic.js" "$script_dir/styles.css" \
+        "$script_dir/options.js" "$script_dir/logic.js" "$script_dir/pairing.js" "$script_dir/styles.css" \
         "$script_dir/PRIVACY.md" "$package_dir/"
     cp "$script_dir/icons/icon-128.png" "$package_dir/icons/"
     if [ "$browser" = safari ]; then

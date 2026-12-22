@@ -34,6 +34,7 @@
             <section aria-labelledby="extensions-heading" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 id="extensions-heading" class="text-lg font-semibold text-slate-900">{{ __('Browser extensions') }}</h2>
                 <p class="mt-2 text-sm text-slate-600">{{ __('These extensions are being developed. There are no official store versions to install yet.') }}</p>
+                <p class="mt-2 text-sm text-slate-600">{{ __('To connect one, open its settings, enter this site’s address and choose Connect to Docket, then Allow. Disconnect it in Settings → Security.') }}</p>
                 <ul class="mt-4 space-y-3 text-sm">
                     <li><span class="font-medium text-slate-800">{{ __('Chrome') }}</span> <span class="text-slate-600">— {{ __('In development; not available from the Chrome Web Store yet.') }}</span></li>
                     <li><span class="font-medium text-slate-800">{{ __('Firefox') }}</span> <span class="text-slate-600">— {{ __('In development; not available from Firefox Add-ons yet.') }}</span></li>

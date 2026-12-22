@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ExtensionTokenController;
 use App\Http\Controllers\Api\HighlightNotesController;
 use App\Http\Controllers\Api\ItemController;
 use App\Http\Controllers\EmailInboundController;
@@ -20,7 +21,14 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::post('items', [ItemController::class, 'store'])->name('api.items.store');
     Route::get('highlights/notes', HighlightNotesController::class)->name('api.highlights.notes');
+    Route::delete('extensions/token', [ExtensionTokenController::class, 'destroy'])->name('api.extensions.disconnect');
 });
+
+// A browser extension has no token yet: the one-time code and its PKCE
+// verifier are the credentials.
+Route::post('extensions/token', [ExtensionTokenController::class, 'store'])
+    ->middleware('throttle:10,1,extension-token')
+    ->name('api.extensions.token');
 
 // Email capture: the mail route's intake token is the only credential.
 Route::post('email', EmailInboundController::class)

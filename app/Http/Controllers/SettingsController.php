@@ -10,6 +10,7 @@ use App\Notifications\BackupNotifiable;
 use App\Services\Ai\AiSettings;
 use App\Services\BackupSettings;
 use App\Services\CloudflareBrowserRun;
+use App\Services\DeviceSessions;
 use App\Services\EncryptedSetting;
 use App\Services\Installer;
 use App\Services\MailSettings;
@@ -68,7 +69,10 @@ class SettingsController extends Controller
                 'backupSettings' => app(BackupSettings::class)->status(),
             ],
             SettingsSection::Security => [
-                'tokens' => $request->user()->tokens()->latest()->get(),
+                'tokens' => $request->user()->tokens()->whereNull('client')->latest()->get(),
+                'extensions' => app(DeviceSessions::class)->extensions($request->user()),
+                'webSessions' => app(DeviceSessions::class)->web($request->user(), $request->session()->getId()),
+                'sessionsListable' => app(DeviceSessions::class)->listable(),
                 'passkeys' => $request->user()->passkeys()->latest()->get(),
                 'plainToken' => $request->session()->get('plain_token'),
             ],

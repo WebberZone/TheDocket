@@ -12,24 +12,28 @@ For local testing, build the packages with `./browser-extension/build.sh` and ex
 
 ## Connect your Docket site
 
-1. Sign in to your Docket installation and open **Settings → Security**.
-2. Create a dedicated API token named **Docket browser add-on** and copy it. Docket shows the token once; it stores only a hash.
-3. Open the add-on settings. Enter the base address you use to open your Docket site, such as `https://app.example.com/`, and paste the token. Do not add `/api/items`; the add-on builds that API endpoint automatically.
-4. Read and accept the data-use notice, then save the settings.
-5. Approve the browser's request to access your Docket site.
+1. Open the add-on settings and enter the address you use to open Docket, such as `https://app.example.com/`.
+2. Read and accept the data-use notice, then choose **Connect to Docket**.
+3. Approve the browser's request to access your Docket site.
+4. Docket opens in a tab. Sign in if you are asked, including your authenticator code, and confirm your password. Check what the add-on may do, give this connection a name if you like, and choose **Allow**. **Cancel** grants nothing.
+5. The tab closes and the add-on settings page says it is connected. Keep that page open until it does.
 
-Use HTTPS for your Docket site. HTTP is allowed only for `localhost` and `127.0.0.1` during development. The add-on requests access only to the hostname in the site URL you entered.
+Each browser and browser profile connects separately. The add-on may only save pages; it cannot read your library or change settings. You do not give it your password.
+
+Use HTTPS for your Docket site. HTTP is allowed only for `localhost` and `127.0.0.1` during development. The address you enter must be the one in Docket's `APP_URL`.
+
+You can still create an API token under **Settings → Security** and paste it in under **Use an API token instead**.
 
 ## Save a page
 
 Open an HTTP or HTTPS page and click the Docket toolbar button. The add-on sends that page's URL and title to the configured Docket API. A success message confirms that the link is saved; Docket fetches its readable copy in the background. Choose **Open in Docket** to view the saved item. Clicking again reports that the page is already saved and offers the same link.
 
-Browser settings pages, extension stores and other non-web tabs cannot be saved. If Docket is unavailable, the add-on reports that it could not reach the site; check the site address and connection, then try again. If a token has been revoked, the add-on reports that Docket rejected it. Create a new token in Docket and replace the saved token in add-on settings.
+Browser settings pages, extension stores and other non-web tabs cannot be saved. If Docket is unavailable, the add-on reports that it could not reach the site; check the site address and connection, then try again. If you disconnected it in Docket or revoked its token, the add-on reports that Docket rejected it. Connect again in the add-on settings.
 
-The add-on does not read the page body, cookies, or browsing history. It sends nothing until you click its button, and it sends the request directly to the Docket site you configured. The API token stays in local browser extension storage and is not sent to WebberZone.
+The add-on does not read the page body, cookies, or browsing history. Apart from connecting and disconnecting, it sends nothing until you click its button, and it sends requests directly to the Docket site you configured. Its access token stays in local browser extension storage and is not sent to WebberZone.
 
-## Disconnect or replace a token
+## Disconnect
 
-Open the add-on settings and choose **Disconnect** to remove its stored Docket site URL, token and hostname permission. Then open **Settings → Security** in Docket and revoke the token if you no longer need it. Revoking the token immediately prevents the add-on from saving pages until you configure a new one.
+Choose **Disconnect** in the add-on settings to remove the stored address, token and site permission; a connected add-on also ends its access in Docket. To cut off a browser you no longer have, open **Settings → Security → Devices & sessions** and choose **Disconnect** next to it. A token you pasted in yourself is revoked under **API tokens** instead.
 
 See the [API and integrations guide](/docs/api/) for details about the API endpoint and other integrations.
