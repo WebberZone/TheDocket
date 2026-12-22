@@ -157,4 +157,22 @@ class FollowUpTest extends TestCase
         app(LinkChecker::class)->queue($fine);
         $this->assertTrue($fine->refresh()->link_next_check_at?->lte(now()->addDay()));
     }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_the_offline_copy_is_renewed_when_a_reminder_or_broken_link_changes(): void
+    {
+        $item = Item::factory()->create(['content_html' => '<p>Saved.</p>']);
+        $version = fn (): string => (string) $this->get(route('offline.articles'))->assertOk()->json('items.0.version');
+        $seen = [$version()];
+
+        foreach ([['remind_on' => today()], ['link_broken_at' => now(), 'link_error' => 'HTTP 404'], ['link_error' => 'HTTP 410']] as $change) {
+            $item->forceFill($change)->save();
+            $seen[] = $version();
+        }
+
+        $this->assertCount(4, array_unique($seen));
+        $this->assertNotSame('', $seen[0]);
+    }
 }
