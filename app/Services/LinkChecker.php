@@ -51,7 +51,8 @@ class LinkChecker
      */
     public function queue(Item $item): void
     {
-        $item->forceFill(['link_next_check_at' => now()->addDays((int) config('docket.link_check.interval_days'))])->saveQuietly();
+        // Only a claim: record() sets the real date once there is a result.
+        $item->forceFill(['link_next_check_at' => now()->addDay()])->saveQuietly();
         CheckLink::dispatch($item);
     }
 
@@ -73,6 +74,8 @@ class LinkChecker
 
             // A refusal to a robot says nothing about the page.
             if ($status === null || in_array($status, [401, 403, 408, 429], true)) {
+                $this->skip($item);
+
                 return;
             }
 
@@ -80,12 +83,20 @@ class LinkChecker
                 $error = "The site responded with HTTP {$status}.";
             }
         } catch (UnsafeUrlException) {
+            $this->skip($item);
+
             return;
         } catch (FetchFailedException $e) {
             $error = $e->getMessage();
         }
 
         $this->record($item, $error);
+    }
+
+    // Nothing learnt: soon again while a failure is in doubt, otherwise in a week.
+    private function skip(Item $item): void
+    {
+        $item->forceFill(['link_next_check_at' => now()->addDays($item->link_failures > 0 ? 1 : 7)])->saveQuietly();
     }
 
     // HEAD first; many servers refuse or mishandle it, so any error is asked again with GET.

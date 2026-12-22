@@ -135,4 +135,26 @@ class FollowUpTest extends TestCase
         $this->assertStringContainsString('items_remind_on_index', $plan);
         $this->assertStringContainsString('items_link_broken_at_index', $plan);
     }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_a_check_that_learns_nothing_does_not_put_the_link_off_for_a_month(): void
+    {
+        Http::fake(['*' => Http::response('', 429)]);
+        $unsure = Item::factory()->create();
+        $unsure->forceFill(['link_failures' => 2])->save();
+        $fine = Item::factory()->create();
+
+        app(LinkChecker::class)->check($unsure);
+        app(LinkChecker::class)->check($fine);
+
+        $this->assertSame(2, $unsure->refresh()->link_failures);
+        $this->assertTrue($unsure->link_next_check_at?->lte(now()->addDay()));
+        $this->assertTrue($fine->refresh()->link_next_check_at?->lte(now()->addDays(7)));
+
+        Queue::fake();
+        app(LinkChecker::class)->queue($fine);
+        $this->assertTrue($fine->refresh()->link_next_check_at?->lte(now()->addDay()));
+    }
 }
