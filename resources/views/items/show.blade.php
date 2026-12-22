@@ -224,6 +224,8 @@
                 </div>
             @endif
 
+            @include('items.partials.ai')
+
             @if ($item->pdf_bytes > 0)
                 <p class="mb-6 font-sans">
                     <a href="{{ route('items.pdf', $item) }}" target="_blank" rel="noopener" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Open the PDF') }}</a>

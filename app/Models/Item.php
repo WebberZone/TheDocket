@@ -61,6 +61,10 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $link_broken_at
  * @property string|null $link_error
  * @property Carbon|null $remind_on
+ * @property string|null $ai_summary
+ * @property string|null $ai_summary_hash
+ * @property list<string>|null $ai_tags
+ * @property string|null $ai_tags_hash
  * @property-read Collection<int, Tag> $tags
  * @property-read Collection<int, ReadingList> $readingLists
  */
@@ -177,6 +181,7 @@ class Item extends Model
             'link_checked_at' => 'datetime',
             'link_broken_at' => 'datetime',
             'remind_on' => 'date',
+            'ai_tags' => 'array',
             'status' => ItemStatus::class,
             'source' => ItemSource::class,
             'fetch_status' => FetchStatus::class,

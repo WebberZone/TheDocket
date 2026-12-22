@@ -12,6 +12,7 @@ enum SettingsSection: string
     case Reading = 'reading';
     case Fetching = 'fetching';
     case Screenshots = 'screenshots';
+    case Ai = 'ai';
     case Email = 'email';
     case Backups = 'backups';
     case Security = 'security';
@@ -46,6 +47,7 @@ enum SettingsSection: string
             self::Reading => 'Reading',
             self::Fetching => 'Fetching & images',
             self::Screenshots => 'Screenshots',
+            self::Ai => 'AI',
             self::Email => 'Email',
             self::Backups => 'Backups',
             self::Security => 'Security',
@@ -59,6 +61,7 @@ enum SettingsSection: string
             self::Reading => 'How lists are paged, how reading time is estimated and what is kept for offline reading.',
             self::Fetching => 'How pages are downloaded, how many images are saved with them and how gently imports run.',
             self::Screenshots => 'Optional visual previews captured through Cloudflare Browser Run.',
+            self::Ai => 'Optional summaries and tag suggestions from an AI service, with your own key.',
             self::Email => 'Outgoing email for password resets and backup failure alerts.',
             self::Backups => 'Verified off-site backups to an S3-compatible bucket.',
             self::Security => 'Two-factor authentication and API tokens.',

@@ -91,6 +91,15 @@ return [
         'max_kb' => 2048,
     ],
 
+    'ai' => [
+        'model' => 'claude-opus-5-5',
+        // Characters of the article sent, and tokens the reply may use.
+        'max_input_chars' => 40000,
+        'max_output_tokens' => 4000,
+        'timeout' => 60,
+        'per_day' => 50,
+    ],
+
     'link_check' => [
         'enabled' => false,
         // Links asked about each hour, and how long before a good one is asked again.

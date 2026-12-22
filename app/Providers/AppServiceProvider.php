@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Http\Middleware\RequirePassword;
+use App\Services\Ai\AiProvider;
+use App\Services\Ai\AnthropicProvider;
 use App\Services\BackupSettings;
 use App\Services\Fetching\HostResolver;
 use App\Services\GdWebpEncoder;
@@ -31,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->bind(AiProvider::class, AnthropicProvider::class);
         // Older updaters run the health check with a package manifest that predates Fortify.
         $this->app->register(FortifyPackageProvider::class);
 

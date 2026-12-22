@@ -77,6 +77,8 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   (off by default) to list the ones that stop answering.
 - **Daily digest**: a few unread links on the Dashboard, and optionally one
   email a day. Off by default.
+- **AI (optional)**: summaries and suggested tags on request, with your own
+  Anthropic API key. Off by default; suggested tags wait for your approval.
 - **Pocket import**: upload Pocket's export ZIP (or a CSV from it), or use
   `php artisan docket:import-pocket`. Dates, tags and Inbox/archive status
   are kept; extraction is queued at a gentle rate. Re-running it is safe.

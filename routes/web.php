@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AiController;
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\BulkItemController;
 use App\Http\Controllers\CaptureController;
@@ -173,6 +174,14 @@ Route::middleware('auth')->group(
         Route::post('feeds/import', [FeedController::class, 'import'])->middleware('throttle:10,1,opml')->name('feeds.import');
         Route::delete('feeds/{feed}', [FeedController::class, 'destroy'])->name('feeds.destroy');
 
+        Route::controller(AiController::class)->group(function (): void {
+            Route::middleware('throttle:5,1,ai')->group(function (): void {
+                Route::post('items/{item}/ai/summary', 'summarise')->name('items.ai.summary');
+                Route::post('items/{item}/ai/tags', 'suggest')->name('items.ai.tags');
+            });
+            Route::post('items/{item}/ai/apply', 'apply')->name('items.ai.apply');
+            Route::delete('items/{item}/ai', 'destroy')->name('items.ai.destroy');
+        });
         Route::put('digest', [DigestController::class, 'update'])->name('digest.update');
         Route::get('follow-ups', [FollowUpController::class, 'index'])->name('follow-ups.index');
         Route::put('items/{item}/reminder', [FollowUpController::class, 'remind'])->name('items.remind');
@@ -229,6 +238,8 @@ Route::middleware('auth')->group(
             Route::delete('lists/{list}/feed', [SharingController::class, 'destroyListFeed'])->whereNumber('list')->name('lists.unfeed');
             Route::post('tags/{tag}/feed', [SharingController::class, 'storeTagFeed'])->whereNumber('tag')->name('tags.feed');
             Route::delete('tags/{tag}/feed', [SharingController::class, 'destroyTagFeed'])->whereNumber('tag')->name('tags.unfeed');
+            Route::put('ai', [AiController::class, 'update'])->name('ai.update');
+            Route::delete('ai/key', [AiController::class, 'removeKey'])->name('ai.key.destroy');
             Route::put('kindle', [EpubController::class, 'configure'])->name('kindle.update');
             Route::get('export/opml', [FeedController::class, 'export'])->name('feeds.export');
             Route::get('export/highlights', [HighlightExportController::class, 'all'])->name('export.highlights');

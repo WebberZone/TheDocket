@@ -7,6 +7,7 @@ use App\Http\Requests\BackupSettingsRequest;
 use App\Http\Requests\MailSettingsRequest;
 use App\Http\Requests\SettingsRequest;
 use App\Notifications\BackupNotifiable;
+use App\Services\Ai\AiSettings;
 use App\Services\BackupSettings;
 use App\Services\CloudflareBrowserRun;
 use App\Services\EncryptedSetting;
@@ -51,6 +52,9 @@ class SettingsController extends Controller
             SettingsSection::Screenshots => [
                 'settings' => $this->settings,
                 'cloudflareTokenConfigured' => app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token') !== null,
+            ],
+            SettingsSection::Ai => [
+                'ai' => app(AiSettings::class),
             ],
             SettingsSection::Email => [
                 'mailSettings' => app(MailSettings::class)->form(),

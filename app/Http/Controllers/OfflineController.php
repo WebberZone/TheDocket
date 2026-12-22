@@ -67,6 +67,8 @@ class OfflineController extends Controller
             $item->remind_on?->toDateString(),
             $item->link_broken_at?->format('U.u'),
             $item->link_error,
+            $item->ai_summary,
+            $item->ai_tags,
             $item->fetched_at?->format('U.u'),
             $item->screenshot_path,
             $item->screenshot_status,

@@ -140,6 +140,25 @@ class SafeHttpClient
     }
 
     /**
+     * POST a body to an API, vetted like get(). Redirects are not followed,
+     * and error statuses are returned for the caller to explain.
+     *
+     * @since 0.22.0
+     *
+     * @param  array<string, string>  $headers  which may hold credentials
+     *
+     * @throws FetchFailedException
+     */
+    public function post(string $url, string $body, #[\SensitiveParameter] array $headers, int $maxBytes, int $timeout): FetchedResponse
+    {
+        [$host, $port, $address] = $this->vet($url);
+        $response = $this->send($url, $host, $port, $address, 'application/json', $maxBytes, $timeout, $headers, 'POST', $body);
+        [$contentType, $charset] = $this->parseContentType($response->header('Content-Type'));
+
+        return new FetchedResponse(url: $url, status: $response->status(), contentType: $contentType, charset: $charset, body: $this->body($response, $maxBytes));
+    }
+
+    /**
      * Check the URL's scheme and that every address its host resolves to
      * is public. Returns the host, port and the vetted address to pin.
      *
@@ -178,7 +197,7 @@ class SafeHttpClient
      *
      * @throws FetchFailedException
      */
-    protected function send(string $url, string $host, int $port, string $address, string $accept, int $maxBytes, int $timeout, array $headers = [], string $method = 'GET'): Response
+    protected function send(string $url, string $host, int $port, string $address, string $accept, int $maxBytes, int $timeout, #[\SensitiveParameter] array $headers = [], string $method = 'GET', ?string $body = null): Response
     {
         $pinned = str_contains($address, ':') ? "[{$address}]" : $address;
 
@@ -198,7 +217,7 @@ class SafeHttpClient
         });
 
         try {
-            return Http::withHeaders([
+            $request = Http::withHeaders([
                 'User-Agent' => (string) config('docket.fetch.user_agent'),
                 'Accept' => $accept,
                 'Accept-Language' => 'en-GB,en;q=0.9,*;q=0.5',
@@ -219,8 +238,9 @@ class SafeHttpClient
                         // A HEAD declares a length but sends nothing.
                         return $tooLarge = ($method !== 'HEAD' && $expected > $maxBytes) || $downloaded > $maxBytes;
                     },
-                ])
-                ->send($method, $url);
+                ]);
+
+            return ($body === null ? $request : $request->withBody($body, 'application/json'))->send($method, $url);
         } catch (ConnectionException|TransferException $e) {
             if ($tooLarge) {
                 throw new ResponseTooLargeException($this->tooLargeMessage($maxBytes), $maxBytes);
