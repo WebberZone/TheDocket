@@ -51,21 +51,31 @@ class NotionSync
                 }
             }
 
-            // A refusal of one article must not hold up the ones after it.
-            try {
-                foreach ($changed as $highlight) {
+            // A refusal must not hold up other highlights or later articles.
+            foreach ($changed as $highlight) {
+                try {
                     $sent += $this->update($highlight);
-                }
+                } catch (SyncException $e) {
+                    if (! $e->concernsOneArticle()) {
+                        throw $e;
+                    }
 
-                if ($new !== []) {
-                    $sent += $this->append($item, $new);
+                    $refused++;
                 }
-            } catch (SyncException $e) {
-                if (! $e->concernsOneArticle()) {
-                    throw $e;
-                }
+            }
 
-                $refused++;
+            if ($new !== []) {
+                try {
+                    [$added, $rejected] = $this->append($item, $new);
+                    $sent += $added;
+                    $refused += $rejected;
+                } catch (SyncException $e) {
+                    if (! $e->concernsOneArticle()) {
+                        throw $e;
+                    }
+
+                    $refused++;
+                }
             }
 
             if (time() >= $deadline) {
@@ -98,8 +108,9 @@ class NotionSync
 
     /**
      * @param  list<Highlight>  $highlights
+     * @return array{0: int, 1: int} highlights sent and refused
      */
-    private function append(Item $item, array $highlights): int
+    private function append(Item $item, array $highlights): array
     {
         $page = $item->getAttribute('notion_page_id') ?? $this->createPage($item);
         $batches = [[]];
@@ -119,30 +130,59 @@ class NotionSync
         }
 
         $sent = 0;
+        $refused = 0;
 
         foreach ($batches as $batch) {
             try {
-                $reply = $this->send('PATCH', 'blocks/'.$page.'/children', ['children' => array_column($batch, 1)]);
+                $this->appendBatch($item, $page, $batch);
+                $sent += count($batch);
             } catch (SyncException $e) {
-                if ($e->status === 404) {
-                    // The page is gone: make a new one next time.
-                    DB::table('items')->where('id', $item->id)->update(['notion_page_id' => null]);
-                    DB::table('highlights')->where('item_id', $item->id)->update(['notion_block_id' => null, 'notion_hash' => null]);
+                if ($e->status !== 400) {
+                    throw $e;
                 }
 
-                throw $e;
-            }
+                // One bad highlight refuses the batch: send them singly.
+                foreach ($batch as $one) {
+                    try {
+                        $this->appendBatch($item, $page, [$one]);
+                        $sent++;
+                    } catch (SyncException $single) {
+                        if ($single->status !== 400) {
+                            throw $single;
+                        }
 
-            foreach ($batch as $index => [$highlight]) {
-                DB::table('highlights')->where('id', $highlight->id)->update([
-                    'notion_block_id' => $this->id($reply['results'][$index]['id'] ?? null),
-                    'notion_hash' => $this->hash($highlight),
-                ]);
-                $sent++;
+                        $refused++;
+                    }
+                }
             }
         }
 
-        return $sent;
+        return [$sent, $refused];
+    }
+
+    /**
+     * @param  list<array{0: Highlight, 1: array<string, mixed>}>  $batch
+     */
+    private function appendBatch(Item $item, string $page, array $batch): void
+    {
+        try {
+            $reply = $this->send('PATCH', 'blocks/'.$page.'/children', ['children' => array_column($batch, 1)]);
+        } catch (SyncException $e) {
+            if ($e->status === 404) {
+                // The page is gone: make a new one next time.
+                DB::table('items')->where('id', $item->id)->update(['notion_page_id' => null]);
+                DB::table('highlights')->where('item_id', $item->id)->update(['notion_block_id' => null, 'notion_hash' => null]);
+            }
+
+            throw $e;
+        }
+
+        foreach ($batch as $index => [$highlight]) {
+            DB::table('highlights')->where('id', $highlight->id)->update([
+                'notion_block_id' => $this->id($reply['results'][$index]['id'] ?? null),
+                'notion_hash' => $this->hash($highlight),
+            ]);
+        }
     }
 
     private function createPage(Item $item): string

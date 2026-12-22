@@ -213,4 +213,48 @@ class HighlightSyncTest extends TestCase
         $this->put('/sync', ['notion' => '1', 'notion_parent' => str_repeat('b', 32)]);
         $this->assertNull($highlight->refresh()->getAttribute('notion_block_id'));
     }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_a_refused_edit_does_not_hold_back_new_highlights(): void
+    {
+        $id = 'aaaaaaaa-0000-0000-0000-000000000001';
+        $old = $this->highlight();
+        DB::table('items')->update(['notion_page_id' => $id]);
+        Http::fake([
+            'api.notion.com/v1/blocks/*/children' => Http::response(['results' => [['id' => $id]]]),
+            'api.notion.com/v1/blocks/*' => Http::response([], 400),
+        ]);
+        $this->turnOn('notion');
+        DB::table('items')->update(['notion_page_id' => $id]);
+        DB::table('highlights')->update(['notion_block_id' => $id, 'notion_hash' => 'stale']);
+        $new = $old->item->highlights()->create(['quote' => 'Later words']);
+
+        SyncHighlights::dispatchSync();
+
+        $this->assertSame($id, $new->refresh()->getAttribute('notion_block_id'));
+        $this->assertStringContainsString('1 sent, 1 refused.', (string) app(SyncSettings::class)->lastResult('notion'));
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_a_refused_notion_batch_is_sent_one_at_a_time(): void
+    {
+        $id = 'aaaaaaaa-0000-0000-0000-000000000001';
+        Http::fake([
+            'api.notion.com/v1/pages' => Http::response(['id' => $id]),
+            'api.notion.com/v1/blocks/*' => Http::sequence()->push([], 400)->push([], 400)->push(['results' => [['id' => $id]]]),
+        ]);
+        $bad = $this->highlight();
+        $good = $bad->item->highlights()->create(['quote' => 'Good words']);
+        $this->turnOn('notion');
+
+        SyncHighlights::dispatchSync();
+
+        $this->assertNull($bad->refresh()->getAttribute('notion_block_id'));
+        $this->assertSame($id, $good->refresh()->getAttribute('notion_block_id'));
+        $this->assertStringContainsString('1 sent, 1 refused.', (string) app(SyncSettings::class)->lastResult('notion'));
+    }
 }
