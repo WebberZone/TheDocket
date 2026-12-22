@@ -45,8 +45,8 @@ class SyncHighlights implements ShouldQueue
             }
 
             try {
-                $sent = $sync->run(time() + 110);
-                $settings->record($service, "{$sent} sent.");
+                [$sent, $refused] = $sync->run(time() + 110);
+                $settings->record($service, $refused === 0 ? "{$sent} sent." : "{$sent} sent, {$refused} refused.");
             } catch (SyncException $e) {
                 $settings->record($service, $e->getMessage());
             }

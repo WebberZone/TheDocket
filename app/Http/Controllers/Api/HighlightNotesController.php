@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Item;
 use App\Services\HighlightsMarkdown;
-use App\Services\Sync\SyncSettings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * Highlights as one Markdown note per article, for the script that writes
@@ -18,6 +18,8 @@ use Illuminate\Support\Str;
  */
 class HighlightNotesController extends Controller
 {
+    public const ABILITY = 'highlights:read';
+
     private const PAGE = 100;
 
     /**
@@ -25,9 +27,11 @@ class HighlightNotesController extends Controller
      *
      * @since 0.22.0
      */
-    public function __invoke(Request $request, HighlightsMarkdown $markdown, SyncSettings $settings): JsonResponse
+    public function __invoke(Request $request, HighlightsMarkdown $markdown): JsonResponse
     {
-        abort_unless($settings->obsidian(), 404);
+        // The ability must be named: '*', which older tokens hold, is not enough.
+        $token = $request->user()?->currentAccessToken();
+        abort_unless($token instanceof PersonalAccessToken && in_array(self::ABILITY, $token->abilities ?? [], true), 403, 'This token may not read highlights.');
 
         $items = Item::query()->withoutBodies()->has('highlights')->with('highlights')
             ->where('items.id', '>', $request->integer('after'))->orderBy('items.id')->limit(self::PAGE)->get();

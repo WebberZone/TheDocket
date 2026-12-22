@@ -14,12 +14,12 @@
                     </label>
                     <x-input-label for="{{ $service }}_token" :value="__(':service token', ['service' => $name])" />
                     <x-text-input id="{{ $service }}_token" name="{{ $service }}_token" type="password" autocomplete="off" class="block w-full" />
-                    <p class="text-sm text-slate-600">{{ $sync->token($service) === null ? __('No token is stored.') : __('A token is stored, encrypted. Leave blank to keep it.') }}</p>
+                    <p class="text-sm text-slate-600">{{ $sync->token($service) === null ? __('No token is stored.') : __('A token is stored, encrypted. Leave blank to keep it.') }} @if ($service === 'readwise'){{ __('A different token sends every highlight again.') }}@endif</p>
                     <x-input-error :messages="$errors->get($service.'_token')" />
                     @if ($service === 'notion')
                         <x-input-label for="notion_parent" :value="__('Notion page to put articles under')" />
                         <x-text-input id="notion_parent" name="notion_parent" type="text" class="block w-full" :value="old('notion_parent', $sync->notionParent())" />
-                        <p class="text-sm text-slate-600">{{ __('Create an internal integration in Notion, share this page with it, then paste the page link here.') }}</p>
+                        <p class="text-sm text-slate-600">{{ __('Create an internal integration in Notion, share this page with it, then paste the page link here. Changing this page sends every highlight again.') }}</p>
                         <x-input-error :messages="$errors->get('notion_parent')" />
                     @endif
                     @if ($sync->lastResult($service) !== null)
@@ -27,15 +27,11 @@
                     @endif
                 </fieldset>
             @endforeach
-            <fieldset class="space-y-2">
-                <label class="flex items-center gap-2 text-sm font-medium">
-                    <input type="checkbox" name="obsidian" value="1" class="rounded border-slate-300" @checked($sync->obsidian())>
-                    {{ __('Let the Obsidian script read highlights') }}
-                </label>
-                <p class="text-sm text-slate-600">{{ __('Obsidian keeps its notes on your computer, so run clients/obsidian-sync.mjs there with an API token from Settings, Security. While this is on, any of your API tokens can read your highlights.') }}</p>
-            </fieldset>
             <x-primary-button>{{ __('Save') }}</x-primary-button>
         </form>
+
+        <h3 class="mt-6 text-sm font-medium text-slate-900">{{ __('Obsidian') }}</h3>
+        <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ __('Obsidian keeps its notes on your computer, so run clients/obsidian-sync.mjs there, with an API token from Settings, Security that has "Can read highlights" ticked.') }}</p>
 
         <div class="mt-4 flex flex-wrap gap-4">
             @if ($sync->enabled('readwise') || $sync->enabled('notion'))

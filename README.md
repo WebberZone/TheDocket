@@ -80,9 +80,9 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **AI (optional)**: summaries and suggested tags on request, with your own
   Anthropic API key. Off by default; suggested tags wait for your approval.
 - **Highlight sync (optional)**: Readwise and Notion from the server, with your
-  own tokens. For Obsidian, turn it on under Settings, Sync, then run
-  `clients/obsidian-sync.mjs` on the computer that holds your vault. It writes one
-  note per article and rewrites those notes on each run.
+  own tokens. For Obsidian, create an API token with "Can read highlights", then
+  run `clients/obsidian-sync.mjs` on the computer that holds your vault. It writes
+  one note per article and rewrites those notes on each run.
 - **Pocket import**: upload Pocket's export ZIP (or a CSV from it), or use
   `php artisan docket:import-pocket`. Dates, tags and Inbox/archive status
   are kept; extraction is queued at a gentle rate. Re-running it is safe.

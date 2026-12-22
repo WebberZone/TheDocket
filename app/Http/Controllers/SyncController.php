@@ -25,7 +25,6 @@ class SyncController extends Controller
         $data = $request->validate([
             'readwise' => ['nullable', 'boolean'],
             'notion' => ['nullable', 'boolean'],
-            'obsidian' => ['nullable', 'boolean'],
             'notion_parent' => ['nullable', 'string', 'max:2048'],
             'readwise_token' => $token,
             'notion_token' => $token,
@@ -44,7 +43,7 @@ class SyncController extends Controller
         }
 
         $settings->save(
-            ['readwise' => $request->boolean('readwise'), 'notion' => $request->boolean('notion'), 'obsidian' => $request->boolean('obsidian'), 'notion_parent' => $parent],
+            ['readwise' => $request->boolean('readwise'), 'notion' => $request->boolean('notion'), 'notion_parent' => $parent],
             ['readwise' => $data['readwise_token'] ?? null, 'notion' => $data['notion_token'] ?? null],
         );
 

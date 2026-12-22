@@ -30,13 +30,14 @@ class NotionSync
     /**
      * @since 0.22.0
      *
-     * @return int how many were sent
+     * @return array{0: int, 1: int} highlights sent, and articles or highlights Notion refused
      *
      * @throws SyncException
      */
-    public function run(int $deadline): int
+    public function run(int $deadline): array
     {
         $sent = 0;
+        $refused = 0;
 
         foreach (Item::query()->withoutBodies()->has('highlights')->with('highlights')->lazyById(50, 'items.id', 'id') as $item) {
             $new = [];
@@ -50,12 +51,21 @@ class NotionSync
                 }
             }
 
-            foreach ($changed as $highlight) {
-                $sent += $this->update($highlight);
-            }
+            // A refusal of one article must not hold up the ones after it.
+            try {
+                foreach ($changed as $highlight) {
+                    $sent += $this->update($highlight);
+                }
 
-            if ($new !== []) {
-                $sent += $this->append($item, $new);
+                if ($new !== []) {
+                    $sent += $this->append($item, $new);
+                }
+            } catch (SyncException $e) {
+                if (! $e->concernsOneArticle()) {
+                    throw $e;
+                }
+
+                $refused++;
             }
 
             if (time() >= $deadline) {
@@ -63,7 +73,7 @@ class NotionSync
             }
         }
 
-        return $sent;
+        return [$sent, $refused];
     }
 
     private function update(Highlight $highlight): int
@@ -141,11 +151,15 @@ class NotionSync
         $link = $url !== null && mb_strlen($url) <= self::PIECE
             ? [['object' => 'block', 'type' => 'bookmark', 'bookmark' => ['url' => $url]]]
             : [];
-        $reply = $this->send('POST', 'pages', [
-            'parent' => ['page_id' => $this->settings->notionParent()],
-            'properties' => ['title' => ['title' => [['type' => 'text', 'text' => ['content' => mb_substr($item->displayTitle(), 0, self::PIECE)]]]]],
-            'children' => $link,
-        ]);
+        try {
+            $reply = $this->send('POST', 'pages', [
+                'parent' => ['page_id' => $this->settings->notionParent()],
+                'properties' => ['title' => ['title' => [['type' => 'text', 'text' => ['content' => mb_substr($item->displayTitle(), 0, self::PIECE)]]]]],
+                'children' => $link,
+            ]);
+        } catch (SyncException $e) {
+            throw $e->status === 404 ? new SyncException($e->getMessage()) : $e;
+        }
         $page = $this->id($reply['id'] ?? null);
         DB::table('items')->where('id', $item->id)->update(['notion_page_id' => $page]);
 

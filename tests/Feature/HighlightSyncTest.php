@@ -10,7 +10,9 @@ use App\Models\User;
 use App\Services\Sync\SyncSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 /**
@@ -56,7 +58,6 @@ class HighlightSyncTest extends TestCase
         $this->highlight();
 
         SyncHighlights::dispatchSync();
-        $this->getJson('/api/highlights/notes')->assertNotFound();
 
         Http::assertNothingSent();
     }
@@ -129,19 +130,87 @@ class HighlightSyncTest extends TestCase
     /**
      * @since 0.22.0
      */
-    public function test_the_obsidian_notes_need_a_token_and_leave_out_the_trash(): void
+    public function test_the_obsidian_notes_need_a_token_that_may_read_them(): void
     {
+        Queue::fake();
         $kept = $this->highlight();
         $this->highlight()->item->delete();
-        $this->put('/sync', ['obsidian' => '1']);
+        $this->post(route('tokens.store'), ['name' => 'vault', 'read_highlights' => '1']);
+        $token = (string) session('plain_token');
+        $old = User::query()->firstOrFail()->createToken('old')->plainTextToken;
         $this->app['auth']->forgetGuards();
 
         $this->getJson('/api/highlights/notes')->assertUnauthorized();
-        $token = User::query()->firstOrFail()->createToken('vault')->plainTextToken;
+        $this->withToken($old)->getJson('/api/highlights/notes')->assertForbidden();
+        $this->withToken($old)->postJson('/api/items', ['url' => 'https://example.com/a'])->assertCreated();
+        $this->app['auth']->forgetGuards();
 
         $this->withToken($token)->getJson('/api/highlights/notes')->assertOk()
             ->assertJsonCount(1, 'notes')
             ->assertJsonPath('notes.0.file', "A B testing (docket-{$kept->item_id}).md")
             ->assertJsonPath('next', null);
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_one_refused_article_does_not_hold_up_the_rest(): void
+    {
+        $page = 'aaaaaaaa-0000-0000-0000-000000000001';
+        Http::fake([
+            'api.notion.com/v1/pages' => Http::sequence()->push([], 400)->push(['id' => $page])->push([], 400),
+            'api.notion.com/v1/blocks/*' => Http::response(['results' => [['id' => $page]]]),
+        ]);
+        $this->highlight();
+        $second = $this->highlight();
+        $this->turnOn('notion');
+
+        SyncHighlights::dispatchSync();
+
+        $this->assertNotNull($second->refresh()->getAttribute('notion_block_id'));
+        $this->assertStringContainsString('1 sent, 1 refused.', (string) app(SyncSettings::class)->lastResult('notion'));
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_a_refused_readwise_batch_is_sent_one_at_a_time(): void
+    {
+        Http::fake(['readwise.io/*' => Http::sequence()->push([], 400)->push([], 400)->push([])]);
+        $this->highlight();
+        $this->highlight();
+        $this->turnOn('readwise');
+
+        SyncHighlights::dispatchSync();
+
+        Http::assertSentCount(3);
+        $this->assertStringContainsString('1 sent, 1 refused.', (string) app(SyncSettings::class)->lastResult('readwise'));
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_a_new_account_or_parent_page_gets_everything_again(): void
+    {
+        Http::fake(['readwise.io/*' => Http::response([])]);
+        $highlight = $this->highlight();
+        $this->turnOn('readwise');
+        SyncHighlights::dispatchSync();
+
+        $this->delete('/sync/token', ['service' => 'readwise']);
+        $this->turnOn('readwise');
+        SyncHighlights::dispatchSync();
+        Http::assertSentCount(1);
+
+        $this->put('/sync', ['readwise' => '1', 'readwise_token' => 'another']);
+        SyncHighlights::dispatchSync();
+        Http::assertSentCount(2);
+
+        $this->turnOn('notion');
+        DB::table('highlights')->update(['notion_block_id' => 'kept']);
+        $this->put('/sync', ['notion' => '1', 'notion_token' => 'rotated', 'notion_parent' => self::PAGE]);
+        $this->assertSame('kept', $highlight->refresh()->getAttribute('notion_block_id'));
+        $this->put('/sync', ['notion' => '1', 'notion_parent' => str_repeat('b', 32)]);
+        $this->assertNull($highlight->refresh()->getAttribute('notion_block_id'));
     }
 }

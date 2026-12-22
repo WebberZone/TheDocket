@@ -6,8 +6,9 @@ use App\Models\Highlight;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Send highlights to Readwise. Readwise ignores a highlight it already has,
- * and highlight_url lets it update one that changed.
+ * Send highlights to Readwise. Readwise ignores a highlight it already has.
+ * Each carries a stable highlight_url; its API documents that new text sent
+ * under the same one updates it, and says nothing about a changed note.
  *
  * @since 0.22.0
  */
@@ -20,16 +21,17 @@ class ReadwiseSync
     /**
      * @since 0.22.0
      *
-     * @return int how many were sent
+     * @return array{0: int, 1: int} highlights sent and refused
      *
      * @throws SyncException
      */
-    public function run(int $deadline): int
+    public function run(int $deadline): array
     {
         $token = (string) $this->settings->token('readwise');
         $sent = 0;
+        $refused = 0;
 
-        Highlight::query()->whereHas('item')->with('item')->chunkById(100, function ($highlights) use ($token, $deadline, &$sent): bool {
+        Highlight::query()->whereHas('item')->with(['item' => fn ($query) => $query->withoutBodies()])->chunkById(100, function ($highlights) use ($token, $deadline, &$sent, &$refused): bool {
             $batch = [];
             $hashes = [];
 
@@ -44,19 +46,47 @@ class ReadwiseSync
             }
 
             if ($batch !== []) {
-                $this->api->send('Readwise', 'POST', self::URL, ['Authorization' => 'Token '.$token], ['highlights' => $batch]);
+                try {
+                    $this->post($token, $batch, $hashes);
+                    $sent += count($batch);
+                } catch (SyncException $e) {
+                    if ($e->status !== 400) {
+                        throw $e;
+                    }
 
-                foreach ($hashes as $id => $hash) {
-                    DB::table('highlights')->where('id', $id)->update(['readwise_hash' => $hash]);
+                    // One bad highlight refuses the batch: send them singly.
+                    foreach (array_keys($hashes) as $index => $id) {
+                        try {
+                            $this->post($token, [$batch[$index]], [$id => $hashes[$id]]);
+                            $sent++;
+                        } catch (SyncException $single) {
+                            if ($single->status !== 400) {
+                                throw $single;
+                            }
+
+                            $refused++;
+                        }
+                    }
                 }
-
-                $sent += count($batch);
             }
 
             return time() < $deadline;
         });
 
-        return $sent;
+        return [$sent, $refused];
+    }
+
+    /**
+     * @param  list<array<string, string>>  $batch
+     * @param  array<int, string>  $hashes  by highlight ID, in the batch's order
+     */
+    private function post(#[\SensitiveParameter] string $token, array $batch, array $hashes): void
+    {
+        $this->api->send('Readwise', 'POST', self::URL, ['Authorization' => 'Token '.$token], ['highlights' => $batch]);
+
+        foreach ($hashes as $id => $hash) {
+            DB::table('highlights')->where('id', $id)->update(['readwise_hash' => $hash]);
+        }
     }
 
     /**

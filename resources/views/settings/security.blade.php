@@ -68,6 +68,10 @@
                         <x-text-input id="token_name" name="name" type="text" class="mt-1 block w-full"
                             placeholder="{{ __('e.g. Research script') }}" required maxlength="100" />
                     </div>
+                    <label class="flex w-full items-center gap-2 text-sm">
+                        <input type="checkbox" name="read_highlights" value="1" class="rounded border-slate-300">
+                        {{ __('Can read highlights (for the Obsidian script)') }}
+                    </label>
                     <x-primary-button>{{ __('Create token') }}</x-primary-button>
                 </form>
                 <x-input-error class="mt-2" :messages="$errors->get('name')" />
@@ -80,7 +84,7 @@
                                     <span class="font-medium text-slate-900">{{ $token->name }}</span>
                                     <span class="ml-2 text-slate-500">
                                         {{ __('created :date', ['date' => $token->created_at?->format('j M Y')]) }},
-                                        {{ $token->last_used_at ? __('last used :when', ['when' => $token->last_used_at->diffForHumans()]) : __('never used') }}
+                                        {{ $token->last_used_at ? __('last used :when', ['when' => $token->last_used_at->diffForHumans()]) : __('never used') }}@if (in_array('highlights:read', $token->abilities ?? [], true)), {{ __('can read highlights') }}@endif
                                     </span>
                                 </div>
                                 <form method="post" action="{{ route('tokens.destroy', $token->id) }}"

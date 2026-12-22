@@ -15,4 +15,15 @@ class SyncException extends RuntimeException
     {
         parent::__construct($message);
     }
+
+    /**
+     * The service refused this content or has lost this page; others may
+     * still go through.
+     *
+     * @since 0.22.0
+     */
+    public function concernsOneArticle(): bool
+    {
+        return in_array($this->status, [400, 404], true);
+    }
 }

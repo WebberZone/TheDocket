@@ -25,7 +25,7 @@ export async function sync({ url, token, folder, request = fetch }) {
         });
 
         if (!response.ok) {
-            throw new Error(`The Docket answered ${response.status}. Check the address, the token, and that Obsidian is turned on under Settings, Sync.`);
+            throw new Error(`The Docket answered ${response.status}. Check the address, and that the token has "Can read highlights" ticked.`);
         }
 
         const { notes, next } = await response.json();
