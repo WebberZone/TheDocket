@@ -51,6 +51,8 @@
         $navigation = array_values(array_filter($navigation, static fn (array $item): bool => $item['route'] !== 'status'));
     }
 
+    $navigation = app(\App\Services\Hooks::class)->filter('docket.navigation', $navigation);
+
     $readerRoute = request()->routeIs('items.show') && $currentItem
         ? ($currentItem->isArchived() ? 'items.archive' : 'items.index')
         : null;

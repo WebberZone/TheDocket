@@ -18,6 +18,8 @@
                     @include('profile.partials.update-password-form')
                 </div>
             </div>
+
+            @php(app(\App\Services\Hooks::class)->action('docket.profile.sections', Auth::user()))
         </div>
     </div>
 </x-app-layout>

@@ -31,6 +31,7 @@
             @endisset
 
             <main id="main-content" tabindex="-1">
+                @php(app(\App\Services\Hooks::class)->action('docket.layout.notices'))
                 {{-- Every-page warning only when backups would silently
                      rot: without an off-site bucket configured, the
                      Settings page carries the notice instead. --}}

@@ -34,6 +34,7 @@ CI (`.github/workflows/ci.yml`) runs Pint `--test`, PHPStan and the test suite o
 - **Fetch dispatch**: single-item fetches go through `App\Services\FetchDispatcher` — sync queue → inline; heartbeat healthy → queued; stale over HTTP → `dispatchAfterResponse`; console → `dispatchSync`. Bulk work (the Pocket import, `docket:refetch`, bulk "Fetch again") bypasses it and always needs a working queue.
 - **Warning banner**: the every-page warning only shows when the scheduler is stale AND off-site backups are configured; the Settings and Import pages carry the notices otherwise.
 - **Offline**: `public/sw.js` syncs from `OfflineController` (`/offline/articles`).
+- **Hooks**: `App\Services\Hooks` is a WordPress-style filters and actions registry (container singleton) for add-on packages. Hook points: filter `docket.navigation` (`app-navigation`), actions `docket.layout.notices` (inside `<main>`) and `docket.profile.sections` (profile page, receives the user). Callbacks that echo HTML must escape it; the registry is one shared instance from its first resolution. See the README.
 - **Search**: external-content FTS5 table `items_fts` kept in sync by triggers; always build MATCH strings with `Item::ftsQuery()`.
 
 ## Invariants — do not break

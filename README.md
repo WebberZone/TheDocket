@@ -525,6 +525,39 @@ use `tests/Fixtures/article.html`.
 Config lives in `config/docket.php` (env vars use the `DOCKET_` prefix);
 the knobs on the Settings page override it from the database.
 
+### Filters and actions
+
+An add-on package can extend the interface through `App\Services\Hooks`, a
+WordPress-style registry that is one shared instance from its first use. A lower priority runs first
+(default 10), callbacks with the same priority run in the order added, and a
+hook with no callbacks leaves the page exactly as it was. A provider can
+register callbacks in `register()` or `boot()`.
+
+| Hook | Kind | Arguments | Where |
+| --- | --- | --- | --- |
+| `docket.navigation` | filter | the navigation array | Sidebar and mobile menu, after hosted-mode filtering. Each item is `['route', 'pattern', 'label', 'icon']`, plus an optional `count`; `route` must be a named route. |
+| `docket.layout.notices` | action | none | Top of `<main>`, above the status and error messages. Echo your own escaped HTML. |
+| `docket.profile.sections` | action | the signed-in `User` | Profile page, after the password card. Echo your own escaped HTML. |
+
+```php
+use App\Models\User;
+use App\Services\Hooks;
+
+public function boot(Hooks $hooks): void
+{
+    $hooks->addFilter('docket.navigation', function (array $navigation): array {
+        $navigation[] = ['route' => 'billing.index', 'pattern' => ['billing.*'], 'label' => 'Billing',
+            'icon' => 'M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z'];
+
+        return $navigation;
+    });
+
+    $hooks->addAction('docket.profile.sections', function (User $user): void {
+        echo '<p>'.e($user->name).'</p>';
+    });
+}
+```
+
 ## Not in version 1
 
 A wallabag-compatible API, RSS feeds, and multiple users.

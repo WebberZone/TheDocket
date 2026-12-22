@@ -48,7 +48,7 @@ use Illuminate\Support\Facades\Schedule;
 
 $installed = is_file(rtrim((string) config('docket.install.state_path'), DIRECTORY_SEPARATOR).DIRECTORY_SEPARATOR.'installed');
 
-Schedule::call(fn () => app(SchedulerHeartbeat::class)->beat())->everyMinute();
+Schedule::call(fn () => app(SchedulerHeartbeat::class)->beat())->name('docket:heartbeat')->everyMinute();
 
 if ($installed) {
     if (config('docket.queue.via_scheduler') && app()->runningInConsole()) {
