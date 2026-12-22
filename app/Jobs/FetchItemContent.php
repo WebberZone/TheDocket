@@ -15,6 +15,7 @@ use App\Services\HtmlSanitiser;
 use App\Services\ImageLocaliser;
 use App\Services\MediaIndex;
 use App\Services\PageCopies\PageCopies;
+use App\Services\Pdf\PdfText;
 use App\Services\Pdfs;
 use App\Services\Rules;
 use App\Services\ScreenshotDispatcher;
@@ -275,6 +276,9 @@ class FetchItemContent implements ShouldQueue
             'word_count' => $words,
             'reading_time' => $words > 0 ? (int) max(1, ceil($words / $wordsPerMinute)) : 0,
             'lead_image_path' => $leadImage,
+            // Any text here is no longer the PDF's.
+            'pdf_text_hash' => null,
+            'pdf_text_note' => null,
             'fetch_status' => FetchStatus::Fetched,
             'fetch_error' => null,
             'fetched_at' => now(),
@@ -316,7 +320,7 @@ class FetchItemContent implements ShouldQueue
     }
 
     /**
-     * The link is a PDF: keep the file. Its text is not read.
+     * The link is a PDF: keep the file, and read its text afterwards.
      *
      * @since 0.22.0
      */
@@ -336,8 +340,11 @@ class FetchItemContent implements ShouldQueue
             $item->title = mb_substr(mb_scrub($name), 0, 1000);
         }
 
-        $item->forceFill(['fetch_status' => FetchStatus::NoArticle, 'fetch_error' => null, 'fetched_at' => now()])->save();
+        // The same file again keeps the text already read from it.
+        $read = $item->pdf_text_hash === $item->pdf_hash && $item->hasArticle();
+        $item->forceFill(['fetch_status' => $read ? FetchStatus::Fetched : FetchStatus::NoArticle, 'fetch_error' => null, 'fetched_at' => now()])->save();
         $this->applyTitleRules($item);
+        app(PdfText::class)->dispatch($item);
     }
 
     protected function recordFailure(string $message): void

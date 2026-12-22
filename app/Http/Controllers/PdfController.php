@@ -6,6 +6,7 @@ use App\Enums\FetchStatus;
 use App\Enums\ItemSource;
 use App\Exceptions\UsageLimitReached;
 use App\Models\Item;
+use App\Services\Pdf\PdfText;
 use App\Services\Pdfs;
 use App\Services\Rules;
 use App\Services\Usage;
@@ -87,6 +88,7 @@ class PdfController extends Controller
         }
 
         $rules->apply($item);
+        app(PdfText::class)->dispatch($item);
 
         return redirect()->route('items.show', $item)->with('status', 'PDF saved to your Inbox.');
     }

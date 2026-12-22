@@ -36,6 +36,9 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $screenshot_at
  * @property string|null $content_html
  * @property string|null $content_text
+ * @property string|null $pdf_hash
+ * @property string|null $pdf_text_hash
+ * @property string|null $pdf_text_note
  * @property int $word_count
  * @property int $reading_time
  * @property string|null $language

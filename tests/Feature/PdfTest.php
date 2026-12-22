@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Enums\FetchStatus;
+use App\Jobs\ExtractPdfText;
+use App\Jobs\FetchItemContent;
+use App\Jobs\SavePageCopy;
 use App\Models\Item;
 use App\Models\User;
 use App\Services\Exporter;
@@ -60,7 +63,9 @@ class PdfTest extends TestCase
         $this->assertSame(self::PDF, $response->streamedContent());
         $this->get(route('items.show', $item))->assertSee('Open the PDF')->assertDontSee('pdf.invalid')->assertDontSee('Open the original');
         $this->post(route('items.page.store', $item))->assertNotFound();
-        Queue::assertNothingPushed();
+        Queue::assertNotPushed(FetchItemContent::class);
+        Queue::assertNotPushed(SavePageCopy::class);
+        Queue::assertPushed(ExtractPdfText::class);
 
         $item->forceDelete();
         Storage::disk('local')->assertMissing(Pdfs::path($item));

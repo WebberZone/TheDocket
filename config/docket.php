@@ -127,6 +127,15 @@ return [
     'pdf' => [
         // Largest PDF uploaded or fetched, in kilobytes (20 MB).
         'max_kb' => 20480,
+        // Path to pdftotext; unset looks for it, blank turns it off.
+        'pdftotext' => env('DOCKET_PDFTOTEXT'),
+        // Use the PHP parser (needs the GD extension) when there is no pdftotext.
+        'php_parser' => true,
+        // Limits on reading one file's text, and the characters kept.
+        'max_pages' => 1500,
+        'timeout' => 30,
+        'memory_limit' => '256M',
+        'max_chars' => 1000000,
     ],
 
     'epub' => [

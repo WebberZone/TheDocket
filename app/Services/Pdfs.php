@@ -6,7 +6,7 @@ use App\Models\Item;
 use Illuminate\Support\Facades\Storage;
 
 /**
- * PDF files kept with their items. The text inside is not read.
+ * PDF files kept with their items.
  *
  * @since 0.22.0
  */
@@ -45,7 +45,14 @@ class Pdfs
         }
 
         Storage::disk(Item::disk())->put(self::path($item), $contents);
-        $item->forceFill(['pdf_bytes' => strlen($contents)])->save();
+        $hash = hash('sha256', $contents);
+
+        // Text read from the file being replaced goes with it. Highlights stay.
+        if ($item->pdf_text_hash !== null && $item->pdf_text_hash !== $hash) {
+            $item->forceFill(['content_html' => null, 'content_text' => null, 'word_count' => 0, 'reading_time' => 0, 'excerpt' => null, 'pdf_text_note' => null]);
+        }
+
+        $item->forceFill(['pdf_bytes' => strlen($contents), 'pdf_hash' => $hash])->save();
 
         return true;
     }

@@ -3,12 +3,14 @@
 namespace Tests\Feature;
 
 use App\Contracts\LibraryResolver;
+use App\Jobs\ExtractPdfText;
 use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\User;
 use App\Services\InstallationResetter;
 use App\Services\ItemSaver;
 use App\Services\Libraries;
+use App\Services\Pdfs;
 use App\Services\SchedulerHeartbeat;
 use App\Services\Trash;
 use App\Services\Usage;
@@ -17,12 +19,14 @@ use App\Support\UsageLimits;
 use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
+use Illuminate\Process\PendingProcess;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Process;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Storage;
@@ -170,6 +174,33 @@ class LibraryResolverTest extends TestCase
         }
     }
 
+    public function test_pdf_text_is_read_in_the_library_that_saved_the_file(): void
+    {
+        config(['docket.pdf.pdftotext' => '/usr/bin/pdftotext']);
+        Process::fake(function (PendingProcess $process) {
+            $command = (array) $process->command;
+            file_put_contents((string) end($command), 'Beta words');
+
+            return Process::result();
+        });
+        $this->libraries()->use($this->beta);
+        $item = Item::factory()->create(['url' => 'https://pdf.invalid/a', 'normalized_url' => 'https://pdf.invalid/a', 'content_html' => null, 'content_text' => null]);
+        app(Pdfs::class)->store($item, '%PDF-1.4 beta');
+        ExtractPdfText::dispatch($item);
+        $this->libraries()->use(null);
+
+        Artisan::call('queue:work', ['--stop-when-empty' => true, '--sleep' => 0]);
+
+        $this->assertSame(0, DB::connection('sqlite')->table('failed_jobs')->count());
+        $this->libraries()->use($this->beta);
+        $this->assertSame('Beta words', $item->refresh()->content_text);
+        $this->libraries()->use($this->alpha);
+        $this->assertSame(0, Item::query()->count());
+    }
+
+    /**
+     * @since 0.22.0
+     */
     public function test_a_job_for_a_missing_library_is_dropped(): void
     {
         $this->libraries()->use($this->beta);

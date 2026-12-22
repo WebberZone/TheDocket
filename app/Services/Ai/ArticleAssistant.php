@@ -42,7 +42,7 @@ class ArticleAssistant
      */
     public function offers(Item $item): bool
     {
-        return $this->settings->enabled() && ! $item->hasNoPage() && trim((string) $item->content_text) !== '';
+        return $this->settings->enabled() && ! $item->isEmailArticle() && trim((string) $item->content_text) !== '';
     }
 
     /**

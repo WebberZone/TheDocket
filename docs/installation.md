@@ -11,6 +11,7 @@ Docket runs on your own PHP server and stores its library in SQLite. The easiest
 - PHP 8.3 or later with `pdo_sqlite` and SQLite FTS5, `mbstring`, `fileinfo`, `dom`, `xml`, `curl`, and `zip`.
 - A web server such as Nginx or Apache, configured to serve the app's `public/` directory.
 - A writable `storage/` directory and a cron facility, or a host that supports Docket's web-cron URL.
+- `pdftotext` or PHP's `gd` extension is optional and lets Docket read the text of PDFs. Without either, PDFs still save and open.
 - `intl` is recommended for consistent international-domain handling. It converts non-ASCII domain names to their standard IDN form when Docket compares URLs; without it, visually identical Unicode and punycode hostnames may not de-duplicate as the same link. It is not required to install Docket.
 
 ## Install from a release ZIP

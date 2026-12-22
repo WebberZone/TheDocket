@@ -67,7 +67,9 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **PDFs**: upload one (up to 20 MB, subject to PHP's upload limit) or save a
   link to one, and open it in your browser. A link is kept up to 20 MB when its
   address ends `.pdf`, and otherwise up to the page size limit in Settings
-  (5 MB by default). Their text is not searched yet.
+  (5 MB by default). Where the server can read their text, you can search,
+  highlight and listen to it. Scans have no text, and Arabic may come out in the
+  wrong order.
 - **E-books**: download an article, list or tag as EPUB (up to 100 articles),
   or email it to your `@kindle.com` address. Sending needs outgoing email.
 - **Public lists**: give a list an unlisted read-only page of titles and

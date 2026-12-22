@@ -57,6 +57,20 @@ Adding and editing highlights needs a connection. An offline copy shows the high
 
 To take them to a notes app, choose **Download as Markdown** below an article, or **Download highlights as Markdown** on **Import & export** for one file with every article.
 
+## Reading PDFs
+
+Docket reads the text of a PDF after saving it. You can then search, highlight and listen to the text, and **Open the PDF** shows the file itself. If there is no text, the page says why.
+
+These are limits of reading PDFs:
+
+- Scanned pages without a text layer have no searchable text.
+- Arabic text may come out in the wrong order, so search and highlighting may not work for it.
+- Text quality depends on the program that made the PDF.
+- Text needs either `pdftotext` or PHP's GD extension. Without them PDFs still save and open.
+- Very large or password-protected files are not read, and only the first million characters of a long one are kept.
+
+`pdftotext` is found automatically. Set `DOCKET_PDFTOTEXT` in `.env` to its path if it is somewhere unusual.
+
 ## Listen to an article
 
 Choose **Listen** above an article to have it read aloud. You can pause, stop, and change the speed or voice. Docket remembers your place in each article in that browser.

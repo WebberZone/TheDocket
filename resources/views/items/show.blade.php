@@ -265,6 +265,12 @@
                 </div>
             @endif
 
+            @if ($item->pdf_bytes > 0 && $item->pdf_text_note !== null)
+                <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status">{{ $item->pdf_text_note }}</p>
+            @elseif ($item->pdf_bytes > 0 && ! $item->hasArticle() && $item->pdf_hash !== $item->pdf_text_hash)
+                <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status">{{ __('The text of this PDF is being read. Reload this page in about a minute.') }}</p>
+            @endif
+
             @if ($item->hasArticle())
                 @if ($item->refreshFailed())
                     <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status">
