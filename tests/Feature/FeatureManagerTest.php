@@ -69,9 +69,9 @@ class FeatureManagerTest extends TestCase
         $cases = [
             [Feature::Feeds, ['feeds.index', 'feeds.store', 'feeds.import', 'feeds.destroy', 'feeds.export'], 'feeds.index', null],
             [Feature::EmailCapture, ['email.index', 'email.save', 'email.dismiss', 'email.configure', 'email.token', 'email.senders.store', 'email.senders.destroy', 'email.inbound'], 'email.index', ['/settings/reading', ':email.index']],
-            [Feature::Rules, ['rules.index', 'rules.store', 'rules.apply', 'rules.destroy'], 'rules.index', null],
-            [Feature::SavedViews, ['saved-views.index', 'saved-views.store', 'saved-views.edit', 'saved-views.show', 'saved-views.update', 'saved-views.destroy'], 'saved-views.index', null],
-            [Feature::Reminders, ['follow-ups.index', 'items.remind', 'items.unremind'], 'follow-ups.index', ['article', 'name="remind_on"']],
+            [Feature::Rules, ['rules.store', 'rules.apply', 'rules.destroy'], null, ['/settings/reading', 'settings/rules']],
+            [Feature::SavedViews, ['saved-views.index', 'saved-views.store', 'saved-views.edit', 'saved-views.show', 'saved-views.update', 'saved-views.destroy'], null, ['/unread', 'Save this view']],
+            [Feature::Reminders, ['reminders.index', 'items.remind', 'items.unremind'], 'reminders.index', ['article', 'name="remind_on"']],
             [Feature::LinkChecks, ['broken-links.index', 'items.check-link'], 'broken-links.index', ['article', 'stopped answering']],
             [Feature::Pdfs, ['pdfs.store', 'items.pdf'], null, ['/capture', ':pdfs.store']],
             [Feature::PageCopies, ['items.page', 'items.page.store', 'items.page.destroy'], null, ['article', 'Keep a copy']],

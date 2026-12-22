@@ -8,15 +8,4 @@
             <span class="rounded-full bg-slate-800 px-2 text-xs font-semibold text-slate-300">{{ $item['count'] }}</span>
         @endif
     </x-sidebar-link>
-    @if (! empty($item['children']))
-        <ul>
-            @foreach ($item['children'] as $child)
-                <li>
-                    <x-sidebar-link :href="route($child['route'], $child['parameters'] ?? [])" :active="$child['active'] ?? false" class="py-0.5">
-                        <span class="ml-8 min-w-0 flex-1 truncate text-[13px]">{{ $child['label'] }}</span>
-                    </x-sidebar-link>
-                </li>
-            @endforeach
-        </ul>
-    @endif
 </li>

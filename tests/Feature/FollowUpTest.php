@@ -11,6 +11,7 @@ use App\Services\Settings;
 use App\Support\UsageLimits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -112,10 +113,34 @@ class FollowUpTest extends TestCase
 
         $this->put(route('items.remind', $item), ['remind_on' => now()->subDay()->toDateString()])->assertSessionHasErrors('remind_on');
         $this->put(route('items.remind', $item), ['remind_on' => today()->toDateString()])->assertSessionHasNoErrors();
-        $this->get('/follow-ups')->assertSee('Read later')->assertSee('Due');
-        $this->get(route('items.show', $item))->assertSee('Remove reminder');
+        $this->get('/reminders')->assertSee('Read later')->assertSee('Due');
+        $this->get(route('items.show', $item))->assertSee('Clear reminder');
+        $this->get('/unread')->assertSee('Clear reminder');
         $this->delete(route('items.unremind', $item));
         $this->assertNull($item->refresh()->remind_on);
+    }
+
+    /**
+     * The ready choices are worked out on the day they are pressed.
+     *
+     * @since 0.23.0
+     */
+    public function test_the_ready_reminder_choices_count_from_today(): void
+    {
+        $item = Item::factory()->create();
+
+        // 2026-12-23 is a Wednesday, 26 a Saturday and 27 a Sunday.
+        foreach ([
+            ['2026-12-23', 'tomorrow', '2026-12-24'],
+            ['2026-12-23', 'weekend', '2026-12-26'],
+            ['2026-12-26', 'weekend', '2026-12-27'],
+            ['2026-12-27', 'weekend', '2027-01-02'],
+            ['2026-12-23', 'next-week', '2026-12-28'],
+        ] as [$today, $when, $expected]) {
+            $this->travelTo(Carbon::parse($today.' 12:00'));
+            $this->put(route('items.remind', $item), ['when' => $when])->assertSessionHasNoErrors();
+            $this->assertSame($expected, $item->refresh()->remind_on?->toDateString(), "{$when} on {$today}");
+        }
     }
 
     /**

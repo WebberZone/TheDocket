@@ -15,8 +15,9 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   bookmarklet and share sheet ask for confirmation. The [browser add-on](docs/browser-add-ons.md)
   saves in one click. Chrome and Firefox builds are available for local
   testing while store listings are pending.
-- **Saved views** keep library filters and sort order together. A view of
-  Inbox articles of ten minutes or less updates automatically.
+- **Saved views** keep a search, its filters and sort order under a name. Open
+  or save one from **Views** beside the search box.
+- **List or grid**: every list of links can be shown either way.
 - **Devices and sessions**: connect the browser add-on by approving it on your
   own site, and end any sign-in or connection from Settings.
 - **Passkeys** (optional): sign in with your fingerprint, face, device PIN or
@@ -66,7 +67,8 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Feeds**: follow RSS and Atom feeds and have new entries saved to your
   Inbox. Docket checks each about once an hour (up to 100 feeds, 20 new
   entries per check), and imports and exports OPML. It needs the scheduler.
-- **Rules**: tag or file links automatically by domain, title or address.
+- **Rules** (under **Settings → Rules**): tag or file links automatically by
+  domain, title or address.
 - **Page copies** (optional): keep the original page as one file, with its
   styles and images, shown sandboxed so nothing in it can run.
 - **PDFs**: upload one (up to 20 MB, subject to PHP's upload limit) or save a
@@ -80,7 +82,8 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Public lists**: give a list an unlisted read-only page of titles and
   original links. Lists and tags can also have an unlisted RSS feed. Turn
   either off at any time.
-- **Reminders**: come back to a link on a chosen day.
+- **Reminders**: the bell on any link brings it back tomorrow, at the weekend,
+  next week or on a chosen date.
 - **Broken links** (optional): check saved links now and then and list the ones
   that stop answering.
 - **Features**: turn off any part you do not use under **Settings → Features**.

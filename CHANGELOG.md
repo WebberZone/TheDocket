@@ -12,10 +12,17 @@ notes: the release workflow extracts a version's section from it
 - Add filters and actions (`App\Services\Hooks`) so an add-on package can add menu items, notices above the page and sections on the Profile page. Nothing changes without one.
 - Add **Settings → Features**: turn off the parts of Docket you do not use. Nothing is deleted.
 - Add icons and colours to the menu, page headings and Dashboard, and a due-reminders card on the Dashboard.
+- Add a **Remind me** bell to every link and to the reader, with Tomorrow, This weekend, Next week and Pick a date.
+- Add a grid view to Inbox, Archive, Favorites, tags, lists, saved views and search. Each browser remembers its choice.
+- Add a **Views** menu beside search, with **Save this view**. A view can now hold Favorites or a list.
 
 ### Changed
 
-- Group the menu into **Library**, **Add to Docket** and **Manage**, with up to five saved views underneath **Saved views**.
+- Group the menu into **Library**, **Add to Docket** and **Manage**. Saved views leave the menu for the **Views** menu on each list.
+- Group **Settings** into Reading, Saving, Connections and System. Rules, email capture setup and the Kindle address move there.
+- Show only waiting messages on the **Email capture** page.
+- Put Docket updates first on the **Tools** page.
+- Use switches, not checkboxes, for highlight services, the digest email and keyboard shortcuts.
 - Split **Follow-ups** into **Reminders** and **Broken links**.
 - Switch link checks, page copies, screenshots, AI and email capture on and off under **Settings → Features** instead of on their own pages. While link checks or page copies are off, **Check again** and **Keep a copy** are hidden too.
 - The `docket.navigation` filter now receives grouped items, and `icon` is the name of a bundled icon.

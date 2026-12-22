@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-page-header :area="\App\Enums\Area::Reminders" :title="__('Reminders')" :description="__('Reading reminders you have set.')" />
+        <x-page-header :area="\App\Enums\Area::Reminders" :title="__('Reminders')" :description="__('Links to come back to.')" />
     </x-slot>
 
     <div class="py-8">
@@ -21,7 +21,7 @@
                             </form>
                         </li>
                     @empty
-                        <li class="py-3 text-slate-600">{{ __('No reminders. Set one from an article.') }}</li>
+                        <li class="py-3 text-slate-600">{{ __('No reminders. Use the bell on any link to set one.') }}</li>
                     @endforelse
                 </ul>
             </section>

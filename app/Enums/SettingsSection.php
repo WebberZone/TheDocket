@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Services\Epub\Kindle;
 use App\Services\Features;
 
 /**
@@ -15,12 +16,30 @@ enum SettingsSection: string
     case Features = 'features';
     case Fetching = 'fetching';
     case Screenshots = 'screenshots';
+    case Rules = 'rules';
+    case EmailCapture = 'email-capture';
     case Ai = 'ai';
     case Sync = 'sync';
+    case Kindle = 'kindle';
     case Email = 'email';
     case Backups = 'backups';
     case Security = 'security';
     case Server = 'server';
+
+    /**
+     * The heading it sits under in the list of sections.
+     *
+     * @since 0.23.0
+     */
+    public function group(): string
+    {
+        return match ($this) {
+            self::Reading, self::Features => 'Reading',
+            self::Fetching, self::Screenshots, self::Rules, self::EmailCapture => 'Saving',
+            self::Ai, self::Sync, self::Kindle => 'Connections',
+            self::Email, self::Backups, self::Security, self::Server => 'System',
+        };
+    }
 
     /**
      * The tabs this install offers: hosted mode drops the ones that belong
@@ -49,6 +68,11 @@ enum SettingsSection: string
             return false;
         }
 
+        // A hosted library only has Kindle sending once the service turns it on.
+        if ($this === self::Kindle && ! app(Kindle::class)->available()) {
+            return false;
+        }
+
         $feature = $this->feature();
 
         return $feature === null || ($features ?? app(Features::class))->enabled($feature);
@@ -63,6 +87,9 @@ enum SettingsSection: string
     {
         return match ($this) {
             self::Screenshots => Feature::Screenshots,
+            self::Rules => Feature::Rules,
+            self::EmailCapture => Feature::EmailCapture,
+            self::Kindle => Feature::Epub,
             self::Ai => Feature::Ai,
             self::Sync => Feature::HighlightSync,
             default => null,
@@ -76,6 +103,9 @@ enum SettingsSection: string
             self::Features => 'Features',
             self::Fetching => 'Fetching & images',
             self::Screenshots => 'Screenshots',
+            self::Rules => 'Rules',
+            self::EmailCapture => 'Email capture',
+            self::Kindle => 'Kindle',
             self::Ai => 'AI',
             self::Sync => 'Sync',
             self::Email => 'Email',
@@ -91,6 +121,9 @@ enum SettingsSection: string
             self::Features => 'Turn parts of Docket on or off.',
             self::Reading => 'How lists are paged, how reading time is estimated and what is kept for offline reading.',
             self::Fetching => 'How pages are downloaded, how many images are saved with them and how gently imports run.',
+            self::Rules => 'Tag and list new links automatically.',
+            self::EmailCapture => 'The address, token and senders for saving by email.',
+            self::Kindle => 'Where books are sent.',
             self::Screenshots => 'Optional visual previews captured through Cloudflare Browser Run.',
             self::Ai => 'Optional summaries and tag suggestions from an AI service, with your own key.',
             self::Sync => 'Send highlights to Readwise, Notion or Obsidian.',

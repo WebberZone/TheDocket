@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-page-header :area="\App\Enums\Area::BrokenLinks" :title="__('Broken links')" :description="__('Saved links whose page has stopped answering.')" />
+        <x-page-header :area="\App\Enums\Area::BrokenLinks" :title="__('Broken links')" :description="__('Docket asks each saved page now and then whether it still answers.')" />
     </x-slot>
 
     <div class="py-8">
@@ -17,6 +17,11 @@
                             <form method="post" action="{{ route('items.check-link', $item) }}">
                                 @csrf
                                 <button type="submit" class="text-slate-600 underline underline-offset-2">{{ __('Check again') }}</button>
+                            </form>
+                            <form method="post" action="{{ route('items.destroy', $item) }}">
+                                @csrf
+                                @method('delete')
+                                <button type="submit" class="text-red-700 underline underline-offset-2">{{ __('Delete') }}</button>
                             </form>
                         </li>
                     @empty

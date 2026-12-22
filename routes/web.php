@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\ApiTokenController;
+use App\Http\Controllers\BrokenLinkController;
 use App\Http\Controllers\BulkItemController;
 use App\Http\Controllers\CaptureController;
 use App\Http\Controllers\DashboardController;
@@ -13,7 +14,6 @@ use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ExtensionConnectionController;
 use App\Http\Controllers\FeatureController;
 use App\Http\Controllers\FeedController;
-use App\Http\Controllers\FollowUpController;
 use App\Http\Controllers\HighlightController;
 use App\Http\Controllers\HighlightExportController;
 use App\Http\Controllers\ImportController;
@@ -21,6 +21,7 @@ use App\Http\Controllers\ItemController;
 use App\Http\Controllers\ItemImageController;
 use App\Http\Controllers\ItemImageManagementController;
 use App\Http\Controllers\ItemStateController;
+use App\Http\Controllers\LayoutController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\MediaDeletionController;
 use App\Http\Controllers\MediaOptimizationController;
@@ -29,6 +30,7 @@ use App\Http\Controllers\PageCopyController;
 use App\Http\Controllers\PdfController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReadingListController;
+use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\RuleController;
 use App\Http\Controllers\SaveController;
 use App\Http\Controllers\SavedViewController;
@@ -51,6 +53,7 @@ Route::middleware('auth')->group(
         Route::post('media/optimise/all', [MediaOptimizationController::class, 'store'])->name('media.optimize.all')->middleware('feature:media');
         Route::post('media/optimise/retry', [MediaOptimizationController::class, 'store'])->name('media.optimize.retry')->middleware('feature:media');
         Route::post('media/remove', MediaDeletionController::class)->name('media.destroy')->middleware('feature:media');
+        Route::post('layout', LayoutController::class)->name('layout.update');
         Route::get('capture', CaptureController::class)->name('capture.index');
         Route::get('downloads/Share to Docket.shortcut', [CaptureController::class, 'download'])->name('capture.shortcut.download');
         Route::get('status', StatusController::class)->name('status')->middleware('self-hosted');
@@ -188,13 +191,12 @@ Route::middleware('auth')->group(
         });
         Route::post('sync', [SyncController::class, 'now'])->middleware('throttle:3,1,sync')->name('sync.now')->middleware('feature:highlight-sync');
         Route::put('digest', [DigestController::class, 'update'])->name('digest.update')->middleware('feature:digest');
-        Route::get('follow-ups', [FollowUpController::class, 'index'])->name('follow-ups.index')->middleware('feature:reminders');
-        Route::get('broken-links', [FollowUpController::class, 'broken'])->name('broken-links.index')->middleware('feature:link-checks');
-        Route::put('items/{item}/reminder', [FollowUpController::class, 'remind'])->name('items.remind')->middleware('feature:reminders');
-        Route::delete('items/{item}/reminder', [FollowUpController::class, 'clear'])->name('items.unremind')->middleware('feature:reminders');
-        Route::post('items/{item}/check-link', [FollowUpController::class, 'recheck'])->middleware('throttle:20,1,check-link')->name('items.check-link')->middleware('feature:link-checks');
+        Route::get('reminders', [ReminderController::class, 'index'])->name('reminders.index')->middleware('feature:reminders');
+        Route::get('broken-links', [BrokenLinkController::class, 'index'])->name('broken-links.index')->middleware('feature:link-checks');
+        Route::put('items/{item}/reminder', [ReminderController::class, 'store'])->name('items.remind')->middleware('feature:reminders');
+        Route::delete('items/{item}/reminder', [ReminderController::class, 'destroy'])->name('items.unremind')->middleware('feature:reminders');
+        Route::post('items/{item}/check-link', [BrokenLinkController::class, 'recheck'])->middleware('throttle:20,1,check-link')->name('items.check-link')->middleware('feature:link-checks');
 
-        Route::get('rules', [RuleController::class, 'index'])->name('rules.index')->middleware('feature:rules');
         Route::post('rules', [RuleController::class, 'store'])->name('rules.store')->middleware('feature:rules');
         Route::post('rules/{rule}/apply', [RuleController::class, 'apply'])->middleware('throttle:10,1,rules')->name('rules.apply')->middleware('feature:rules');
         Route::delete('rules/{rule}', [RuleController::class, 'destroy'])->name('rules.destroy')->middleware('feature:rules');

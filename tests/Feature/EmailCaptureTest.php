@@ -424,4 +424,21 @@ class EmailCaptureTest extends TestCase
         $this->assertSame(0, EmailCapture::query()->count());
         $this->deliver($this->mail('x', ['Authentication-Results: mx.other.test; dmarc=fail'], id: 'other'))->assertCreated();
     }
+
+    /**
+     * Setup lives in Settings; the menu page is only the queue.
+     *
+     * @since 0.23.0
+     */
+    public function test_set_up_is_in_settings_and_returns_there(): void
+    {
+        $this->actingAs(User::factory()->create())->withSession(['auth.password_confirmed_at' => time()]);
+        $setUp = route('settings.show', 'email-capture');
+
+        $this->get('/email-capture')->assertSee($setUp)->assertDontSee(route('email.token'));
+        $this->post(route('email.token'))->assertRedirect($setUp)->assertSessionHas('email_token');
+        $this->get($setUp)->assertSee('id="email-token"', false)->assertSee(route('email.token'));
+        $this->post(route('email.senders.store'), ['address' => 'me@example.com'])->assertRedirect($setUp);
+        $this->post(route('email.configure'), ['address' => 'save@inbox.example.net'])->assertRedirect($setUp);
+    }
 }

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Feature;
 use App\Enums\FetchStatus;
 use App\Jobs\ExtractPdfText;
 use App\Jobs\FetchItemContent;
@@ -9,6 +10,7 @@ use App\Jobs\SavePageCopy;
 use App\Models\Item;
 use App\Models\User;
 use App\Services\Exporter;
+use App\Services\Features;
 use App\Services\ItemSaver;
 use App\Services\Pdfs;
 use App\Services\Settings;
@@ -88,6 +90,24 @@ class PdfTest extends TestCase
         $this->assertSame(FetchStatus::NoArticle, $item->fetch_status);
         $this->assertSame('Annual report', $item->title);
         $this->assertGreaterThan(2048, $item->pdf_bytes);
+        Storage::disk('local')->assertExists(Pdfs::path($item));
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_a_link_saved_while_pdfs_are_off_keeps_the_file_when_fetched_again(): void
+    {
+        Http::fake(['*' => Http::response(self::PDF, 200, ['Content-Type' => 'application/pdf'])]);
+        app(Features::class)->set(Feature::Pdfs, false);
+        $item = app(ItemSaver::class)->save('https://example.com/report.pdf')->item->refresh();
+        $this->assertSame(0, (int) $item->pdf_bytes);
+
+        app(Features::class)->set(Feature::Pdfs, true);
+        $this->get(route('items.show', $item))->assertSee(route('items.retry', $item));
+        $this->post(route('items.retry', $item))->assertRedirect();
+
+        $this->assertGreaterThan(0, $item->refresh()->pdf_bytes);
         Storage::disk('local')->assertExists(Pdfs::path($item));
     }
 

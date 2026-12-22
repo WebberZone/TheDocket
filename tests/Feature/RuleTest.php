@@ -71,7 +71,7 @@ class RuleTest extends TestCase
         $this->post(route('rules.apply', $rule))->assertSessionHas('status', 'Applied to 1 saved link.');
         $this->assertSame(['old'], $item->tags()->pluck('name')->all());
         $this->assertSame([], $trashed->tags()->pluck('name')->all());
-        $this->get('/rules')->assertOk()->assertSee('example.com');
+        $this->get(route('settings.show', 'rules'))->assertOk()->assertSee('example.com');
 
         $path = (string) tempnam(sys_get_temp_dir(), 'rows');
         $rows = new ImportRows($path);
@@ -107,5 +107,29 @@ class RuleTest extends TestCase
         Rule::query()->create(['field' => 'title', 'value' => 'x', 'tag' => 't']);
         app(InstallationResetter::class)->resetContent();
         $this->assertSame(0, Rule::query()->count());
+    }
+
+    /**
+     * An example link fills in the form; a malformed one is ignored.
+     *
+     * @since 0.23.0
+     */
+    public function test_an_example_fills_in_the_rule_form(): void
+    {
+        $this->get(route('settings.show', ['section' => 'rules', 'field' => 'domain', 'value' => 'youtube.com', 'tag' => 'video']))
+            ->assertSee('value="youtube.com"', false)->assertSee('value="video"', false);
+        $this->get('/settings/rules?value[]=a')->assertOk();
+    }
+
+    /**
+     * The message after an action shows on the settings tab it returns to.
+     *
+     * @since 0.23.0
+     */
+    public function test_adding_a_rule_reports_back_on_the_settings_tab(): void
+    {
+        $this->from(route('settings.show', 'rules'))->followingRedirects()
+            ->post('/rules', ['field' => 'domain', 'value' => 'example.com', 'tag' => 'x'])
+            ->assertOk()->assertSee('Rule added.');
     }
 }

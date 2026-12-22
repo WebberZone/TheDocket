@@ -1,0 +1,124 @@
+@php
+    $failed = $item->fetch_status === \App\Enums\FetchStatus::Failed;
+    // fetched_at is only set by a successful fetch, so a failed item that
+    // has one still has its saved copy (lists don't load article bodies).
+    $refreshFailed = $failed && $item->fetched_at !== null;
+    $pending = $item->fetch_status === \App\Enums\FetchStatus::Pending;
+    $noArticle = $item->fetch_status === \App\Enums\FetchStatus::NoArticle;
+@endphp
+<a href="{{ route('items.show', $item) }}" data-shortcut-open class="block font-semibold text-slate-900 hover:text-teal-800">
+    {{ $item->displayTitle() }}
+</a>
+
+<div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
+    <span>{{ $item->site_name ?: $item->host() }}</span>
+    @if ($item->reading_time > 0)
+        <span aria-hidden="true">·</span>
+        <span>{{ trans_choice(':count min|:count min', $item->reading_time) }}</span>
+    @endif
+    <span aria-hidden="true">·</span>
+    <time datetime="{{ $item->added_at?->toIso8601String() }}" title="{{ $item->added_at?->format('j F Y, H:i') }}">
+        {{ $item->added_at?->diffForHumans() }}
+    </time>
+    @if ($item->read_progress > 0.02 && $item->read_progress < 0.98)
+        <span aria-hidden="true">·</span>
+        <span>{{ __(':percent% read', ['percent' => (int) round($item->read_progress * 100)]) }}</span>
+    @endif
+    @if ($pending)
+        <span class="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600">{{ __('Fetching…') }}</span>
+    @elseif ($failed)
+        <span class="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-800" title="{{ $item->fetch_error }}">
+            {{ $refreshFailed ? __('Refresh failed') : __('Could not fetch') }}
+        </span>
+    @elseif ($noArticle)
+        <span class="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600">{{ __('Link only') }}</span>
+    @endif
+    @if ($item->isArchived())
+        <span class="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600">{{ __('Archived') }}</span>
+    @endif
+    @if ($remindersOn && $item->remind_on !== null)
+        <span class="inline-flex items-center gap-1 rounded bg-orange-50 px-1.5 py-0.5 font-medium text-orange-800">
+            <x-icon name="bell" class="h-3.5 w-3.5" />
+            <span class="sr-only">{{ __('Reminder:') }}</span>
+            <time datetime="{{ $item->remind_on->toDateString() }}">{{ $item->remind_on->isToday() ? __('Today') : $item->remind_on->format('M j') }}</time>
+            <form method="post" action="{{ route('items.unremind', $item) }}" class="flex">
+                @csrf
+                @method('delete')
+                <button type="submit" class="cursor-pointer rounded hover:text-orange-950" title="{{ __('Clear reminder') }}">
+                    <x-icon name="x-mark" class="h-3.5 w-3.5" /><span class="sr-only">{{ __('Clear reminder') }}</span>
+                </button>
+            </form>
+        </span>
+    @endif
+</div>
+
+@if ($item->excerpt)
+    <p class="mt-2 line-clamp-2 text-sm text-slate-600">{{ $item->excerpt }}</p>
+@endif
+
+@if ($failed && $item->fetch_error)
+    <p class="mt-2 text-sm text-amber-800">{{ $refreshFailed ? __('Your saved copy is still available.') : __('Your link is saved.') }} {{ $item->fetch_error }}</p>
+@endif
+
+@if ($item->tags->isNotEmpty())
+    <div class="mt-2 flex flex-wrap gap-1.5">
+        @foreach ($item->tags as $tag)
+            <a href="{{ route('items.tagged', $tag) }}"
+                class="inline-flex min-h-6 items-center rounded-full bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-800 hover:bg-teal-100">{{ $tag->name }}</a>
+        @endforeach
+    </div>
+@endif
+
+<div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+    @if ($remindersOn)
+        <x-remind-menu :item="$item" class="text-slate-600" />
+    @endif
+
+    @if ($item->isArchived())
+        <form method="post" action="{{ route('items.archive.destroy', $item) }}" data-shortcut="archive">
+            @csrf
+            @method('delete')
+            <button type="submit" class="min-h-8 px-1 text-slate-600 hover:text-teal-800">{{ __('Move to Inbox') }}</button>
+        </form>
+    @else
+        <form method="post" action="{{ route('items.archive.store', $item) }}" data-shortcut="archive">
+            @csrf
+            <button type="submit" class="min-h-8 px-1 text-slate-600 hover:text-teal-800">{{ __('Archive this') }}</button>
+        </form>
+    @endif
+
+    <form method="post" action="{{ $item->is_favourite ? route('items.favourite.destroy', $item) : route('items.favourite.store', $item) }}" data-shortcut="favourite">
+        @csrf
+        @if ($item->is_favourite)
+            @method('delete')
+        @endif
+        <button type="submit" class="min-h-8 px-1 {{ $item->is_favourite ? 'text-amber-600' : 'text-slate-600' }} hover:text-teal-800"
+            aria-pressed="{{ $item->is_favourite ? 'true' : 'false' }}">
+            {{ $item->is_favourite ? __('★ Favourite') : __('☆ Favourite') }}
+        </button>
+    </form>
+
+    @if ($failed)
+        @if (! $refreshFailed)
+            <form method="post" action="{{ route('items.keep-link', $item) }}">
+                @csrf
+                <button type="submit" class="min-h-8 px-1 text-slate-600 hover:text-teal-800">{{ __('Keep as link') }}</button>
+            </form>
+        @endif
+        <form method="post" action="{{ route('items.retry', $item) }}">
+            @csrf
+            <button type="submit" class="min-h-8 px-1 text-slate-600 hover:text-teal-800">{{ __('Try again') }}</button>
+        </form>
+    @endif
+
+    @unless ($item->hasNoPage())
+        <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer"
+            class="inline-flex min-h-8 items-center px-1 text-slate-600 hover:text-teal-800">{{ __('Original') }} ↗</a>
+    @endunless
+
+    <form method="post" action="{{ route('items.destroy', $item) }}" data-shortcut="delete">
+        @csrf
+        @method('delete')
+        <button type="submit" class="min-h-8 px-1 text-slate-600 hover:text-red-700">{{ __('Delete') }}</button>
+    </form>
+</div>

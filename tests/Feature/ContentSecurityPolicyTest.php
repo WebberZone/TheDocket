@@ -107,7 +107,7 @@ class ContentSecurityPolicyTest extends TestCase
 
         $pages = [
             '/', '/archive', '/favourites', '/search?q=the', '/tags', "/tags/{$tag->id}",
-            "/items/{$item->id}", '/import', '/settings/reading', '/settings/features', '/follow-ups', '/broken-links', '/settings/fetching', '/settings/screenshots', '/settings/email', '/settings/backups', '/settings/security', '/settings/server', '/tools', '/profile',
+            "/items/{$item->id}", '/import', '/settings/reading', '/settings/features', '/reminders', '/settings/rules', '/settings/email-capture', '/broken-links', '/settings/fetching', '/settings/screenshots', '/settings/email', '/settings/backups', '/settings/security', '/settings/server', '/tools', '/profile',
             '/save?url='.urlencode('https://example.com/new'),
         ];
 

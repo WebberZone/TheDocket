@@ -1,0 +1,15 @@
+<x-settings-layout :section="$section">
+    <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+        <p class="text-sm text-slate-600">{{ __('In your Amazon account, add the address Docket sends from to the approved senders.') }}</p>
+        <form method="post" action="{{ route('kindle.update') }}" class="mt-4 flex flex-wrap items-end gap-3">
+            @csrf
+            @method('put')
+            <div>
+                <x-input-label for="kindle_email" :value="__('Your @kindle.com address')" />
+                <x-text-input id="kindle_email" name="kindle_email" type="email" class="mt-1 block w-72 max-w-full" :value="old('kindle_email', $kindle->address())" />
+            </div>
+            <x-primary-button>{{ __('Save') }}</x-primary-button>
+        </form>
+        <x-input-error class="mt-2" :messages="$errors->get('kindle_email')" />
+    </section>
+</x-settings-layout>

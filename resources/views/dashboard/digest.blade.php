@@ -33,7 +33,7 @@
             </label>
             @if ($digestEmail)
                 <label class="flex items-center gap-2 py-2">
-                    <input type="checkbox" name="email" value="1" class="rounded border-slate-300" @checked($digest['email'])>
+                    <x-toggle name="email" id="digest-email" :checked="$digest['email']" />
                     {{ __('Email it to me once a day') }}
                 </label>
                 @if (config('mail.default') === 'log')

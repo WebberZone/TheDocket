@@ -6,12 +6,16 @@ use App\Enums\SettingsSection;
 use App\Http\Requests\BackupSettingsRequest;
 use App\Http\Requests\MailSettingsRequest;
 use App\Http\Requests\SettingsRequest;
+use App\Models\ReadingList;
+use App\Models\Rule;
 use App\Notifications\BackupNotifiable;
 use App\Services\Ai\AiSettings;
 use App\Services\BackupSettings;
 use App\Services\CloudflareBrowserRun;
 use App\Services\DeviceSessions;
+use App\Services\Email\EmailInbox;
 use App\Services\EncryptedSetting;
+use App\Services\Epub\Kindle;
 use App\Services\Features;
 use App\Services\Installer;
 use App\Services\MailSettings;
@@ -58,6 +62,17 @@ class SettingsController extends Controller
             SettingsSection::Screenshots => [
                 'settings' => $this->settings,
                 'cloudflareTokenConfigured' => app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token') !== null,
+            ],
+            SettingsSection::Rules => [
+                'rules' => Rule::query()->with('readingList')->orderBy('id')->get(),
+                'lists' => ReadingList::query()->orderBy('name')->get(['id', 'name']),
+                'prefill' => array_map(fn (string $key): string => is_string($request->query($key)) ? $request->query($key) : '', ['field' => 'field', 'value' => 'value', 'tag' => 'tag']),
+            ],
+            SettingsSection::EmailCapture => [
+                'inbox' => app(EmailInbox::class),
+            ],
+            SettingsSection::Kindle => [
+                'kindle' => app(Kindle::class),
             ],
             SettingsSection::Ai => [
                 'ai' => app(AiSettings::class),

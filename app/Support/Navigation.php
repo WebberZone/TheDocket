@@ -5,7 +5,6 @@ namespace App\Support;
 use App\Enums\Area;
 use App\Enums\Feature;
 use App\Models\Item;
-use App\Models\SavedView;
 use App\Services\Email\EmailInbox;
 use App\Services\Features;
 use App\Services\Hooks;
@@ -16,19 +15,16 @@ use App\Services\Hooks;
  * Groups are keyed "main" (always shown, no label), "library", "add" and
  * "manage", each with a "label" and its "items". An item has a "label",
  * "route", "pattern" (route names that mark it current), "icon" (a file in
- * resources/icons) and optionally "accent", "count", "parameters" and
- * "children". Add-ons change it through the "docket.navigation" filter.
+ * resources/icons) and optionally "accent", "count" and "parameters".
+ * Add-ons change it through the "docket.navigation" filter.
  *
  * @since 0.23.0
  *
- * @phpstan-type Entry array{label: string, route: string, pattern: list<string>, icon: string, accent?: string, count?: int, active?: bool, parameters?: array<string, mixed>, children?: list<array<string, mixed>>}
+ * @phpstan-type Entry array{label: string, route: string, pattern: list<string>, icon: string, accent?: string, count?: int, active?: bool, parameters?: array<string, mixed>}
  * @phpstan-type Group array{label: ?string, items: array<string, Entry>}
  */
 class Navigation
 {
-    /** Saved views listed in the menu; the Saved views page has the rest. */
-    private const SAVED_VIEWS = 5;
-
     /**
      * @since 0.23.0
      */
@@ -63,10 +59,9 @@ class Navigation
             $count = 0;
 
             foreach ($group['items'] as $name => $item) {
-                $childActive = in_array(true, array_column($item['children'] ?? [], 'active'), true);
-                $active = ! $childActive && ($item['active'] ?? (request()->routeIs(...$item['pattern']) || $item['route'] === $readerRoute));
+                $active = $item['active'] ?? (request()->routeIs(...$item['pattern']) || $item['route'] === $readerRoute);
                 $group['items'][$name]['active'] = $active;
-                $open = $open || $active || $childActive;
+                $open = $open || $active;
                 $count += (int) ($item['count'] ?? 0);
             }
 
@@ -95,13 +90,8 @@ class Navigation
             'tags' => $this->item(Area::Tags, 'Tags', 'tags.index', ['tags.*', 'items.tagged']),
         ];
 
-        if ($on(Feature::SavedViews)) {
-            $library['saved-views'] = $this->item(Area::SavedViews, 'Saved views', 'saved-views.index', ['saved-views.*'])
-                + ['children' => $this->savedViews()];
-        }
-
         if ($on(Feature::Reminders)) {
-            $library['reminders'] = $this->item(Area::Reminders, 'Reminders', 'follow-ups.index', ['follow-ups.*'], Item::dueReminders()->count());
+            $library['reminders'] = $this->item(Area::Reminders, 'Reminders', 'reminders.index', ['reminders.*'], Item::dueReminders()->count());
         }
 
         if ($on(Feature::LinkChecks)) {
@@ -126,10 +116,6 @@ class Navigation
 
         $manage = ['settings' => $this->item(Area::Settings, 'Settings', 'settings.edit', ['settings.*'])];
 
-        if ($on(Feature::Rules)) {
-            $manage['rules'] = $this->item(Area::Rules, 'Rules', 'rules.index', ['rules.*']);
-        }
-
         $manage['import'] = $this->item(Area::ImportExport, 'Import & export', 'import.index', ['import.*']);
         $manage['tools'] = $this->item(Area::Tools, 'Tools', 'tools.index', ['tools.*']);
 
@@ -152,21 +138,5 @@ class Navigation
     private function item(Area $area, string $label, string $route, array $pattern, int $count = 0): array
     {
         return ['label' => __($label), 'route' => $route, 'pattern' => $pattern, 'icon' => $area->icon(), 'accent' => $area->accent(), 'count' => $count];
-    }
-
-    /**
-     * @return list<array{label: string, route: string, parameters: array<string, mixed>, active: bool}>
-     */
-    private function savedViews(): array
-    {
-        $current = request()->routeIs('saved-views.show') ? request()->route('savedView') : null;
-
-        return SavedView::query()->select(['id', 'name'])->orderBy('name')->limit(self::SAVED_VIEWS)->get()
-            ->map(fn (SavedView $view): array => [
-                'label' => $view->name,
-                'route' => 'saved-views.show',
-                'parameters' => ['savedView' => $view->id],
-                'active' => $current instanceof SavedView && $current->is($view),
-            ])->values()->all();
     }
 }

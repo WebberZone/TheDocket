@@ -1,8 +1,9 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex flex-col gap-4">
             @php
                 $features = app(\App\Services\Features::class);
+                $grid = request()->cookie(\App\Http\Controllers\LayoutController::COOKIE) === 'grid';
                 $area = match ($view) {
                     'archive' => \App\Enums\Area::Archive,
                     'favourites' => \App\Enums\Area::Favourites,
@@ -21,7 +22,7 @@
                     {{ $heading }}
                 </x-slot>
                 @isset($savedView)
-                    <a href="{{ route('saved-views.edit', $savedView) }}" class="mt-1 inline-block text-sm text-teal-800 underline underline-offset-2">{{ __('Edit this saved view') }}</a>
+                    <a href="{{ route('saved-views.edit', $savedView) }}" class="mt-1 inline-block text-sm text-teal-800 underline underline-offset-2">{{ __('Edit this view') }}</a>
                 @endisset
                 @if ($features->enabled(\App\Enums\Feature::Epub) && (($view === 'list' && isset($list)) || ($view === 'tag' && isset($tag))))
                     @php($group = $view === 'list' ? ['lists', $list] : ['tags', $tag])
@@ -44,25 +45,34 @@
                 </p>
             </x-page-header>
 
-            <form method="get" action="{{ $view === 'search' ? route('items.search') : url()->current() }}"
-                class="flex flex-wrap items-center gap-2">
-                <label for="q" class="sr-only">{{ __('Search') }}</label>
-                <input id="q" name="q" type="search" value="{{ $searchInput ?? $q }}"
-                    placeholder="{{ $view === 'search' ? __('Search everything') : __('Search this list') }}"
-                    class="w-56 rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+            <div class="flex flex-wrap items-center gap-2">
+                <form method="get" action="{{ $view === 'search' ? route('items.search') : url()->current() }}"
+                    class="flex flex-wrap items-center gap-2">
+                    <label for="q" class="sr-only">{{ __('Search') }}</label>
+                    <input id="q" name="q" type="search" value="{{ $searchInput ?? $q }}"
+                        placeholder="{{ $view === 'search' ? __('Search everything') : __('Search this list') }}"
+                        class="w-56 rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
 
-                <label for="sort" class="sr-only">{{ __('Sort') }}</label>
-                <select id="sort" name="sort" data-autosubmit
-                    class="rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
-                    @if ($q !== '')
-                        <option value="" @selected($sort === 'relevance')>{{ __('Most relevant') }}</option>
-                    @endif
-                    @foreach (\App\Models\Item::SORTS as $value => $label)
-                        <option value="{{ $value }}" @selected($sort === $value)>{{ __($label) }}</option>
-                    @endforeach
-                </select>
-                <x-secondary-button type="submit">{{ __('Go') }}</x-secondary-button>
-            </form>
+                    <label for="sort" class="sr-only">{{ __('Sort') }}</label>
+                    <select id="sort" name="sort" data-autosubmit
+                        class="rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                        @if ($q !== '')
+                            <option value="" @selected($sort === 'relevance')>{{ __('Most relevant') }}</option>
+                        @endif
+                        @foreach (\App\Models\Item::SORTS as $value => $label)
+                            <option value="{{ $value }}" @selected($sort === $value)>{{ __($label) }}</option>
+                        @endforeach
+                    </select>
+                    <x-secondary-button type="submit">{{ __('Go') }}</x-secondary-button>
+                </form>
+                @if ($features->enabled(\App\Enums\Feature::SavedViews))
+                    @include('items.partials.views')
+                @endif
+                <form method="post" action="{{ route('layout.update') }}">
+                    @csrf
+                    <x-layout-toggle name="layout" :layout="$grid ? 'grid' : 'list'" :label="__('List display')" />
+                </form>
+            </div>
         </div>
     </x-slot>
 
@@ -127,12 +137,12 @@
 
                     {{-- Bulk actions: the checkboxes below join this form via form="bulk". --}}
                     <form id="bulk" method="post" action="{{ route('items.bulk') }}" @submit="submit($event)"
-                        class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+                        class="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm shadow-sm">
                         @csrf
-                        <label class="flex items-center gap-2 text-slate-600">
+                        <label class="flex cursor-pointer items-center gap-2 font-medium text-slate-700">
                             <input type="checkbox" class="rounded border-slate-300 text-teal-700 focus:ring-teal-500"
                                 :checked="all" @change="toggleAll()">
-                            {{ __('Select all') }}
+                            {{ __('Select all on this page') }}
                         </label>
 
                         <template x-if="count > 0">
@@ -155,7 +165,8 @@
                     </form>
                     <x-input-error class="mb-3" :messages="array_merge($errors->get('ids'), $errors->get('action'), $errors->get('tags'))" />
 
-                    <ul class="divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+                    @php($remindersOn = $features->enabled(\App\Enums\Feature::Reminders))
+                    <ul class="{{ $grid ? 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4' : 'divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white shadow-sm' }}">
                         @foreach ($items as $item)
                             @include('items.partials.row', ['item' => $item])
                         @endforeach

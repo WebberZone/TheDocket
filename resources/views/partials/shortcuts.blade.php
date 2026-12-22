@@ -18,7 +18,7 @@
         @endforeach
     </dl>
     <label class="mt-4 flex items-center gap-2 text-sm text-slate-700">
-        <input type="checkbox" data-shortcuts-toggle checked class="rounded border-slate-300 text-teal-700 focus:ring-teal-500">
+        <x-toggle name="shortcuts" :checked="true" data-shortcuts-toggle />
         {{ __('Use single-key shortcuts in this browser') }}
     </label>
     <div class="mt-6 flex justify-end">

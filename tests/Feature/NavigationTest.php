@@ -18,15 +18,13 @@ class NavigationTest extends TestCase
     use RefreshDatabase;
 
     /**
-     * Groups open and saved views are capped.
+     * Saved views stay out of the menu.
      *
      * @since 0.23.0
      */
-    public function test_the_group_of_the_current_page_is_open_and_shows_five_saved_views(): void
+    public function test_the_group_of_the_current_page_is_open_and_leaves_saved_views_out(): void
     {
-        foreach (range(1, 7) as $number) {
-            SavedView::query()->create(['name' => "View {$number}", 'filters' => []]);
-        }
+        SavedView::query()->create(['name' => 'Morning reads', 'filters' => []]);
         Item::factory()->create(['remind_on' => today()]);
         $this->actingAs(User::factory()->create());
 
@@ -34,8 +32,7 @@ class NavigationTest extends TestCase
 
         $this->assertMatchesRegularExpression('/data-nav-group="library"\s+open/', $html);
         $this->assertDoesNotMatchRegularExpression('/data-nav-group="manage"\s+open/', $html);
-        $this->assertStringContainsString('View 5', $html);
-        $this->assertStringNotContainsString('View 6', $html);
+        $this->assertStringNotContainsString('Morning reads', $html);
 
         $this->assertDoesNotMatchRegularExpression('/data-nav-group="library"\s+open/', (string) $this->get('/')->getContent());
     }

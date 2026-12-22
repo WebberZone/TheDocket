@@ -8,8 +8,8 @@
             @method('put')
             @foreach (\App\Services\Sync\SyncSettings::SERVICES as $service => $name)
                 <fieldset class="space-y-2">
-                    <label class="flex items-center gap-2 text-sm font-medium">
-                        <input type="checkbox" name="{{ $service }}" value="1" class="rounded border-slate-300" @checked($sync->wanted($service))>
+                    <label class="flex items-center gap-3 text-sm font-medium">
+                        <x-toggle :name="$service" :checked="$sync->wanted($service)" />
                         {{ __('Send to :service', ['service' => $name]) }}
                     </label>
                     <x-input-label for="{{ $service }}_token" :value="__(':service token', ['service' => $name])" />

@@ -90,7 +90,7 @@ class EpubController extends Controller
         );
         $this->kindle->save($data['kindle_email'] ?? null);
 
-        return redirect()->route('import.index')->with('status', 'Kindle address saved.');
+        return redirect()->route('settings.show', 'kindle')->with('status', 'Kindle address saved.');
     }
 
     /**
@@ -140,7 +140,7 @@ class EpubController extends Controller
         $address = $this->kindle->address();
 
         if ($address === null) {
-            return back()->with('status', 'Set your Kindle address on the Import & export page first.');
+            return back()->with('status', 'Set your Kindle address under Settings, Kindle first.');
         }
 
         if (config('mail.default') === 'log') {

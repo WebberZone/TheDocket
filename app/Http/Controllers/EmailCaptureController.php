@@ -18,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Reviewing captured email, and setting capture up.
+ * Reviewing captured email, and the setup actions of its Settings tab.
  *
  * @since 0.22.0
  */
@@ -36,6 +36,8 @@ class EmailCaptureController extends Controller
     {
         return view('email.index', [
             'inbox' => $this->inbox,
+            'ready' => $this->inbox->hasToken() && $this->inbox->address() !== ''
+                && collect($this->inbox->senders())->contains(fn (array $sender): bool => (bool) $sender['verified']),
             'captures' => $this->inbox->enabled()
                 ? EmailCapture::query()->where('status', EmailCapture::PENDING)->latest('id')->get()
                 : collect(),
@@ -104,7 +106,7 @@ class EmailCaptureController extends Controller
 
         $this->inbox->configure(null, (string) ($data['address'] ?? ''), (string) ($data['authserv'] ?? ''));
 
-        return redirect()->route('email.index')->with('status', 'Email capture settings saved.');
+        return redirect()->route('settings.show', 'email-capture')->with('status', 'Email capture settings saved.');
     }
 
     /**
@@ -112,7 +114,7 @@ class EmailCaptureController extends Controller
      */
     public function token(): RedirectResponse
     {
-        return redirect()->route('email.index')->with('email_token', $this->inbox->newToken());
+        return redirect()->route('settings.show', 'email-capture')->with('email_token', $this->inbox->newToken());
     }
 
     /**
@@ -124,7 +126,7 @@ class EmailCaptureController extends Controller
 
         $this->inbox->addSender($data['sender']);
 
-        return redirect()->route('email.index')->with('status', 'Address added. Verify it to start using it.');
+        return redirect()->route('settings.show', 'email-capture')->with('status', 'Address added. Verify it to start using it.');
     }
 
     /**
@@ -136,7 +138,7 @@ class EmailCaptureController extends Controller
 
         $this->inbox->removeSender($data['sender']);
 
-        return redirect()->route('email.index')->with('status', 'Address removed.');
+        return redirect()->route('settings.show', 'email-capture')->with('status', 'Address removed.');
     }
 
     /**

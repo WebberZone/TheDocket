@@ -91,7 +91,7 @@ class EpubTest extends TestCase
     {
         $item = $this->article('Read me');
         $this->put('/kindle', ['kindle_email' => 'me@example.com'])->assertSessionHasErrors('kindle_email');
-        $this->post(route('items.kindle', $item))->assertSessionHas('status', 'Set your Kindle address on the Import & export page first.');
+        $this->post(route('items.kindle', $item))->assertSessionHas('status', 'Set your Kindle address under Settings, Kindle first.');
         $this->put('/kindle', ['kindle_email' => 'me@kindle.com'])->assertSessionHasNoErrors();
         $this->get(route('items.show', $item))->assertSee('Send to Kindle');
 

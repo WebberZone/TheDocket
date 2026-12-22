@@ -8,7 +8,7 @@
         <section aria-label="{{ __('Reading overview') }}" @class(['grid gap-4 sm:grid-cols-2', 'lg:grid-cols-4' => $dueCount > 0, 'lg:grid-cols-3' => $dueCount === 0])>
             <x-dashboard-card :area="\App\Enums\Area::Inbox" :href="route('items.index')" :label="__('Inbox')" :value="$unreadCount" />
             @if ($dueCount > 0)
-                <x-dashboard-card :area="\App\Enums\Area::Reminders" :href="route('follow-ups.index')" :label="__('Reminders due')" :value="$dueCount" />
+                <x-dashboard-card :area="\App\Enums\Area::Reminders" :href="route('reminders.index')" :label="__('Reminders due')" :value="$dueCount" />
             @endif
             <x-dashboard-card :area="\App\Enums\Area::Fetching" :href="route('items.index', ['fetch' => 'pending'])" :label="__('Waiting to fetch')" :value="$pendingCount" />
             @unless (config('docket.hosted'))

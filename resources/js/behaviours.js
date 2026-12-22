@@ -9,8 +9,28 @@
  *   <a data-bookmarklet-hint="Drag me…">     explain instead of navigating
  *   <button data-copy-target="#id">          copy that element's value/text to the clipboard
  *     data-copy-feedback="#id"               say so in that element, not on the button
+ *   <details data-popover>                  close on an outside click or Escape
  */
 export default function behaviours(root) {
+    const openPopovers = () => [...root.querySelectorAll('details[data-popover][open]')];
+
+    root.addEventListener('click', (event) => {
+        openPopovers().forEach((popover) => {
+            if (!popover.contains(event.target)) {
+                popover.open = false;
+            }
+        });
+    });
+
+    root.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            openPopovers().forEach((popover) => {
+                popover.open = false;
+                popover.querySelector('summary').focus();
+            });
+        }
+    });
+
     root.addEventListener('change', (event) => {
         const field = event.target;
 

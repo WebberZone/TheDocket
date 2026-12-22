@@ -79,6 +79,10 @@
                     </button>
                 </form>
 
+                @if ($features->enabled(\App\Enums\Feature::Reminders))
+                    <x-remind-menu :item="$item" align="right-0" panel="reader-panel" />
+                @endif
+
                 <div class="relative">
                     <button type="button" @click="panel = ! panel" :aria-expanded="panel"
                         aria-controls="reader-appearance-panel"
@@ -239,25 +243,6 @@
 
             @if ($item->link_broken_at !== null && $features->enabled(\App\Enums\Feature::LinkChecks))
                 <p class="reader-panel mb-6 rounded-lg border p-4 font-sans text-sm">{{ __('The original page has stopped answering: :error', ['error' => $item->link_error]) }}</p>
-            @endif
-
-            @if ($features->enabled(\App\Enums\Feature::Reminders))
-                <div class="mb-6 flex flex-wrap items-center gap-3 font-sans text-sm">
-                    <form method="post" action="{{ route('items.remind', $item) }}" class="m-0 flex flex-wrap items-center gap-2">
-                        @csrf
-                        @method('put')
-                        <label for="remind_on">{{ __('Remind me on') }}</label>
-                        <input id="remind_on" name="remind_on" type="date" required min="{{ today()->toDateString() }}" value="{{ $item->remind_on?->toDateString() }}" class="reader-action rounded-md border text-sm">
-                        <button type="submit" class="reader-action rounded-md border px-3 py-2 font-medium">{{ __('Set reminder') }}</button>
-                    </form>
-                    @if ($item->remind_on !== null)
-                        <form method="post" action="{{ route('items.unremind', $item) }}" class="m-0">
-                            @csrf
-                            @method('delete')
-                            <button type="submit" class="underline underline-offset-2">{{ __('Remove reminder') }}</button>
-                        </form>
-                    @endif
-                </div>
             @endif
 
             @if ($item->hasArticle() && $features->enabled(\App\Enums\Feature::Epub))

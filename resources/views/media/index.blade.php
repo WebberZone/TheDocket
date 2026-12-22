@@ -77,16 +77,7 @@
                             </div>
                             <div class="col-span-2 sm:col-span-1">
                                 <span class="mb-1 block text-sm font-medium text-slate-700">{{ __('Display') }}</span>
-                                <div class="flex rounded-md border border-slate-300 p-0.5" role="group" aria-label="{{ __('Media display') }}">
-                                    <button type="submit" name="view" value="grid" aria-pressed="{{ $view === 'grid' ? 'true' : 'false' }}"
-                                        class="flex flex-1 items-center justify-center gap-1.5 rounded px-2 py-1.5 text-sm {{ $view === 'grid' ? 'bg-teal-50 font-semibold text-teal-900' : 'text-slate-600 hover:bg-slate-50' }}">
-                                        <x-icon name="squares-2x2" class="h-4 w-4" />{{ __('Grid') }}
-                                    </button>
-                                    <button type="submit" name="view" value="list" aria-pressed="{{ $view === 'list' ? 'true' : 'false' }}"
-                                        class="flex flex-1 items-center justify-center gap-1.5 rounded px-2 py-1.5 text-sm {{ $view === 'list' ? 'bg-teal-50 font-semibold text-teal-900' : 'text-slate-600 hover:bg-slate-50' }}">
-                                        <x-icon name="list-bullet" class="h-4 w-4" />{{ __('List') }}
-                                    </button>
-                                </div>
+                                <x-layout-toggle name="view" :layout="$view" :label="__('Media display')" />
                             </div>
                         </div>
                         <button type="submit" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">{{ __('Search') }}</button>
