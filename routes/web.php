@@ -4,6 +4,7 @@ use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\BulkItemController;
 use App\Http\Controllers\CaptureController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DigestController;
 use App\Http\Controllers\EmailCaptureController;
 use App\Http\Controllers\EpubController;
 use App\Http\Controllers\ExportController;
@@ -172,6 +173,7 @@ Route::middleware('auth')->group(
         Route::post('feeds/import', [FeedController::class, 'import'])->middleware('throttle:10,1,opml')->name('feeds.import');
         Route::delete('feeds/{feed}', [FeedController::class, 'destroy'])->name('feeds.destroy');
 
+        Route::put('digest', [DigestController::class, 'update'])->name('digest.update');
         Route::get('follow-ups', [FollowUpController::class, 'index'])->name('follow-ups.index');
         Route::put('items/{item}/reminder', [FollowUpController::class, 'remind'])->name('items.remind');
         Route::delete('items/{item}/reminder', [FollowUpController::class, 'clear'])->name('items.unremind');

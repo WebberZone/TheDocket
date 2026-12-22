@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\EmailCapture;
+use App\Services\Digest;
 use App\Services\Feeds\FeedPoller;
 use App\Services\ImportStatus;
 use App\Services\LinkChecker;
@@ -59,6 +60,7 @@ if ($installed) {
     // library only: running the schedule for each one is the add-on's job.
     Schedule::call(fn () => app(FeedPoller::class)->dispatchDue())->name('docket:poll-feeds')->everyFifteenMinutes();
     Schedule::call(fn () => app(LinkChecker::class)->dispatchDue())->name('docket:check-links')->hourly();
+    Schedule::call(fn () => app(Digest::class)->sendDue())->name('docket:digest')->hourly();
     Schedule::call(fn () => app(Trash::class)->purgeExpired())->name('docket:empty-trash')->hourly();
     Schedule::call(fn () => app(ImportStatus::class)->discardPending(ImportStatus::PENDING_HOURS))->name('docket:purge-uploads')->hourly();
     Schedule::call(fn () => EmailCapture::query()->where('created_at', '<=', now()->subDays(EmailCapture::RETENTION_DAYS))->delete())->name('docket:purge-email')->hourly();

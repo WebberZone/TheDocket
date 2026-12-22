@@ -20,6 +20,8 @@
             @endunless
         </section>
 
+        @include('dashboard.digest')
+
         <section class="grid grid-cols-1 gap-8 wrap-anywhere lg:grid-cols-3">
             <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:col-span-2">
                 <div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-semibold">Inbox</h2><a class="text-sm font-medium text-teal-800 underline" href="{{ route('items.index') }}">View all</a></div>

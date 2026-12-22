@@ -17,6 +17,7 @@ notes: the release workflow extracts a version's section from it
 - Share a list with a public link showing its titles and original links, never your saved copies. Turn it off at any time.
 - Give a list or tag a private RSS feed address for other apps, and turn it off at any time.
 - Set a date to be reminded to read something, and optionally have saved links checked so ones that stop answering are listed under **Follow-ups**.
+- A daily digest of unread links on the Dashboard (oldest, shortest or from a tag), and optionally by email.
 - Highlight passages in the reader and add notes to them. They stay through a fresh fetch of the article; one that can no longer be placed with certainty stays in the list without marking anything.
 - Download highlights and notes as Markdown, for one article from the reader or for the whole library from **Import & export**.
 - Email capture: email a link or forward a newsletter through your own mail route, such as a Cloudflare Email Worker, then choose what to save. Off until you turn it on, and only mail from addresses you have verified is accepted. Articles saved from email are restored when a Docket JSON export is imported.
