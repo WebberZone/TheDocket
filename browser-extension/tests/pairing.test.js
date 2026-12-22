@@ -34,13 +34,14 @@ test('connecting stores the token, and disconnecting revokes it', async () => {
     const requests = [];
     const removedTabs = [];
     let updated;
+    const released = [];
     let approve = '';
 
     globalThis.document = { querySelector: element };
     globalThis.chrome = undefined;
     globalThis.browser = {
         runtime: { getBrowserInfo: async () => ({}) },
-        permissions: { request: async () => true, remove: async () => true },
+        permissions: { request: async () => true, remove: async ({ origins }) => released.push(...origins) },
         storage: { local: {
             get: async (keys) => Object.fromEntries(keys.filter((key) => key in storage).map((key) => [key, storage[key]])),
             set: async (values) => { Object.assign(storage, values); },
@@ -74,6 +75,7 @@ test('connecting stores the token, and disconnecting revokes it', async () => {
     await connect();
     assert.equal(element('#status').textContent, 'The connection was cancelled.');
     assert.deepEqual([storage.token, requests.length], [undefined, 0]);
+    assert.deepEqual(released.splice(0), ['https://docket.example/*']);
 
     approve = 'code=abc';
     await connect();
@@ -81,6 +83,15 @@ test('connecting stores the token, and disconnecting revokes it', async () => {
     assert.equal(requests[0][2].code, 'abc');
     assert.equal(element('#token').value, '');
     assert.deepEqual(removedTabs, [7, 7]);
+
+    // A failed reconnection keeps access to the site already connected, and no other.
+    approve = 'error=access_denied';
+    await connect();
+    assert.deepEqual(released, []);
+    element('#docket-url').value = 'https://other.example';
+    globalThis.browser.tabs.create = async () => { throw new Error('No tab.'); };
+    await connect();
+    assert.deepEqual(released.splice(0), ['https://other.example/*']);
 
     await element('#clear').listeners.click();
     assert.deepEqual(requests[1].slice(0, 2), ['DELETE', `${site}/api/extensions/token`]);

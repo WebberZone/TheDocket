@@ -37,7 +37,7 @@ Two-factor authentication applies to password sign-ins. Password reset changes t
 
 ## Devices and sessions
 
-**Settings → Security → Devices & sessions** lists the browsers signed in to Docket, with their browser, system, network address and when they were last active, and the extensions you have connected. End or disconnect one, tick several and choose **End selected**, or choose **Sign out everywhere**, which also signs out the browser you are using and disconnects every extension. API tokens you created yourself are listed separately and are not revoked.
+**Settings → Security → Devices & sessions** lists the browsers signed in to Docket, with their browser, system, network address and when they were last active, and the extensions you have connected. End or disconnect one, tick several and choose **End selected**, or choose **Sign out everywhere**, which also signs out the browser you are using and disconnects every extension. API tokens you created yourself are listed separately and are not revoked. Changing or resetting your password does not disconnect extensions, so disconnect any you do not recognise here.
 
 Ending a website session also turns off **Remember me** in every browser, so none can sign itself back in. Other sessions stay signed in until they expire. Website sessions can be listed only with `SESSION_DRIVER=database`, the default. Offline copies already saved on a device stay there until that browser next reaches Docket or you clear its site data.
 

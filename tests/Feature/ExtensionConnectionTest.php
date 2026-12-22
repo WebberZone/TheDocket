@@ -83,6 +83,10 @@ class ExtensionConnectionTest extends TestCase
     {
         $user = User::factory()->create();
         $this->confirmed($user)->get(route('extensions.connect', $this->request()))->assertOk()->assertSee('Save to Docket for Chrome')->assertSee('Save the pages you choose');
+        // Enter in the name field presses the form's first submit button.
+        $page = new \DOMDocument();
+        @$page->loadHTML((string) $this->get(route('extensions.connect', $this->request()))->getContent());
+        $this->assertSame('1', (string) (new \DOMXPath($page))->evaluate('string((//form[.//input[@name="name"]]//button[@type="submit" and not(@form)])[1]/@value)'));
 
         $code = $this->code($user, self::VERIFIER, 'Work laptop');
         $this->assertDatabaseMissing('extension_codes', ['code_hash' => $code]);

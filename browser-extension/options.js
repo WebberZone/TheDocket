@@ -154,8 +154,28 @@ async function approvalCode(docketUrl, state, challenge) {
     }
 }
 
+// Gives back access to a site that did not end up connected.
+async function release(docketUrl) {
+    const stored = await callApi(extensionApi.storage.local, 'get', ['docketUrl']);
+    const pattern = permissionPattern(docketUrl);
+
+    if (!stored.docketUrl || permissionPattern(stored.docketUrl) !== pattern) {
+        await callApi(extensionApi.permissions, 'remove', { origins: [pattern] }).catch(() => {});
+    }
+}
+
 async function connect() {
     const docketUrl = await prepare();
+
+    try {
+        await authorise(docketUrl);
+    } catch (error) {
+        await release(docketUrl);
+        throw error;
+    }
+}
+
+async function authorise(docketUrl) {
     const verifier = randomToken();
     const state = randomToken();
 
