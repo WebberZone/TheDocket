@@ -2,8 +2,10 @@
 
 namespace App\Jobs;
 
+use App\Enums\Feature;
 use App\Jobs\Middleware\LimitConcurrentFetches;
 use App\Models\Item;
+use App\Services\Features;
 use App\Services\LinkChecker;
 use App\Services\Usage;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -53,6 +55,10 @@ class CheckLink implements ShouldQueue
      */
     public function handle(LinkChecker $checker): void
     {
+        if (! app(Features::class)->enabled(Feature::LinkChecks)) {
+            return;
+        }
+
         $checker->check($this->item);
     }
 }

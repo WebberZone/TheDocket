@@ -2,9 +2,11 @@
 
 namespace App\Services\Pdf;
 
+use App\Enums\Feature;
 use App\Enums\FetchStatus;
 use App\Jobs\ExtractPdfText;
 use App\Models\Item;
+use App\Services\Features;
 use App\Services\HtmlSanitiser;
 use App\Services\Pdfs;
 use App\Services\SchedulerHeartbeat;
@@ -35,6 +37,10 @@ class PdfText
      */
     public function dispatch(Item $item): void
     {
+        if (! app(Features::class)->enabled(Feature::Pdfs)) {
+            return;
+        }
+
         if (! $this->isPending($item)) {
             return;
         }

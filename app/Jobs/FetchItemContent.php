@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Enums\Feature;
 use App\Enums\FetchStatus;
 use App\Enums\ItemSource;
 use App\Exceptions\FetchFailedException;
@@ -10,6 +11,7 @@ use App\Jobs\Middleware\LimitConcurrentFetches;
 use App\Models\Item;
 use App\Models\Rule;
 use App\Services\Extraction\ArticleExtractor;
+use App\Services\Features;
 use App\Services\Fetching\SafeHttpClient;
 use App\Services\HtmlSanitiser;
 use App\Services\ImageLocaliser;
@@ -121,18 +123,20 @@ class FetchItemContent implements ShouldQueue
         }
 
         $item->forceFill(['fetch_attempts' => $item->fetch_attempts + 1])->saveQuietly();
+        $pdfsOn = app(Features::class)->enabled(Feature::Pdfs);
 
         try {
             // Only an address that says it is a PDF gets the larger limit.
-            $isPdfAddress = str_ends_with(strtolower((string) parse_url($item->url, PHP_URL_PATH)), '.pdf');
+            $isPdfAddress = $pdfsOn && str_ends_with(strtolower((string) parse_url($item->url, PHP_URL_PATH)), '.pdf');
             $response = $http->get(
                 $item->url,
                 max(1, (int) ($isPdfAddress ? config('docket.pdf.max_kb') : settings('fetch.max_kb'))) * 1024,
                 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5'
             );
 
-            if (Pdfs::looksLikePdf($response->body)) {
-                $this->keepPdf($response->body);
+            if (Pdfs::looksLikePdf($response->body) && ($pdfsOn || $item->pdf_bytes > 0)) {
+                // With PDFs off, the copy already kept stays as it is.
+                $pdfsOn ? $this->keepPdf($response->body) : $item->forceFill(['fetch_status' => $item->hasArticle() ? FetchStatus::Fetched : FetchStatus::NoArticle, 'fetch_error' => null])->save();
 
                 return;
             }

@@ -39,6 +39,7 @@ class PdfTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
+        app(Settings::class)->set('page_copy.enabled', true);
         $this->actingAs(User::factory()->create());
     }
 

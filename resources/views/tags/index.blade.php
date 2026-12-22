@@ -1,7 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Tags') }}</h1>
-        <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ __('Tags are flexible labels such as WordPress or research. Add several to a link to find it across your library.') }}</p>
+        <x-page-header :area="\App\Enums\Area::Tags" :title="__('Tags')" :description="__('Tags are flexible labels such as WordPress or research. Add several to a link to find it across your library.')" />
     </x-slot>
 
     <div class="py-8">

@@ -25,7 +25,6 @@ class AiController extends Controller
     public function update(Request $request, AiSettings $settings): RedirectResponse
     {
         $data = $request->validate([
-            'enabled' => ['nullable', 'boolean'],
             'provider' => ['required', Rule::enum(Provider::class)],
             'models' => ['array'],
             'models.*' => ['nullable', 'string', 'max:128', 'regex:/^[A-Za-z0-9][A-Za-z0-9._:\/-]*$/'],
@@ -34,11 +33,11 @@ class AiController extends Controller
         ]);
         $provider = Provider::from($data['provider']);
 
-        if ($request->boolean('enabled') && $provider->defaultModel() === '' && blank($data['models'][$provider->value] ?? null)) {
+        if ($provider->defaultModel() === '' && blank($data['models'][$provider->value] ?? null)) {
             throw ValidationException::withMessages(["models.{$provider->value}" => __('Name the model to use with :provider.', ['provider' => $provider->label()])]);
         }
 
-        $settings->save($request->boolean('enabled'), $provider, $data['models'] ?? [], $data['api_keys'] ?? []);
+        $settings->save(null, $provider, $data['models'] ?? [], $data['api_keys'] ?? []);
 
         return redirect()->route('settings.show', 'ai')->with('status', 'AI settings saved.');
     }

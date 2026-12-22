@@ -1,18 +1,29 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-                <h1 class="text-xl font-semibold leading-tight text-slate-800">
+            @php
+                $features = app(\App\Services\Features::class);
+                $area = match ($view) {
+                    'archive' => \App\Enums\Area::Archive,
+                    'favourites' => \App\Enums\Area::Favourites,
+                    'search' => \App\Enums\Area::Search,
+                    'tag' => \App\Enums\Area::Tags,
+                    'list' => \App\Enums\Area::Lists,
+                    'saved' => \App\Enums\Area::SavedViews,
+                    default => \App\Enums\Area::Inbox,
+                };
+            @endphp
+            <x-page-header :area="$area" :description="$description">
+                <x-slot name="title">
                     @if ($view === 'tag')
                         <span class="text-slate-500">{{ __('Tag:') }}</span>
                     @endif
                     {{ $heading }}
-                </h1>
-                <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ $description }}</p>
+                </x-slot>
                 @isset($savedView)
                     <a href="{{ route('saved-views.edit', $savedView) }}" class="mt-1 inline-block text-sm text-teal-800 underline underline-offset-2">{{ __('Edit this saved view') }}</a>
                 @endisset
-                @if (\App\Services\Epub\EpubBuilder::supported() && (($view === 'list' && isset($list)) || ($view === 'tag' && isset($tag))))
+                @if ($features->enabled(\App\Enums\Feature::Epub) && (($view === 'list' && isset($list)) || ($view === 'tag' && isset($tag))))
                     @php($group = $view === 'list' ? ['lists', $list] : ['tags', $tag])
                     <div class="mt-2 flex flex-wrap items-center gap-3 text-sm">
                         <a href="{{ route($group[0].'.epub', $group[1]) }}" class="text-teal-800 underline underline-offset-2">{{ __('Download as EPUB') }}</a>
@@ -31,7 +42,7 @@
                         {{ trans_choice(':count item|:count items', $items->total()) }}
                     @endif
                 </p>
-            </div>
+            </x-page-header>
 
             <form method="get" action="{{ $view === 'search' ? route('items.search') : url()->current() }}"
                 class="flex flex-wrap items-center gap-2">
@@ -55,7 +66,7 @@
         </div>
     </x-slot>
 
-    @if (($view === 'list' && isset($list)) || ($view === 'tag' && isset($tag)))
+    @if ($features->enabled(\App\Enums\Feature::Sharing) && (($view === 'list' && isset($list)) || ($view === 'tag' && isset($tag))))
         @include('items.partials.sharing', $view === 'tag' ? ['list' => null] : [])
     @endif
 

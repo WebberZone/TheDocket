@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Item;
 use App\Models\Tag;
 use App\Models\User;
+use App\Services\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -92,6 +93,8 @@ class ContentSecurityPolicyTest extends TestCase
 
     public function test_no_page_relies_on_inline_handlers_or_style_attributes(): void
     {
+        app(Settings::class)->set('link_check.enabled', true);
+        app(Settings::class)->set('screenshots.enabled', true);
         // Either would be blocked by the policy, so a page using one is
         // silently broken in the browser.
         Queue::fake();
@@ -104,7 +107,7 @@ class ContentSecurityPolicyTest extends TestCase
 
         $pages = [
             '/', '/archive', '/favourites', '/search?q=the', '/tags', "/tags/{$tag->id}",
-            "/items/{$item->id}", '/import', '/settings/reading', '/settings/fetching', '/settings/screenshots', '/settings/email', '/settings/backups', '/settings/security', '/settings/server', '/tools', '/profile',
+            "/items/{$item->id}", '/import', '/settings/reading', '/settings/features', '/follow-ups', '/broken-links', '/settings/fetching', '/settings/screenshots', '/settings/email', '/settings/backups', '/settings/security', '/settings/server', '/tools', '/profile',
             '/save?url='.urlencode('https://example.com/new'),
         ];
 

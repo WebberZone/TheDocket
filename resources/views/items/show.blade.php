@@ -3,6 +3,9 @@
     $failed = $item->fetch_status === \App\Enums\FetchStatus::Failed;
     $pending = $item->fetch_status === \App\Enums\FetchStatus::Pending;
     $noArticle = $item->fetch_status === \App\Enums\FetchStatus::NoArticle;
+    $features = app(\App\Services\Features::class);
+    $pdfs = $features->enabled(\App\Enums\Feature::Pdfs);
+    $kindle = app(\App\Services\Epub\Kindle::class);
 @endphp
 <!DOCTYPE html>
 <html lang="{{ $item->language ?: str_replace('_', '-', app()->getLocale()) }}" class="reader theme-light font-family-serif">
@@ -188,7 +191,7 @@
                         </form>
                     @endif
 
-                    @if (! $pending && ! $item->hasNoPage())
+                    @if (! $pending && ! $item->hasNoPage() && $features->enabled(\App\Enums\Feature::PageCopies))
                         @if ($item->page_copy_at)
                             <a href="{{ route('items.page', $item) }}" target="_blank" rel="noopener" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Original page copy, :date', ['date' => \Illuminate\Support\Carbon::parse($item->page_copy_at)->format('j F Y')]) }}</a>
                         @endif
@@ -224,39 +227,43 @@
                 </div>
             @endif
 
-            @include('items.partials.ai')
+            @if ($features->enabled(\App\Enums\Feature::Ai))
+                @include('items.partials.ai')
+            @endif
 
-            @if ($item->pdf_bytes > 0)
+            @if ($pdfs && $item->pdf_bytes > 0)
                 <p class="mb-6 font-sans">
                     <a href="{{ route('items.pdf', $item) }}" target="_blank" rel="noopener" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Open the PDF') }}</a>
                 </p>
             @endif
 
-            @if ($item->link_broken_at !== null)
+            @if ($item->link_broken_at !== null && $features->enabled(\App\Enums\Feature::LinkChecks))
                 <p class="reader-panel mb-6 rounded-lg border p-4 font-sans text-sm">{{ __('The original page has stopped answering: :error', ['error' => $item->link_error]) }}</p>
             @endif
 
-            <div class="mb-6 flex flex-wrap items-center gap-3 font-sans text-sm">
-                <form method="post" action="{{ route('items.remind', $item) }}" class="m-0 flex flex-wrap items-center gap-2">
-                    @csrf
-                    @method('put')
-                    <label for="remind_on">{{ __('Remind me on') }}</label>
-                    <input id="remind_on" name="remind_on" type="date" required min="{{ today()->toDateString() }}" value="{{ $item->remind_on?->toDateString() }}" class="reader-action rounded-md border text-sm">
-                    <button type="submit" class="reader-action rounded-md border px-3 py-2 font-medium">{{ __('Set reminder') }}</button>
-                </form>
-                @if ($item->remind_on !== null)
-                    <form method="post" action="{{ route('items.unremind', $item) }}" class="m-0">
+            @if ($features->enabled(\App\Enums\Feature::Reminders))
+                <div class="mb-6 flex flex-wrap items-center gap-3 font-sans text-sm">
+                    <form method="post" action="{{ route('items.remind', $item) }}" class="m-0 flex flex-wrap items-center gap-2">
                         @csrf
-                        @method('delete')
-                        <button type="submit" class="underline underline-offset-2">{{ __('Remove reminder') }}</button>
+                        @method('put')
+                        <label for="remind_on">{{ __('Remind me on') }}</label>
+                        <input id="remind_on" name="remind_on" type="date" required min="{{ today()->toDateString() }}" value="{{ $item->remind_on?->toDateString() }}" class="reader-action rounded-md border text-sm">
+                        <button type="submit" class="reader-action rounded-md border px-3 py-2 font-medium">{{ __('Set reminder') }}</button>
                     </form>
-                @endif
-            </div>
+                    @if ($item->remind_on !== null)
+                        <form method="post" action="{{ route('items.unremind', $item) }}" class="m-0">
+                            @csrf
+                            @method('delete')
+                            <button type="submit" class="underline underline-offset-2">{{ __('Remove reminder') }}</button>
+                        </form>
+                    @endif
+                </div>
+            @endif
 
-            @if ($item->hasArticle() && \App\Services\Epub\EpubBuilder::supported())
+            @if ($item->hasArticle() && $features->enabled(\App\Enums\Feature::Epub))
                 <div class="mb-6 flex flex-wrap items-center gap-3 font-sans">
                     <a href="{{ route('items.epub', $item) }}" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Download EPUB') }}</a>
-                    @if (app(\App\Services\Epub\Kindle::class)->available() && app(\App\Services\Epub\Kindle::class)->address())
+                    @if ($kindle->available() && $kindle->address())
                         <form method="post" action="{{ route('items.kindle', $item) }}" class="m-0">
                             @csrf
                             <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">{{ __('Send to Kindle') }}</button>
@@ -265,9 +272,9 @@
                 </div>
             @endif
 
-            @if ($item->pdf_bytes > 0 && $item->pdf_text_note !== null)
+            @if ($pdfs && $item->pdf_bytes > 0 && $item->pdf_text_note !== null)
                 <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status">{{ $item->pdf_text_note }}</p>
-            @elseif ($item->pdf_bytes > 0 && ! $item->hasArticle() && $item->pdf_hash !== $item->pdf_text_hash)
+            @elseif ($pdfs && $item->pdf_bytes > 0 && ! $item->hasArticle() && $item->pdf_hash !== $item->pdf_text_hash)
                 <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status">{{ __('The text of this PDF is being read. Reload this page in about a minute.') }}</p>
             @endif
 
@@ -280,7 +287,9 @@
                         ]) }}
                     </p>
                 @endif
-                @include('items.partials.listen')
+                @if ($features->enabled(\App\Enums\Feature::Listen))
+                    @include('items.partials.listen')
+                @endif
                 <div class="reader-content" data-listen-text>
                     {!! $item->content_html !!}
                 </div>

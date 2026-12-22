@@ -60,7 +60,8 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   them whenever it is opened online.
 - **Optional screenshot previews**: Cloudflare Browser Run can capture page
   previews. It is off by default; no browser software is installed on your
-  server. Configure an account ID and encrypted API token in Settings. See
+  server. Turn it on under **Settings → Features**, then add an account ID and encrypted
+  API token under **Settings → Screenshots**. See
   the [screenshot setup guide](https://thedocket.uk/docs/screenshot-previews/).
 - **Feeds**: follow RSS and Atom feeds and have new entries saved to your
   Inbox. Docket checks each about once an hour (up to 100 feeds, 20 new
@@ -79,8 +80,11 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Public lists**: give a list an unlisted read-only page of titles and
   original links. Lists and tags can also have an unlisted RSS feed. Turn
   either off at any time.
-- **Follow-ups**: set reading reminders, and optionally check saved links
-  (off by default) to list the ones that stop answering.
+- **Reminders**: come back to a link on a chosen day.
+- **Broken links** (optional): check saved links now and then and list the ones
+  that stop answering.
+- **Features**: turn off any part you do not use under **Settings → Features**.
+  Nothing is deleted. Link checks, page copies and screenshots start off.
 - **Daily digest**: a few unread links on the Dashboard, and optionally one
   email a day. Off by default.
 - **AI (optional)**: summaries and suggested tags on request, with your own
@@ -535,9 +539,18 @@ register callbacks in `register()` or `boot()`.
 
 | Hook | Kind | Arguments | Where |
 | --- | --- | --- | --- |
-| `docket.navigation` | filter | the navigation array | Sidebar and mobile menu, after hosted-mode filtering. Each item is `['route', 'pattern', 'label', 'icon']`, plus an optional `count`; `route` must be a named route. |
+| `docket.navigation` | filter | the menu groups (below) | Sidebar and mobile menu, after hosted-mode and feature filtering. |
 | `docket.layout.notices` | action | none | Top of `<main>`, above the status and error messages. Echo your own escaped HTML. |
 | `docket.profile.sections` | action | the signed-in `User` | Profile page, after the password card. Echo your own escaped HTML. |
+
+The menu is an array of groups keyed `main` (always shown, no label),
+`library`, `add` and `manage`. Each group is `['label' => ..., 'items' => [...]]`,
+with items keyed by name. An item has a `label`, a named `route`, a `pattern`
+(route names that mark it current) and an `icon` (a file name in
+`resources/icons`), and optionally `parameters`, `accent` (a text colour class
+that Docket already uses), `count` and `children` (`label`, `route`,
+`parameters`, `active`). Add to `main` for a top-level item, or to another
+group. A group with no items is not drawn.
 
 ```php
 use App\Models\User;
@@ -546,8 +559,8 @@ use App\Services\Hooks;
 public function boot(Hooks $hooks): void
 {
     $hooks->addFilter('docket.navigation', function (array $navigation): array {
-        $navigation[] = ['route' => 'billing.index', 'pattern' => ['billing.*'], 'label' => 'Billing',
-            'icon' => 'M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z'];
+        $navigation['manage']['items']['billing'] = ['label' => 'Billing', 'route' => 'billing.index',
+            'pattern' => ['billing.*'], 'icon' => 'adjustments-horizontal'];
 
         return $navigation;
     });

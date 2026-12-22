@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Feature;
 use App\Models\Item;
 use App\Models\Setting;
 use App\Models\Tag;
@@ -106,6 +107,10 @@ class Digest
      */
     public function sendDue(): bool
     {
+        if (! app(Features::class)->enabled(Feature::Digest)) {
+            return false;
+        }
+
         if (! $this->preferences()['email'] || ! $this->emailAllowed() || config('mail.default') === 'log' || now()->hour < self::FROM_HOUR) {
             return false;
         }

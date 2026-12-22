@@ -10,6 +10,15 @@ notes: the release workflow extracts a version's section from it
 ### Added
 
 - Add filters and actions (`App\Services\Hooks`) so an add-on package can add menu items, notices above the page and sections on the Profile page. Nothing changes without one.
+- Add **Settings → Features**: turn off the parts of Docket you do not use. Nothing is deleted.
+- Add icons and colours to the menu, page headings and Dashboard, and a due-reminders card on the Dashboard.
+
+### Changed
+
+- Group the menu into **Library**, **Add to Docket** and **Manage**, with up to five saved views underneath **Saved views**.
+- Split **Follow-ups** into **Reminders** and **Broken links**.
+- Switch link checks, page copies, screenshots, AI and email capture on and off under **Settings → Features** instead of on their own pages. While link checks or page copies are off, **Check again** and **Keep a copy** are hidden too.
+- The `docket.navigation` filter now receives grouped items, and `icon` is the name of a bundled icon.
 
 ## [0.22.1] - 2026-12-22
 

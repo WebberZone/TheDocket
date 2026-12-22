@@ -98,12 +98,11 @@ class EmailCaptureController extends Controller
     public function configure(Request $request): RedirectResponse
     {
         $data = $request->validate([
-            'enabled' => ['sometimes', 'boolean'],
-            'address' => ['required_if:enabled,1', 'nullable', 'email', 'max:254'],
+            'address' => ['nullable', 'email', 'max:254'],
             'authserv' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9.-]+$/'],
         ]);
 
-        $this->inbox->configure($request->boolean('enabled'), (string) ($data['address'] ?? ''), (string) ($data['authserv'] ?? ''));
+        $this->inbox->configure(null, (string) ($data['address'] ?? ''), (string) ($data['authserv'] ?? ''));
 
         return redirect()->route('email.index')->with('status', 'Email capture settings saved.');
     }

@@ -62,6 +62,7 @@ class FollowUpTest extends TestCase
      */
     public function test_a_link_is_broken_after_three_failures_and_mends(): void
     {
+        app(Settings::class)->set('link_check.enabled', true);
         $status = 404;
         Http::fake(function () use (&$status) {
             return Http::response('', $status);
@@ -75,7 +76,7 @@ class FollowUpTest extends TestCase
         $check();
         $this->assertNotNull($item->refresh()->link_broken_at);
         $this->assertTrue($item->link_next_check_at?->gt(now()->addDays(20)));
-        $this->get('/follow-ups')->assertOk()->assertSee('Gone page')->assertSee('HTTP 404');
+        $this->get('/broken-links')->assertOk()->assertSee('Gone page')->assertSee('HTTP 404');
 
         // A refusal to a robot changes nothing.
         $status = 403;
@@ -111,7 +112,7 @@ class FollowUpTest extends TestCase
 
         $this->put(route('items.remind', $item), ['remind_on' => now()->subDay()->toDateString()])->assertSessionHasErrors('remind_on');
         $this->put(route('items.remind', $item), ['remind_on' => today()->toDateString()])->assertSessionHasNoErrors();
-        $this->get('/follow-ups')->assertSee('Read later')->assertSee('Due')->assertSee('Settings, Fetching & images');
+        $this->get('/follow-ups')->assertSee('Read later')->assertSee('Due');
         $this->get(route('items.show', $item))->assertSee('Remove reminder');
         $this->delete(route('items.unremind', $item));
         $this->assertNull($item->refresh()->remind_on);
@@ -128,12 +129,12 @@ class FollowUpTest extends TestCase
 
         Item::factory()->create(['remind_on' => today(), 'deleted_at' => now()]);
 
-        $query = Item::needingFollowUp();
-        $this->assertSame(2, $query->count());
+        foreach (['items_remind_on_index' => Item::dueReminders(), 'items_link_broken_at_index' => Item::brokenLinks()] as $index => $query) {
+            $this->assertSame(1, $query->count());
 
-        $plan = collect(DB::select('explain query plan select count(*) from ('.$query->toSql().')', $query->getBindings()))->pluck('detail')->implode("\n");
-        $this->assertStringContainsString('items_remind_on_index', $plan);
-        $this->assertStringContainsString('items_link_broken_at_index', $plan);
+            $plan = collect(DB::select('explain query plan '.$query->toSql(), $query->getBindings()))->pluck('detail')->implode("\n");
+            $this->assertStringContainsString($index, $plan);
+        }
     }
 
     /**

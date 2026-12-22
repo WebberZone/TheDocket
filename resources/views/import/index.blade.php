@@ -7,7 +7,7 @@
     @endif
 
     <x-slot name="header">
-        <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Import & export') }}</h1>
+        <x-page-header :area="\App\Enums\Area::ImportExport" :title="__('Import & export')" />
     </x-slot>
 
     <div class="py-8">
@@ -100,7 +100,7 @@
                 </ul>
             </section>
 
-            @if (app(\App\Services\Epub\Kindle::class)->available())
+            @if (app(\App\Services\Features::class)->enabled(\App\Enums\Feature::Epub) && app(\App\Services\Epub\Kindle::class)->available())
                 <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                     <h2 class="text-lg font-medium text-slate-900">{{ __('Send to Kindle') }}</h2>
                     <p class="mt-1 text-sm text-slate-600">{{ __('Articles, lists and tags can be emailed to your Kindle as books. In your Amazon account, add the address Docket sends from to the approved senders.') }}</p>

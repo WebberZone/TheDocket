@@ -46,44 +46,61 @@ class HookPointsTest extends TestCase
         $this->actingAs(User::factory()->create())->get('/')->assertSee('<p>From a provider</p>', false);
     }
 
-    public function test_the_navigation_filter_adds_an_item_to_the_desktop_and_mobile_menus(): void
+    /**
+     * An add-on can add to any group.
+     *
+     * @since 0.23.0
+     */
+    public function test_the_navigation_filter_adds_items_to_a_group_and_to_the_top_level(): void
     {
         $this->hooks()->addFilter('docket.navigation', function (array $navigation): array {
-            $navigation[] = ['route' => 'tags.index', 'pattern' => ['billing.*'], 'label' => 'Billing zzz', 'count' => 3,
-                'icon' => 'M12 4.5v15m7.5-7.5h-15'];
+            $entry = ['route' => 'tags.index', 'pattern' => ['billing.*'], 'icon' => 'tag', 'count' => 3];
+            $navigation['main']['items']['billing'] = $entry + ['label' => 'Billing zzz'];
+            $navigation['manage']['items']['plan'] = $entry + ['label' => 'Plan zzz'];
 
             return $navigation;
         });
 
-        $response = $this->actingAs(User::factory()->create())->get('/');
+        $response = $this->actingAs(User::factory()->create())->get('/')->assertOk();
 
-        $response->assertOk();
         $this->assertSame(2, substr_count($response->getContent(), 'Billing zzz'));
+        $this->assertSame(2, substr_count($response->getContent(), 'Plan zzz'));
     }
 
     public function test_the_navigation_filter_runs_after_the_hosted_filtering(): void
     {
         config(['docket.hosted' => true]);
-        $routes = [];
-        $this->hooks()->addFilter('docket.navigation', function (array $navigation) use (&$routes): array {
-            $routes = array_column($navigation, 'route');
+        $groups = [];
+        $this->hooks()->addFilter('docket.navigation', function (array $navigation) use (&$groups): array {
+            $groups = array_map(fn (array $group): array => array_keys($group['items']), $navigation);
 
             return $navigation;
         });
 
         $this->actingAs(User::factory()->create())->get('/')->assertOk();
 
-        $this->assertContains('dashboard', $routes);
-        $this->assertNotContains('status', $routes);
+        $this->assertSame(['main', 'library', 'add', 'manage'], array_keys($groups));
+        $this->assertContains('dashboard', $groups['main']);
+        $this->assertNotContains('status', $groups['manage']);
     }
 
-    public function test_the_navigation_filter_can_remove_items(): void
+    /**
+     * Removed items and empty groups are not drawn.
+     *
+     * @since 0.23.0
+     */
+    public function test_the_navigation_filter_can_remove_items_and_empty_groups_disappear(): void
     {
-        $this->hooks()->addFilter('docket.navigation', fn (array $navigation): array => array_values(
-            array_filter($navigation, fn (array $item): bool => $item['route'] !== 'trash.index'),
-        ));
+        $this->hooks()->addFilter('docket.navigation', function (array $navigation): array {
+            unset($navigation['library']['items']['trash']);
+            $navigation['add']['items'] = [];
 
-        $this->actingAs(User::factory()->create())->get('/')->assertDontSee(route('trash.index'), false);
+            return $navigation;
+        });
+
+        $this->actingAs(User::factory()->create())->get('/')
+            ->assertDontSee(route('trash.index'), false)
+            ->assertDontSee('data-nav-group="add"', false);
     }
 
     public function test_the_navigation_is_unchanged_without_callbacks(): void

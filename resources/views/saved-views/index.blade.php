@@ -1,7 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Saved views') }}</h1>
-        <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ __('Saved views are reusable filters. Results change as your library changes; they do not move or edit links.') }}</p>
+        <x-page-header :area="\App\Enums\Area::SavedViews" :title="__('Saved views')" :description="__('Saved views are reusable filters. Results change as your library changes; they do not move or edit links.')" />
     </x-slot>
 
     @php($formAction = $editing ? route('saved-views.update', $editing) : route('saved-views.store'))

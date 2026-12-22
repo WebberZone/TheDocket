@@ -6,6 +6,7 @@ use App\Http\Controllers\UpdateStatusController;
 use App\Http\Middleware\ContentSecurityPolicy;
 use App\Http\Middleware\EnsureNotInstalled;
 use App\Http\Middleware\HideWhenHosted;
+use App\Http\Middleware\RequireFeature;
 use App\Http\Middleware\RequirePassword;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrustCloudflare;
@@ -71,9 +72,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
         $middleware->prepend(TrustCloudflare::class);
 
-        $middleware->alias(['password.confirm' => RequirePassword::class, 'self-hosted' => HideWhenHosted::class]);
+        $middleware->alias(['password.confirm' => RequirePassword::class, 'self-hosted' => HideWhenHosted::class, 'feature' => RequireFeature::class]);
         // A hidden route is a 404 for everyone, not a sign-in or password prompt first.
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: HideWhenHosted::class);
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: RequireFeature::class);
 
         $middleware->preventRequestsDuringMaintenance(except: ['tools/updates/status/*', 'tools/updates/run/*']);
 

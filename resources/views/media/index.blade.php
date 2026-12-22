@@ -21,10 +21,7 @@
 
     <x-slot name="header">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-                <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Media library') }}</h1>
-                <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ __('Browse and manage images saved with your articles.') }}</p>
-            </div>
+            <x-page-header :area="\App\Enums\Area::Media" :title="__('Media library')" :description="__('Browse and manage images saved with your articles.')" />
             <a href="{{ route('items.index') }}" class="text-sm font-medium text-teal-800 underline underline-offset-2">{{ __('Back to your reading list') }}</a>
         </div>
     </x-slot>
@@ -83,11 +80,11 @@
                                 <div class="flex rounded-md border border-slate-300 p-0.5" role="group" aria-label="{{ __('Media display') }}">
                                     <button type="submit" name="view" value="grid" aria-pressed="{{ $view === 'grid' ? 'true' : 'false' }}"
                                         class="flex flex-1 items-center justify-center gap-1.5 rounded px-2 py-1.5 text-sm {{ $view === 'grid' ? 'bg-teal-50 font-semibold text-teal-900' : 'text-slate-600 hover:bg-slate-50' }}">
-                                        <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M2 2h7v7H2zm9 0h7v7h-7zM2 11h7v7H2zm9 0h7v7h-7z" /></svg>{{ __('Grid') }}
+                                        <x-icon name="squares-2x2" class="h-4 w-4" />{{ __('Grid') }}
                                     </button>
                                     <button type="submit" name="view" value="list" aria-pressed="{{ $view === 'list' ? 'true' : 'false' }}"
                                         class="flex flex-1 items-center justify-center gap-1.5 rounded px-2 py-1.5 text-sm {{ $view === 'list' ? 'bg-teal-50 font-semibold text-teal-900' : 'text-slate-600 hover:bg-slate-50' }}">
-                                        <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M2 3h3v3H2zm5 0h11v3H7zM2 8.5h3v3H2zm5 0h11v3H7zM2 14h3v3H2zm5 0h11v3H7z" /></svg>{{ __('List') }}
+                                        <x-icon name="list-bullet" class="h-4 w-4" />{{ __('List') }}
                                     </button>
                                 </div>
                             </div>
@@ -100,7 +97,7 @@
             @if ($images->isEmpty())
                 <div class="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
                     <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500">
-                        <svg aria-hidden="true" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.75" y="3.75" width="16.5" height="16.5" rx="2"/><circle cx="8.25" cy="8.25" r="1.5"/><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 17.25 5.25-5.25 3 3 2.25-2.25 4.5 4.5"/></svg>
+                        <x-icon name="photo" class="h-6 w-6" />
                     </div>
                     <h2 class="mt-4 font-semibold text-slate-900">{{ $q !== '' || $role !== '' ? __('No images match these filters') : __('Your media library is empty') }}</h2>
                     <p class="mx-auto mt-2 max-w-md text-sm text-slate-600">{{ $q !== '' || $role !== '' ? __('Try a different title or role, or clear the filters.') : __('Images saved with articles will appear here, where you can review their roles and storage use.') }}</p>
@@ -154,9 +151,7 @@
                                         @if ($grid)
                                             <span class="flex items-center justify-center gap-1.5 bg-teal-50 px-2 py-2 text-sm font-semibold">
                                                 {{ __('Open image in new tab') }}
-                                                <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                    <path d="M14 4h6v6m0-6L10 14m0-9H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/>
-                                                </svg>
+                                                <x-icon name="arrow-top-right-on-square" class="h-4 w-4" />
                                             </span>
                                         @endif
                                     </a>

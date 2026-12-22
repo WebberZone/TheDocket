@@ -1,7 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Email capture') }}</h1>
-        <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ __('Email a link or forward a newsletter to your capture address, then choose here what to save.') }}</p>
+        <x-page-header :area="\App\Enums\Area::Email" :title="__('Email capture')" :description="__('Email a link or forward a newsletter to your capture address, then choose here what to save.')" />
     </x-slot>
 
     <div class="py-8">
@@ -75,10 +74,6 @@
 
                 <form method="post" action="{{ route('email.configure') }}" class="mt-5 space-y-4 text-sm">
                     @csrf
-                    <label class="flex items-center gap-2">
-                        <input type="checkbox" name="enabled" value="1" @checked($inbox->enabled()) class="rounded border-slate-300 text-teal-700 focus:ring-teal-500">
-                        {{ __('Accept email') }}
-                    </label>
                     <div>
                         <label for="address" class="block font-medium text-slate-700">{{ __('Capture address') }}</label>
                         <input id="address" name="address" type="email" value="{{ old('address', $inbox->address()) }}" placeholder="save@inbox.example.com" class="mt-1 block w-full max-w-md rounded-md border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500">

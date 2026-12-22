@@ -1,7 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Feeds') }}</h1>
-        <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ __('Follow RSS and Atom feeds. New entries are saved to your Inbox.') }}</p>
+        <x-page-header :area="\App\Enums\Area::Feeds" :title="__('Feeds')" :description="__('Follow RSS and Atom feeds. New entries are saved to your Inbox.')" />
     </x-slot>
 
     <div class="py-8">

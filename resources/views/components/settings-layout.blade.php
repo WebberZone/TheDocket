@@ -2,9 +2,7 @@
 
 <x-app-layout>
     <x-slot name="header">
-        <h1 class="font-semibold text-xl text-slate-800 leading-tight">
-            {{ __('Settings') }}
-        </h1>
+        <x-page-header :area="\App\Enums\Area::Settings" :title="__('Settings')" />
     </x-slot>
 
     <div class="py-8">
@@ -18,7 +16,7 @@
                             </x-nav-link>
                         </li>
                     @endforeach
-                    @if (app(\App\Services\Email\EmailInbox::class)->available())
+                    @if (app(\App\Services\Features::class)->enabled(\App\Enums\Feature::EmailCapture))
                         <li>
                             <x-nav-link :href="route('email.index')" class="pb-3 pt-2">{{ __('Email capture') }}</x-nav-link>
                         </li>

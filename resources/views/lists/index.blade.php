@@ -1,7 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Lists') }}</h1>
-        <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ __('Lists collect links around a topic or project. A link can be in several lists; tags are lighter labels you can use across your library.') }}</p>
+        <x-page-header :area="\App\Enums\Area::Lists" :title="__('Lists')" :description="__('Lists collect links around a topic or project. A link can be in several lists; tags are lighter labels you can use across your library.')" />
     </x-slot>
 
     <div class="py-8">

@@ -1,9 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <div>
-            <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Save to Docket') }}</h1>
-            <p class="mt-1 text-sm text-slate-600">{{ __('Review a link before saving it with the bookmarklet, phone share sheets or iPhone Shortcut.') }}</p>
-        </div>
+        <x-page-header :area="\App\Enums\Area::Capture" :title="__('Browser and phone')" :description="__('Review a link before saving it with the bookmarklet, phone share sheets or iPhone Shortcut.')" />
     </x-slot>
 
     <div class="py-8">
@@ -20,6 +17,7 @@
                 <p class="mt-3 text-xs text-slate-500">{{ __('If your bookmarks bar is hidden, turn it on in your browser settings first.') }}</p>
             </section>
 
+            @if (app(\App\Services\Features::class)->enabled(\App\Enums\Feature::Pdfs))
             <section aria-labelledby="pdf-heading" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 id="pdf-heading" class="text-lg font-semibold text-slate-900">{{ __('Upload a PDF') }}</h2>
                 <p class="mt-2 text-sm text-slate-600">{{ __('Keep a PDF from your device. A link to a PDF can be saved like any other link. Where the server can read a PDF\'s text, you can search and highlight it.') }}</p>
@@ -30,6 +28,7 @@
                 </form>
                 <x-input-error class="mt-2" :messages="$errors->get('pdf')" />
             </section>
+            @endif
 
             <section aria-labelledby="extensions-heading" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 id="extensions-heading" class="text-lg font-semibold text-slate-900">{{ __('Browser extensions') }}</h2>

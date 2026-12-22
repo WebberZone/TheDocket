@@ -1,7 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Rules') }}</h1>
-        <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ __('Add a tag or a list to links as they are saved. Title rules run again once the page title has been fetched.') }}</p>
+        <x-page-header :area="\App\Enums\Area::Rules" :title="__('Rules')" :description="__('Add a tag or a list to links as they are saved. Title rules run again once the page title has been fetched.')" />
     </x-slot>
 
     <div class="py-8">

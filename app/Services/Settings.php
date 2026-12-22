@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Feature;
 use App\Enums\SettingsSection;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
@@ -20,7 +21,7 @@ use Illuminate\Support\Facades\Cache;
  */
 class Settings
 {
-    public const CACHE_KEY = 'docket.settings.all';
+    public const CACHE_KEY = 'docket.settings.v2';
 
     /**
      * The editable fields, keyed by their dotted config path.
@@ -35,8 +36,9 @@ class Settings
      *      - boolean  -> true/false
      *      - list_int -> array of positive integers (retry backoff seconds)
      *  - rules:  Laravel validation rules for the form input
+     *  - feature: set for an on/off switch that only the Features tab shows
      *
-     * @return array<string, array{section: SettingsSection, label: string, help: string, type: string, rules: list<mixed>}>
+     * @return array<string, array{section: SettingsSection, label: string, help: string, type: string, rules: list<mixed>, feature?: bool}>
      */
     public static function fields(): array
     {
@@ -108,6 +110,7 @@ class Settings
                 'section' => SettingsSection::Fetching,
                 'label' => 'Keep a copy of each original page',
                 'help' => 'Store every newly fetched page as one file, with its styles and images, so it can be seen as it was if it changes or disappears. Uses more storage.',
+                'feature' => true,
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
             ],
@@ -115,6 +118,7 @@ class Settings
                 'section' => SettingsSection::Fetching,
                 'label' => 'Check saved links',
                 'help' => 'Ask each saved site now and then whether the page is still there, and list the links that stop answering.',
+                'feature' => true,
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
             ],
@@ -129,6 +133,7 @@ class Settings
                 'section' => SettingsSection::Screenshots,
                 'label' => 'Capture browser screenshot previews',
                 'help' => 'Optional. When configured, Docket sends saved page URLs to Cloudflare Browser Run and stores the returned screenshot privately. Otherwise, featured images and the placeholder remain in use.',
+                'feature' => true,
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
             ],
@@ -166,11 +171,11 @@ class Settings
     /**
      * The editable fields shown on one settings tab, in display order.
      *
-     * @return array<string, array{section: SettingsSection, label: string, help: string, type: string, rules: list<mixed>}>
+     * @return array<string, array{section: SettingsSection, label: string, help: string, type: string, rules: list<mixed>, feature?: bool}>
      */
     public static function fieldsFor(SettingsSection $section): array
     {
-        return array_filter(self::fields(), static fn (array $field): bool => $field['section'] === $section);
+        return array_filter(self::fields(), static fn (array $field): bool => $field['section'] === $section && ! ($field['feature'] ?? false));
     }
 
     /**
@@ -224,6 +229,15 @@ class Settings
                     }
 
                     $merged[$key] = $rows[$key] ?? config("docket.$key");
+                }
+
+                // Feature switches without a field of their own are on until turned off.
+                foreach (Feature::cases() as $feature) {
+                    if (! isset($merged[$feature->key()])) {
+                        $merged[$feature->key()] = (bool) ($feature->row()
+                            ? $rows[$feature->row()]['enabled'] ?? true
+                            : $rows[$feature->key()] ?? true);
+                    }
                 }
 
                 return $merged;

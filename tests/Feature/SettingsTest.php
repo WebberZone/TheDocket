@@ -63,6 +63,7 @@ class SettingsTest extends TestCase
 
     public function test_cloudflare_api_token_is_encrypted_and_never_rendered_back(): void
     {
+        app(Settings::class)->set('screenshots.enabled', true);
         $token = 'cloudflare-secret-token-value';
         $user = User::factory()->create();
 
@@ -82,6 +83,7 @@ class SettingsTest extends TestCase
 
     public function test_screenshot_settings_form_can_be_saved_without_the_general_settings_fields(): void
     {
+        app(Settings::class)->set('screenshots.enabled', true);
         $this->actingAs(User::factory()->create())
             ->patch('/settings', [
                 'screenshots_enabled' => '1',
@@ -238,6 +240,7 @@ class SettingsTest extends TestCase
 
     public function test_every_section_renders_with_the_tab_row_and_marks_its_own_tab(): void
     {
+        app(Settings::class)->set('screenshots.enabled', true);
         $user = User::factory()->create();
 
         foreach (SettingsSection::cases() as $section) {

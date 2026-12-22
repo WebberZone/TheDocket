@@ -63,6 +63,7 @@ class PageCopyTest extends TestCase
      */
     public function test_a_copy_is_one_inert_file_served_in_a_sandbox(): void
     {
+        app(Settings::class)->set('page_copy.enabled', true);
         $this->fakePage();
         $item = Item::factory()->create(['url' => 'https://example.com/post', 'fetch_status' => FetchStatus::Fetched]);
 

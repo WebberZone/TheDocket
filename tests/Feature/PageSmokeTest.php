@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Item;
 use App\Models\Tag;
 use App\Models\User;
+use App\Services\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -17,6 +18,7 @@ class PageSmokeTest extends TestCase
 
     public function test_all_pages_render(): void
     {
+        app(Settings::class)->set('screenshots.enabled', true);
         $user = User::factory()->create();
         $tag = Tag::factory()->create(['name' => 'reading', 'slug' => 'reading']);
 

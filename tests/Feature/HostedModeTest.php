@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use App\Services\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -77,6 +78,7 @@ class HostedModeTest extends TestCase
 
     public function test_reading_and_saving_pages_still_work_without_server_links(): void
     {
+        app(Settings::class)->set('screenshots.enabled', true);
         config(['docket.hosted' => true, 'filesystems.disks.offsite.bucket' => 'backups']);
         $this->actingAs(User::factory()->create());
 

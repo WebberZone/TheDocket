@@ -28,8 +28,6 @@
         </form>
     </dialog>
     <button type="button" data-dialog-open="quick-add-dialog" aria-label="{{ __('Add a link') }}" aria-haspopup="dialog" aria-controls="quick-add-dialog" class="flex h-14 w-14 items-center justify-center rounded-full bg-teal-700 text-white shadow-lg transition hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2">
-        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
-        </svg>
+        <x-icon name="plus" class="h-7 w-7 stroke-2" />
     </button>
 </div>

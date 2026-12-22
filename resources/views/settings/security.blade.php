@@ -180,10 +180,7 @@
                             <button type="button" data-copy-target="#new-api-token" data-copy-feedback="#new-api-token-copy-feedback"
                                 aria-label="{{ __('Copy API token') }}"
                                 class="shrink-0 cursor-pointer rounded-md border border-amber-300 bg-white p-2 text-amber-900 hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700">
-                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
-                                    <rect x="8" y="8" width="12" height="12" rx="2" />
-                                    <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
-                                </svg>
+                                <x-icon name="clipboard-document" class="h-5 w-5" />
                             </button>
                         </div>
                         <p id="new-api-token-copy-feedback" class="mt-2 text-sm text-amber-900" role="status"></p>
@@ -197,10 +194,12 @@
                         <x-text-input id="token_name" name="name" type="text" class="mt-1 block w-full"
                             placeholder="{{ __('e.g. Research script') }}" required maxlength="100" />
                     </div>
+                    @if (app(\App\Services\Features::class)->enabled(\App\Enums\Feature::HighlightSync))
                     <label class="flex w-full items-center gap-2 text-sm">
                         <input type="checkbox" name="read_highlights" value="1" class="rounded border-slate-300">
                         {{ __('Can read highlights (for the Obsidian script)') }}
                     </label>
+                    @endif
                     <x-primary-button>{{ __('Create token') }}</x-primary-button>
                 </form>
                 <x-input-error class="mt-2" :messages="$errors->get('name')" />

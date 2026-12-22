@@ -1,11 +1,10 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-                <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Trash') }}</h1>
-                <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ __('Deleted links stay here for :days days, then are removed for good with their stored images.', ['days' => \App\Services\Trash::RETENTION_DAYS]) }}</p>
+            <x-page-header :area="\App\Enums\Area::Trash" :title="__('Trash')"
+                :description="__('Deleted links stay here for :days days, then are removed for good with their stored images.', ['days' => \App\Services\Trash::RETENTION_DAYS])">
                 <p class="mt-1 text-sm text-slate-500">{{ trans_choice(':count item|:count items', $items->total()) }}</p>
-            </div>
+            </x-page-header>
             @if ($items->total() > 0)
                 <form method="post" action="{{ route('trash.empty') }}" data-confirm="{{ __('Empty the Trash? Every link in it is deleted for good. This cannot be undone.') }}">
                     @csrf

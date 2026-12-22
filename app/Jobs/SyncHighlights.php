@@ -2,6 +2,8 @@
 
 namespace App\Jobs;
 
+use App\Enums\Feature;
+use App\Services\Features;
 use App\Services\Sync\NotionSync;
 use App\Services\Sync\ReadwiseSync;
 use App\Services\Sync\SyncException;
@@ -39,6 +41,10 @@ class SyncHighlights implements ShouldQueue
      */
     public function handle(SyncSettings $settings, ReadwiseSync $readwise, NotionSync $notion): void
     {
+        if (! app(Features::class)->enabled(Feature::HighlightSync)) {
+            return;
+        }
+
         foreach (['readwise' => $readwise, 'notion' => $notion] as $service => $sync) {
             if (! $settings->enabled($service)) {
                 continue;

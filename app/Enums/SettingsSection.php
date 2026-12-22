@@ -2,6 +2,8 @@
 
 namespace App\Enums;
 
+use App\Services\Features;
+
 /**
  * The tabs of the Settings area. The backing value is the URL segment
  * (`/settings/{section}`), so an unknown segment is a 404 through
@@ -10,6 +12,7 @@ namespace App\Enums;
 enum SettingsSection: string
 {
     case Reading = 'reading';
+    case Features = 'features';
     case Fetching = 'fetching';
     case Screenshots = 'screenshots';
     case Ai = 'ai';
@@ -21,7 +24,7 @@ enum SettingsSection: string
 
     /**
      * The tabs this install offers: hosted mode drops the ones that belong
-     * to whoever runs the server.
+     * to whoever runs the server, and a tab goes with its feature.
      *
      * @since 0.22.0
      *
@@ -29,7 +32,10 @@ enum SettingsSection: string
      */
     public static function available(): array
     {
-        return array_values(array_filter(self::cases(), static fn (self $section): bool => $section->isAvailable()));
+        // One instance, so the switches are read once for all the tabs.
+        $features = app(Features::class);
+
+        return array_values(array_filter(self::cases(), static fn (self $section): bool => $section->isAvailable($features)));
     }
 
     /**
@@ -37,15 +43,37 @@ enum SettingsSection: string
      *
      * @since 0.22.0
      */
-    public function isAvailable(): bool
+    public function isAvailable(?Features $features = null): bool
     {
-        return ! config('docket.hosted') || ! in_array($this, [self::Email, self::Backups, self::Server], true);
+        if (config('docket.hosted') && in_array($this, [self::Email, self::Backups, self::Server], true)) {
+            return false;
+        }
+
+        $feature = $this->feature();
+
+        return $feature === null || ($features ?? app(Features::class))->enabled($feature);
+    }
+
+    /**
+     * The feature this tab configures, if it is one that can be turned off.
+     *
+     * @since 0.23.0
+     */
+    public function feature(): ?Feature
+    {
+        return match ($this) {
+            self::Screenshots => Feature::Screenshots,
+            self::Ai => Feature::Ai,
+            self::Sync => Feature::HighlightSync,
+            default => null,
+        };
     }
 
     public function label(): string
     {
         return match ($this) {
             self::Reading => 'Reading',
+            self::Features => 'Features',
             self::Fetching => 'Fetching & images',
             self::Screenshots => 'Screenshots',
             self::Ai => 'AI',
@@ -60,6 +88,7 @@ enum SettingsSection: string
     public function description(): string
     {
         return match ($this) {
+            self::Features => 'Turn parts of Docket on or off.',
             self::Reading => 'How lists are paged, how reading time is estimated and what is kept for offline reading.',
             self::Fetching => 'How pages are downloaded, how many images are saved with them and how gently imports run.',
             self::Screenshots => 'Optional visual previews captured through Cloudflare Browser Run.',

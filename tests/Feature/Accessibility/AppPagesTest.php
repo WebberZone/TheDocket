@@ -4,6 +4,7 @@ namespace Tests\Feature\Accessibility;
 
 use App\Models\Item;
 use App\Models\User;
+use App\Services\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -13,6 +14,8 @@ class AppPagesTest extends TestCase
 
     public function test_signed_in_pages_have_a_primary_heading_and_navigation(): void
     {
+        app(Settings::class)->set('link_check.enabled', true);
+        app(Settings::class)->set('screenshots.enabled', true);
         $item = Item::factory()->fetched()->create();
         $user = User::factory()->create();
         $paths = [
@@ -23,6 +26,9 @@ class AppPagesTest extends TestCase
             '/lists',
             '/import',
             '/settings/reading',
+            '/settings/features',
+            '/follow-ups',
+            '/broken-links',
             '/settings/fetching',
             '/settings/screenshots',
             '/settings/email',

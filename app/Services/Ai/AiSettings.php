@@ -6,7 +6,7 @@ use App\Models\Setting;
 use App\Services\EncryptedSetting;
 
 /**
- * The owner's AI choices. Off until turned on, and the key is kept encrypted.
+ * The owner's AI choices. Nothing is sent without a key, which is kept encrypted.
  *
  * @since 0.22.0
  */
@@ -31,7 +31,7 @@ class AiSettings
      */
     public function wanted(): bool
     {
-        return (bool) ($this->all()['enabled'] ?? false);
+        return (bool) ($this->all()['enabled'] ?? true);
     }
 
     /**
@@ -65,17 +65,17 @@ class AiSettings
     }
 
     /**
-     * A blank key leaves the stored one.
+     * A blank key leaves the stored one, and a null switch leaves the switch.
      *
      * @since 0.22.0
      *
      * @param  array<string, string|null>  $models  by provider
      * @param  array<string, string|null>  $apiKeys  by provider
      */
-    public function save(bool $enabled, Provider $provider, array $models, #[\SensitiveParameter] array $apiKeys = []): void
+    public function save(?bool $enabled, Provider $provider, array $models, #[\SensitiveParameter] array $apiKeys = []): void
     {
         $models = array_filter(array_map(fn (?string $model): string => trim((string) $model), [...$this->models(), ...$models]));
-        Setting::query()->updateOrCreate(['key' => self::KEY], ['value' => ['enabled' => $enabled, 'provider' => $provider->value, 'models' => $models]]);
+        Setting::query()->updateOrCreate(['key' => self::KEY], ['value' => ['enabled' => $enabled ?? $this->wanted(), 'provider' => $provider->value, 'models' => $models]]);
 
         foreach (Provider::cases() as $case) {
             if (filled($apiKeys[$case->value] ?? null)) {

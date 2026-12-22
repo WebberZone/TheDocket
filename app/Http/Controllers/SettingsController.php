@@ -12,6 +12,7 @@ use App\Services\BackupSettings;
 use App\Services\CloudflareBrowserRun;
 use App\Services\DeviceSessions;
 use App\Services\EncryptedSetting;
+use App\Services\Features;
 use App\Services\Installer;
 use App\Services\MailSettings;
 use App\Services\SchedulerHeartbeat;
@@ -50,6 +51,9 @@ class SettingsController extends Controller
             SettingsSection::Reading, SettingsSection::Fetching => [
                 'fields' => Settings::fieldsFor($section),
                 'settings' => $this->settings,
+            ],
+            SettingsSection::Features => [
+                'features' => app(Features::class),
             ],
             SettingsSection::Screenshots => [
                 'settings' => $this->settings,

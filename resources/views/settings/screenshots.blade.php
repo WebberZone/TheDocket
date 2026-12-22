@@ -11,10 +11,6 @@
                     @csrf
                     @method('patch')
                     <div>
-                        <x-input-label for="screenshots_enabled" :value="__('Capture browser screenshot previews')" />
-                        <x-toggle class="mt-2 block" name="screenshots_enabled" fallback="0" :checked="old('screenshots_enabled', $settings->forInput('screenshots.enabled')) === '1'" />
-                    </div>
-                    <div>
                         <x-input-label for="screenshots_cloudflare_account_id" :value="__('Cloudflare account ID')" />
                         <x-text-input id="screenshots_cloudflare_account_id" name="screenshots_cloudflare_account_id" type="text" class="mt-1 block w-full"
                             :value="old('screenshots_cloudflare_account_id', $settings->forInput('screenshots.cloudflare_account_id'))" autocomplete="off" />

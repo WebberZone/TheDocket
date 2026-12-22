@@ -21,6 +21,7 @@ use App\Services\InstallationResetter;
 use App\Services\MediaIndex;
 use App\Services\PocketImporter;
 use App\Services\ScreenshotDispatcher;
+use App\Services\Settings;
 use App\Services\ThumbnailService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -308,7 +309,8 @@ class EmailCaptureTest extends TestCase
 
         $this->inbox->configure(false, 'save@inbox.example.net', '');
 
-        $this->get('/email-capture')->assertOk()->assertDontSee('Private subject');
+        $this->get('/email-capture')->assertNotFound();
+        $this->assertDatabaseCount('email_captures', 1);
     }
 
     /**
@@ -366,6 +368,7 @@ class EmailCaptureTest extends TestCase
      */
     public function test_an_email_article_is_never_screenshotted(): void
     {
+        app(Settings::class)->set('screenshots.enabled', true);
         $item = Item::factory()->create(['url' => 'https://email.invalid/abc', 'normalized_url' => 'https://email.invalid/abc']);
 
         $this->actingAs(User::factory()->create())

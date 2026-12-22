@@ -2,6 +2,7 @@
 
 namespace App\Services\Feeds;
 
+use App\Enums\Feature;
 use App\Enums\ItemSource;
 use App\Exceptions\FetchFailedException;
 use App\Exceptions\InvalidUrlException;
@@ -9,6 +10,7 @@ use App\Exceptions\UsageLimitReached;
 use App\Jobs\PollFeed;
 use App\Models\Feed;
 use App\Models\Item;
+use App\Services\Features;
 use App\Services\Fetching\SafeHttpClient;
 use App\Services\ItemSaver;
 use App\Services\UrlNormaliser;
@@ -41,6 +43,10 @@ class FeedPoller
      */
     public function dispatchDue(): int
     {
+        if (! app(Features::class)->enabled(Feature::Feeds)) {
+            return 0;
+        }
+
         $due = Feed::query()
             ->where(fn ($query) => $query->whereNull('next_check_at')->orWhere('next_check_at', '<=', now()))
             ->orderBy('next_check_at')

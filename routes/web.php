@@ -11,6 +11,7 @@ use App\Http\Controllers\EmailCaptureController;
 use App\Http\Controllers\EpubController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ExtensionConnectionController;
+use App\Http\Controllers\FeatureController;
 use App\Http\Controllers\FeedController;
 use App\Http\Controllers\FollowUpController;
 use App\Http\Controllers\HighlightController;
@@ -44,12 +45,12 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth')->group(
     function () {
         Route::get('/', DashboardController::class)->name('dashboard');
-        Route::get('media', MediaController::class)->name('media.index');
-        Route::get('media/optimise/status', [MediaOptimizationController::class, 'status'])->name('media.optimize.status');
-        Route::post('media/optimise', [MediaOptimizationController::class, 'store'])->name('media.optimize');
-        Route::post('media/optimise/all', [MediaOptimizationController::class, 'store'])->name('media.optimize.all');
-        Route::post('media/optimise/retry', [MediaOptimizationController::class, 'store'])->name('media.optimize.retry');
-        Route::post('media/remove', MediaDeletionController::class)->name('media.destroy');
+        Route::get('media', MediaController::class)->name('media.index')->middleware('feature:media');
+        Route::get('media/optimise/status', [MediaOptimizationController::class, 'status'])->name('media.optimize.status')->middleware('feature:media');
+        Route::post('media/optimise', [MediaOptimizationController::class, 'store'])->name('media.optimize')->middleware('feature:media');
+        Route::post('media/optimise/all', [MediaOptimizationController::class, 'store'])->name('media.optimize.all')->middleware('feature:media');
+        Route::post('media/optimise/retry', [MediaOptimizationController::class, 'store'])->name('media.optimize.retry')->middleware('feature:media');
+        Route::post('media/remove', MediaDeletionController::class)->name('media.destroy')->middleware('feature:media');
         Route::get('capture', CaptureController::class)->name('capture.index');
         Route::get('downloads/Share to Docket.shortcut', [CaptureController::class, 'download'])->name('capture.shortcut.download');
         Route::get('status', StatusController::class)->name('status')->middleware('self-hosted');
@@ -71,12 +72,12 @@ Route::middleware('auth')->group(
             ->middleware('throttle:60,1,trash-destroy')
             ->name('trash.destroy');
 
-        Route::get('saved-views', [SavedViewController::class, 'index'])->name('saved-views.index');
-        Route::post('saved-views', [SavedViewController::class, 'store'])->name('saved-views.store');
-        Route::get('saved-views/{savedView}/edit', [SavedViewController::class, 'edit'])->whereNumber('savedView')->name('saved-views.edit');
-        Route::get('saved-views/{savedView}', [SavedViewController::class, 'show'])->whereNumber('savedView')->name('saved-views.show');
-        Route::patch('saved-views/{savedView}', [SavedViewController::class, 'update'])->whereNumber('savedView')->name('saved-views.update');
-        Route::delete('saved-views/{savedView}', [SavedViewController::class, 'destroy'])->whereNumber('savedView')->name('saved-views.destroy');
+        Route::get('saved-views', [SavedViewController::class, 'index'])->name('saved-views.index')->middleware('feature:saved-views');
+        Route::post('saved-views', [SavedViewController::class, 'store'])->name('saved-views.store')->middleware('feature:saved-views');
+        Route::get('saved-views/{savedView}/edit', [SavedViewController::class, 'edit'])->whereNumber('savedView')->name('saved-views.edit')->middleware('feature:saved-views');
+        Route::get('saved-views/{savedView}', [SavedViewController::class, 'show'])->whereNumber('savedView')->name('saved-views.show')->middleware('feature:saved-views');
+        Route::patch('saved-views/{savedView}', [SavedViewController::class, 'update'])->whereNumber('savedView')->name('saved-views.update')->middleware('feature:saved-views');
+        Route::delete('saved-views/{savedView}', [SavedViewController::class, 'destroy'])->whereNumber('savedView')->name('saved-views.destroy')->middleware('feature:saved-views');
 
         Route::post('items', [ItemController::class, 'store'])->name('items.store');
         Route::post('items/bulk', BulkItemController::class)->name('items.bulk');
@@ -104,22 +105,22 @@ Route::middleware('auth')->group(
         Route::post('items/{item}/retry', [ItemStateController::class, 'retry'])->name('items.retry');
         Route::post('items/{item}/screenshot', [ItemStateController::class, 'screenshot'])
             ->middleware('throttle:3,1')
-            ->name('items.screenshot');
+            ->name('items.screenshot')->middleware('feature:screenshots');
         Route::post('items/{item}/progress', [ItemStateController::class, 'progress'])->name('items.progress');
 
-        Route::post('pdfs', [PdfController::class, 'store'])->middleware('throttle:10,1,pdf-upload')->name('pdfs.store');
-        Route::get('items/{item}/pdf', [PdfController::class, 'show'])->name('items.pdf');
+        Route::post('pdfs', [PdfController::class, 'store'])->middleware('throttle:10,1,pdf-upload')->name('pdfs.store')->middleware('feature:pdfs');
+        Route::get('items/{item}/pdf', [PdfController::class, 'show'])->name('items.pdf')->middleware('feature:pdfs');
 
-        Route::get('items/{item}/epub', [EpubController::class, 'item'])->middleware('throttle:10,1,epub')->name('items.epub');
+        Route::get('items/{item}/epub', [EpubController::class, 'item'])->middleware('throttle:10,1,epub')->name('items.epub')->middleware('feature:epub');
         Route::controller(EpubController::class)->middleware('throttle:10,1,kindle')->group(function (): void {
-            Route::post('items/{item}/kindle', 'sendItem')->name('items.kindle');
-            Route::post('lists/{list}/kindle', 'sendList')->whereNumber('list')->name('lists.kindle');
-            Route::post('tags/{tag}/kindle', 'sendTag')->whereNumber('tag')->name('tags.kindle');
+            Route::post('items/{item}/kindle', 'sendItem')->name('items.kindle')->middleware('feature:epub');
+            Route::post('lists/{list}/kindle', 'sendList')->whereNumber('list')->name('lists.kindle')->middleware('feature:epub');
+            Route::post('tags/{tag}/kindle', 'sendTag')->whereNumber('tag')->name('tags.kindle')->middleware('feature:epub');
         });
 
-        Route::get('items/{item}/page', [PageCopyController::class, 'show'])->name('items.page');
-        Route::post('items/{item}/page', [PageCopyController::class, 'store'])->middleware('throttle:10,1,page-copy')->name('items.page.store');
-        Route::delete('items/{item}/page', [PageCopyController::class, 'destroy'])->name('items.page.destroy');
+        Route::get('items/{item}/page', [PageCopyController::class, 'show'])->name('items.page')->middleware('feature:page-copies');
+        Route::post('items/{item}/page', [PageCopyController::class, 'store'])->middleware('throttle:10,1,page-copy')->name('items.page.store')->middleware('feature:page-copies');
+        Route::delete('items/{item}/page', [PageCopyController::class, 'destroy'])->name('items.page.destroy')->middleware('feature:page-copies');
 
         Route::get('items/{item}/images/{filename}/view', ItemImageController::class)
             ->whereNumber('item')
@@ -153,7 +154,7 @@ Route::middleware('auth')->group(
         Route::get('lists/{list}', [ReadingListController::class, 'show'])->whereNumber('list')->name('lists.show');
         Route::delete('lists/{list}', [ReadingListController::class, 'destroy'])->whereNumber('list')->name('lists.destroy');
 
-        Route::controller(EmailCaptureController::class)->prefix('email-capture')->name('email.')->group(function (): void {
+        Route::controller(EmailCaptureController::class)->prefix('email-capture')->name('email.')->middleware('feature:email')->group(function (): void {
             Route::get('/', 'index')->name('index');
             Route::post('captures/{capture}', 'save')->name('save');
             Route::delete('captures/{capture}', 'dismiss')->name('dismiss');
@@ -172,30 +173,31 @@ Route::middleware('auth')->group(
         Route::get('import/columns', [ImportController::class, 'columns'])->name('import.columns');
         Route::post('import/columns', [ImportController::class, 'storeColumns'])->name('import.columns.store');
 
-        Route::get('feeds', [FeedController::class, 'index'])->name('feeds.index');
-        Route::post('feeds', [FeedController::class, 'store'])->middleware('throttle:20,1,feeds')->name('feeds.store');
-        Route::post('feeds/import', [FeedController::class, 'import'])->middleware('throttle:10,1,opml')->name('feeds.import');
-        Route::delete('feeds/{feed}', [FeedController::class, 'destroy'])->name('feeds.destroy');
+        Route::get('feeds', [FeedController::class, 'index'])->name('feeds.index')->middleware('feature:feeds');
+        Route::post('feeds', [FeedController::class, 'store'])->middleware('throttle:20,1,feeds')->name('feeds.store')->middleware('feature:feeds');
+        Route::post('feeds/import', [FeedController::class, 'import'])->middleware('throttle:10,1,opml')->name('feeds.import')->middleware('feature:feeds');
+        Route::delete('feeds/{feed}', [FeedController::class, 'destroy'])->name('feeds.destroy')->middleware('feature:feeds');
 
         Route::controller(AiController::class)->group(function (): void {
             Route::middleware('throttle:5,1,ai')->group(function (): void {
-                Route::post('items/{item}/ai/summary', 'summarise')->name('items.ai.summary');
-                Route::post('items/{item}/ai/tags', 'suggest')->name('items.ai.tags');
+                Route::post('items/{item}/ai/summary', 'summarise')->name('items.ai.summary')->middleware('feature:ai');
+                Route::post('items/{item}/ai/tags', 'suggest')->name('items.ai.tags')->middleware('feature:ai');
             });
-            Route::post('items/{item}/ai/apply', 'apply')->name('items.ai.apply');
-            Route::delete('items/{item}/ai', 'destroy')->name('items.ai.destroy');
+            Route::post('items/{item}/ai/apply', 'apply')->name('items.ai.apply')->middleware('feature:ai');
+            Route::delete('items/{item}/ai', 'destroy')->name('items.ai.destroy')->middleware('feature:ai');
         });
-        Route::post('sync', [SyncController::class, 'now'])->middleware('throttle:3,1,sync')->name('sync.now');
-        Route::put('digest', [DigestController::class, 'update'])->name('digest.update');
-        Route::get('follow-ups', [FollowUpController::class, 'index'])->name('follow-ups.index');
-        Route::put('items/{item}/reminder', [FollowUpController::class, 'remind'])->name('items.remind');
-        Route::delete('items/{item}/reminder', [FollowUpController::class, 'clear'])->name('items.unremind');
-        Route::post('items/{item}/check-link', [FollowUpController::class, 'recheck'])->middleware('throttle:20,1,check-link')->name('items.check-link');
+        Route::post('sync', [SyncController::class, 'now'])->middleware('throttle:3,1,sync')->name('sync.now')->middleware('feature:highlight-sync');
+        Route::put('digest', [DigestController::class, 'update'])->name('digest.update')->middleware('feature:digest');
+        Route::get('follow-ups', [FollowUpController::class, 'index'])->name('follow-ups.index')->middleware('feature:reminders');
+        Route::get('broken-links', [FollowUpController::class, 'broken'])->name('broken-links.index')->middleware('feature:link-checks');
+        Route::put('items/{item}/reminder', [FollowUpController::class, 'remind'])->name('items.remind')->middleware('feature:reminders');
+        Route::delete('items/{item}/reminder', [FollowUpController::class, 'clear'])->name('items.unremind')->middleware('feature:reminders');
+        Route::post('items/{item}/check-link', [FollowUpController::class, 'recheck'])->middleware('throttle:20,1,check-link')->name('items.check-link')->middleware('feature:link-checks');
 
-        Route::get('rules', [RuleController::class, 'index'])->name('rules.index');
-        Route::post('rules', [RuleController::class, 'store'])->name('rules.store');
-        Route::post('rules/{rule}/apply', [RuleController::class, 'apply'])->middleware('throttle:10,1,rules')->name('rules.apply');
-        Route::delete('rules/{rule}', [RuleController::class, 'destroy'])->name('rules.destroy');
+        Route::get('rules', [RuleController::class, 'index'])->name('rules.index')->middleware('feature:rules');
+        Route::post('rules', [RuleController::class, 'store'])->name('rules.store')->middleware('feature:rules');
+        Route::post('rules/{rule}/apply', [RuleController::class, 'apply'])->middleware('throttle:10,1,rules')->name('rules.apply')->middleware('feature:rules');
+        Route::delete('rules/{rule}', [RuleController::class, 'destroy'])->name('rules.destroy')->middleware('feature:rules');
 
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::get('settings/{section}', [SettingsController::class, 'show'])->name('settings.show');
@@ -239,20 +241,22 @@ Route::middleware('auth')->group(
             Route::post('extensions/connect', [ExtensionConnectionController::class, 'store'])->name('extensions.approve');
             Route::get('export/csv', [ExportController::class, 'csv'])->name('export.csv');
             Route::get('export/json', [ExportController::class, 'json'])->name('export.json');
-            Route::get('lists/{list}/epub', [EpubController::class, 'readingList'])->whereNumber('list')->middleware('throttle:10,1,epub')->name('lists.epub');
-            Route::get('tags/{tag}/epub', [EpubController::class, 'tag'])->whereNumber('tag')->middleware('throttle:10,1,epub')->name('tags.epub');
-            Route::post('lists/{list}/share', [SharingController::class, 'store'])->whereNumber('list')->name('lists.share');
-            Route::delete('lists/{list}/share', [SharingController::class, 'destroy'])->whereNumber('list')->name('lists.unshare');
-            Route::post('lists/{list}/feed', [SharingController::class, 'storeListFeed'])->whereNumber('list')->name('lists.feed');
-            Route::delete('lists/{list}/feed', [SharingController::class, 'destroyListFeed'])->whereNumber('list')->name('lists.unfeed');
-            Route::post('tags/{tag}/feed', [SharingController::class, 'storeTagFeed'])->whereNumber('tag')->name('tags.feed');
-            Route::delete('tags/{tag}/feed', [SharingController::class, 'destroyTagFeed'])->whereNumber('tag')->name('tags.unfeed');
-            Route::put('ai', [AiController::class, 'update'])->name('ai.update');
-            Route::delete('ai/key', [AiController::class, 'removeKey'])->name('ai.key.destroy');
-            Route::put('sync', [SyncController::class, 'update'])->name('sync.update');
-            Route::delete('sync/token', [SyncController::class, 'removeToken'])->name('sync.token.destroy');
-            Route::put('kindle', [EpubController::class, 'configure'])->name('kindle.update');
-            Route::get('export/opml', [FeedController::class, 'export'])->name('feeds.export');
+            Route::get('lists/{list}/epub', [EpubController::class, 'readingList'])->whereNumber('list')->middleware('throttle:10,1,epub')->name('lists.epub')->middleware('feature:epub');
+            Route::get('tags/{tag}/epub', [EpubController::class, 'tag'])->whereNumber('tag')->middleware('throttle:10,1,epub')->name('tags.epub')->middleware('feature:epub');
+            Route::post('lists/{list}/share', [SharingController::class, 'store'])->whereNumber('list')->name('lists.share')->middleware('feature:sharing');
+            Route::delete('lists/{list}/share', [SharingController::class, 'destroy'])->whereNumber('list')->name('lists.unshare')->middleware('feature:sharing');
+            Route::post('lists/{list}/feed', [SharingController::class, 'storeListFeed'])->whereNumber('list')->name('lists.feed')->middleware('feature:sharing');
+            Route::delete('lists/{list}/feed', [SharingController::class, 'destroyListFeed'])->whereNumber('list')->name('lists.unfeed')->middleware('feature:sharing');
+            Route::post('tags/{tag}/feed', [SharingController::class, 'storeTagFeed'])->whereNumber('tag')->name('tags.feed')->middleware('feature:sharing');
+            Route::delete('tags/{tag}/feed', [SharingController::class, 'destroyTagFeed'])->whereNumber('tag')->name('tags.unfeed')->middleware('feature:sharing');
+            Route::put('ai', [AiController::class, 'update'])->name('ai.update')->middleware('feature:ai');
+            Route::delete('ai/key', [AiController::class, 'removeKey'])->name('ai.key.destroy')->middleware('feature:ai');
+            Route::put('sync', [SyncController::class, 'update'])->name('sync.update')->middleware('feature:highlight-sync');
+            Route::delete('sync/token', [SyncController::class, 'removeToken'])->name('sync.token.destroy')->middleware('feature:highlight-sync');
+            Route::put('kindle', [EpubController::class, 'configure'])->name('kindle.update')->middleware('feature:epub');
+            // Some switches send data elsewhere or publish it.
+            Route::put('settings/features', [FeatureController::class, 'update'])->name('settings.features.update');
+            Route::get('export/opml', [FeedController::class, 'export'])->name('feeds.export')->middleware('feature:feeds');
             Route::get('export/highlights', [HighlightExportController::class, 'all'])->name('export.highlights');
 
             Route::put('settings/backups', [SettingsController::class, 'updateBackups'])->name('settings.backups.update')->middleware('self-hosted');

@@ -22,8 +22,16 @@ class FollowUpController extends Controller
     {
         return view('follow-ups.index', [
             'reminders' => Item::query()->withoutBodies()->whereNotNull('remind_on')->orderBy('remind_on')->orderBy('id')->limit(200)->get(),
+        ]);
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function broken(): View
+    {
+        return view('follow-ups.broken', [
             'broken' => Item::query()->withoutBodies()->whereNotNull('link_broken_at')->latest('link_broken_at')->simplePaginate(50),
-            'checking' => (bool) settings('link_check.enabled'),
         ]);
     }
 

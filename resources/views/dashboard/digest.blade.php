@@ -1,5 +1,5 @@
 <section aria-labelledby="digest-title" class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 wrap-anywhere">
-    <h2 id="digest-title" class="text-lg font-semibold">{{ __('Daily digest') }}</h2>
+    <x-section-heading :area="\App\Enums\Area::Digest" :title="__('Daily digest')" id="digest-title" />
     @if ($digest['mode'] === 'tag' && ! $allTags->contains('id', $digest['tag_id']))
         <p class="mt-2 text-sm text-slate-600" role="status">{{ __('The tag chosen for this digest no longer exists. Choose another below.') }}</p>
     @elseif ($digest['mode'] !== 'off')

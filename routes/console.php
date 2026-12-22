@@ -1,8 +1,10 @@
 <?php
 
+use App\Enums\Feature;
 use App\Jobs\SyncHighlights;
 use App\Models\EmailCapture;
 use App\Services\Digest;
+use App\Services\Features;
 use App\Services\Feeds\FeedPoller;
 use App\Services\ImportStatus;
 use App\Services\LinkChecker;
@@ -66,13 +68,18 @@ if ($installed) {
     Schedule::call(function (): void {
         $sync = app(SyncSettings::class);
 
-        if ($sync->enabled('readwise') || $sync->enabled('notion')) {
+        if (app(Features::class)->enabled(Feature::HighlightSync) && ($sync->enabled('readwise') || $sync->enabled('notion'))) {
             SyncHighlights::dispatch();
         }
     })->name('docket:sync-highlights')->hourly();
     Schedule::call(fn () => app(Trash::class)->purgeExpired())->name('docket:empty-trash')->hourly();
     Schedule::call(fn () => app(ImportStatus::class)->discardPending(ImportStatus::PENDING_HOURS))->name('docket:purge-uploads')->hourly();
-    Schedule::call(fn () => EmailCapture::query()->where('created_at', '<=', now()->subDays(EmailCapture::RETENTION_DAYS))->delete())->name('docket:purge-email')->hourly();
+    Schedule::call(function (): void {
+        // Captures are kept while the feature is off.
+        if (app(Features::class)->enabled(Feature::EmailCapture)) {
+            EmailCapture::query()->where('created_at', '<=', now()->subDays(EmailCapture::RETENTION_DAYS))->delete();
+        }
+    })->name('docket:purge-email')->hourly();
 
     if (config('docket.updates.auto_check') && ! config('docket.hosted')) {
         Schedule::command('docket:check-updates')->dailyAt('06:15')->withoutOverlapping(1440);
