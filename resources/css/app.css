@@ -156,6 +156,29 @@ input:not([type='hidden']), select, textarea {
     border-color: #64748b;
 }
 
+/*
+ * The forms plugin draws these as data: images, which the CSP (img-src 'self')
+ * blocks. Serve them as files instead.
+ * In the base layer, so utilities such as the switches' bg-none still win.
+ */
+@layer base {
+    select:not([multiple], [size]) {
+        background-image: url('../images/select-arrow.svg');
+    }
+
+    input[type='checkbox']:checked {
+        background-image: url('../images/checkbox-tick.svg');
+    }
+
+    input[type='checkbox']:indeterminate {
+        background-image: url('../images/checkbox-dash.svg');
+    }
+
+    input[type='radio']:checked {
+        background-image: url('../images/radio-dot.svg');
+    }
+}
+
 @theme {
     --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
     --font-serif: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;

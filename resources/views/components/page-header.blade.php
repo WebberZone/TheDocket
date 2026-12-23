@@ -13,7 +13,7 @@
             @endif
         </div>
         @if ($description !== null)
-            <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ $description }}</p>
+            <p class="mt-1 max-w-4xl text-pretty text-sm text-slate-600">{{ $description }}</p>
         @endif
         {{ $slot }}
     </div>

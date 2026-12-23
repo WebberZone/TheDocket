@@ -4,11 +4,14 @@ namespace App\Jobs;
 
 use App\Enums\ImportFormat;
 use App\Http\Controllers\ImportController;
+use App\Services\Import\DocketJsonConverter;
 use App\Services\Import\FormatDetector;
 use App\Services\ImportResult;
 use App\Services\ImportStatus;
 use App\Services\PocketExportArchive;
 use App\Services\PocketImporter;
+use App\Services\Restore\DocketZip;
+use App\Services\Restore\Restorer;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Jobs\SyncJob;
@@ -190,7 +193,9 @@ class ImportPocketCsv implements ShouldQueue
                     }
                 }
 
-                $next = $importer->importRows($disk->path($file['path']), $file['offset'], $file['columns'], $result, $deadline, $fetchConnection);
+                $next = array_key_exists('restore', $file)
+                    ? app(Restorer::class)->run(dirname($disk->path($file['path'])), $file['restore'] === null ? null : $disk->path($file['restore']), $file['offset'], $result, $deadline, $fetchConnection)
+                    : $importer->importRows($disk->path($file['path']), $file['offset'], $file['columns'], $result, $deadline, $fetchConnection);
 
                 if ($next !== null) {
                     $file['offset'] = $next;
@@ -271,7 +276,7 @@ class ImportPocketCsv implements ShouldQueue
      *
      * @param  array{path: string, offset: int, columns: array<string, int>, convert: array{source: string, format: string, options?: array<string, mixed>, attempts?: int}}  $file
      * @param  list<array<string, mixed>>  $remaining
-     * @return array{path: string, offset: int, columns: array<string, int>}|null null when there is nothing for this slice to do
+     * @return array{path: string, offset: int, columns: array<string, int>, restore?: string|null, zip?: string}|null null when there is nothing for this slice to do
      */
     protected function convert(array $file, array $remaining, int $unpacked, ImportResult $result, PocketImporter $importer, ImportStatus $status): ?array
     {
@@ -307,6 +312,10 @@ class ImportPocketCsv implements ShouldQueue
 
             @set_time_limit(self::CONVERT_SECONDS);
 
+            if ($convert['format'] === ImportFormat::DocketJson->value) {
+                return $this->prepareRestore($file, $source, $remaining, $unpacked, $result, $status);
+            }
+
             // Written aside and renamed, so the rows file is never partial.
             $partial = $file['path'].'.part';
             app(FormatDetector::class)->convert(ImportFormat::from($convert['format']), $disk->path($source), $disk->path($partial), $result, $convert['options'] ?? []);
@@ -328,6 +337,49 @@ class ImportPocketCsv implements ShouldQueue
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * Get Docket's own export ready to restore. An Everything zip is kept, as
+     * its files are read from it link by link; a JSON file is done with.
+     *
+     * @since 0.23.0
+     *
+     * @param  array{path: string}  $file
+     * @param  list<array<string, mixed>>  $remaining
+     * @return array{path: string, offset: int, columns: array<string, int>, restore: string|null, zip?: string}|null
+     */
+    private function prepareRestore(array $file, string $source, array $remaining, int $unpacked, ImportResult $result, ImportStatus $status): ?array
+    {
+        $disk = Storage::disk('local');
+        $folder = dirname($file['path']);
+        $zip = DocketZip::recognises($disk->path($source)) ? $source : null;
+        $json = $source;
+
+        if ($zip !== null) {
+            $archive = app(DocketZip::class);
+            $archive->check($disk->path($zip));
+            $json = $folder.'/'.DocketZip::JSON;
+            $handle = $archive->open($disk->path($zip));
+            $whole = $archive->extract($handle, DocketZip::JSON, $disk->path($json));
+            $handle->close();
+
+            if (! $whole) {
+                throw new RuntimeException('That zip is damaged: its docket.json cannot be read. Download the export again, or make a new one.');
+            }
+        }
+
+        app(DocketJsonConverter::class)->prepare($disk->path($json), $disk->path($folder));
+
+        if (! $this->isConverting($status, $source)) {
+            return null;
+        }
+
+        $file = ['path' => $file['path'], 'offset' => 0, 'columns' => [], 'restore' => $zip] + ($zip === null ? [] : ['zip' => $zip]);
+        $status->advance($this->sequence, ['file' => $file, 'remaining' => $remaining, 'unpacked' => $unpacked], $result);
+        $disk->delete($json);
+
+        return $file;
     }
 
     /**

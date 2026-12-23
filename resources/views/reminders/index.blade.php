@@ -4,16 +4,20 @@
     </x-slot>
 
     <div class="py-8">
-        <div class="mx-auto max-w-5xl space-y-6 px-4 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
             <section aria-labelledby="reminders-title" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 id="reminders-title" class="sr-only">{{ __('Reminders') }}</h2>
                 <ul class="divide-y divide-slate-200 text-sm">
                     @forelse ($reminders as $item)
                         <li class="flex flex-wrap items-center gap-3 py-3">
-                            <a href="{{ route('items.show', $item) }}" class="min-w-0 flex-1 font-medium text-teal-800 underline underline-offset-2">{{ $item->displayTitle() }}</a>
-                            <span class="{{ $item->remind_on?->lte(today()) ? 'font-semibold text-slate-900' : 'text-slate-500' }}">
-                                {{ $item->remind_on?->lte(today()) ? __('Due') : '' }} {{ $item->remind_on?->format('j F Y') }}
-                            </span>
+                            @include('items.partials.thumbnail')
+                            <div class="min-w-0 flex-1">
+                                <a href="{{ route('items.show', $item) }}" class="font-medium text-teal-800 underline underline-offset-2">{{ $item->displayTitle() }}</a>
+                                <p class="text-slate-500">{{ $item->site_name ?: $item->host() }}</p>
+                                <p class="{{ $item->remind_on?->lte(today()) ? 'font-semibold text-slate-900' : 'text-slate-500' }}">
+                                    {{ $item->remind_on?->lte(today()) ? __('Due') : __('Due on') }} {{ $item->remind_on?->format('j F Y') }}
+                                </p>
+                            </div>
                             <form method="post" action="{{ route('items.unremind', $item) }}">
                                 @csrf
                                 @method('delete')

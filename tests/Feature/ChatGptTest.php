@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Ai\AiSettings;
 use App\Services\Ai\ChatGpt\Account;
 use App\Services\Ai\ChatGptAccount;
+use App\Services\Ai\ChatGptBridge;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -101,6 +102,28 @@ class ChatGptTest extends TestCase
         $this->assertFalse(app(AiSettings::class)->enabled());
         $this->assertTrue($this->account()->lapsed());
         Http::assertSent(fn (Request $request): bool => str_contains($request->body(), 'refresh_token=refresh-2'));
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_a_client_id_that_never_worked_is_forgotten_after_a_failed_exchange(): void
+    {
+        Http::fake(['auth.openai.com/api/accounts/oauth/token' => Http::response([], 503)]);
+        $this->start();
+        $this->finish($this->returnAddress())->assertSessionHasErrors('address', errorBag: 'connection-chatgpt');
+        // start() asserts a fresh registration.
+        $this->start();
+
+        $store = app(ChatGptBridge::class);
+        $store->write('client', ['client_id' => 'client-1', 'subject' => 'person-1']);
+        $this->account()->disconnect();
+        $this->post(route('ai.chatgpt.start'))->assertRedirect();
+        parse_str((string) parse_url((string) session('chatgpt.authorize_url'), PHP_URL_QUERY), $query);
+        $this->state = $query['state'];
+        $this->finish($this->returnAddress())->assertSessionHasErrors('address', errorBag: 'connection-chatgpt');
+
+        $this->assertSame('client-1', $store->read('client')['client_id'] ?? null);
     }
 
     /**

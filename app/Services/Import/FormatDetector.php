@@ -116,7 +116,7 @@ class FormatDetector
         $rows = new ImportRows($target);
 
         try {
-            $format->converter()->convert($source, $rows, $result, $options);
+            $format->converter()?->convert($source, $rows, $result, $options);
         } finally {
             $count = $rows->close();
         }

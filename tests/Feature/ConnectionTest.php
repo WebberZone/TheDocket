@@ -53,6 +53,21 @@ class ConnectionTest extends TestCase
         $this->assertNull(app(FakeDestination::class)->value('key'));
         $this->put(route('highlights.connect', 'nothing'))->assertNotFound();
     }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_the_password_is_asked_for_before_a_key_can_be_typed(): void
+    {
+        $this->withSession(['auth.password_confirmed_at' => 0]);
+        $unlock = route('connections.unlock', ['kind' => 'highlights', 'connection' => 'readwise']);
+
+        $this->get(route('settings.show', 'sync'))->assertOk()->assertSee($unlock)->assertDontSee('name="secret[token]"', false);
+        $this->get($unlock)->assertRedirect(route('password.confirm'));
+        $this->post(route('password.confirm'), ['password' => 'password'])->assertRedirect($unlock);
+        $this->get($unlock)->assertRedirect(route('settings.show', 'sync').'#connection-readwise')->assertSessionHas('connection', 'readwise');
+        $this->get(route('settings.show', 'sync'))->assertSee('name="secret[token]"', false)->assertDontSee($unlock);
+    }
 }
 
 class FakeDestination extends BaseDestination implements HighlightDestination

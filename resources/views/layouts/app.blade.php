@@ -21,7 +21,8 @@
         <x-app-navigation />
 
         {{-- Main column --}}
-        <div class="lg:pl-60">
+        {{-- Room below, so the round add button never covers the last row. --}}
+        <div class="pb-20 lg:pl-60">
             @isset($header)
                 <header class="border-b border-slate-200 bg-white">
                     <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">

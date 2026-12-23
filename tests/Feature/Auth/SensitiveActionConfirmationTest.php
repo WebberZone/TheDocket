@@ -18,7 +18,9 @@ class SensitiveActionConfirmationTest extends TestCase
     {
         return [
             'CSV export' => ['get', '/export/csv'],
-            'JSON export' => ['get', '/export/json'],
+            'links export' => ['get', '/export/links'],
+            'starting a full export' => ['post', '/export/everything'],
+            'downloading a full export' => ['get', '/export/everything'],
             'API token' => ['post', '/settings/tokens'],
             'content reset' => ['post', '/tools/reset/content'],
             'backup credentials' => ['put', '/settings/backups'],
@@ -60,10 +62,10 @@ class SensitiveActionConfirmationTest extends TestCase
     {
         $this->be(User::factory()->create());
 
-        $this->get('/export/json')->assertRedirect(route('password.confirm'));
+        $this->get('/export/links')->assertRedirect(route('password.confirm'));
 
         $this->post('/confirm-password', ['password' => 'password'])
-            ->assertRedirect('/export/json');
+            ->assertRedirect('/export/links');
     }
 
     public function test_a_stopped_form_never_returns_to_another_site(): void

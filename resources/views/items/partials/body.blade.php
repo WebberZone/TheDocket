@@ -69,56 +69,74 @@
     </div>
 @endif
 
-<div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+@php
+    // A grid card has room for one row of icons, at its foot.
+    $action = $grid ? 'flex h-9 w-9 cursor-pointer items-center justify-center rounded-md hover:bg-slate-100' : 'min-h-8 px-1';
+@endphp
+@if ($grid && $failed)
+    <div class="mt-3 flex flex-wrap gap-x-4 text-sm">
+        @include('items.partials.failed-actions')
+    </div>
+@endif
+<div @class(['flex items-center text-sm', 'mt-auto justify-between gap-1 pt-3' => $grid, 'mt-3 flex-wrap gap-x-4 gap-y-2' => ! $grid])>
     @if ($remindersOn)
         <x-remind-menu :item="$item" class="text-slate-600" />
     @endif
 
-    @if ($item->isArchived())
-        <form method="post" action="{{ route('items.archive.destroy', $item) }}" data-shortcut="archive">
-            @csrf
+    @php($archiveLabel = $item->isArchived() ? __('Move to Inbox') : __('Archive this'))
+    <form method="post" action="{{ $item->isArchived() ? route('items.archive.destroy', $item) : route('items.archive.store', $item) }}" data-shortcut="archive">
+        @csrf
+        @if ($item->isArchived())
             @method('delete')
-            <button type="submit" class="min-h-8 px-1 text-slate-600 hover:text-teal-800">{{ __('Move to Inbox') }}</button>
-        </form>
-    @else
-        <form method="post" action="{{ route('items.archive.store', $item) }}" data-shortcut="archive">
-            @csrf
-            <button type="submit" class="min-h-8 px-1 text-slate-600 hover:text-teal-800">{{ __('Archive this') }}</button>
-        </form>
-    @endif
+        @endif
+        <button type="submit" class="{{ $action }} text-slate-600 hover:text-teal-800" @if ($grid) title="{{ $archiveLabel }}" @endif>
+            @if ($grid)
+                <x-icon :name="$item->isArchived() ? \App\Enums\Area::Inbox->icon() : 'archive-box'" /><span class="sr-only">{{ $archiveLabel }}</span>
+            @else
+                {{ $archiveLabel }}
+            @endif
+        </button>
+    </form>
 
     <form method="post" action="{{ $item->is_favourite ? route('items.favourite.destroy', $item) : route('items.favourite.store', $item) }}" data-shortcut="favourite">
         @csrf
         @if ($item->is_favourite)
             @method('delete')
         @endif
-        <button type="submit" class="min-h-8 px-1 {{ $item->is_favourite ? 'text-amber-600' : 'text-slate-600' }} hover:text-teal-800"
-            aria-pressed="{{ $item->is_favourite ? 'true' : 'false' }}">
-            {{ $item->is_favourite ? __('★ Favourite') : __('☆ Favourite') }}
+        <button type="submit" class="{{ $action }} {{ $item->is_favourite ? 'text-amber-600' : 'text-slate-600' }} hover:text-teal-800"
+            aria-pressed="{{ $item->is_favourite ? 'true' : 'false' }}" @if ($grid) title="{{ __('Favorite') }}" @endif>
+            @if ($grid)
+                <x-icon name="star" @class(['h-5 w-5', 'fill-current' => $item->is_favourite]) /><span class="sr-only">{{ __('Favorite') }}</span>
+            @else
+                {{ $item->is_favourite ? __('★ Favourite') : __('☆ Favourite') }}
+            @endif
         </button>
     </form>
 
-    @if ($failed)
-        @if (! $refreshFailed)
-            <form method="post" action="{{ route('items.keep-link', $item) }}">
-                @csrf
-                <button type="submit" class="min-h-8 px-1 text-slate-600 hover:text-teal-800">{{ __('Keep as link') }}</button>
-            </form>
-        @endif
-        <form method="post" action="{{ route('items.retry', $item) }}">
-            @csrf
-            <button type="submit" class="min-h-8 px-1 text-slate-600 hover:text-teal-800">{{ __('Try again') }}</button>
-        </form>
+    @if (! $grid && $failed)
+        @include('items.partials.failed-actions')
     @endif
 
     @unless ($item->hasNoPage())
         <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer"
-            class="inline-flex min-h-8 items-center px-1 text-slate-600 hover:text-teal-800">{{ __('Original') }} ↗</a>
+            class="{{ $grid ? '' : 'inline-flex items-center' }} {{ $action }} text-slate-600 hover:text-teal-800" @if ($grid) title="{{ __('Original') }}" @endif>
+            @if ($grid)
+                <x-icon name="arrow-top-right-on-square" /><span class="sr-only">{{ __('Original') }}</span>
+            @else
+                {{ __('Original') }} ↗
+            @endif
+        </a>
     @endunless
 
     <form method="post" action="{{ route('items.destroy', $item) }}" data-shortcut="delete">
         @csrf
         @method('delete')
-        <button type="submit" class="min-h-8 px-1 text-slate-600 hover:text-red-700">{{ __('Delete') }}</button>
+        <button type="submit" class="{{ $action }} text-slate-600 hover:text-red-700" @if ($grid) title="{{ __('Delete') }}" @endif>
+            @if ($grid)
+                <x-icon name="trash" /><span class="sr-only">{{ __('Delete') }}</span>
+            @else
+                {{ __('Delete') }}
+            @endif
+        </button>
     </form>
 </div>

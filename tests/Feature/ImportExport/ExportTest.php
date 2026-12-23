@@ -63,40 +63,39 @@ class ExportTest extends TestCase
         $this->assertSame(['kept'], $restored->tags->pluck('name')->all());
     }
 
-    public function test_json_export_includes_everything(): void
+    public function test_the_links_export_has_no_article_text(): void
     {
-        $item = Item::factory()->fetched('Body text for the export.')->favourite()->create([
+        $item = Item::factory()->fetched('Body text stays behind.')->favourite()->create([
             'title' => 'Exported',
             'url' => 'https://example.com/json',
             'read_progress' => 0.5,
         ]);
         $item->attachTagNames(['json']);
+        Item::factory()->create(['url' => 'https://email.invalid/abc', 'normalized_url' => 'https://email.invalid/abc']);
 
-        $response = $this->actingAs(User::factory()->create())->get('/export/json');
+        $response = $this->actingAs(User::factory()->create())->get('/export/links');
 
         $response->assertOk();
         $response->assertHeader('Content-Type', 'application/json; charset=UTF-8');
 
-        $data = json_decode($response->streamedContent(), true, flags: JSON_THROW_ON_ERROR);
+        $content = $response->streamedContent();
+        $data = json_decode($content, true, flags: JSON_THROW_ON_ERROR);
 
-        $this->assertSame('docket', $data['format']);
-        $this->assertSame(1, $data['version']);
+        $this->assertSame(['docket', 2, 'links'], [$data['format'], $data['version'], $data['kind']]);
+        // An email has no web address, so it is only in the Everything export.
         $this->assertCount(1, $data['items']);
-
         $exported = $data['items'][0];
         $this->assertSame('Exported', $exported['title']);
         $this->assertSame('https://example.com/json', $exported['url']);
         $this->assertTrue($exported['is_favourite']);
         $this->assertSame(['json'], $exported['tags']);
-        $this->assertSame('Body text for the export.', $exported['content_text']);
-        $this->assertSame('<p>Body text for the export.</p>', $exported['content_html']);
         $this->assertSame(0.5, $exported['read_progress']);
-        $this->assertSame('unread', $exported['status']);
+        $this->assertStringNotContainsString('Body text stays behind', $content);
     }
 
     public function test_an_empty_library_exports_valid_json(): void
     {
-        $content = $this->actingAs(User::factory()->create())->get('/export/json')->streamedContent();
+        $content = $this->actingAs(User::factory()->create())->get('/export/links')->streamedContent();
 
         $this->assertSame([], json_decode($content, true, flags: JSON_THROW_ON_ERROR)['items']);
     }

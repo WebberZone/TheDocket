@@ -21,6 +21,9 @@
             @endforeach
         </ul>
 
-        <x-primary-button>{{ __('Save') }}</x-primary-button>
+        {{-- Stays in reach: the list is taller than most screens. --}}
+        <div class="sticky bottom-0 z-20 -mx-2 border-t border-slate-200 bg-slate-100/95 px-2 py-3">
+            <x-primary-button>{{ __('Save') }}</x-primary-button>
+        </div>
     </form>
 </x-settings-layout>

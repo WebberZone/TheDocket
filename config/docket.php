@@ -83,8 +83,12 @@ return [
     | reading once a body passes the size cap.
     */
     'feeds' => [
-        // Subscriptions, and new entries saved from one at each check.
+        // Subscriptions, new articles a day from all feeds together, and
+        // articles saved by feeds the library may hold. 0 means no limit.
         'max' => 100,
+        'items_per_day' => 25,
+        'max_items' => 1000,
+        // New entries saved from one feed at each check.
         'per_poll' => 20,
         'interval_minutes' => 60,
         // Largest feed read, in kilobytes (2 MB).
@@ -247,6 +251,19 @@ return [
     // Largest message the email capture intake accepts.
     'email' => [
         'max_kb' => 2048,
+    ],
+
+    /*
+    | Restoring an Everything export: the most entries the zip may hold, the
+    | largest docket.json and other file in it, what it may unpack to in all,
+    | and how far one file may expand.
+    */
+    'restore' => [
+        'max_entries' => 500000,
+        'max_json_kb' => 2097152,
+        'max_file_kb' => 102400,
+        'max_total_kb' => 52428800,
+        'max_ratio' => 200,
     ],
 
     'import' => [

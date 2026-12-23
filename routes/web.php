@@ -205,6 +205,7 @@ Route::middleware('auth')->group(
         Route::post('rules/{rule}/apply', [RuleController::class, 'apply'])->middleware('throttle:10,1,rules')->name('rules.apply')->middleware('feature:rules');
         Route::delete('rules/{rule}', [RuleController::class, 'destroy'])->name('rules.destroy')->middleware('feature:rules');
 
+        Route::put('settings/features', [FeatureController::class, 'update'])->name('settings.features.update');
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::get('settings/{section}', [SettingsController::class, 'show'])->name('settings.show');
         Route::patch('settings', [SettingsController::class, 'update'])->name('settings.update');
@@ -246,7 +247,9 @@ Route::middleware('auth')->group(
             Route::get('extensions/connect', [ExtensionConnectionController::class, 'show'])->name('extensions.connect');
             Route::post('extensions/connect', [ExtensionConnectionController::class, 'store'])->name('extensions.approve');
             Route::get('export/csv', [ExportController::class, 'csv'])->name('export.csv');
-            Route::get('export/json', [ExportController::class, 'json'])->name('export.json');
+            Route::get('export/links', [ExportController::class, 'links'])->name('export.links');
+            Route::post('export/everything', [ExportController::class, 'start'])->middleware('throttle:10,1,export')->name('export.start');
+            Route::get('export/everything', [ExportController::class, 'download'])->name('export.download');
             Route::get('lists/{list}/epub', [EpubController::class, 'readingList'])->whereNumber('list')->middleware('throttle:10,1,epub')->name('lists.epub')->middleware('feature:epub');
             Route::get('tags/{tag}/epub', [EpubController::class, 'tag'])->whereNumber('tag')->middleware('throttle:10,1,epub')->name('tags.epub')->middleware('feature:epub');
             Route::post('lists/{list}/share', [SharingController::class, 'store'])->whereNumber('list')->name('lists.share')->middleware('feature:sharing');
@@ -262,9 +265,11 @@ Route::middleware('auth')->group(
             Route::delete('connections/ai/{connection}', [ConnectionController::class, 'destroy'])->name('ai.disconnect')->defaults('kind', 'ai')->middleware('feature:ai');
             Route::put('connections/highlights/{connection}', [ConnectionController::class, 'update'])->name('highlights.connect')->defaults('kind', 'highlights')->middleware('feature:highlight-sync');
             Route::delete('connections/highlights/{connection}', [ConnectionController::class, 'destroy'])->name('highlights.disconnect')->defaults('kind', 'highlights')->middleware('feature:highlight-sync');
+            // Where a connection card leads before the password is confirmed.
+            Route::get('connections/{kind}/{connection}/unlock', [ConnectionController::class, 'unlock'])
+                ->whereIn('kind', ['ai', 'highlights', 'mail'])
+                ->name('connections.unlock');
             Route::put('kindle', [EpubController::class, 'configure'])->name('kindle.update')->middleware('feature:epub');
-            // Some switches send data elsewhere or publish it.
-            Route::put('settings/features', [FeatureController::class, 'update'])->name('settings.features.update');
             Route::get('export/opml', [FeedController::class, 'export'])->name('feeds.export')->middleware('feature:feeds');
             Route::get('export/highlights', [HighlightExportController::class, 'all'])->name('export.highlights');
 

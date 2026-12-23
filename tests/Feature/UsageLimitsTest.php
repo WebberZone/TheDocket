@@ -53,7 +53,7 @@ class UsageLimitsTest extends TestCase
         $this->postJson('/api/items', ['url' => 'https://example.com/first'])->assertOk();
         $this->assertSame(['https://example.com/first'], Item::query()->pluck('url')->all());
         $this->get('/export/csv')->assertOk();
-        $this->get('/export/json')->assertOk();
+        $this->get('/export/links')->assertOk();
     }
 
     /**

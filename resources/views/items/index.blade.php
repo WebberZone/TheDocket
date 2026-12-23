@@ -85,7 +85,7 @@
 
             {{-- Save a link --}}
             <form method="post" action="{{ route('items.store') }}"
-                class="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
+                class="hidden rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:block">
                 @csrf
                 <div class="flex flex-col gap-3 sm:flex-row">
                     <div class="flex-1">
@@ -103,7 +103,7 @@
                     @if ($lists->isNotEmpty())
                         <div class="sm:w-56">
                             <label for="save-list" class="sr-only">{{ __('Add to list') }}</label>
-                            <select id="save-list" name="list_id" class="block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                            <select id="save-list" name="list_id" class="block w-full rounded-md border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500">
                                 <option value="">{{ __('No list') }}</option>
                                 @foreach ($lists as $readingList)
                                     <option value="{{ $readingList->id }}" @selected($list?->id === $readingList->id)>{{ $readingList->name }}</option>
@@ -121,7 +121,7 @@
                     @if ($q !== '')
                         {{ __('Nothing matches that search.') }}
                     @elseif ($view === 'unread')
-                        {{ __('Nothing to read. Save a link above, use the bookmarklet, or share to Docket from your phone.') }}
+                        {{ __('Nothing to read. Save a link, use the bookmarklet, or share to Docket from your phone.') }}
                     @elseif ($view === 'archive')
                         {{ __('Nothing archived yet.') }}
                     @elseif ($view === 'favourites')

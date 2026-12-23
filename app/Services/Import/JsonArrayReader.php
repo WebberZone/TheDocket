@@ -98,4 +98,81 @@ class JsonArrayReader
 
         throw new RuntimeException(self::BROKEN);
     }
+
+    /**
+     * The objects of the array held under one top-level key, wherever it comes
+     * in the document; nothing when there is no such key.
+     *
+     * @since 0.23.0
+     *
+     * @param  resource  $handle  seekable, at the start of the document
+     * @return Generator<int, array<array-key, mixed>>
+     *
+     * @throws RuntimeException when the JSON is broken
+     */
+    public function section($handle, string $key): Generator
+    {
+        $depth = 0;
+        $inString = false;
+        $escaped = false;
+        $string = '';
+        $name = null;
+        $at = (int) ftell($handle);
+
+        while (($buffer = fread($handle, self::CHUNK)) !== false && $buffer !== '') {
+            $length = strlen($buffer);
+
+            for ($i = 0; $i < $length; $i++) {
+                $char = $buffer[$i];
+
+                if ($inString) {
+                    if ($escaped) {
+                        $escaped = false;
+                    } elseif ($char === '\\') {
+                        $escaped = true;
+                    } elseif ($char === '"') {
+                        $inString = false;
+
+                        continue;
+                    } else {
+                        // Skip to the next quote or backslash; only top-level keys are kept.
+                        $run = strcspn($buffer, '"\\', $i);
+
+                        if ($depth === 1 && strlen($string) <= 100) {
+                            $string .= substr($buffer, $i, min($run, 101));
+                        }
+
+                        $i += $run - 1;
+                    }
+
+                    continue;
+                }
+
+                if ($char === '"') {
+                    $inString = true;
+                    $string = '';
+                } elseif ($char === ':' && $depth === 1) {
+                    $name = $string;
+                } elseif ($char === ',' && $depth === 1) {
+                    $name = null;
+                } elseif ($char === '{' || $char === '[') {
+                    if ($char === '[' && $depth === 1 && $name === $key) {
+                        fseek($handle, $at + $i);
+
+                        yield from $this->objects($handle);
+
+                        return;
+                    }
+
+                    $depth++;
+                } elseif (($char === '}' || $char === ']') && --$depth === 0) {
+                    return;
+                }
+            }
+
+            $at += $length;
+        }
+
+        throw new RuntimeException(self::BROKEN);
+    }
 }

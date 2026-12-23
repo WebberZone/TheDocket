@@ -2,6 +2,8 @@
 
 namespace App\Services\Ai\ChatGpt;
 
+use Throwable;
+
 /**
  * Sign in with ChatGPT for open-source apps: PKCE and dynamic registration,
  * with a loopback address the owner pastes back, then refresh with rotation.
@@ -165,40 +167,64 @@ class Account
                 throw ChatGptException::address();
             }
 
-            $known = $flow['switch'] ? null : ($this->store->read('client')['subject'] ?? null);
+            $stored = $flow['switch'] ? null : $this->store->read('client');
+            $known = $stored['subject'] ?? null;
+            $succeeded = ($stored['succeeded'] ?? false) || $known !== null;
 
-            // Kept even if the exchange fails: the next attempt reuses this registration.
             if (! $flow['switch']) {
-                $this->store->write('client', array_filter(['client_id' => $clientId, 'subject' => $known]));
+                $this->store->write('client', array_filter(['client_id' => $clientId, 'subject' => $known, 'succeeded' => $succeeded]));
             }
 
-            $reply = $this->token([
-                'grant_type' => 'authorization_code',
-                'client_id' => $clientId,
-                'code' => $query['code'],
-                'code_verifier' => $flow['verifier'],
-                'redirect_uri' => self::REDIRECT_URI,
-                'resource' => self::RESOURCE,
-            ]);
-            $body = $reply['body'];
+            try {
+                $this->exchange($flow, $clientId, $query['code'], $known);
+            } catch (Throwable $e) {
+                // A registration that has never worked could leave the owner stuck with it.
+                if (! $flow['switch'] && ! $succeeded) {
+                    $this->store->write('client', null);
+                }
 
-            if ($reply['status'] !== 200 || ! is_string($body['access_token'] ?? null) || ! is_string($body['refresh_token'] ?? null)) {
-                throw ChatGptException::unverified();
+                throw $e;
             }
-
-            if (! in_array(self::REQUIRED_SCOPE, preg_split('/\s+/', (string) ($body['scope'] ?? '')) ?: [], true)) {
-                throw ChatGptException::refused();
-            }
-
-            $subject = $this->idToken->subject((string) ($body['id_token'] ?? ''), $clientId, (string) $flow['nonce']);
-
-            if ($known !== null && $known !== $subject) {
-                throw new ChatGptException('That is a different ChatGPT account. Use Switch workspace, or disconnect first.');
-            }
-
-            $this->store->write('client', ['client_id' => $clientId, 'subject' => $subject]);
-            $this->keep($body, $clientId);
         });
+    }
+
+    /**
+     * Swap the code for tokens and keep them.
+     *
+     * @since 0.23.0
+     *
+     * @param  array<string, mixed>  $flow
+     *
+     * @throws ChatGptException
+     */
+    private function exchange(array $flow, string $clientId, string $code, ?string $known): void
+    {
+        $reply = $this->token([
+            'grant_type' => 'authorization_code',
+            'client_id' => $clientId,
+            'code' => $code,
+            'code_verifier' => $flow['verifier'],
+            'redirect_uri' => self::REDIRECT_URI,
+            'resource' => self::RESOURCE,
+        ]);
+        $body = $reply['body'];
+
+        if ($reply['status'] !== 200 || ! is_string($body['access_token'] ?? null) || ! is_string($body['refresh_token'] ?? null)) {
+            throw ChatGptException::unverified();
+        }
+
+        if (! in_array(self::REQUIRED_SCOPE, preg_split('/\s+/', (string) ($body['scope'] ?? '')) ?: [], true)) {
+            throw ChatGptException::refused();
+        }
+
+        $subject = $this->idToken->subject((string) ($body['id_token'] ?? ''), $clientId, (string) $flow['nonce']);
+
+        if ($known !== null && $known !== $subject) {
+            throw new ChatGptException('That is a different ChatGPT account. Use Switch workspace, or disconnect first.');
+        }
+
+        $this->store->write('client', ['client_id' => $clientId, 'subject' => $subject, 'succeeded' => true]);
+        $this->keep($body, $clientId);
     }
 
     /**
@@ -240,13 +266,16 @@ class Account
     {
         $tokens = $this->lock->run(function (): ?array {
             $tokens = $this->store->read('tokens');
-            $client = $this->store->read('client')['client_id'] ?? null;
+            $stored = $this->store->read('client');
 
             foreach (['tokens', 'flow', 'lapsed'] as $name) {
                 $this->store->write($name, null);
             }
 
-            $this->store->write('client', $client === null ? null : ['client_id' => $client]);
+            $this->store->write('client', isset($stored['client_id']) ? array_filter([
+                'client_id' => $stored['client_id'],
+                'succeeded' => ($stored['succeeded'] ?? false) || isset($stored['subject']),
+            ]) : null);
 
             return $tokens;
         });

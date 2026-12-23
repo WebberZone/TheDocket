@@ -1,4 +1,4 @@
-<div x-data="listen" x-show="supported" x-cloak class="mb-6 flex flex-wrap items-center gap-3 font-sans text-sm"
+<div x-data="listen" x-show="supported" x-cloak class="flex flex-wrap items-center gap-3"
     data-key="{{ route('items.show', $item, false) }}" data-language="{{ $item->language }}"
     data-play-label="{{ __('Listen') }}" data-pause-label="{{ __('Pause') }}">
     <button type="button" @click="toggle()" :disabled="! ready" x-text="playLabel"

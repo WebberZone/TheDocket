@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Item;
 use App\Models\Setting;
+use App\Services\Export\Exports;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -21,7 +22,10 @@ class InstallationResetter
         DB::transaction(function (): void {
             $this->deleteLibraryRows();
             $this->resetSequences(['items', 'tags', 'reading_lists', 'saved_views', 'email_captures', 'feeds', 'rules']);
+            Setting::query()->whereIn('key', [Exports::KEY, ImportStatus::KEY, 'system.feeds.day'])->delete();
         });
+
+        $this->deleteWorkingFiles();
 
         if (! Storage::disk(Item::disk())->deleteDirectory('items')) {
             Log::warning('Could not remove all stored article images during a content reset.');
@@ -68,10 +72,23 @@ class InstallationResetter
             Log::warning('Could not remove all stored article images during an installation reset.');
         }
 
+        $this->deleteWorkingFiles();
         @unlink((string) config('docket.scheduler.heartbeat_path'));
         $this->installer->finishResetInstall();
 
         return $token;
+    }
+
+    /**
+     * Exports and uploads are copies of the library.
+     *
+     * @since 0.23.0
+     */
+    protected function deleteWorkingFiles(): void
+    {
+        foreach ([Exports::ROOT, 'imports'] as $folder) {
+            Storage::disk('local')->deleteDirectory($folder);
+        }
     }
 
     /**

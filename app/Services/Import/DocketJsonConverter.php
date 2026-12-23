@@ -2,26 +2,33 @@
 
 namespace App\Services\Import;
 
-use App\Models\Item;
-use App\Services\ImportResult;
 use RuntimeException;
 
 /**
- * Docket's own JSON export. Article text is not carried over: each link is
- * fetched again, so it passes the sanitiser and its images are stored. An
- * article that came by email has nowhere to be fetched from, so its HTML is
- * carried, to be sanitised again.
+ * Turns Docket's JSON into what Restorer reads: one item to a line, and the
+ * other sections in a small file beside them. The whole document is read here,
+ * so a damaged one is refused before anything is saved.
  *
  * @since 0.22.0
  */
-class DocketJsonConverter implements ImportConverter
+class DocketJsonConverter
 {
+    public const ITEMS = 'items.jsonl';
+
+    public const EXTRAS = 'extras.json';
+
+    public const SECTIONS = ['lists', 'tags', 'views', 'feeds', 'preferences', 'rules'];
+
+    private const WRITE_FAILED = 'Docket could not prepare the upload: the server may be out of disk space.';
+
     public function __construct(private readonly JsonArrayReader $reader) {}
 
     /**
-     * @since 0.22.0
+     * @since 0.23.0
+     *
+     * @throws RuntimeException when the file is damaged or holds nothing
      */
-    public function convert(string $source, ImportRows $rows, ImportResult $result, array $options = []): void
+    public function prepare(string $source, string $folder): void
     {
         $handle = @fopen($source, 'rb');
 
@@ -29,46 +36,55 @@ class DocketJsonConverter implements ImportConverter
             throw new RuntimeException('Could not read the import file.');
         }
 
+        if (! is_dir($folder)) {
+            @mkdir($folder, 0755, true);
+        }
+
+        $partial = $folder.'/'.self::ITEMS.'.part';
+        $rows = @fopen($partial, 'wb');
+
         try {
-            foreach ($this->reader->objects($handle) as $item) {
-                $strings = fn (mixed $values): array => array_values(array_filter((array) $values, 'is_string'));
+            if ($rows === false) {
+                throw new RuntimeException(self::WRITE_FAILED);
+            }
 
-                $email = ($item['source'] ?? '') === 'email' && is_string($item['content_html'] ?? null)
-                    ? ['html' => $item['content_html'], 'site_name' => is_string($item['site_name'] ?? null) ? $item['site_name'] : '']
-                    : null;
+            $count = 0;
 
-                $url = $item['url'] ?? '';
-                $id = $item['placeholder_id'] ?? null;
+            foreach ($this->reader->section($handle, 'items') as $item) {
+                $line = json_encode($item, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)."\n";
 
-                if (is_string($id) && preg_match('/^[a-z0-9]+$/i', $id) === 1) {
-                    // Without its file or text there is nothing to bring back.
-                    if ($email === null) {
-                        $result->invalid++;
-
-                        continue;
-                    }
-
-                    $url = 'https://'.Item::EMAIL_HOST.'/'.$id;
+                if (@fwrite($rows, $line) !== strlen($line)) {
+                    throw new RuntimeException(self::WRITE_FAILED);
                 }
 
-                $rows->add([
-                    'email' => $email,
-                    'url' => $url,
-                    'title' => $item['title'] ?? '',
-                    'added_at' => $item['added_at'] ?? null,
-                    'tags' => $strings($item['tags'] ?? []),
-                    'lists' => $strings($item['lists'] ?? []),
-                    'archived' => ($item['status'] ?? '') === 'archived',
-                    'favourite' => ($item['is_favourite'] ?? false) === true,
-                    'progress' => $item['read_progress'] ?? null,
-                    'archived_at' => $item['archived_at'] ?? null,
-                    'favourited_at' => $item['favourited_at'] ?? null,
-                    'last_read_at' => $item['last_read_at'] ?? null,
-                    'highlights' => array_values(array_filter((array) ($item['highlights'] ?? []), 'is_array')),
-                ]);
+                $count++;
+            }
+
+            $extras = [];
+
+            foreach (self::SECTIONS as $section) {
+                rewind($handle);
+                $extras[$section] = iterator_to_array($this->reader->section($handle, $section), false);
+                $count += count($extras[$section]);
+            }
+
+            if ($count === 0) {
+                throw new RuntimeException('No links were found in that file.');
+            }
+
+            $json = (string) json_encode($extras, JSON_INVALID_UTF8_SUBSTITUTE);
+
+            if (@file_put_contents($folder.'/'.self::EXTRAS, $json) !== strlen($json) || ! fclose($rows) || ! rename($partial, $folder.'/'.self::ITEMS)) {
+                throw new RuntimeException(self::WRITE_FAILED);
             }
         } finally {
             fclose($handle);
+
+            if (is_resource($rows)) {
+                fclose($rows);
+            }
+
+            @unlink($partial);
         }
     }
 }

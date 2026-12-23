@@ -1,0 +1,196 @@
+<?php
+
+namespace App\Services\Restore;
+
+use App\Services\ImageLocaliser;
+use RuntimeException;
+use ZipArchive;
+
+/**
+ * An Everything export being restored, treated as hostile. Nothing is ever
+ * unpacked by the archive's own names: entries of the two expected shapes are
+ * copied, one at a time, to paths Docket chooses, counting what is written.
+ *
+ * @since 0.23.0
+ */
+class DocketZip
+{
+    public const JSON = 'docket.json';
+
+    private const ENTRY = '~^files/[0-9]{1,18}/(?:'.ImageLocaliser::FILENAME_PATTERN.'|document\.pdf|page\.html\.gz)$~D';
+
+    private const CHUNK = 65536;
+
+    private const DAMAGED = 'That zip is damaged or cut off. Download the export again, or make a new one.';
+
+    /**
+     * Whether the file is a zip with a docket.json at its root.
+     *
+     * @since 0.23.0
+     */
+    public static function recognises(string $path): bool
+    {
+        if (! class_exists(ZipArchive::class) || @file_get_contents($path, false, null, 0, 4) !== "PK\x03\x04") {
+            return false;
+        }
+
+        // A damaged export still starts with docket.json, and should be reported as one.
+        $head = (string) @file_get_contents($path, false, null, 30, 11);
+        $zip = new ZipArchive();
+
+        if ($zip->open($path, ZipArchive::RDONLY) !== true) {
+            return $head === self::JSON;
+        }
+
+        $found = $zip->locateName(self::JSON) !== false;
+        $zip->close();
+
+        return $found;
+    }
+
+    /**
+     * @since 0.23.0
+     *
+     * @throws RuntimeException when it cannot be opened
+     */
+    public function open(string $path): ZipArchive
+    {
+        $zip = new ZipArchive();
+
+        if ($zip->open($path, ZipArchive::RDONLY | ZipArchive::CHECKCONS) !== true) {
+            throw new RuntimeException(self::DAMAGED);
+        }
+
+        return $zip;
+    }
+
+    /**
+     * Check the whole directory before anything is read.
+     *
+     * @since 0.23.0
+     *
+     * @param  float|null  $free  bytes of disk space, when the host says
+     *
+     * @throws RuntimeException naming what is wrong with it
+     */
+    public function check(string $path, ?float $free = null): void
+    {
+        $zip = $this->open($path);
+
+        try {
+            if ($zip->numFiles > (int) config('docket.restore.max_entries')) {
+                throw new RuntimeException('That zip holds too many files to be a Docket export.');
+            }
+
+            $total = 0;
+            $names = [];
+
+            for ($index = 0; $index < $zip->numFiles; $index++) {
+                $stat = $zip->statIndex($index);
+                $name = (string) ($stat['name'] ?? '');
+
+                if ($stat === false || isset($names[$name]) || ($name !== self::JSON && preg_match(self::ENTRY, $name) !== 1) || $this->isLink($zip, $index)) {
+                    throw new RuntimeException('That zip holds something a Docket export never does, so none of it was restored.');
+                }
+
+                $names[$name] = true;
+                $size = (int) $stat['size'];
+                $total += $size;
+
+                if ($size > $this->limit($name)
+                    || ($size > 10 * 1048576 && $size > (int) $stat['comp_size'] * (int) config('docket.restore.max_ratio'))) {
+                    throw new RuntimeException('A file in that zip unpacks to far more than a Docket export would, so none of it was restored.');
+                }
+            }
+
+            if (! isset($names[self::JSON])) {
+                throw new RuntimeException('That zip has no docket.json, so it is not a Docket export.');
+            }
+
+            if ($total > (int) config('docket.restore.max_total_kb') * 1024) {
+                throw new RuntimeException('That zip unpacks to more than Docket will restore.');
+            }
+
+            // Files are copied while the zip is still here.
+            if ($free !== null && $free < $total + 20 * 1048576) {
+                throw new RuntimeException(sprintf('There is not enough disk space to restore that export: it needs about %d MB.', (int) ceil($total / 1048576) + 20));
+            }
+        } finally {
+            $zip->close();
+        }
+    }
+
+    /**
+     * Copy one entry to $target, checking its length and checksum.
+     *
+     * @since 0.23.0
+     *
+     * @return bool false when the entry is missing, damaged or too large
+     *
+     * @throws RuntimeException when $target cannot be written
+     */
+    public function extract(ZipArchive $zip, string $name, string $target): bool
+    {
+        $stat = $zip->statName($name);
+        $source = $stat === false ? false : @$zip->getStream($name);
+
+        if ($stat === false || $source === false) {
+            return false;
+        }
+
+        $output = @fopen($target, 'wb');
+
+        if ($output === false) {
+            fclose($source);
+
+            throw new RuntimeException('Docket could not unpack the export: check that storage/app is writable.');
+        }
+
+        $limit = min($this->limit($name), (int) $stat['size']);
+        $hash = hash_init('crc32b');
+        $written = 0;
+
+        try {
+            while (! feof($source)) {
+                $chunk = @fread($source, self::CHUNK);
+
+                if ($chunk === false || ($written += strlen($chunk)) > $limit) {
+                    return false;
+                }
+
+                hash_update($hash, $chunk);
+                $this->write($output, $chunk);
+
+                if ($chunk === '') {
+                    break;
+                }
+            }
+        } finally {
+            fclose($source);
+            fclose($output);
+        }
+
+        return $written === (int) $stat['size'] && (int) hexdec(hash_final($hash)) === ((int) $stat['crc'] & 0xFFFFFFFF);
+    }
+
+    /**
+     * @param  resource  $handle
+     */
+    protected function write($handle, string $chunk): void
+    {
+        if ($chunk !== '' && @fwrite($handle, $chunk) !== strlen($chunk)) {
+            throw new RuntimeException('Docket could not unpack the export: the server may be out of disk space. Free some space, then restore it again.');
+        }
+    }
+
+    private function limit(string $name): int
+    {
+        return (int) config($name === self::JSON ? 'docket.restore.max_json_kb' : 'docket.restore.max_file_kb') * 1024;
+    }
+
+    private function isLink(ZipArchive $zip, int $index): bool
+    {
+        return $zip->getExternalAttributesIndex($index, $system, $attributes)
+            && $system === ZipArchive::OPSYS_UNIX && (($attributes >> 16) & 0170000) === 0120000;
+    }
+}

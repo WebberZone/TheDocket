@@ -9,6 +9,7 @@ use App\Models\Feed;
 use App\Models\Item;
 use App\Models\User;
 use App\Services\Feeds\FeedException;
+use App\Services\Feeds\FeedLimits;
 use App\Services\Feeds\FeedParser;
 use App\Services\Feeds\FeedPoller;
 use App\Services\Feeds\Opml;
@@ -71,7 +72,7 @@ class FeedTest extends TestCase
             ->push('', 304)
             ->push($this->rss(range(1, 10)), 200, ['ETag' => '"v2"'])]);
 
-        $this->post('/feeds', ['url' => 'https://blog.example.com/feed'])->assertRedirect('/feeds')->assertSessionHasNoErrors();
+        $this->post('/feeds', ['url' => 'https://blog.example.com/feed', 'backlog' => 5])->assertRedirect('/feeds')->assertSessionHasNoErrors();
 
         $this->assertSame(['Post 4', 'Post 5', 'Post 6', 'Post 7', 'Post 8'], Item::query()->orderBy('id')->pluck('title')->all());
         $this->assertSame(ItemSource::Feed, Item::query()->firstOrFail()->source);
@@ -140,6 +141,63 @@ class FeedTest extends TestCase
         $this->assertCount(2, (array) $feed->seen);
         $this->assertNull($feed->etag);
         $this->assertStringContainsString('limit', (string) $feed->last_error);
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_feeds_share_a_daily_limit_and_what_it_leaves_out_is_skipped_for_good(): void
+    {
+        config(['docket.feeds.items_per_day' => 4, 'docket.feeds.max_items' => 6]);
+        Http::fake([
+            'a.example.com/*' => Http::sequence()->push($this->rss(range(1, 3)), 200, ['ETag' => '"a1"'])->push($this->rss(range(1, 3)))->push($this->rss(range(1, 5))),
+            'b.example.com/*' => Http::response($this->rss(range(11, 13)), 200, ['ETag' => '"b1"']),
+        ]);
+        $first = $this->feed(['url' => 'https://a.example.com/f', 'seen' => []]);
+        $second = $this->feed(['url' => 'https://b.example.com/f', 'seen' => []]);
+
+        app(FeedPoller::class)->check($first);
+        app(FeedPoller::class)->check($second);
+
+        $this->assertSame(4, Item::query()->count());
+        // The newest of the second feed fits; the rest are not kept for later.
+        $this->assertSame('https://b.example.com/p/13', Item::query()->orderByDesc('id')->value('url'));
+        $this->assertSame([1, 2, '"b1"'], [$second->refresh()->saved, $second->skipped, $second->etag]);
+
+        app(FeedPoller::class)->check($first);
+        $this->assertSame(4, Item::query()->count());
+        $this->assertSame(0, $first->refresh()->skipped);
+
+        // Deleting does not make room the same day.
+        Item::query()->firstOrFail()->forceDelete();
+        $this->assertSame(0, app(FeedLimits::class)->room());
+
+        $this->travel(1)->days();
+        app(FeedPoller::class)->check($first);
+        $this->assertSame(5, Item::query()->count());
+        app(FeedPoller::class)->check($second);
+        $this->assertSame(5, Item::query()->count());
+        $this->get('/feeds')->assertOk()->assertSee('5 saved, 0 skipped')->assertSee('1 saved, 2 skipped')->assertSee('Close to the limit.');
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_the_stricter_of_the_plans_and_the_owners_limits_applies(): void
+    {
+        config(['docket.hosted' => true, 'docket.feeds.items_per_day' => 0]);
+        $this->app->instance(UsageLimits::class, new UsageLimits(feeds: 1, feedItemsPerDay: 9, feedItems: 2));
+        Http::fake(['*' => Http::response($this->rss(range(1, 4)))]);
+
+        $this->post('/feeds', ['url' => 'https://a.example.com/f', 'backlog' => 4])->assertSessionHasNoErrors();
+        $this->assertSame([2, 2], [Item::query()->count(), Feed::query()->sole()->skipped]);
+
+        $this->post('/feeds', ['url' => 'https://b.example.com/f'])->assertSessionHasErrors('url');
+
+        Feed::query()->delete();
+        $this->app->instance(UsageLimits::class, new UsageLimits(feeds: 0));
+        $this->post('/feeds', ['url' => 'https://b.example.com/f'])->assertSessionHasErrors(['url' => 'Feeds are not part of your plan.']);
+        $this->assertSame(0, Feed::query()->count());
     }
 
     /**

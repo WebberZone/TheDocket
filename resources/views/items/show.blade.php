@@ -122,6 +122,8 @@
                         </div>
                     </div>
                 </div>
+
+                @include('items.partials.more-menu')
             </div>
         </div>
     </section>
@@ -183,50 +185,45 @@
                 @endif
             </header>
 
-            @if (! $pending || settings('screenshots.enabled'))
-                <div class="mb-6 flex flex-wrap items-start gap-3 font-sans">
-                    <a href="{{ route('items.images', $item) }}" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Manage images') }}</a>
-                    @if (! $pending && ! $item->hasNoPage())
-                        <form method="post" action="{{ route('items.retry', $item) }}" class="m-0">
+            {{-- What a job started from the More menu has to say stays in view. --}}
+            @if ($item->page_copy_error && $features->enabled(\App\Enums\Feature::PageCopies))
+                <p class="reader-muted mb-4 font-sans text-sm" role="status">{{ $item->page_copy_error }}</p>
+            @endif
+            @if (settings('screenshots.enabled') && $item->screenshot_status === 'pending')
+                <p class="reader-muted mb-4 font-sans text-sm" role="status">{{ __('A screenshot is being captured. Reload this page in about a minute to check for it.') }}</p>
+            @elseif (settings('screenshots.enabled') && $item->screenshot_status === 'failed')
+                <p class="reader-muted mb-4 font-sans text-sm" role="status">{{ $item->screenshot_path ? __('The latest screenshot failed; the previous preview is still saved.') : __('The screenshot could not be captured. Your article and featured-image preview are unchanged.') }}</p>
+            @endif
+
+            @php
+                $listening = $item->hasArticle() && $features->enabled(\App\Enums\Feature::Listen);
+                $assistant = $features->enabled(\App\Enums\Feature::Ai) ? app(\App\Services\Ai\ArticleAssistant::class) : null;
+                $offersAi = $assistant?->offers($item) ?? false;
+                $hasPdf = $pdfs && $item->pdf_bytes > 0;
+            @endphp
+            @if ($listening || $offersAi || $hasPdf)
+                <div class="mb-6 flex flex-wrap items-start gap-3 font-sans text-sm">
+                    @if ($listening)
+                        @include('items.partials.listen')
+                    @endif
+                    @if ($offersAi)
+                        <form method="post" action="{{ route('items.ai.summary', $item) }}" class="m-0">
                             @csrf
-                            <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">
-                                {{ $failed ? __('Try again') : __('Refresh article') }}
-                            </button>
+                            @if ($item->ai_summary !== null)
+                                <input type="hidden" name="again" value="1">
+                            @endif
+                            <button type="submit" class="reader-action rounded-md border px-3 py-2 font-medium">{{ $item->ai_summary === null ? __('Generate summary') : __('Generate summary again') }}</button>
+                        </form>
+                        <form method="post" action="{{ route('items.ai.tags', $item) }}" class="m-0">
+                            @csrf
+                            @if ($item->ai_tags !== null)
+                                <input type="hidden" name="again" value="1">
+                            @endif
+                            <button type="submit" class="reader-action rounded-md border px-3 py-2 font-medium">{{ __('Suggest tags') }}</button>
                         </form>
                     @endif
-
-                    @if (! $pending && ! $item->hasNoPage() && $features->enabled(\App\Enums\Feature::PageCopies))
-                        @if ($item->page_copy_at)
-                            <a href="{{ route('items.page', $item) }}" target="_blank" rel="noopener" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Original page copy, :date', ['date' => \Illuminate\Support\Carbon::parse($item->page_copy_at)->format('j F Y')]) }}</a>
-                        @endif
-                        <form method="post" action="{{ route('items.page.store', $item) }}" class="m-0">
-                            @csrf
-                            <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">{{ $item->page_copy_at ? __('Copy the page again') : __('Keep a copy of the page') }}</button>
-                            @if ($item->page_copy_error)
-                                <p class="reader-muted mt-2 text-sm" role="status">{{ $item->page_copy_error }}</p>
-                            @endif
-                        </form>
-                        @if ($item->page_copy_at)
-                            <form method="post" action="{{ route('items.page.destroy', $item) }}" class="m-0" data-confirm="{{ __('Delete the copy of the original page? If the page has gone, it cannot be copied again.') }}">
-                                @csrf
-                                @method('delete')
-                                <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">{{ __('Delete copy') }}</button>
-                            </form>
-                        @endif
-                    @endif
-
-                    @if (settings('screenshots.enabled') && ! $item->hasNoPage())
-                        <form method="post" action="{{ route('items.screenshot', $item) }}" class="m-0">
-                            @csrf
-                            <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">
-                                {{ __('Capture screenshot preview') }}
-                            </button>
-                            @if ($item->screenshot_status === 'pending')
-                                <p class="reader-muted mt-2 text-sm" role="status">{{ __('A screenshot is being captured. Reload this page in about a minute to check for it.') }}</p>
-                            @elseif ($item->screenshot_status === 'failed')
-                                <p class="reader-muted mt-2 text-sm" role="status">{{ $item->screenshot_path ? __('The latest screenshot failed; the previous preview is still saved.') : __('The screenshot could not be captured. Your article and featured-image preview are unchanged.') }}</p>
-                            @endif
-                        </form>
+                    @if ($hasPdf)
+                        <a href="{{ route('items.pdf', $item) }}" target="_blank" rel="noopener" class="reader-action inline-flex items-center rounded-md border px-3 py-2 font-medium">{{ __('Open the PDF') }}</a>
                     @endif
                 </div>
             @endif
@@ -235,26 +232,8 @@
                 @include('items.partials.ai')
             @endif
 
-            @if ($pdfs && $item->pdf_bytes > 0)
-                <p class="mb-6 font-sans">
-                    <a href="{{ route('items.pdf', $item) }}" target="_blank" rel="noopener" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Open the PDF') }}</a>
-                </p>
-            @endif
-
             @if ($item->link_broken_at !== null && $features->enabled(\App\Enums\Feature::LinkChecks))
                 <p class="reader-panel mb-6 rounded-lg border p-4 font-sans text-sm">{{ __('The original page has stopped answering: :error', ['error' => $item->link_error]) }}</p>
-            @endif
-
-            @if ($item->hasArticle() && $features->enabled(\App\Enums\Feature::Epub))
-                <div class="mb-6 flex flex-wrap items-center gap-3 font-sans">
-                    <a href="{{ route('items.epub', $item) }}" class="reader-action inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium">{{ __('Download EPUB') }}</a>
-                    @if ($kindle->available() && $kindle->address())
-                        <form method="post" action="{{ route('items.kindle', $item) }}" class="m-0">
-                            @csrf
-                            <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">{{ __('Send to Kindle') }}</button>
-                        </form>
-                    @endif
-                </div>
             @endif
 
             @if ($pdfs && $item->pdf_bytes > 0 && $item->pdf_text_note !== null)
@@ -271,9 +250,6 @@
                             'date' => $item->fetched_at?->format('j F Y') ?? __('an earlier visit'),
                         ]) }}
                     </p>
-                @endif
-                @if ($features->enabled(\App\Enums\Feature::Listen))
-                    @include('items.partials.listen')
                 @endif
                 <div class="reader-content" data-listen-text>
                     {!! $item->content_html !!}

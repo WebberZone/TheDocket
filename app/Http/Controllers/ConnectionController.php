@@ -29,6 +29,20 @@ class ConnectionController extends Controller
     private const KINDS = ['ai' => Providers::class, 'highlights' => Destinations::class, 'mail' => MailProviders::class];
 
     /**
+     * Back to a card, once the password has been confirmed.
+     *
+     * @since 0.23.0
+     */
+    public function unlock(string $kind, string $connection): RedirectResponse
+    {
+        $registry = app(self::KINDS[$kind]);
+        $service = $registry->find($connection);
+        abort_if($service === null, 404);
+
+        return $this->back($registry, $service);
+    }
+
+    /**
      * @since 0.23.0
      */
     public function update(Request $request, string $connection): RedirectResponse

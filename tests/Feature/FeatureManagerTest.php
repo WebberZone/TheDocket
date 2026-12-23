@@ -300,14 +300,12 @@ class FeatureManagerTest extends TestCase
     /**
      * @since 0.23.0
      */
-    public function test_the_features_tab_writes_the_existing_switches_behind_the_password(): void
+    public function test_the_features_tab_writes_the_existing_switches_without_asking_for_the_password(): void
     {
         $user = User::factory()->create();
         Setting::query()->create(['key' => 'ai', 'value' => ['enabled' => true, 'provider' => 'anthropic']]);
 
-        $this->be($user);
-        $this->put('/settings/features', ['features' => ['ai' => '0']])->assertRedirect(route('password.confirm'));
-
+        $this->assertSame('Features', SettingsSection::cases()[0]->label());
         $this->actingAs($user)->get('/settings/features')->assertOk()->assertSee('name="features[link-checks]"', false);
         $this->put('/settings/features', ['features' => ['ai' => '0', 'link-checks' => '1', 'feeds' => '0']])->assertRedirect('/settings/features');
 

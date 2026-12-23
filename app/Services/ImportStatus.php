@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Storage;
  * Another service's export names the upload and its format under "convert"
  * until a slice has turned it into the rows file at "path".
  *
- * @phpstan-type FileToImport array{path: string, offset: int, columns: array<string, int>, zip?: string, entry?: string, convert?: array{source: string, format: string, options?: array<string, mixed>, attempts?: int}}
+ * @phpstan-type FileToImport array{path: string, offset: int, columns: array<string, int>, zip?: string, entry?: string, restore?: string|null, convert?: array{source: string, format: string, options?: array<string, mixed>, attempts?: int}}
  * @phpstan-type Checkpoint array{file: FileToImport, remaining: list<FileToImport>, unpacked?: int}
  */
 class ImportStatus

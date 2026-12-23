@@ -35,6 +35,16 @@ class RequirePassword extends BaseRequirePassword
     }
 
     /**
+     * Whether the password was confirmed recently enough for a guarded form.
+     *
+     * @since 0.23.0
+     */
+    public static function recentlyConfirmed(): bool
+    {
+        return time() - (int) session('auth.password_confirmed_at', 0) < (int) config('auth.password_timeout');
+    }
+
+    /**
      * The same-origin page that submitted the form, or the home page.
      */
     protected function formPage(Request $request): string

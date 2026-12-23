@@ -33,7 +33,7 @@
 
     @foreach ($providers as $provider)
         @php $prefill = $provider->prefill($preset); @endphp
-        <x-connection-card :connection="$provider" :action="route('mail.connect', $provider->id())" :prefill="$prefill" :confirm="__('Disconnect :name? All saved email settings are removed.', ['name' => $provider->name()])">
+        <x-connection-card kind="mail" :connection="$provider" :action="route('mail.connect', $provider->id())" :prefill="$prefill" :confirm="__('Disconnect :name? All saved email settings are removed.', ['name' => $provider->name()])">
             @if ($provider->presets() !== [])
                 <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
                     <span>{{ __('Fill in for:') }}</span>

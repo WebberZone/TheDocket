@@ -12,8 +12,8 @@ use App\Services\Features;
  */
 enum SettingsSection: string
 {
-    case Reading = 'reading';
     case Features = 'features';
+    case Reading = 'reading';
     case Fetching = 'fetching';
     case Screenshots = 'screenshots';
     case Rules = 'rules';

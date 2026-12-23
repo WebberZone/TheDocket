@@ -4,9 +4,9 @@ namespace Tests\Feature\ImportExport;
 
 use App\Jobs\ImportPocketCsv;
 use App\Models\Item;
-use App\Services\Import\DocketJsonConverter;
 use App\Services\Import\ImportConverter;
 use App\Services\Import\ImportRows;
+use App\Services\Import\WallabagConverter;
 use App\Services\ImportResult;
 use App\Services\ImportStatus;
 use App\Services\PocketImporter;
@@ -44,7 +44,7 @@ class ImportConversionTest extends TestCase
     {
         Storage::disk('local')->put('imports/x/source', '{}');
         app(ImportStatus::class)->start([['path' => 'imports/x/rows.csv', 'offset' => 0, 'columns' => [], 'convert' => [
-            'source' => 'imports/x/source', 'format' => 'docket-json', 'attempts' => $attempts,
+            'source' => 'imports/x/source', 'format' => 'wallabag', 'attempts' => $attempts,
         ]]]);
     }
 
@@ -53,7 +53,7 @@ class ImportConversionTest extends TestCase
      */
     private function converter(Closure $during): void
     {
-        $this->app->bind(DocketJsonConverter::class, fn () => new class($during) implements ImportConverter
+        $this->app->bind(WallabagConverter::class, fn () => new class($during) implements ImportConverter
         {
             public function __construct(private Closure $during) {}
 

@@ -122,6 +122,27 @@ class Settings
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
             ],
+            'feeds.max' => [
+                'section' => SettingsSection::Fetching,
+                'label' => 'Feeds you can follow',
+                'help' => 'Set to 0 for no limit.',
+                'type' => 'int',
+                'rules' => ['required', 'integer', 'min:0', 'max:10000'],
+            ],
+            'feeds.items_per_day' => [
+                'section' => SettingsSection::Fetching,
+                'label' => 'New articles from feeds a day',
+                'help' => 'All feeds together. Set to 0 for no limit.',
+                'type' => 'int',
+                'rules' => ['required', 'integer', 'min:0', 'max:100000'],
+            ],
+            'feeds.max_items' => [
+                'section' => SettingsSection::Fetching,
+                'label' => 'Articles from feeds kept',
+                'help' => 'The Trash counts too. Nothing is deleted. Set to 0 for no limit.',
+                'type' => 'int',
+                'rules' => ['required', 'integer', 'min:0', 'max:1000000'],
+            ],
             'network.behind_cloudflare' => [
                 'section' => SettingsSection::Server,
                 'label' => 'Docket is behind Cloudflare',

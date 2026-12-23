@@ -65,8 +65,10 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   API token under **Settings → Screenshots**. See
   the [screenshot setup guide](https://thedocket.uk/docs/screenshot-previews/).
 - **Feeds**: follow RSS and Atom feeds and have new entries saved to your
-  Inbox. Docket checks each about once an hour (up to 100 feeds, 20 new
-  entries per check), and imports and exports OPML. It needs the scheduler.
+  Inbox, for reading later rather than as a full feed reader. Docket checks
+  each about once an hour (20 new entries per check), and imports and exports
+  OPML. By default you can follow 100 feeds, which save up to 25 articles a day
+  and keep up to 1,000; change these in Settings. It needs the scheduler.
 - **Rules** (under **Settings → Rules**): tag or file links automatically by
   domain, title or address.
 - **Page copies** (optional): keep the original page as one file, with its
@@ -101,16 +103,20 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Pocket import**: upload Pocket's export ZIP (or a CSV from it), or use
   `php artisan docket:import-pocket`. Dates, tags and Inbox/archive status
   are kept; extraction is queued at a gentle rate. Re-running it is safe.
-- **Docket import**: upload another Docket's JSON export to move a library,
-  with tags, lists, highlights and notes, favourites, archive state, reading
-  position and dates. Articles are fetched again.
+- **Restore**: upload either Docket export to move or restore a library, or run
+  `php artisan docket:import`. A restore only adds: nothing is overwritten or
+  deleted, and restoring twice changes nothing.
 - **Other imports**: bookmarks HTML files (folders become lists), and any CSV
   with a step to choose its columns. wallabag, Omnivore, Instapaper and
   Raindrop exports keep tags, folders and read state where the file has them,
   and Omnivore's highlights and notes come too.
-- **Export**: CSV in Pocket's shape, and a full JSON export including the
-  article text and HTML and your highlights and notes. Highlights and notes
-  also download as Markdown, for one article or the whole library.
+- **Export**: **Links only** is a small JSON file with links, tags, lists,
+  reminders, rules, saved views, feeds and preferences. **Everything** is a zip
+  that adds article text, highlights and notes, saved images, screenshots, PDFs
+  and page copies; it is built in the background and kept for a day. Neither
+  holds passwords, keys, tokens or share links. `php artisan docket:export
+  [--links] <path>` does the same from the command line. CSV, Markdown
+  highlights and OPML are there too.
 
 Saving a link that is already there works the way Pocket did: no
 duplicate, the item moves back to the top of the Inbox, and any new

@@ -4,6 +4,7 @@ use App\Enums\Feature;
 use App\Jobs\SyncHighlights;
 use App\Models\EmailCapture;
 use App\Services\Digest;
+use App\Services\Export\Exports;
 use App\Services\Features;
 use App\Services\Feeds\FeedPoller;
 use App\Services\ImportStatus;
@@ -40,7 +41,8 @@ use Illuminate\Support\Facades\Schedule;
 | the web cron URL drains the queue inside the web request instead.
 |
 | Links that have been in the Trash for 30 days are removed hourly, as are
-| import uploads nobody started within a day, and email captures after 30.
+| import uploads nobody started within a day, exports after a day, and email
+| captures after 30.
 | Feeds that are due are queued every 15 minutes, and links due a check hourly.
 |
 | Prune old backups first, then take the new one, then verify the newest
@@ -72,6 +74,7 @@ if ($installed) {
     })->name('docket:sync-highlights')->hourly();
     Schedule::call(fn () => app(Trash::class)->purgeExpired())->name('docket:empty-trash')->hourly();
     Schedule::call(fn () => app(ImportStatus::class)->discardPending(ImportStatus::PENDING_HOURS))->name('docket:purge-uploads')->hourly();
+    Schedule::call(fn () => app(Exports::class)->purge())->name('docket:purge-exports')->hourly();
     Schedule::call(function (): void {
         // Captures are kept while the feature is off.
         if (app(Features::class)->enabled(Feature::EmailCapture)) {

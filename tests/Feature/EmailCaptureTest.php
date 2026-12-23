@@ -14,12 +14,8 @@ use App\Services\Extraction\ArticleExtractor;
 use App\Services\Fetching\SafeHttpClient;
 use App\Services\HtmlSanitiser;
 use App\Services\ImageLocaliser;
-use App\Services\Import\DocketJsonConverter;
-use App\Services\Import\ImportRows;
-use App\Services\ImportResult;
 use App\Services\InstallationResetter;
 use App\Services\MediaIndex;
-use App\Services\PocketImporter;
 use App\Services\ScreenshotDispatcher;
 use App\Services\Settings;
 use App\Services\ThumbnailService;
@@ -390,18 +386,13 @@ class EmailCaptureTest extends TestCase
             'content_html' => '<p>Kept words</p><script>alert(1)</script><img src="https://t.example/p.gif">',
         ]);
         $export = tempnam(sys_get_temp_dir(), 'exp');
-        $csv = $export.'.csv';
         $handle = fopen($export, 'wb');
         app(Exporter::class)->writeJson($handle);
         fclose($handle);
         $item->forceDelete();
 
-        $rows = new ImportRows($csv);
-        app(DocketJsonConverter::class)->convert($export, $rows, new ImportResult());
-        $rows->close();
-        app(PocketImporter::class)->import($csv);
+        $this->artisan('docket:import', ['file' => $export])->assertSuccessful();
         unlink($export);
-        unlink($csv);
 
         $restored = Item::query()->sole();
         $this->assertSame(ItemSource::Email, $restored->source);

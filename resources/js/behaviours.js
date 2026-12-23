@@ -4,7 +4,7 @@
  * with a data attribute and handled by one delegated listener.
  *
  *   <form data-confirm="Delete this?">       ask before submitting
- *   <select data-autosubmit>                 submit the form on change
+ *   <select|input data-autosubmit>           submit the form on change
  *   <input data-select-on-click>             select the text when clicked
  *   <a data-bookmarklet-hint="Drag me…">     explain instead of navigating
  *   <button data-copy-target="#id">          copy that element's value/text to the clipboard
@@ -34,7 +34,7 @@ export default function behaviours(root) {
     root.addEventListener('change', (event) => {
         const field = event.target;
 
-        if (field instanceof HTMLSelectElement && field.hasAttribute('data-autosubmit') && field.form) {
+        if ((field instanceof HTMLSelectElement || field instanceof HTMLInputElement) && field.hasAttribute('data-autosubmit') && field.form) {
             field.form.requestSubmit();
         }
     });

@@ -8,7 +8,7 @@
     </div>
 
     @foreach ($destinations as $destination)
-        <x-connection-card :connection="$destination" :action="route('highlights.connect', $destination->id())" :connectable="$destination->sends()">
+        <x-connection-card kind="highlights" :connection="$destination" :action="route('highlights.connect', $destination->id())" :connectable="$destination->sends()">
             @if (! $destination->sends())
                 <p class="text-sm text-slate-600">{{ __('Docket cannot reach notes on your computer, so a small script there fetches your highlights. It needs an API token with "Can read highlights" ticked, from Settings, Security.') }}</p>
             @elseif ($destination->connected())

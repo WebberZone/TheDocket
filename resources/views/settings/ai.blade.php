@@ -6,10 +6,10 @@
             @csrf
             @method('put')
             <label class="flex items-center gap-3 text-sm font-medium">
-                <x-toggle name="features[ai]" id="features-ai" fallback="0" :checked="true" />
+                <x-toggle name="features[ai]" id="features-ai" fallback="0" :checked="true" data-autosubmit />
                 {{ __('AI is on') }}
             </label>
-            <x-secondary-button type="submit">{{ __('Save') }}</x-secondary-button>
+            <noscript><x-secondary-button type="submit">{{ __('Save') }}</x-secondary-button></noscript>
         </form>
     </section>
 
@@ -18,7 +18,7 @@
         <x-input-error :messages="$errors->get('provider')" />
         @foreach ($providers as $provider)
             @php $inUse = $ai->provider()?->id() === $provider->id(); @endphp
-            <x-connection-card :connection="$provider" :action="route('ai.connect', $provider->id())" :in-use="$inUse">
+            <x-connection-card kind="ai" :connection="$provider" :action="route('ai.connect', $provider->id())" :in-use="$inUse">
                 @if ($provider instanceof \App\Services\Ai\ChatGptAccount)
                     @include('settings.partials-chatgpt')
                 @endif

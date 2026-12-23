@@ -367,7 +367,7 @@ class PocketImporter
         return $ids;
     }
 
-    protected function queueFetch(Item $item, ImportResult $result, int $spacing, string $connection): void
+    public function queueFetch(Item $item, ImportResult $result, int $spacing, string $connection): void
     {
         FetchItemContent::dispatch($item)
             ->onConnection($connection)
@@ -378,7 +378,7 @@ class PocketImporter
     /**
      * Whether queued jobs are rows in the application's own database.
      */
-    protected function queueSharesDatabase(string $connection): bool
+    public function queueSharesDatabase(string $connection): bool
     {
         return config("queue.connections.{$connection}.driver") === 'database'
             && (config("queue.connections.{$connection}.connection") ?? config('database.default')) === config('database.default');

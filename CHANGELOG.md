@@ -17,6 +17,11 @@ notes: the release workflow extracts a version's section from it
 - Add a **Views** menu beside search, with **Save this view**. A view can now hold Favorites or a list.
 - Add a **Guide** link to the heading of each screen and Settings tab.
 - Add connection cards for outside services, each showing whether it is connected. A key or token is checked with the service before it is stored.
+- Add limits for feeds: new articles a day, articles saved from feeds that are kept, and feeds followed (**Settings → Fetching & images**). The **Feeds** page shows how much of each is used.
+- Choose how many existing entries to save when you follow a feed (none unless you say).
+- Add an **Everything** export: a zip with your links, article text, highlights, saved images, screenshots, PDFs and page copies.
+- Restore either export on **Import & export** or with `php artisan docket:import`. A restore only adds; nothing is overwritten.
+- Add `php artisan docket:export`.
 
 ### Changed
 
@@ -35,6 +40,16 @@ notes: the release workflow extracts a version's section from it
 - Split **Follow-ups** into **Reminders** and **Broken links**.
 - Switch link checks, page copies, screenshots, AI and email capture on and off under **Settings → Features** instead of on their own pages. While link checks or page copies are off, **Check again** and **Keep a copy** are hidden too.
 - The `docket.navigation` filter now receives grouped items, and `icon` is the name of a bundled icon.
+- Show a grid card's actions as one row of icons, and move the reader's less used actions into a **More** menu.
+- Set out email capture as four numbered steps.
+- Ask for your password before a connection key is typed, not after, and no longer for **Settings → Features**.
+- On a phone, save links with the round **+** button instead of the form above the list.
+- Redo **Import & export**: your own Docket first, then a picker for other apps and the other formats.
+- The JSON export is now **Links only**, without article text, and also carries reminders, rules, saved views, feeds, empty lists and tags, and preferences. Passwords, keys, tokens, backup and mail settings and share links are never exported.
+
+### Fixed
+
+- Show the arrows on dropdowns and the marks in ticked boxes, which the content security policy had blocked.
 
 ## [0.22.1] - 2026-12-22
 
