@@ -180,7 +180,9 @@
                     </h2>
 
                     <p class="mt-1 text-sm text-slate-600">
-                        {{ __('Each button runs one artisan command on the server and shows its output above. Everything here is also available from the command line, e.g. php artisan docket:refetch.') }}
+                        {{ config('docket.hosted')
+                            ? __('Each button runs one task and shows its result above.')
+                            : __('Each button runs one artisan command on the server and shows its output above. Everything here is also available from the command line, e.g. php artisan docket:refetch.') }}
                     </p>
                 </header>
 
