@@ -7,10 +7,12 @@ use App\Mail\DailyReading;
 use App\Models\Item;
 use App\Models\Setting;
 use App\Models\User;
+use App\Support\DisplayDate;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -123,21 +125,35 @@ class DailyEmail
     }
 
     /**
-     * A link as the email lists it: into Docket only, and with no reserved
-     * placeholder address in a title that is itself one.
+     * A link as the email lists it. It points into Docket only.
      *
-     * @return array{title: string, url: string, meta: string}
+     * @return array{title: string, url: string, site: string, excerpt: string, meta: string}
      */
     private function entry(Item $item): array
     {
-        $title = preg_replace('~https://(?:'.preg_quote(Item::EMAIL_HOST, '~').'|'.preg_quote(Item::PDF_HOST, '~').')/\S*~', '', mb_scrub($item->displayTitle()));
-        $title = trim((string) preg_replace('/\s+/u', ' ', (string) $title));
+        $title = $this->line($item->displayTitle());
+        $due = $item->remind_on !== null && $item->remind_on->isBefore(today())
+            ? __('Due :date', ['date' => DisplayDate::long($item->remind_on)])
+            : '';
 
         return [
             'title' => $title !== '' ? $title : __('Untitled'),
             'url' => route('items.show', $item),
-            'meta' => $item->reading_time > 0 ? __(':count min', ['count' => $item->reading_time]) : '',
+            'site' => $this->line($item->site_name),
+            'excerpt' => Str::limit($this->line($item->excerpt), 140, '…', preserveWords: true),
+            'meta' => implode(' · ', array_filter([$item->reading_time > 0 ? __(':count min', ['count' => $item->reading_time]) : '', $due])),
         ];
+    }
+
+    /**
+     * Text on one line, without the reserved address an email or uploaded PDF
+     * is stored under.
+     */
+    private function line(?string $text): string
+    {
+        $text = preg_replace('~https://(?:'.preg_quote(Item::EMAIL_HOST, '~').'|'.preg_quote(Item::PDF_HOST, '~').')/\S*~', '', mb_scrub((string) $text));
+
+        return trim((string) preg_replace('/\s+/u', ' ', (string) $text));
     }
 
     private function claimToday(): bool

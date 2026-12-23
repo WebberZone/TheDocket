@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Support\Branding;
+use App\Support\DisplayDate;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
@@ -18,9 +19,9 @@ class DailyReading extends Mailable
     /**
      * @since 0.23.0
      *
-     * @param  list<array{title: string, url: string, meta: string}>  $reminders
+     * @param  list<array{title: string, url: string, site: string, excerpt: string, meta: string}>  $reminders
      * @param  int  $more  due reminders not listed
-     * @param  list<array{title: string, url: string, meta: string}>  $picks
+     * @param  list<array{title: string, url: string, site: string, excerpt: string, meta: string}>  $picks
      */
     public function __construct(
         public readonly array $reminders,
@@ -49,6 +50,12 @@ class DailyReading extends Mailable
      */
     public function content(): Content
     {
-        return new Content(view: 'emails.daily', text: 'emails.daily-text', with: ['brand' => Branding::name()]);
+        return new Content(view: 'emails.daily', text: 'emails.daily-text', with: [
+            'brand' => Branding::name(),
+            'color' => Branding::themeColor(),
+            'icon' => url(Branding::icons()['touch']),
+            'headline' => $this->envelope()->subject,
+            'date' => DisplayDate::long(now()),
+        ]);
     }
 }
