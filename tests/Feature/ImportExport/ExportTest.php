@@ -9,6 +9,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
+use ZipArchive;
 
 class ExportTest extends TestCase
 {
@@ -76,13 +77,13 @@ class ExportTest extends TestCase
         $response = $this->actingAs(User::factory()->create())->get('/export/links');
 
         $response->assertOk();
-        $response->assertHeader('Content-Type', 'application/json; charset=UTF-8');
+        $response->assertHeader('Content-Type', 'application/zip');
 
-        $content = $response->streamedContent();
+        $content = $this->links($response->streamedContent());
         $data = json_decode($content, true, flags: JSON_THROW_ON_ERROR);
 
-        $this->assertSame(['docket', 2, 'links'], [$data['format'], $data['version'], $data['kind']]);
-        // An email has no web address, so it is only in the Everything export.
+        $this->assertSame(['docket', 3, 'links'], [$data['format'], $data['version'], $data['kind']]);
+        // An email has no web address, so it is only in the full library export.
         $this->assertCount(1, $data['items']);
         $exported = $data['items'][0];
         $this->assertSame('Exported', $exported['title']);
@@ -95,8 +96,21 @@ class ExportTest extends TestCase
 
     public function test_an_empty_library_exports_valid_json(): void
     {
-        $content = $this->actingAs(User::factory()->create())->get('/export/links')->streamedContent();
+        $content = $this->links($this->actingAs(User::factory()->create())->get('/export/links')->streamedContent());
 
         $this->assertSame([], json_decode($content, true, flags: JSON_THROW_ON_ERROR)['items']);
+    }
+
+    private function links(string $zip): string
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'docket');
+        file_put_contents($path, $zip);
+        $archive = new ZipArchive();
+        $this->assertTrue($archive->open($path, ZipArchive::RDONLY | ZipArchive::CHECKCONS));
+        $json = (string) $archive->getFromName('links.json');
+        $archive->close();
+        unlink($path);
+
+        return $json;
     }
 }

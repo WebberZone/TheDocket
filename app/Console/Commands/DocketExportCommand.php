@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use App\Services\Export\ExportBuilder;
-use App\Services\Exporter;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -18,14 +17,14 @@ use Symfony\Component\Console\Command\Command as SymfonyCommand;
  *
  * @since 0.23.0
  */
-#[Signature('docket:export {path : Where to write it: a .zip for everything, or a .json with --links} {--links : Links only, without article text or files}')]
-#[Description('Export the library to a file')]
+#[Signature('docket:export {path : Where to write the .zip} {--links : Links only, without article text or PDFs}')]
+#[Description('Export the full library, or only its links, to a zip without pictures')]
 class DocketExportCommand extends Command
 {
     /**
      * @since 0.23.0
      */
-    public function handle(Exporter $exporter, ExportBuilder $builder): int
+    public function handle(ExportBuilder $builder): int
     {
         $path = (string) $this->argument('path');
 
@@ -40,21 +39,10 @@ class DocketExportCommand extends Command
         $mask = umask(0077);
 
         try {
-            if ($this->option('links')) {
-                $handle = @fopen($path, 'xb');
+            $builder->build($folder, ExportBuilder::start(full: ! $this->option('links')));
 
-                if ($handle === false) {
-                    throw new RuntimeException('Docket could not write to that path.');
-                }
-
-                $exporter->writeJson($handle, everything: false);
-                fclose($handle);
-            } else {
-                $builder->build($folder, ExportBuilder::start());
-
-                if (! @rename($folder.'/'.ExportBuilder::ZIP, $path)) {
-                    throw new RuntimeException('Docket could not write to that path.');
-                }
+            if (! @rename($folder.'/'.ExportBuilder::ZIP, $path)) {
+                throw new RuntimeException('Docket could not write to that path.');
             }
         } catch (RuntimeException $e) {
             $this->components->error($e->getMessage());

@@ -341,8 +341,8 @@ class ImportPocketCsv implements ShouldQueue
     }
 
     /**
-     * Get Docket's own export ready to restore. An Everything zip is kept, as
-     * its files are read from it link by link; a JSON file is done with.
+     * Get Docket's own export ready to restore. A zip is kept, as its files
+     * are read from it link by link; a JSON file is done with.
      *
      * @since 0.23.0
      *
@@ -355,22 +355,16 @@ class ImportPocketCsv implements ShouldQueue
         $disk = Storage::disk('local');
         $folder = dirname($file['path']);
         $zip = DocketZip::recognises($disk->path($source)) ? $source : null;
-        $json = $source;
+        [$links, $settings] = [$disk->path($source), null];
 
         if ($zip !== null) {
             $archive = app(DocketZip::class);
             $archive->check($disk->path($zip));
-            $json = $folder.'/'.DocketZip::JSON;
-            $handle = $archive->open($disk->path($zip));
-            $whole = $archive->extract($handle, DocketZip::JSON, $disk->path($json));
-            $handle->close();
-
-            if (! $whole) {
-                throw new RuntimeException('That zip is damaged: its docket.json cannot be read. Download the export again, or make a new one.');
-            }
+            $archive->unpack($disk->path($zip), $disk->path($folder));
+            [$links, $settings] = [$disk->path($folder.'/'.DocketZip::LINKS), $disk->path($folder.'/'.DocketZip::SETTINGS)];
         }
 
-        app(DocketJsonConverter::class)->prepare($disk->path($json), $disk->path($folder), $result);
+        app(DocketJsonConverter::class)->prepare($links, $settings, $disk->path($folder), $result);
 
         if (! $this->isConverting($status, $source)) {
             return null;
@@ -378,7 +372,7 @@ class ImportPocketCsv implements ShouldQueue
 
         $file = ['path' => $file['path'], 'offset' => 0, 'columns' => [], 'restore' => $zip] + ($zip === null ? [] : ['zip' => $zip]);
         $status->advance($this->sequence, ['file' => $file, 'remaining' => $remaining, 'unpacked' => $unpacked], $result);
-        $disk->delete($json);
+        $disk->delete($zip === null ? [$source] : [$folder.'/'.DocketZip::LINKS, $folder.'/'.DocketZip::SETTINGS]);
 
         return $file;
     }

@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * The Everything export: one at a time, kept in private storage until a day
+ * The full library export: one at a time, kept in private storage until a day
  * has passed or another is started. Its state is one row in the settings
  * table, moved on by BuildExport a slice at a time.
  *
@@ -99,7 +99,7 @@ class Exports
         $at = $export['checkpoint'];
 
         if (($at['stage'] ?? 'json') !== 'json') {
-            return 'Making your export: packing saved files.';
+            return 'Making your export: packing PDFs.';
         }
 
         return sprintf('Making your export: %d of %d items.', Item::query()->where('id', '<=', $at['last'] ?? 0)->count(), Item::query()->count());

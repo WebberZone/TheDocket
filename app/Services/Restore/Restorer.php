@@ -2,21 +2,22 @@
 
 namespace App\Services\Restore;
 
+use App\Enums\Feature;
 use App\Enums\FetchStatus;
 use App\Enums\ItemSource;
 use App\Enums\ItemStatus;
 use App\Exceptions\InvalidUrlException;
+use App\Jobs\RestoreItemImages;
 use App\Models\Item;
 use App\Models\ReadingList;
 use App\Services\Email\EmailArticle;
+use App\Services\Features;
 use App\Services\HtmlSanitiser;
 use App\Services\ImageLocaliser;
 use App\Services\Import\DocketJsonConverter;
 use App\Services\ImportResult;
-use App\Services\MediaIndex;
 use App\Services\Pdfs;
 use App\Services\PocketImporter;
-use App\Services\ThumbnailService;
 use App\Services\UrlNormaliser;
 use App\Services\Usage;
 use Illuminate\Contracts\Cache\LockTimeoutException;
@@ -31,12 +32,12 @@ use ZipArchive;
 /**
  * Restores Docket's own export, a link at a time. It only ever adds: a link
  * already here gains missing tags, lists, highlights and, when it has none,
- * its article and files.
+ * its article and PDF.
  *
  * Each link is saved in one transaction with its text, after its files have
  * been checked, so an interrupted restore never leaves a link that looks
- * complete without them. Without the zip there are no files and no article
- * text to take: each link is fetched, as any import does.
+ * complete without them. A link whose export carries no text is fetched, as
+ * any import does. No export carries pictures: they are queued for download.
  *
  * @since 0.23.0
  *
@@ -46,9 +47,6 @@ use ZipArchive;
  */
 class Restorer
 {
-    /** Uncompressed size a page copy may reach: it is read into memory to be shown. */
-    private const MAX_PAGE_COPY = 64 * 1048576;
-
     public function __construct(
         private readonly DocketZip $archive,
         private readonly UrlNormaliser $normaliser,
@@ -145,9 +143,10 @@ class Restorer
         $placeholder = in_array(parse_url($url, PHP_URL_HOST), [Item::EMAIL_HOST, Item::PDF_HOST], true);
         $isEmail = parse_url($url, PHP_URL_HOST) === Item::EMAIL_HOST;
         $needsText = $existing === null || ! $existing->hasArticle();
-        $files = $zip === null ? [] : $this->stage($data, $zip, $staging, $item, $url, $needsText, $result);
-        // Text comes from the zip, or with an email, which has nowhere to be fetched from.
-        $text = $needsText && ($zip !== null || $isEmail) && is_string($data['content_html'] ?? null) ? $data['content_html'] : '';
+        $files = $zip === null ? [] : $this->stage($data, $zip, $staging, $item, $url, $result);
+        $text = $needsText && is_string($data['content_html'] ?? null) ? $data['content_html'] : '';
+        // A full export says how each fetch went; a list of links does not.
+        $full = array_key_exists('fetch_status', $data);
 
         // Without its file or text there is nothing to bring back.
         if ($existing === null && $placeholder && ($isEmail ? trim($text) === '' : ! isset($files['document.pdf']))) {
@@ -158,13 +157,15 @@ class Restorer
         }
 
         $queue = false;
+        $pictures = false;
+        $fetchPdf = false;
         $atomic = $this->importer->queueSharesDatabase($connection);
         $disk = Storage::disk(Item::disk());
 
         try {
-            DB::transaction(function () use ($data, $zip, $url, $normalised, $existing, $item, $files, $text, $isEmail, $placeholder, $highlights, $result, $connection, $atomic, $disk, &$queue): void {
+            DB::transaction(function () use ($data, $full, $url, $normalised, $existing, $item, $files, $text, $needsText, $isEmail, $placeholder, $highlights, $result, $connection, $atomic, $disk, &$queue, &$pictures, &$fetchPdf): void {
                 if ($existing === null) {
-                    $item->forceFill($this->attributes($data, $zip !== null) + ['url' => $url, 'normalized_url' => $normalised])->save();
+                    $item->forceFill($this->attributes($data, $full) + ['url' => $url, 'normalized_url' => $normalised])->save();
                     // A number used by a restore that was cut off may have left files.
                     $disk->deleteDirectory($item->storageDirectory());
                 }
@@ -176,8 +177,7 @@ class Restorer
                     $target = $item->storageDirectory().'/'.$name;
 
                     // Anything else already there was left by a restore that was cut off.
-                    if ($disk->exists($target) && (in_array($name, [$item->lead_image_path, $item->screenshot_path], true)
-                        || $this->storedHash($target) === hash_file('sha256', $path))) {
+                    if ($disk->exists($target) && $this->storedHash($target) === hash_file('sha256', $path)) {
                         $stored[$name] = $disk->size($target);
 
                         continue;
@@ -207,18 +207,24 @@ class Restorer
                 }
 
                 $item->forceFill($this->fileAttributes($data, $item, $stored));
+                $article = trim($text) === '' ? [] : $this->article($data, $text, $isEmail);
+                $item->forceFill($article);
+                // A linked PDF's file is not in the export: fetch it again.
+                $linkedPdf = ! $placeholder && $needsText && ($data['pdf_linked'] ?? false) === true
+                    && (int) $item->pdf_bytes === 0 && app(Features::class)->enabled(Feature::Pdfs);
 
-                if (trim($text) !== '') {
-                    $item->forceFill($this->article($data, $text, $item, $isEmail, $stored));
+                if ($linkedPdf) {
+                    // The same file arriving again then keeps the text read from it.
+                    $item->forceFill($this->pdfText($data));
                 }
 
                 if ($existing === null && ! $item->hasArticle()) {
                     $status = FetchStatus::tryFrom((string) $this->string($data, 'fetch_status'));
                     // A backup keeps what was already found to have no article.
                     $queue = ! $placeholder && ! isset($stored['document.pdf'])
-                        && ($zip === null || ! in_array($status, [FetchStatus::Failed, FetchStatus::NoArticle], true));
+                        && ($linkedPdf || ! $full || ! in_array($status, [FetchStatus::Failed, FetchStatus::NoArticle], true));
                     $item->forceFill($queue ? ['fetch_status' => FetchStatus::Pending] : [
-                        'fetch_status' => $zip !== null && $status !== null ? $status : FetchStatus::NoArticle,
+                        'fetch_status' => $full && $status !== null ? $status : FetchStatus::NoArticle,
                         'fetch_error' => $this->string($data, 'fetch_error', 1000),
                         'fetched_at' => $this->date($data['fetched_at'] ?? null),
                     ]);
@@ -236,8 +242,17 @@ class Restorer
                     }
                 }
 
-                if ($queue && $atomic) {
-                    $this->importer->queueFetch($item, $result, max(0, (int) settings('import.spacing_seconds')), $connection);
+                // A linked PDF with its text back is never fetched as a page, which
+                // could replace that text: only its file is downloaded.
+                $fetchPdf = $linkedPdf && $item->hasArticle();
+                $queue = $queue || ($linkedPdf && ! $fetchPdf);
+                // A fetch brings its own pictures.
+                $pictures = $fetchPdf || (! $queue && ($existing === null || $article !== [])
+                    && (str_contains((string) $item->content_html, ImageLocaliser::ORIGINAL.'=')
+                        || ($item->lead_image_path === null && $item->lead_image_url !== null)));
+
+                if ($atomic) {
+                    $this->queueWork($item, $queue, $pictures, $fetchPdf, $result, $connection);
                 }
             });
         } catch (Throwable $e) {
@@ -250,17 +265,36 @@ class Restorer
 
         $existing === null ? $result->created++ : $result->existing++;
 
-        if ($queue && ! $atomic) {
-            $this->importer->queueFetch($item, $result, max(0, (int) settings('import.spacing_seconds')), $connection);
+        if (! $atomic) {
+            $this->queueWork($item, $queue, $pictures, $fetchPdf, $result, $connection);
         }
+    }
 
-        if ($files !== []) {
-            foreach (array_unique(array_filter([$item->lead_image_path, $item->screenshot_path])) as $name) {
-                app(ThumbnailService::class)->generate($item, $name);
-            }
+    private function queueWork(Item $item, bool $fetch, bool $pictures, bool $pdf, ImportResult $result, string $connection): void
+    {
+        $spacing = max(0, (int) settings('import.spacing_seconds'));
 
-            app(MediaIndex::class)->syncItem($item);
+        if ($fetch) {
+            $this->importer->queueFetch($item, $result, $spacing, $connection);
+        } elseif ($pictures) {
+            RestoreItemImages::dispatch($item, $pdf)
+                ->onConnection($connection)
+                ->delay(now()->addSeconds(($result->queued + $result->imagesQueued) * $spacing));
+            $result->imagesQueued++;
         }
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function pdfText(array $data): array
+    {
+        $hash = $this->string($data, 'pdf_hash');
+
+        return ($data['text_from_pdf'] ?? false) === true && preg_match('/^[a-f0-9]{64}$/D', (string) $hash) === 1
+            ? ['pdf_text_hash' => $hash, 'pdf_text_note' => $this->string($data, 'pdf_text_note', 500)]
+            : [];
     }
 
     private function storedHash(string $path): string
@@ -303,53 +337,31 @@ class Restorer
     }
 
     /**
-     * Copy the files this link needs out of the zip, keeping only those that
-     * are what their names say.
+     * Copy an uploaded PDF out of the zip, keeping it only if it is what the
+     * link says it is.
      *
      * @param  array<array-key, mixed>  $data
      * @return Staged
      */
-    private function stage(array $data, ZipArchive $zip, string $staging, Item $item, string $url, bool $needsText, ImportResult $result): array
+    private function stage(array $data, ZipArchive $zip, string $staging, Item $item, string $url, ImportResult $result): array
     {
         $id = $data['id'] ?? null;
-        $files = [];
 
-        if (! is_int($id)) {
+        // A link already here only takes what it has none of.
+        if (! is_int($id) || (int) $item->pdf_bytes > 0 || ! in_array('document.pdf', $this->strings($data, 'files'), true)) {
             return [];
         }
 
         File::ensureDirectoryExists($staging);
+        $path = $staging.'/document.pdf';
 
-        foreach (array_unique($this->strings($data, 'files')) as $name) {
-            $image = preg_match('/^'.ImageLocaliser::FILENAME_PATTERN.'$/D', $name) === 1;
-
-            // A link already here only takes what it has none of.
-            $wanted = match (true) {
-                $name === 'document.pdf' => (int) $item->pdf_bytes === 0,
-                $name === 'page.html.gz' => $item->page_copy_at === null,
-                $image => $needsText,
-                default => false,
-            };
-
-            if (! $wanted) {
-                continue;
-            }
-
-            $path = $staging.'/'.$name;
-            $good = $this->archive->extract($zip, "files/{$id}/{$name}", $path) && match (true) {
-                $name === 'document.pdf' => $this->isPdf($path, $url),
-                $name === 'page.html.gz' => $this->isPageCopy($path),
-                default => (ImageLocaliser::TYPES[(string) (new \finfo(FILEINFO_MIME_TYPE))->file($path)] ?? null) === pathinfo($name, PATHINFO_EXTENSION),
-            };
-
-            if ($good) {
-                $files[$name] = $path;
-            } else {
-                $result->filesLeft++;
-            }
+        if ($this->archive->extract($zip, "files/{$id}/document.pdf", $path) && $this->isPdf($path, $url)) {
+            return ['document.pdf' => $path];
         }
 
-        return $files;
+        $result->filesLeft++;
+
+        return [];
     }
 
     private function isPdf(string $path, string $url): bool
@@ -360,32 +372,6 @@ class Restorer
 
         // An uploaded file is named by its contents.
         return parse_url($url, PHP_URL_HOST) !== Item::PDF_HOST || $url === 'https://'.Item::PDF_HOST.'/'.hash_file('sha256', $path);
-    }
-
-    private function isPageCopy(string $path): bool
-    {
-        $handle = fopen($path, 'rb');
-        $inflate = inflate_init(ZLIB_ENCODING_GZIP);
-
-        if ($handle === false || $inflate === false) {
-            return false;
-        }
-
-        try {
-            $size = 0;
-
-            while (! feof($handle)) {
-                $plain = @inflate_add($inflate, (string) fread($handle, 8192));
-
-                if ($plain === false || ($size += strlen($plain)) > self::MAX_PAGE_COPY) {
-                    return false;
-                }
-            }
-
-            return inflate_get_status($inflate) === ZLIB_STREAM_END;
-        } finally {
-            fclose($handle);
-        }
     }
 
     /**
@@ -443,18 +429,6 @@ class Restorer
     {
         $attributes = [];
 
-        if ($item->lead_image_path === null && isset($stored[(string) $this->string($data, 'lead_image_path')])) {
-            $attributes['lead_image_path'] = $this->string($data, 'lead_image_path');
-        }
-
-        if ($item->screenshot_path === null && isset($stored[(string) $this->string($data, 'screenshot_path')])) {
-            $attributes += [
-                'screenshot_path' => $this->string($data, 'screenshot_path'),
-                'screenshot_status' => 'ready',
-                'screenshot_at' => $this->date($data['screenshot_at'] ?? null) ?? now(),
-            ];
-        }
-
         if ((int) $item->pdf_bytes === 0 && isset($stored['document.pdf'])) {
             $hash = $this->storedHash(Pdfs::path($item));
             $attributes += [
@@ -465,25 +439,17 @@ class Restorer
             ];
         }
 
-        if ($item->page_copy_at === null && isset($stored['page.html.gz'])) {
-            $attributes += [
-                'page_copy_at' => $this->date($data['page_copy_at'] ?? null) ?? now(),
-                'page_copy_bytes' => $stored['page.html.gz'],
-            ];
-        }
-
         return $attributes;
     }
 
     /**
-     * The article, sanitized again, with its images pointed at this item and
-     * any other address inside Docket removed.
+     * The article, sanitized again. Its pictures are not in the export, so no
+     * image keeps a source; the download job fills them in.
      *
      * @param  array<array-key, mixed>  $data
-     * @param  array<string, int>  $stored
      * @return array<string, mixed>
      */
-    private function article(array $data, string $html, Item $item, bool $isEmail, array $stored): array
+    private function article(array $data, string $html, bool $isEmail): array
     {
         if ($isEmail) {
             $email = app(EmailArticle::class);
@@ -495,18 +461,7 @@ class Restorer
                 : $fields;
         }
 
-        $old = is_int($data['id'] ?? null) ? $data['id'] : 0;
-        $html = (string) preg_replace_callback(
-            '~(<img\b[^>]*?)\ssrc="([^"]*)"~i',
-            function (array $img) use ($old, $item, $stored): string {
-                if (preg_match('~^/items/'.$old.'/images/('.ImageLocaliser::FILENAME_PATTERN.')/view$~D', $img[2], $local) === 1 && isset($stored[$local[1]])) {
-                    return $img[1].' src="'.route('items.image', ['item' => $item, 'filename' => $local[1]], false).'"';
-                }
-
-                return $img[1];
-            },
-            $this->sanitiser->sanitise($html),
-        );
+        $html = (string) preg_replace('~(<img\b[^>]*?)\ssrc="[^"]*"~i', '$1', $this->sanitiser->sanitise($html));
 
         if (trim(strip_tags($html, '<img>')) === '') {
             return [];

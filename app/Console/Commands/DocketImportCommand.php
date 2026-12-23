@@ -67,22 +67,16 @@ class DocketImportCommand extends Command
     private function restore(string $file, string $folder, bool $backup, ImportResult $result): void
     {
         File::ensureDirectoryExists($folder);
-        $json = $file;
+        [$links, $settings] = [$file, null];
 
         if ($backup) {
             $archive = app(DocketZip::class);
             $archive->check($file);
-            $json = $folder.'/'.DocketZip::JSON;
-            $zip = $archive->open($file);
-            $whole = $archive->extract($zip, DocketZip::JSON, $json);
-            $zip->close();
-
-            if (! $whole) {
-                throw new RuntimeException('That zip is damaged: its docket.json cannot be read.');
-            }
+            $archive->unpack($file, $folder);
+            [$links, $settings] = [$folder.'/'.DocketZip::LINKS, $folder.'/'.DocketZip::SETTINGS];
         }
 
-        app(DocketJsonConverter::class)->prepare($json, $folder, $result);
+        app(DocketJsonConverter::class)->prepare($links, $settings, $folder, $result);
         $offset = 0;
 
         // Returns an offset when the last step has to be tried again.

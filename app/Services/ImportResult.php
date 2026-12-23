@@ -45,6 +45,12 @@ final class ImportResult
     /** Entries of a Docket export too large to read. */
     public int $oversized = 0;
 
+    /** Feeds of a backup left out because this Docket does not offer them. */
+    public int $feedsUnavailable = 0;
+
+    /** Restored links whose pictures are queued for download. */
+    public int $imagesQueued = 0;
+
     /** Each way something is left behind, and how the summary words it. */
     private const LEFT_BEHIND = [
         'highlightsUnmatched' => 'Highlight files that matched no link: %d.',
@@ -57,6 +63,8 @@ final class ImportResult
         'filesLeft' => 'Saved files not restored (damaged, unexpected or over the limit): %d.',
         'feedsSkipped' => 'Feeds not added because of a limit: %d.',
         'oversized' => 'Entries too large to restore, left out: %d.',
+        'feedsUnavailable' => 'Feeds not restored: %d. Feeds need a self-hosted Docket.',
+        'imagesQueued' => 'Links with pictures or PDFs queued for download: %d.',
     ];
 
     /**

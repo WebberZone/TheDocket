@@ -37,7 +37,7 @@ Checked on December 23, 2026, against each product's own pages, listed under [So
 
 | App | Full-page copies | AI | Export |
 | --- | --- | --- | --- |
-| Docket | Optional | Summaries and tag suggestions with your own key, beta | Full zip, JSON, CSV, Markdown highlights, OPML |
+| Docket | Optional | Summaries and tag suggestions with your own key, beta | Zip of links and settings (with or without text), CSV, Markdown highlights, OPML |
 | Instapaper | Premium keeps a permanent copy of articles | AI voices, Premium | CSV; PDF or ePub bundles of 19 articles |
 | Readwise Reader | Not stated | Summaries, auto-tags, chat, text-to-speech | CSV, OPML, files as zip, Markdown highlights |
 | Matter | Not stated | Co-Reader answers questions; text-to-speech | An API and command-line tool |
@@ -52,6 +52,8 @@ Checked on December 23, 2026, against each product's own pages, listed under [So
 - It is built for one person. There are no team accounts or shared libraries, though you can [share a list](/docs/sharing/) by link.
 - The browser add-ons are not yet in the Chrome or Firefox stores, and there is no Safari add-on.
 - Self-hosting is your job: updates, backups and the scheduler.
+- Following feeds needs a self-hosted Docket.
+- Exports leave out pictures and page copies; off-site backups include them.
 - Email capture and the connections to AI and highlight services are in beta.
 
 ## Where Docket came from

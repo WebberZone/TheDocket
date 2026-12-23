@@ -4,24 +4,25 @@ namespace App\Services\Export;
 
 use App\Models\Item;
 use App\Services\Exporter;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
- * Builds the Everything zip (docket.json and the files kept with each item)
- * in three steps that can each stop at a deadline and carry on: the JSON, its
- * entry in the zip, then the files.
+ * Builds an export zip (links.json, settings.json and, in a full export, the
+ * uploaded PDFs) in three steps that can each stop at a deadline and carry on:
+ * the JSON, its entries in the zip, then the files.
  *
  * @since 0.23.0
  *
- * @phpstan-type Checkpoint array{stage: string, last: int, json: int, list: int, read: int, zip: array{zip: int, directory: int, count: int}|null}
+ * @phpstan-type Checkpoint array{stage: string, full: bool, rows: bool, last: int, json: int, list: int, read: int, zip: array{zip: int, directory: int, count: int}|null}
  */
 class ExportBuilder
 {
     public const ZIP = 'library.zip';
 
-    public const JSON = 'docket.json';
+    public const JSON = 'links.json';
+
+    public const SETTINGS = 'settings.json';
 
     /** Lists the files still to be packed. */
     private const LIST = 'files.txt';
@@ -39,7 +40,7 @@ class ExportBuilder
      */
     public function tidy(string $folder): void
     {
-        foreach ([self::JSON, self::LIST, self::ZIP.'.directory'] as $name) {
+        foreach ([self::JSON, self::SETTINGS, self::LIST, self::ZIP.'.directory'] as $name) {
             @unlink($folder.'/'.$name);
         }
     }
@@ -49,9 +50,9 @@ class ExportBuilder
      *
      * @return Checkpoint
      */
-    public static function start(): array
+    public static function start(bool $full = true): array
     {
-        return ['stage' => 'json', 'last' => 0, 'json' => 0, 'list' => 0, 'read' => 0, 'zip' => null];
+        return ['stage' => 'json', 'full' => $full, 'rows' => false, 'last' => 0, 'json' => 0, 'list' => 0, 'read' => 0, 'zip' => null];
     }
 
     /**
@@ -62,8 +63,7 @@ class ExportBuilder
     public function estimate(): int
     {
         $text = (int) Item::query()->selectRaw('coalesce(sum(coalesce(length(cast(content_html as blob)), 0) + coalesce(length(cast(content_text as blob)), 0) + 2048), 0) as total')->value('total');
-        $files = (int) Item::query()->selectRaw('coalesce(sum(page_copy_bytes + pdf_bytes), 0) as total')->value('total')
-            + (int) DB::table('media_images')->sum(DB::raw('bytes - thumbnail_bytes'));
+        $files = (int) Item::query()->where('url', 'like', 'https://'.Item::PDF_HOST.'/%')->sum('pdf_bytes');
 
         return 2 * (int) ($text * 1.2) + $files + 20 * 1024 * 1024;
     }
@@ -90,6 +90,7 @@ class ExportBuilder
         // Only a saved "files" checkpoint proves the JSON is safely in the zip.
         if ($at['stage'] === 'files') {
             @unlink($folder.'/'.self::JSON);
+            @unlink($folder.'/'.self::SETTINGS);
         }
 
         if ($at['stage'] === 'json') {
@@ -105,7 +106,9 @@ class ExportBuilder
 
         try {
             if ($at['stage'] === 'zip') {
+                // First, as a damaged zip is recognized by its first entry.
                 $this->addFile($zip, self::JSON, $folder.'/'.self::JSON);
+                $this->addFile($zip, self::SETTINGS, $folder.'/'.self::SETTINGS);
                 $at = ['stage' => 'files', 'zip' => $zip->position()] + $at;
 
                 if ($due()) {
@@ -167,7 +170,7 @@ class ExportBuilder
     {
         $over = array_keys(array_filter([
             'too many files' => $files > (int) config('docket.restore.max_entries'),
-            'a docket.json that is too large' => $json > (int) config('docket.restore.max_json_kb') * 1024,
+            'a links.json that is too large' => $json > (int) config('docket.restore.max_json_kb') * 1024,
             'too much data in all' => $total > (int) config('docket.restore.max_total_kb') * 1024,
         ]));
 
@@ -188,23 +191,42 @@ class ExportBuilder
     {
         $json = $this->resume($folder.'/'.self::JSON, $at['json']);
         $list = $this->resume($folder.'/'.self::LIST, $at['list']);
-        $first = $at['last'] === 0;
+        // Items left out move "last" on, so this cannot be told from it.
+        $first = ! $at['rows'];
         $done = true;
 
         try {
+            $full = $at['full'];
+
             if ($at['json'] === 0) {
-                $this->write($json, $this->exporter->opening(everything: true));
-            }
+                $settings = $this->exporter->settings($full);
 
-            foreach (Item::query()->with(['tags', 'readingLists', 'highlights'])->where('items.id', '>', $at['last'])->lazyById(25, 'items.id', 'id') as $item) {
-                $files = $this->exporter->files($item);
-                $this->write($json, $this->exporter->line($this->exporter->itemToArray($item) + ['files' => $files], $first));
-
-                foreach ($files as $name) {
-                    $this->write($list, $item->id.'/'.$name."\n");
+                if (@file_put_contents($folder.'/'.self::SETTINGS, $settings) !== strlen($settings)) {
+                    throw new RuntimeException('Docket could not write the whole export: the server may be out of disk space.');
                 }
 
-                $first = false;
+                $this->write($json, $this->exporter->opening($full));
+            }
+
+            $items = Item::query()->when(! $full, fn ($query) => $query->withoutBodies())
+                ->with($full ? ['tags', 'readingLists', 'highlights'] : ['tags', 'readingLists'])
+                ->where('items.id', '>', $at['last']);
+
+            foreach ($items->lazyById($full ? 25 : 500, 'items.id', 'id') as $item) {
+                // Links only is a list of links: an email or uploaded file has no address.
+                if ($full || ! $item->hasNoPage()) {
+                    $files = $full ? $this->exporter->files($item) : [];
+                    $line = $full ? $this->exporter->itemToArray($item) + ['files' => $files] : $this->exporter->linkToArray($item);
+                    $this->write($json, $this->exporter->line($line, $first));
+
+                    foreach ($files as $name) {
+                        $this->write($list, $item->id.'/'.$name."\n");
+                    }
+
+                    $first = false;
+                    $at['rows'] = true;
+                }
+
                 $at['last'] = $item->id;
 
                 if ($due()) {

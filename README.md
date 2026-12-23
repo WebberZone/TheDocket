@@ -68,7 +68,8 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   Inbox, for reading later rather than as a full feed reader. Docket checks
   each about once an hour (20 new entries per check), and imports and exports
   OPML. By default you can follow 100 feeds, which save up to 25 articles a day
-  and keep up to 1,000; change these in Settings. It needs the scheduler.
+  and keep up to 1,000; change these in Settings. It needs the scheduler and a
+  self-hosted Docket.
 - **Rules** (under **Settings → Rules**): tag or file links automatically by
   domain, title or address.
 - **Page copies** (optional): keep the original page as one file, with its
@@ -110,13 +111,14 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   with a step to choose its columns. wallabag, Omnivore, Instapaper and
   Raindrop exports keep tags, folders and read state where the file has them,
   and Omnivore's highlights and notes come too.
-- **Export**: **Links only** is a small JSON file with links, tags, lists,
-  reminders, rules, saved views, feeds and preferences. **Everything** is a zip
-  that adds article text, highlights and notes, saved images, screenshots, PDFs
-  and page copies; it is built in the background and kept for a day. Neither
-  holds passwords, keys, tokens or share links. `php artisan docket:export
-  [--links] <path>` does the same from the command line. CSV, Markdown
-  highlights and OPML are there too.
+- **Export**: **Links only** is a zip of your links and settings (tags, lists,
+  reminders, rules, saved views, feeds and preferences). **Full library** adds
+  article text, highlights and notes, AI text and uploaded PDFs; it is built in
+  the background and kept for a day. Neither holds pictures, screenshots or page
+  copies (off-site backups do), passwords, keys, tokens or share links. A restore
+  downloads article pictures again. `php artisan docket:export [--links] <path>`
+  does the same from the command line. CSV, Markdown highlights and OPML are
+  there too.
 
 Saving a link that is already there works the way Pocket did: no
 duplicate, the item moves back to the top of the Inbox, and any new

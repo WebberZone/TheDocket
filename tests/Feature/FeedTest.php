@@ -190,15 +190,13 @@ class FeedTest extends TestCase
         $this->app->instance(UsageLimits::class, new UsageLimits(feeds: 1, feedItemsPerDay: 9, feedItems: 2));
         Http::fake(['*' => Http::response($this->rss(range(1, 4)))]);
 
-        $this->post('/feeds', ['url' => 'https://a.example.com/f', 'backlog' => 4])->assertSessionHasNoErrors();
+        app(FeedPoller::class)->poll($this->feed(['url' => 'https://a.example.com/f', 'backlog' => 4]));
         $this->assertSame([2, 2], [Item::query()->count(), Feed::query()->sole()->skipped]);
-
-        $this->post('/feeds', ['url' => 'https://b.example.com/f'])->assertSessionHasErrors('url');
+        $this->assertSame(0, app(FeedLimits::class)->subscriptionRoom());
 
         Feed::query()->delete();
         $this->app->instance(UsageLimits::class, new UsageLimits(feeds: 0));
-        $this->post('/feeds', ['url' => 'https://b.example.com/f'])->assertSessionHasErrors(['url' => 'Feeds are not part of your plan.']);
-        $this->assertSame(0, Feed::query()->count());
+        $this->assertSame(0, app(FeedLimits::class)->subscriptions());
     }
 
     /**

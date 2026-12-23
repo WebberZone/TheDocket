@@ -2,12 +2,11 @@
 
 namespace App\Services\Restore;
 
-use App\Services\ImageLocaliser;
 use RuntimeException;
 use ZipArchive;
 
 /**
- * An Everything export being restored, treated as hostile. Nothing is ever
+ * An export zip being restored, treated as hostile. Nothing is ever
  * unpacked by the archive's own names: entries of the two expected shapes are
  * copied, one at a time, to paths Docket chooses, counting what is written.
  *
@@ -15,16 +14,18 @@ use ZipArchive;
  */
 class DocketZip
 {
-    public const JSON = 'docket.json';
+    public const LINKS = 'links.json';
 
-    private const ENTRY = '~^files/[0-9]{1,18}/(?:'.ImageLocaliser::FILENAME_PATTERN.'|document\.pdf|page\.html\.gz)$~D';
+    public const SETTINGS = 'settings.json';
+
+    private const ENTRY = '~^files/[0-9]{1,18}/document\.pdf$~D';
 
     private const CHUNK = 65536;
 
     private const DAMAGED = 'That zip is damaged or cut off. Download the export again, or make a new one.';
 
     /**
-     * Whether the file is a zip with a docket.json at its root.
+     * Whether the file is a zip with links.json and settings.json at its root.
      *
      * @since 0.23.0
      */
@@ -34,15 +35,15 @@ class DocketZip
             return false;
         }
 
-        // A damaged export still starts with docket.json, and should be reported as one.
-        $head = (string) @file_get_contents($path, false, null, 30, 11);
+        // A damaged export still starts with links.json, and should be reported as one.
+        $head = (string) @file_get_contents($path, false, null, 30, strlen(self::LINKS));
         $zip = new ZipArchive();
 
         if ($zip->open($path, ZipArchive::RDONLY) !== true) {
-            return $head === self::JSON;
+            return $head === self::LINKS;
         }
 
-        $found = $zip->locateName(self::JSON) !== false;
+        $found = $zip->locateName(self::LINKS) !== false && $zip->locateName(self::SETTINGS) !== false;
         $zip->close();
 
         return $found;
@@ -89,7 +90,7 @@ class DocketZip
                 $stat = $zip->statIndex($index);
                 $name = (string) ($stat['name'] ?? '');
 
-                if ($stat === false || isset($names[$name]) || ($name !== self::JSON && preg_match(self::ENTRY, $name) !== 1) || $this->isLink($zip, $index)) {
+                if ($stat === false || isset($names[$name]) || (! in_array($name, [self::LINKS, self::SETTINGS], true) && preg_match(self::ENTRY, $name) !== 1) || $this->isLink($zip, $index)) {
                     throw new RuntimeException('That zip holds something a Docket export never does, so none of it was restored.');
                 }
 
@@ -103,19 +104,41 @@ class DocketZip
                 }
             }
 
-            if (! isset($names[self::JSON])) {
-                throw new RuntimeException('That zip has no docket.json, so it is not a Docket export.');
+            if (! isset($names[self::LINKS], $names[self::SETTINGS])) {
+                throw new RuntimeException('That zip has no links.json and settings.json, so it is not a Docket export.');
             }
 
             if ($total > (int) config('docket.restore.max_total_kb') * 1024) {
                 throw new RuntimeException('That zip unpacks to more than Docket will restore.');
             }
 
-            // Files are copied while the zip is still here, and docket.json is split into a second copy.
-            $needed = $total + (int) ($zip->statName(self::JSON)['size'] ?? 0) + 20 * 1048576;
+            // Files are copied while the zip is still here, and the JSON is split into a second copy.
+            $needed = $total + (int) ($zip->statName(self::LINKS)['size'] ?? 0) + (int) ($zip->statName(self::SETTINGS)['size'] ?? 0) + 20 * 1048576;
 
             if ($free !== null && $free < $needed) {
                 throw new RuntimeException(sprintf('There is not enough disk space to restore that export: it needs about %d MB.', (int) ceil($needed / 1048576)));
+            }
+        } finally {
+            $zip->close();
+        }
+    }
+
+    /**
+     * Copy links.json and settings.json into $folder.
+     *
+     * @since 0.23.0
+     *
+     * @throws RuntimeException when either is damaged
+     */
+    public function unpack(string $path, string $folder): void
+    {
+        $zip = $this->open($path);
+
+        try {
+            foreach ([self::LINKS, self::SETTINGS] as $name) {
+                if (! $this->extract($zip, $name, $folder.'/'.$name)) {
+                    throw new RuntimeException("That zip is damaged: its {$name} cannot be read. Download the export again, or make a new one.");
+                }
             }
         } finally {
             $zip->close();
@@ -187,7 +210,7 @@ class DocketZip
 
     private function limit(string $name): int
     {
-        return (int) config($name === self::JSON ? 'docket.restore.max_json_kb' : 'docket.restore.max_file_kb') * 1024;
+        return (int) config($name === self::LINKS ? 'docket.restore.max_json_kb' : 'docket.restore.max_file_kb') * 1024;
     }
 
     private function isLink(ZipArchive $zip, int $index): bool

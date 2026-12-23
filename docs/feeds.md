@@ -5,7 +5,7 @@ section: Saving
 order: 5
 ---
 
-Follow an RSS or Atom feed and Docket saves each new entry to your Inbox. It is for reading later, not a full feed reader: there is no separate unread list per feed. Feeds need the [scheduler](/docs/backups-and-scheduler/).
+Follow an RSS or Atom feed and Docket saves each new entry to your Inbox. It is for reading later, not a full feed reader: there is no separate unread list per feed. Feeds need a self-hosted Docket and the [scheduler](/docs/backups-and-scheduler/). Hosted Docket does not offer them, and a restore there leaves them out.
 
 ## Follow a feed
 
@@ -28,7 +28,7 @@ The bars at the top show how much of each limit is used.
 | New articles from feeds a day | 25 | the same tab |
 | Articles from feeds kept | 1000 | the same tab |
 
-`0` means no limit. Entries left out by a limit are skipped and are not saved later, so no backlog builds up. Articles in the Trash count towards the number kept. Nothing is deleted to make room. Hosted Docket may set lower limits.
+`0` means no limit. Entries left out by a limit are skipped and are not saved later, so no backlog builds up. Articles in the Trash count towards the number kept. Nothing is deleted to make room.
 
 ## Move your subscriptions
 

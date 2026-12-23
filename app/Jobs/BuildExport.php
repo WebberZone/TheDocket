@@ -13,7 +13,7 @@ use RuntimeException;
 use Throwable;
 
 /**
- * Builds one slice of the Everything export, the same way imports run: on a
+ * Builds one slice of the full library export, the same way imports run: on a
  * queue worker where there is one, otherwise after the response while the
  * Import & export page is open.
  *

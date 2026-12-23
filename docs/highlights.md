@@ -13,7 +13,7 @@ Select text in the saved article and choose **Highlight**, or **Highlight with n
 
 Each highlight remembers its words and a little of the text around them, so it stays after **Refresh article**. If the passage has gone, or Docket cannot tell which of several matches it was, the highlight stays in the list and nothing is marked.
 
-Adding and editing highlights needs a connection. An offline copy shows the highlights it had when it was last synced. Highlights go to the Trash with their article and are removed when it is deleted for good. A full export includes them.
+Adding and editing highlights needs a connection. An offline copy shows the highlights it had when it was last synced. Highlights go to the Trash with their article and are removed when it is deleted for good. A full library export includes them.
 
 ## Download your highlights
 

@@ -7,6 +7,8 @@ use App\Enums\ItemSource;
 use App\Jobs\BuildExport;
 use App\Jobs\FetchItemContent;
 use App\Jobs\ImportPocketCsv;
+use App\Jobs\PollFeed;
+use App\Jobs\RestoreItemImages;
 use App\Models\Feed;
 use App\Models\Highlight;
 use App\Models\Item;
@@ -22,7 +24,9 @@ use App\Services\Export\Exports;
 use App\Services\Export\ZipWriter;
 use App\Services\Features;
 use App\Services\Feeds\FeedLimits;
+use App\Services\Feeds\FeedPoller;
 use App\Services\HtmlSanitiser;
+use App\Services\ImageLocaliser;
 use App\Services\Import\JsonArrayReader;
 use App\Services\ImportStatus;
 use App\Services\InstallationResetter;
@@ -32,8 +36,10 @@ use App\Support\UsageLimits;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -59,7 +65,7 @@ class BackupRestoreTest extends TestCase
     {
         parent::setUp();
         Storage::fake('local');
-        Queue::fake([FetchItemContent::class]);
+        Queue::fake([FetchItemContent::class, RestoreItemImages::class]);
         config(['queue.default' => 'sync']);
         $this->actingAs(User::factory()->create());
     }
@@ -93,10 +99,10 @@ class BackupRestoreTest extends TestCase
             'is_favourite' => true, 'favourited_at' => '2026-02-01 10:00:00', 'read_progress' => 0.5,
             'source' => ItemSource::Feed, 'fetch_status' => 'fetched', 'fetched_at' => '2026-01-01 10:01:00',
         ]);
-        $html = '<h2>Heading</h2><p>Words &amp; <a href="https://example.com/x" rel="noopener noreferrer nofollow" target="_blank">a link</a>.</p><img src="/items/'.$article->id.'/images/'.$name.'/view" alt="kept" loading="lazy" />';
+        $html = '<h2>Heading</h2><p>Words &amp; <a href="https://example.com/x" rel="noopener noreferrer nofollow" target="_blank">a link</a>.</p><img src="/items/'.$article->id.'/images/'.$name.'/view" alt="kept" data-docket-original="https://img.example.com/inline.png" loading="lazy" />';
         $article->forceFill([
             'content_html' => app(HtmlSanitiser::class)->sanitise($html), 'content_text' => "Heading\nWords & a link.", 'word_count' => 4, 'reading_time' => 1,
-            'lead_image_path' => $name, 'remind_on' => '2027-01-05', 'page_copy_at' => '2026-01-02 10:00:00', 'page_copy_bytes' => strlen((string) gzencode('<p>Page</p>')),
+            'lead_image_path' => $name, 'lead_image_url' => 'https://img.example.com/lead.png', 'remind_on' => '2027-01-05', 'page_copy_at' => '2026-01-02 10:00:00', 'page_copy_bytes' => strlen((string) gzencode('<p>Page</p>')),
         ])->save();
         $disk->put($article->storageDirectory().'/'.$name, $this->image());
         $disk->put($article->storageDirectory().'/page.html.gz', (string) gzencode('<p>Page</p>'));
@@ -140,11 +146,11 @@ class BackupRestoreTest extends TestCase
 
     private function everything(): string
     {
-        $this->post('/export/everything')->assertSessionHasNoErrors();
+        $this->post('/export/full')->assertSessionHasNoErrors();
         $export = app(Exports::class)->current();
         $this->assertSame('ready', $export['state'] ?? null, (string) ($export['message'] ?? ''));
 
-        return $this->path($this->get('/export/everything')->assertOk()->streamedContent());
+        return $this->path($this->get('/export/full')->assertOk()->streamedContent());
     }
 
     private function restore(string $path, string $name = 'docket.zip'): void
@@ -160,30 +166,21 @@ class BackupRestoreTest extends TestCase
     private function contents(string $path): array
     {
         $files = [];
+        $zip = new ZipArchive();
+        $this->assertTrue($zip->open($path, ZipArchive::RDONLY | ZipArchive::CHECKCONS));
+        $data = json_decode((string) $zip->getFromName('settings.json'), true, flags: JSON_THROW_ON_ERROR);
+        $data = json_decode((string) $zip->getFromName('links.json'), true, flags: JSON_THROW_ON_ERROR) + $data;
 
-        if (str_starts_with((string) file_get_contents($path, false, null, 0, 2), 'PK')) {
-            $zip = new ZipArchive();
-            $this->assertTrue($zip->open($path, ZipArchive::RDONLY | ZipArchive::CHECKCONS));
-            $data = json_decode((string) $zip->getFromName('docket.json'), true, flags: JSON_THROW_ON_ERROR);
-
-            foreach ($data['items'] as $item) {
-                foreach ($item['files'] as $name) {
-                    $files[$item['title'].'/'.$name] = sha1((string) $zip->getFromName("files/{$item['id']}/{$name}"));
-                }
+        foreach ($data['items'] as $item) {
+            foreach ($item['files'] ?? [] as $name) {
+                $files[$item['title'].'/'.$name] = sha1((string) $zip->getFromName("files/{$item['id']}/{$name}"));
             }
-
-            $zip->close();
-        } else {
-            $data = json_decode((string) file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
         }
 
-        unset($data['exported_at']);
-        $data['items'] = array_map(function (array $item): array {
-            unset($item['id']);
-            $item['content_html'] = isset($item['content_html']) ? preg_replace('~/items/\d+/~', '/items/N/', $item['content_html']) : null;
+        $zip->close();
 
-            return $item;
-        }, $data['items']);
+        unset($data['exported_at']);
+        $data['items'] = array_map(fn (array $item): array => array_diff_key($item, ['id' => true]), $data['items']);
         ksort($files);
 
         return $data + ['files' => $files];
@@ -194,21 +191,22 @@ class BackupRestoreTest extends TestCase
         $this->fillLibrary();
         $first = $this->everything();
         $before = $this->contents($first);
-        $this->assertCount(3, $before['files']);
+        $this->assertSame(['A file/document.pdf'], array_keys($before['files']));
         $this->emptyLibrary();
 
         $this->restore($first);
 
         $status = app(ImportStatus::class)->current();
         $this->assertSame('finished', $status['state'], (string) $status['message']);
-        $this->assertSame(['created' => 3, 'existing' => 0, 'invalid' => 0, 'queued' => 0], $status['counts']);
+        $this->assertSame(['created' => 3, 'existing' => 0, 'invalid' => 0, 'queued' => 0, 'imagesQueued' => 1], $status['counts']);
         $this->assertSame([], Storage::disk('local')->allFiles('imports'));
         $this->assertSame($before, $this->contents($this->everything()));
-        Queue::assertNothingPushed();
+        Queue::assertNotPushed(FetchItemContent::class);
+        Queue::assertPushed(RestoreItemImages::class, 1);
 
         $article = Item::query()->where('title', 'An article')->firstOrFail();
-        $this->assertStringContainsString("/items/{$article->id}/images/", (string) $article->content_html);
-        $this->get('/items/'.$article->id.'/images/'.$article->lead_image_path.'/view')->assertOk();
+        $this->assertStringNotContainsString(' src=', (string) $article->content_html);
+        $this->assertSame([null, null], [$article->lead_image_path, $article->page_copy_at]);
         $this->assertSame([null, 0], [Feed::query()->sole()->seen, Feed::query()->sole()->backlog]);
         $this->assertSame(1, Item::query()->search('reader')->count());
 
@@ -225,25 +223,24 @@ class BackupRestoreTest extends TestCase
         $this->fillLibrary();
         $first = $this->path($this->get('/export/links')->streamedContent());
         $before = $this->contents($first);
+        $this->assertSame([], $before['files']);
         $this->emptyLibrary();
 
-        $this->restore($first, 'docket-links.json');
+        $this->restore($first, 'docket-links.zip');
 
         $this->assertSame($before, $this->contents($this->path($this->get('/export/links')->streamedContent())));
         Queue::assertPushed(FetchItemContent::class, 1);
         $this->assertFalse(Item::query()->sole()->hasArticle());
 
-        // Everything afterward fills in the text and files that are missing.
+        // The full library afterward fills in the text that is missing.
         $this->emptyLibrary();
         $this->fillLibrary();
         $zip = $this->everything();
         $this->emptyLibrary();
-        $this->restore($first, 'docket-links.json');
+        $this->restore($first, 'docket-links.zip');
         $this->restore($zip);
 
-        $article = Item::query()->where('title', 'An article')->firstOrFail();
-        $this->assertStringContainsString("/items/{$article->id}/images/", (string) $article->content_html);
-        $this->assertNotNull($article->page_copy_at);
+        $this->assertTrue(Item::query()->where('title', 'An article')->firstOrFail()->hasArticle());
         $this->assertSame(3, Item::query()->count());
     }
 
@@ -298,7 +295,7 @@ class BackupRestoreTest extends TestCase
      */
     private function document(array $items): string
     {
-        return (string) json_encode(['format' => 'docket', 'version' => 2, 'items' => $items]);
+        return (string) json_encode(['format' => 'docket', 'version' => 3, 'items' => $items]);
     }
 
     /**
@@ -306,17 +303,21 @@ class BackupRestoreTest extends TestCase
      */
     public static function refusedZips(): array
     {
-        $json = '{"format":"docket","version":2,"items":[{"url":"https://example.com/z"}]}';
-        $name = 'files/1/'.str_repeat('a', 40).'.png';
+        $both = [
+            'links.json' => '{"format":"docket","version":3,"items":[{"url":"https://example.com/z"}]}',
+            'settings.json' => '{"format":"docket","version":3}',
+        ];
+        $name = 'files/1/document.pdf';
 
         return [
-            'path traversal' => [['docket.json' => $json, '../evil.php' => 'x'], null],
-            'traversal below files' => [['docket.json' => $json, 'files/1/../../evil' => 'x'], null],
-            'a name Docket never writes' => [['docket.json' => $json, 'files/1/shell.php' => 'x'], null],
-            'a symlink' => [['docket.json' => $json, $name => '/etc/passwd'], $name],
-            'too many entries' => [['docket.json' => $json, $name => 'x', 'files/1/document.pdf' => 'x', 'files/1/page.html.gz' => 'x'], null],
-            'a zip bomb' => [['docket.json' => $json, $name => str_repeat("\0", 20 * 1048576)], null],
-            'too large in all' => [['docket.json' => $json, $name => random_bytes(5000)], null],
+            'path traversal' => [$both + ['../evil.php' => 'x'], null],
+            'traversal below files' => [$both + ['files/1/../../evil' => 'x'], null],
+            'a name Docket never writes' => [$both + ['files/1/shell.php' => 'x'], null],
+            'an image' => [$both + ['files/1/'.str_repeat('a', 40).'.png' => 'x'], null],
+            'a symlink' => [$both + [$name => '/etc/passwd'], $name],
+            'too many entries' => [$both + [$name => 'x', 'files/2/document.pdf' => 'x'], null],
+            'a zip bomb' => [$both + [$name => str_repeat("\0", 20 * 1048576)], null],
+            'too large in all' => [$both + [$name => random_bytes(5000)], null],
         ];
     }
 
@@ -325,7 +326,7 @@ class BackupRestoreTest extends TestCase
     {
         config(['docket.restore.max_entries' => 3, 'docket.restore.max_total_kb' => 30000]);
 
-        if (isset($entries['files/1/'.str_repeat('a', 40).'.png']) && strlen($entries['files/1/'.str_repeat('a', 40).'.png']) === 5000) {
+        if (strlen($entries['files/1/document.pdf'] ?? '') === 5000) {
             config(['docket.restore.max_total_kb' => 4]);
         }
 
@@ -339,23 +340,16 @@ class BackupRestoreTest extends TestCase
 
     public function test_hostile_contents_are_cleaned_or_left_out(): void
     {
-        $other = Item::factory()->create(['url' => 'https://example.com/other', 'normalized_url' => 'https://example.com/other']);
-        $good = sha1('good').'.png';
-        $script = sha1('script').'.png';
-        $wrong = sha1('wrong').'.jpg';
         $html = '<p onclick="x()">Safe</p><script>alert(1)</script><iframe src="https://evil.test"></iframe><a href="javascript:alert(1)">j</a>'
-            .'<img src="https://evil.test/track.gif"><img src="/logout"><img src="//evil.test/p.gif"><img src="/items/'.$other->id.'/images/'.$good.'/view"><img src="data:image/png;base64,AAAA">'
-            ."<img src=\"/items/5/images/{$good}/view\"><img src=\"/items/5/images/{$script}/view\">";
+            .'<img src="https://evil.test/track.gif"><img src="/logout"><img src="//evil.test/p.gif"><img src="data:image/png;base64,AAAA">'
+            .'<img alt="a" data-docket-original="javascript:alert(1)"><img alt="b" data-docket-original="file:///etc/passwd"><img alt="c" data-docket-original="data:text/html,x">';
         $path = $this->zip([
-            'docket.json' => $this->document([
-                ['id' => 5, 'url' => 'https://example.com/h', 'title' => 'Hostile', 'content_html' => $html, 'resolved_url' => 'javascript:alert(1)', 'lead_image_url' => 'data:text/html,x', 'files' => [$good, $script, $wrong, 'page.html.gz', '../../x']],
+            'links.json' => $this->document([
+                ['id' => 5, 'url' => 'https://example.com/h', 'title' => 'Hostile', 'content_html' => $html, 'resolved_url' => 'javascript:alert(1)', 'lead_image_url' => 'data:text/html,x', 'files' => ['page.html.gz', '../../x']],
                 ['url' => 'file:///etc/passwd'],
                 ['placeholder' => 'pdf', 'placeholder_id' => str_repeat('0', 64), 'id' => 6, 'files' => ['document.pdf']],
             ]),
-            "files/5/{$good}" => $this->image(),
-            "files/5/{$script}" => '<?php echo 1;',
-            "files/5/{$wrong}" => $this->image(),
-            'files/5/page.html.gz' => (string) gzencode(str_repeat('a', 70 * 1048576), 1),
+            'settings.json' => '{"format":"docket","version":3}',
             // Not the file its name promises.
             'files/6/document.pdf' => '%PDF-1.4 other',
         ]);
@@ -363,15 +357,14 @@ class BackupRestoreTest extends TestCase
         $this->restore($path);
 
         $item = Item::query()->where('title', 'Hostile')->firstOrFail();
-        $this->assertStringContainsString("/items/{$item->id}/images/{$good}/view", (string) $item->content_html);
-        $this->assertSame(1, substr_count((string) $item->content_html, ' src='));
-        $this->assertDoesNotMatchRegularExpression('/script|onclick|iframe|javascript|logout|evil|data:/i', (string) $item->content_html);
+        $this->assertStringContainsString('Safe', (string) $item->content_html);
+        $this->assertDoesNotMatchRegularExpression('/script|onclick|iframe|javascript|logout|evil|data:|file:| src=|data-docket/i', (string) $item->content_html);
         $this->assertNull($item->resolved_url);
         $this->assertNull($item->lead_image_url);
-        $this->assertNull($item->page_copy_at);
-        $this->assertSame([$good], array_map('basename', Storage::disk('local')->files($item->storageDirectory())));
+        $this->assertSame([], Storage::disk('local')->files($item->storageDirectory()));
         $counts = app(ImportStatus::class)->current()['counts'];
-        $this->assertSame([1, 2, 4], [$counts['created'], $counts['invalid'], $counts['filesLeft']]);
+        $this->assertSame([1, 2, 1], [$counts['created'], $counts['invalid'], $counts['filesLeft']]);
+        Queue::assertNotPushed(RestoreItemImages::class);
     }
 
     public function test_a_damaged_or_cut_off_zip_is_reported_and_nothing_half_restored(): void
@@ -380,7 +373,7 @@ class BackupRestoreTest extends TestCase
         $bytes = (string) file_get_contents($this->everything());
         $this->emptyLibrary();
 
-        foreach (['cut off' => substr($bytes, 0, intdiv(strlen($bytes), 2)), 'docket.json' => substr_replace($bytes, 'XXXXXXXX', (int) strpos($bytes, 'An article'), 8)] as $label => $damaged) {
+        foreach (['cut off' => substr($bytes, 0, intdiv(strlen($bytes), 2)), 'links.json' => substr_replace($bytes, 'XXXXXXXX', (int) strpos($bytes, 'An article'), 8)] as $label => $damaged) {
             $path = $this->path($damaged);
             $this->post('/import', ['file' => new UploadedFile($path, 'd.zip', null, null, true)]);
             $state = app(ImportStatus::class)->current()['state'] ?? 'refused';
@@ -388,11 +381,11 @@ class BackupRestoreTest extends TestCase
             $this->assertSame(0, Item::query()->count(), $label);
         }
 
-        // One damaged file is left out; its article still comes back.
+        // A damaged file is left out; the rest still comes back.
         $path = $this->path(substr_replace($bytes, 'XXXX', (int) strpos($bytes, '%PDF-1.4') + 5, 4));
         $this->restore($path);
         $this->assertSame(2, Item::query()->count());
-        $this->assertNotNull(Item::query()->where('title', 'An article')->first()?->page_copy_at);
+        $this->assertTrue(Item::query()->where('title', 'An article')->firstOrFail()->hasArticle());
     }
 
     public function test_a_file_left_half_written_by_a_cut_off_restore_is_replaced(): void
@@ -435,12 +428,12 @@ class BackupRestoreTest extends TestCase
             }
         });
 
-        $this->post('/export/everything');
+        $this->post('/export/full');
 
         $this->assertSame('failed', app(Exports::class)->current()['state']);
         $this->assertStringContainsString('disk space', (string) app(Exports::class)->current()['message']);
         $this->assertSame([], Storage::disk('local')->allFiles('exports'));
-        $this->get('/export/everything')->assertNotFound();
+        $this->get('/export/full')->assertNotFound();
 
         $this->app->bind(Exports::class, fn () => new class(app(ExportBuilder::class)) extends Exports
         {
@@ -449,7 +442,7 @@ class BackupRestoreTest extends TestCase
                 return 10.0;
             }
         });
-        $this->post('/export/everything')->assertSessionHasErrors('export');
+        $this->post('/export/full')->assertSessionHasErrors('export');
     }
 
     public function test_a_restore_cut_off_part_way_keeps_no_half_link_and_carries_on(): void
@@ -460,12 +453,10 @@ class BackupRestoreTest extends TestCase
 
         $this->app->bind(DocketZip::class, fn () => new class() extends DocketZip
         {
-            private int $writes = 0;
-
             protected function write($handle, string $chunk): void
             {
-                // The article's files get out; then the disk is full.
-                if (++$this->writes > 2) {
+                // The links get out; then the disk is full, at the PDF.
+                if (str_starts_with($chunk, '%PDF')) {
                     throw new RuntimeException('Docket could not unpack the export: the server may be out of disk space.');
                 }
 
@@ -484,7 +475,7 @@ class BackupRestoreTest extends TestCase
         Highlight::creating(fn () => throw new RuntimeException('Killed.'));
         $this->restore($zip);
         $this->assertSame(0, Item::query()->where('title', 'An article')->count());
-        $this->assertSame([], array_filter(Storage::disk('local')->allFiles('items'), fn (string $file): bool => str_ends_with($file, 'page.html.gz')));
+        $this->assertSame([], array_filter(Storage::disk('local')->allFiles('items'), fn (string $file): bool => str_ends_with($file, 'document.pdf')));
 
         Highlight::flushEventListeners();
         $this->restore($zip);
@@ -515,7 +506,7 @@ class BackupRestoreTest extends TestCase
         }
 
         $this->assertGreaterThan(5, $steps);
-        $this->assertCount(3, $this->contents($folder.'/library.zip')['files']);
+        $this->assertCount(1, $this->contents($folder.'/library.zip')['files']);
     }
 
     public function test_a_slice_killed_after_the_zip_stage_resumes_from_the_saved_checkpoint(): void
@@ -553,7 +544,7 @@ class BackupRestoreTest extends TestCase
         // Twice over: a slice can also be killed once the zip is finished.
         foreach ([1, 2] as $run) {
             $this->assertNull($builder->build($folder, $saved, null), "run {$run}");
-            $this->assertCount(3, $this->contents($folder.'/library.zip')['files'], "run {$run}");
+            $this->assertCount(1, $this->contents($folder.'/library.zip')['files'], "run {$run}");
         }
 
         $builder->tidy($folder);
@@ -599,8 +590,8 @@ class BackupRestoreTest extends TestCase
         $disk = Storage::disk('local');
 
         foreach (['cli-old', 'cli-busy'] as $name) {
-            $disk->put("exports/{$name}/docket.json", 'x');
-            touch($disk->path("exports/{$name}/docket.json"), time() - 3 * 86400);
+            $disk->put("exports/{$name}/links.json", 'x');
+            touch($disk->path("exports/{$name}/links.json"), time() - 3 * 86400);
         }
 
         $disk->put('exports/cli-busy/library.zip', 'x');
@@ -636,23 +627,27 @@ class BackupRestoreTest extends TestCase
         $this->assertSame(3, Feed::query()->count());
     }
 
-    public function test_a_hosted_plans_feed_limit_holds_over_restored_preferences(): void
+    public function test_a_hosted_docket_has_no_feeds_on_the_page_in_the_poll_or_in_a_restore(): void
     {
-        app(Settings::class)->set('feeds.max', 3);
-
-        foreach ([1, 2, 3] as $n) {
-            Feed::query()->create(['url' => "https://blog{$n}.example.com/feed"]);
-        }
-
+        Feed::query()->create(['url' => 'https://blog.example.com/feed']);
         $zip = $this->everything();
         $this->emptyLibrary();
         config(['docket.hosted' => true]);
-        $this->app->instance(UsageLimits::class, new UsageLimits(feeds: 2));
+        Queue::fake([FetchItemContent::class, PollFeed::class, RestoreItemImages::class]);
 
         $this->restore($zip);
 
-        $this->assertSame(2, Feed::query()->count());
-        $this->assertSame(1, app(ImportStatus::class)->current()['counts']['feedsSkipped']);
+        $this->assertSame(0, Feed::query()->count());
+        $this->get('/import')->assertSee('Feeds need a self-hosted Docket.')->assertDontSee('OPML');
+        $this->get('/feeds')->assertNotFound();
+        $this->post('/feeds', ['url' => 'https://blog.example.com/feed'])->assertNotFound();
+        $this->get('/export/opml')->assertNotFound();
+        $this->get('/settings/features')->assertOk()->assertDontSee('RSS and Atom feeds');
+        $this->get('/settings/fetching')->assertOk()->assertDontSee('Feeds you can follow');
+
+        Feed::query()->create(['url' => 'https://blog.example.com/feed']);
+        app(FeedPoller::class)->dispatchDue();
+        Queue::assertNotPushed(PollFeed::class);
     }
 
     public function test_busy_feeds_are_restored_by_the_next_step(): void
@@ -683,7 +678,7 @@ class BackupRestoreTest extends TestCase
         $link = fn (string $path, string $title): array => ['url' => "https://example.com/{$path}", 'title' => $title];
         $path = $this->path($this->document([$link('a', 'First'), $link('b', str_repeat('{"[', 1500)), $link('c', 'Third')]));
 
-        $this->restore($path, 'docket.json');
+        $this->restore($path, 'links.json');
 
         $this->assertSame(['First', 'Third'], Item::query()->orderBy('url')->pluck('title')->all());
         $this->get('/import')->assertSee('Entries too large to restore, left out: 1.');
@@ -694,7 +689,7 @@ class BackupRestoreTest extends TestCase
         $this->fillLibrary();
         config(['docket.restore.max_entries' => 1]);
 
-        $this->post('/export/everything')->assertSessionHasNoErrors();
+        $this->post('/export/full')->assertSessionHasNoErrors();
 
         $this->assertSame('ready', app(Exports::class)->current()['state']);
         $this->get('/import')->assertSee('Docket will not restore it as it stands: it has too many files.');
@@ -703,7 +698,7 @@ class BackupRestoreTest extends TestCase
     public function test_the_space_check_counts_the_second_copy_of_the_links(): void
     {
         // Random text, so the zip is not refused for how far it unpacks.
-        $path = $this->zip(['docket.json' => $this->document([['url' => 'https://example.com/a', 'title' => bin2hex(random_bytes(1572864))]])]);
+        $path = $this->zip(['links.json' => $this->document([['url' => 'https://example.com/a', 'title' => bin2hex(random_bytes(1572864))]]), 'settings.json' => '{}']);
         $zip = new DocketZip();
 
         $this->expectException(RuntimeException::class);
@@ -718,11 +713,132 @@ class BackupRestoreTest extends TestCase
         $this->get('/import')->assertSee('contact support')->assertDontSee('php artisan');
     }
 
+    public function test_neither_zip_holds_a_picture_or_a_private_address(): void
+    {
+        $this->fillLibrary();
+        ReadingList::query()->where('name', 'Later')->update(['share_token' => str_repeat('s', 40), 'feed_token' => str_repeat('f', 40)]);
+        app(Settings::class)->set('kindle.address', 'secret@kindle.com');
+
+        foreach ([$this->everything(), $this->path($this->get('/export/links')->streamedContent())] as $path) {
+            $zip = new ZipArchive();
+            $zip->open($path, ZipArchive::RDONLY);
+            $names = array_map(fn (int $i): string => (string) $zip->getNameIndex($i), range(0, $zip->numFiles - 1));
+            $this->assertSame([], preg_grep('~^(?:links|settings)\.json$|/document\.pdf$~', $names, PREG_GREP_INVERT));
+            $json = $zip->getFromName('links.json').$zip->getFromName('settings.json');
+            $this->assertDoesNotMatchRegularExpression('~secret@kindle|s{40}|f{40}|/images/|lead_image_path|page_copy|screenshot~', $json);
+            $zip->close();
+        }
+
+        $this->assertSame([], preg_grep('~/cli-~', Storage::disk('local')->directories('exports')));
+    }
+
+    public function test_restored_pictures_are_downloaded_again_and_a_failed_one_leaves_the_text(): void
+    {
+        $article = Item::factory()->create(['url' => 'https://example.com/a', 'normalized_url' => 'https://example.com/a', 'fetch_status' => 'fetched']);
+        $article->forceFill([
+            'content_html' => '<p>Text</p><img alt="one" data-docket-original="https://img.example.com/one.png" /><img alt="two" data-docket-original="https://img.example.com/gone.png" /><img alt="three" data-docket-original="http://127.0.0.1/private.png" />',
+            'content_text' => 'Text', 'word_count' => 1, 'reading_time' => 1, 'lead_image_url' => 'https://img.example.com/lead.png',
+        ])->save();
+        $zip = $this->everything();
+        $this->emptyLibrary();
+        $this->restore($zip);
+        Http::fake(['https://img.example.com/gone.png' => Http::response('', 404), '*' => Http::response($this->image(), 200, ['Content-Type' => 'image/png'])]);
+
+        app()->call([Queue::pushed(RestoreItemImages::class)->sole(), 'handle']);
+
+        $item = Item::query()->sole();
+        $this->assertSame(1, substr_count((string) $item->content_html, ' src="/items/'.$item->id.'/images/'));
+        $this->assertStringContainsString('<p>Text</p>', (string) $item->content_html);
+        $this->assertStringContainsString('gone.png', (string) $item->content_html);
+        $this->assertSame('Text', $item->content_text);
+        $this->assertNotNull($item->lead_image_path);
+        Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '127.0.0.1'));
+    }
+
+    public function test_a_refresh_while_pictures_download_wins(): void
+    {
+        $item = Item::factory()->create(['content_html' => '<img data-docket-original="https://img.example.com/one.png" />', 'content_text' => '']);
+        Http::fake(function () use ($item) {
+            Item::query()->whereKey($item->id)->update(['content_html' => '<p>Newer</p>']);
+
+            return Http::response($this->image(), 200, ['Content-Type' => 'image/png']);
+        });
+
+        app()->call([new RestoreItemImages($item), 'handle']);
+
+        $this->assertSame('<p>Newer</p>', $item->refresh()->content_html);
+    }
+
+    public function test_only_a_stored_picture_keeps_the_address_it_came_from(): void
+    {
+        $item = Item::factory()->create();
+        $html = app(ImageLocaliser::class)->rewrite($item, '<img src="https://a.example/1.png" data-docket-original="https://page.example/own.png"><img src="https://a.example/2.png" data-docket-original="https://page.example/own.png">',
+            fn (string $url): ?string => str_ends_with($url, '1.png') ? sha1('x').'.png' : null);
+
+        $this->assertStringContainsString('data-docket-original="https://a.example/1.png"', $html);
+        $this->assertStringNotContainsString('page.example', $html);
+        $this->assertSame(1, substr_count($html, 'data-docket-original'));
+    }
+
+    /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function linkedPdfAnswers(): array
+    {
+        return [
+            'the same file' => ['%PDF-1.4 linked', true],
+            'a changed file' => ['%PDF-1.4 changed', false],
+            'a web page' => ['<html><body><p>Gone</p></body></html>', false],
+        ];
+    }
+
+    #[DataProvider('linkedPdfAnswers')]
+    public function test_a_linked_pdf_is_downloaded_again_and_its_text_survives(string $answer, bool $kept): void
+    {
+        $pdf = '%PDF-1.4 linked';
+        $item = Item::factory()->create(['url' => 'https://example.com/p.pdf', 'normalized_url' => 'https://example.com/p.pdf', 'title' => 'Linked', 'content_html' => '<p>From the PDF</p>', 'content_text' => 'From the PDF', 'fetch_status' => 'fetched']);
+        $item->forceFill(['pdf_bytes' => strlen($pdf), 'pdf_hash' => hash('sha256', $pdf), 'pdf_text_hash' => hash('sha256', $pdf)])->save();
+        Storage::disk('local')->put($item->storageDirectory().'/document.pdf', $pdf);
+        $zip = $this->everything();
+        $this->assertSame([], $this->contents($zip)['files']);
+        $this->emptyLibrary();
+
+        $this->restore($zip);
+        Queue::assertNotPushed(FetchItemContent::class);
+        Http::fake(['*' => Http::response($answer)]);
+        app()->call([Queue::pushed(RestoreItemImages::class)->sole(), 'handle']);
+
+        $item = Item::query()->sole();
+        $this->assertSame($kept ? strlen($pdf) : 0, $item->pdf_bytes);
+        $this->assertSame('<p>From the PDF</p>', $item->content_html);
+    }
+
+    public function test_a_hosted_picture_download_waits_for_a_free_fetch_slot(): void
+    {
+        config(['docket.hosted' => true, 'queue.default' => 'database']);
+        $this->app->instance(UsageLimits::class, new UsageLimits(concurrentFetches: 1));
+        $item = Item::factory()->create(['lead_image_url' => 'https://img.example.com/lead.png']);
+        Cache::lock('docket:fetch-slot:0', 60)->get();
+        $job = new RestoreItemImages($item, true);
+
+        $job->middleware()[1]->handle($job, fn () => $this->fail('It ran without a slot.'));
+
+        Queue::assertPushed(RestoreItemImages::class, fn (RestoreItemImages $next): bool => $next->pdf && $next->delay === 30);
+    }
+
+    public function test_a_hosted_docket_saves_fetching_settings_without_the_feed_ones(): void
+    {
+        config(['docket.hosted' => true]);
+
+        $this->patch('/settings', ['words_per_minute' => 250])->assertSessionHasNoErrors();
+        $this->patch('/settings', ['feeds_max' => 5])->assertNotFound();
+    }
+
     public function test_the_commands_export_and_restore(): void
     {
         $this->fillLibrary();
         $zip = sys_get_temp_dir().'/docket-'.uniqid().'.zip';
-        $links = sys_get_temp_dir().'/docket-'.uniqid().'.json';
+        $links = sys_get_temp_dir().'/docket-links-'.uniqid().'.zip';
         array_push($this->temporary, $zip, $links);
 
         $this->artisan('docket:export', ['path' => $zip])->assertSuccessful();
@@ -742,7 +858,7 @@ class BackupRestoreTest extends TestCase
         $this->travel(25)->hours();
         $this->withSession(['auth.password_confirmed_at' => now()->getTimestamp()]);
 
-        $this->get('/export/everything')->assertNotFound();
+        $this->get('/export/full')->assertNotFound();
         app(Exports::class)->purge();
 
         $this->assertNull(app(Exports::class)->current());

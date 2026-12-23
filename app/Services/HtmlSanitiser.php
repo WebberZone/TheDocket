@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\OriginalImageAddress;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerAction;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
@@ -46,7 +47,7 @@ class HtmlSanitiser
         'h6' => [],
         'hr' => [],
         'i' => [],
-        'img' => ['src', 'alt', 'title', 'width', 'height'],
+        'img' => ['src', 'alt', 'title', 'width', 'height', ImageLocaliser::ORIGINAL],
         'ins' => [],
         'kbd' => [],
         'li' => [],
@@ -140,7 +141,9 @@ class HtmlSanitiser
             ->allowRelativeMedias()
             ->forceAttribute('a', 'rel', 'noopener noreferrer nofollow')
             ->forceAttribute('a', 'target', '_blank')
-            ->forceAttribute('img', 'loading', 'lazy');
+            ->forceAttribute('img', 'loading', 'lazy')
+            // The sanitizer checks addresses only in the attributes it knows.
+            ->withAttributeSanitizer(new OriginalImageAddress());
 
         foreach (self::ALLOWED as $element => $attributes) {
             $config = $config->allowElement($element, $attributes);

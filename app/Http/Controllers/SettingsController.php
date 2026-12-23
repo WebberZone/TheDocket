@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Feature;
 use App\Enums\SettingsSection;
 use App\Http\Requests\BackupSettingsRequest;
 use App\Http\Requests\MailSettingsRequest;
@@ -124,7 +125,9 @@ class SettingsController extends Controller
 
         // Refused before anything is written.
         foreach (array_keys(Settings::fields()) as $key) {
-            abort_if($request->exists(Settings::formKey($key)) && Settings::sectionFor($key)?->isAvailable() === false, 404);
+            $offered = Settings::sectionFor($key)?->isAvailable() !== false
+                && (! str_starts_with($key, 'feeds.') || app(Features::class)->available(Feature::Feeds));
+            abort_if($request->exists(Settings::formKey($key)) && ! $offered, 404);
         }
 
         foreach (array_keys(Settings::fields()) as $key) {

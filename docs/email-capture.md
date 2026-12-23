@@ -86,7 +86,7 @@ Other routes can post JSON instead: `{"to": "...", "raw": "..."}`, with the toke
 
 ## What happens to the articles
 
-An article saved from an email has no page to fetch again. A [full export](/docs/import-and-export/) carries its text and restores it, sanitizing it once more. The CSV and links exports are lists of web links, so they leave it out.
+An article saved from an email has no page to fetch again. A [full library export](/docs/import-and-export/) carries its text and restores it, sanitizing it once more. The CSV and **Links only** exports are lists of web links, so they leave it out.
 
 ## If a test does not arrive
 

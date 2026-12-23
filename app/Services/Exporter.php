@@ -13,16 +13,15 @@ use App\Services\Export\Preferences;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\LazyCollection;
-use RuntimeException;
 
 /**
- * Writes the two export formats to a stream:
+ * Writes the export formats:
  *
  *  - CSV in the shape of Pocket's export (title, url, time_added, tags,
  *    status), so it goes back into Docket, Pocket-compatible tools, or a
  *    spreadsheet;
- *  - Docket's JSON (version 2): links, lists, tags, rules, saved views, feeds
- *    and preferences, and with everything also the article text and HTML.
+ *  - Docket's own: links.json (links, and in a full export their text) and
+ *    settings.json (lists, tags, rules, saved views, feeds and preferences).
  */
 class Exporter
 {
@@ -74,39 +73,24 @@ class Exporter
     }
 
     /**
-     * Docket's own format, written one item at a time from small batches, so a
-     * large library never has to fit in memory. Links only leaves out article
-     * text, highlights and anything with no web address.
-     *
-     * @param  resource  $handle
-     *
-     * @throws RuntimeException when not everything can be written
-     */
-    public function writeJson($handle, bool $everything = true): void
-    {
-        $this->put($handle, $this->opening($everything));
-        $first = true;
-
-        foreach ($this->items(withBodies: $everything) as $item) {
-            if (! $everything && $item->hasNoPage()) {
-                continue;
-            }
-
-            $this->put($handle, $this->line($everything ? $this->itemToArray($item) : $this->linkToArray($item), $first));
-            $first = false;
-        }
-
-        $this->put($handle, self::CLOSING);
-    }
-
-    /**
-     * Everything before the first item: the header and the other sections.
+     * Everything in links.json before its first item. Docket's own format is
+     * written one item at a time, so a large library never has to fit in memory.
      *
      * @since 0.23.0
      */
-    public function opening(bool $everything): string
+    public function opening(bool $full): string
     {
-        $head = '{"format":"docket","version":2,"kind":"'.($everything ? 'everything' : 'links').'","exported_at":'.json_encode(now()->toIso8601String());
+        return substr($this->header($full), 0, -1).',"items":[';
+    }
+
+    /**
+     * settings.json: everything in an export that is not a link.
+     *
+     * @since 0.23.0
+     */
+    public function settings(bool $full): string
+    {
+        $head = substr($this->header($full), 0, -1);
         $names = ReadingList::query()->pluck('name', 'id');
         $tagNames = Tag::query()->pluck('name', 'id');
         $sections = [
@@ -133,10 +117,15 @@ class Exporter
         ];
 
         foreach ($sections as $key => $entries) {
-            $head .= ',"'.$key.'":['.$entries->map(fn (array $entry): string => (string) json_encode($entry, self::FLAGS))->implode(",\n").']';
+            $head .= ",\n\"".$key.'":['.$entries->map(fn (array $entry): string => (string) json_encode($entry, self::FLAGS))->implode(",\n").']';
         }
 
-        return $head.',"items":[';
+        return $head."}\n";
+    }
+
+    private function header(bool $full): string
+    {
+        return (string) json_encode(['format' => 'docket', 'version' => 3, 'kind' => $full ? 'full' : 'links', 'exported_at' => now()->toIso8601String()], self::FLAGS);
     }
 
     /**
@@ -180,8 +169,8 @@ class Exporter
     }
 
     /**
-     * The names of the files kept with an item: images, PDF and page copy.
-     * Thumbnails are left out, as they can be made again.
+     * The files an export carries for an item: only an uploaded PDF, which
+     * cannot be downloaded again.
      *
      * @since 0.23.0
      *
@@ -189,11 +178,7 @@ class Exporter
      */
     public function files(Item $item): array
     {
-        $names = array_map(basename(...), Storage::disk(Item::disk())->files($item->storageDirectory()));
-        $names = array_values(array_filter($names, fn (string $name): bool => preg_match('/^(?:'.ImageLocaliser::FILENAME_PATTERN.'|document\.pdf|page\.html\.gz)$/D', $name) === 1));
-        sort($names);
-
-        return $names;
+        return $item->pdf_bytes > 0 && $item->hasNoPage() && Storage::disk(Item::disk())->exists(Pdfs::path($item)) ? ['document.pdf'] : [];
     }
 
     /**
@@ -242,10 +227,9 @@ class Exporter
             'last_read_at' => $date($item->last_read_at),
             'fetched_at' => $date($item->fetched_at),
             'remind_on' => $item->remind_on?->toDateString(),
-            'lead_image_path' => $item->lead_image_path,
-            'screenshot_path' => $item->screenshot_path,
-            'screenshot_at' => $date($item->screenshot_at),
-            'page_copy_at' => $item->page_copy_at === null ? null : Carbon::parse($item->page_copy_at)->toIso8601String(),
+            // A linked PDF's file is not packed: the restore fetches it again.
+            'pdf_linked' => ! $placeholder && $item->pdf_bytes > 0,
+            'pdf_hash' => $item->pdf_hash,
             'text_from_pdf' => $item->pdf_text_hash !== null && $item->pdf_text_hash === $item->pdf_hash,
             'pdf_text_note' => $item->pdf_text_note,
             'ai_summary' => $item->ai_summary,
@@ -253,18 +237,9 @@ class Exporter
             'ai_tags' => $item->ai_tags,
             'ai_tags_hash' => $item->ai_tags_hash,
             'content_text' => $item->content_text,
-            'content_html' => $item->content_html,
+            // No pictures are packed, so an address inside Docket would lead nowhere.
+            'content_html' => $item->content_html === null ? null : preg_replace('~(<img\b[^>]*?)\ssrc="/items/\d+/images/[^"]*"~i', '$1', $item->content_html),
         ];
-    }
-
-    /**
-     * @param  resource  $handle
-     */
-    private function put($handle, string $text): void
-    {
-        if (@fwrite($handle, $text) !== strlen($text)) {
-            throw new RuntimeException('Docket could not write the whole export: the server may be out of disk space.');
-        }
     }
 
     /**

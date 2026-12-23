@@ -9,7 +9,6 @@ use App\Models\Item;
 use App\Models\User;
 use App\Services\Email\EmailInbox;
 use App\Services\Email\MimeMessage;
-use App\Services\Exporter;
 use App\Services\Extraction\ArticleExtractor;
 use App\Services\Fetching\SafeHttpClient;
 use App\Services\HtmlSanitiser;
@@ -385,10 +384,8 @@ class EmailCaptureTest extends TestCase
             'source' => ItemSource::Email, 'site_name' => 'Weekly Letter',
             'content_html' => '<p>Kept words</p><script>alert(1)</script><img src="https://t.example/p.gif">',
         ]);
-        $export = tempnam(sys_get_temp_dir(), 'exp');
-        $handle = fopen($export, 'wb');
-        app(Exporter::class)->writeJson($handle);
-        fclose($handle);
+        $export = sys_get_temp_dir().'/docket-'.uniqid().'.zip';
+        $this->artisan('docket:export', ['path' => $export])->assertSuccessful();
         $item->forceDelete();
 
         $this->artisan('docket:import', ['file' => $export])->assertSuccessful();

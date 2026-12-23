@@ -22,6 +22,6 @@ Open the article, choose **More**, then **Keep a copy of the page**. Reload in a
 - Scripts do not run in a copy, so parts built by scripts may be missing.
 - A copy is at most 10 MB, with up to 60 files in it of at most 2 MB each.
 - Only you can open it, while signed in.
-- A full export includes page copies.
+- Exports leave page copies out. [Off-site backups](/docs/backups-and-scheduler/) include them.
 
 If a page has gone, it cannot be copied again, so think before you delete a copy.

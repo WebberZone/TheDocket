@@ -2,6 +2,7 @@
 
 namespace App\Services\Restore;
 
+use App\Enums\Feature;
 use App\Enums\ItemSource;
 use App\Exceptions\InvalidUrlException;
 use App\Models\Feed;
@@ -11,6 +12,7 @@ use App\Models\Rule;
 use App\Models\SavedView;
 use App\Models\Tag;
 use App\Services\Export\Preferences;
+use App\Services\Features;
 use App\Services\Feeds\FeedLimits;
 use App\Services\ImportResult;
 use App\Services\UrlNormaliser;
@@ -49,7 +51,12 @@ class SectionRestorer
             $this->view($view);
         }
 
-        $this->limits->exclusively(fn () => array_map(fn (array $feed) => $this->feed($feed, $result), $each('feeds')));
+        // Not offered here at all, unlike a switch turned off, which keeps them.
+        if (! app(Features::class)->available(Feature::Feeds)) {
+            $result->feedsUnavailable += count($each('feeds'));
+        } else {
+            $this->limits->exclusively(fn () => array_map(fn (array $feed) => $this->feed($feed, $result), $each('feeds')));
+        }
 
         foreach ($each('rules') as $rule) {
             $this->rule($rule);

@@ -239,7 +239,7 @@ Route::middleware('auth')->group(
         // Password confirmed within auth.password_timeout (three hours),
         // only for actions that someone at an unlocked, signed-in browser
         // could use to take the library or keep access to the account:
-        // exporting everything, issuing an API token, changing or removing
+        // exporting the library, issuing an API token, changing or removing
         // backups or mail (which carries password-reset emails), and
         // wiping data.
         Route::middleware('password.confirm')->group(function (): void {
@@ -248,8 +248,8 @@ Route::middleware('auth')->group(
             Route::post('extensions/connect', [ExtensionConnectionController::class, 'store'])->name('extensions.approve');
             Route::get('export/csv', [ExportController::class, 'csv'])->name('export.csv');
             Route::get('export/links', [ExportController::class, 'links'])->name('export.links');
-            Route::post('export/everything', [ExportController::class, 'start'])->middleware('throttle:10,1,export')->name('export.start');
-            Route::get('export/everything', [ExportController::class, 'download'])->name('export.download');
+            Route::post('export/full', [ExportController::class, 'start'])->middleware('throttle:10,1,export')->name('export.start');
+            Route::get('export/full', [ExportController::class, 'download'])->name('export.download');
             Route::get('lists/{list}/epub', [EpubController::class, 'readingList'])->whereNumber('list')->middleware('throttle:10,1,epub')->name('lists.epub')->middleware('feature:epub');
             Route::get('tags/{tag}/epub', [EpubController::class, 'tag'])->whereNumber('tag')->middleware('throttle:10,1,epub')->name('tags.epub')->middleware('feature:epub');
             Route::post('lists/{list}/share', [SharingController::class, 'store'])->whereNumber('list')->name('lists.share')->middleware('feature:sharing');

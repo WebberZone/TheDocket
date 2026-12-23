@@ -254,8 +254,8 @@ return [
     ],
 
     /*
-    | Restoring an Everything export: the most entries the zip may hold, the
-    | largest docket.json and other file in it, what it may unpack to in all,
+    | Restoring an export zip: the most entries the zip may hold, the
+    | largest links.json and other file in it, what it may unpack to in all,
     | and how far one file may expand.
     */
     'restore' => [

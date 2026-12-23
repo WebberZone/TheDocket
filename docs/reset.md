@@ -9,7 +9,7 @@ Docket's **Tools → Danger zone: reset Docket** has two separate actions. Both 
 
 ![The Danger zone on the Tools page](images/reset-danger-zone.png)
 
-Make a [full export](/docs/import-and-export/) first if you might want the library back.
+Make a [full library export](/docs/import-and-export/) first if you might want the library back.
 
 ## Reset content
 

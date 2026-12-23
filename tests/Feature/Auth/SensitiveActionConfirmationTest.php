@@ -19,8 +19,8 @@ class SensitiveActionConfirmationTest extends TestCase
         return [
             'CSV export' => ['get', '/export/csv'],
             'links export' => ['get', '/export/links'],
-            'starting a full export' => ['post', '/export/everything'],
-            'downloading a full export' => ['get', '/export/everything'],
+            'starting a full export' => ['post', '/export/full'],
+            'downloading a full export' => ['get', '/export/full'],
             'API token' => ['post', '/settings/tokens'],
             'content reset' => ['post', '/tools/reset/content'],
             'backup credentials' => ['put', '/settings/backups'],

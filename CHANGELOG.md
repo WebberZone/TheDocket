@@ -19,8 +19,8 @@ notes: the release workflow extracts a version's section from it
 - Add connection cards for outside services, each showing whether it is connected. A key or token is checked with the service before it is stored.
 - Add limits for feeds: new articles a day, articles saved from feeds that are kept, and feeds followed (**Settings → Fetching & images**). The **Feeds** page shows how much of each is used.
 - Choose how many existing entries to save when you follow a feed (none unless you say).
-- Add an **Everything** export: a zip with your links, article text, highlights, saved images, screenshots, PDFs and page copies.
-- Restore either export on **Import & export** or with `php artisan docket:import`. A restore only adds; nothing is overwritten. An entry too large to read is left out and counted, and an export too big to restore says so.
+- Add a **Full library** export: a zip with your links and settings, article text, highlights, AI summaries and uploaded PDFs.
+- Restore either export on **Import & export** or with `php artisan docket:import`. A restore only adds; nothing is overwritten. Article pictures are downloaded again from where they came from; for articles saved earlier, use **Refresh article**. An entry too large to read is left out and counted, and an export too big to restore says so.
 - Add `php artisan docket:export`.
 
 ### Changed
@@ -49,7 +49,8 @@ notes: the release workflow extracts a version's section from it
 - Make **Sign out everywhere**, **Empty Trash** and other destructive buttons match the other buttons.
 - Ask for your password before the Kindle address or backup settings are typed, not after.
 - Redo **Import & export**: your own Docket first, then a picker for other apps and the other formats.
-- The JSON export is now **Links only**, without article text, and also carries reminders, rules, saved views, feeds, empty lists and tags, and preferences. Passwords, keys, tokens, backup and mail settings and share links are never exported.
+- Replace the JSON export with **Links only**, a zip of your links and settings without article text. It also carries reminders, rules, saved views, feeds, empty lists and tags, and preferences. Neither export holds pictures, screenshots or page copies (off-site backups do), and passwords, keys, tokens, backup and mail settings and share links are never exported.
+- Offer feeds on self-hosted Docket only.
 
 ### Fixed
 

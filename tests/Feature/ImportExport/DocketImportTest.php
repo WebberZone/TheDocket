@@ -6,16 +6,18 @@ use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\User;
-use App\Services\Exporter;
+use App\Services\Export\ExportBuilder;
 use App\Services\Import\JsonArrayReader;
 use App\Services\ImportStatus;
 use App\Support\UsageLimits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 use Tests\TestCase;
+use ZipArchive;
 
 /**
  * Importing Docket's own JSON export.
@@ -43,17 +45,21 @@ class DocketImportTest extends TestCase
      */
     private function export(): string
     {
-        $handle = fopen('php://temp', 'w+');
-        app(Exporter::class)->writeJson($handle);
-        rewind($handle);
+        $folder = Storage::disk('local')->path('exports/test');
+        app(ExportBuilder::class)->build($folder, ExportBuilder::start());
+        $zip = new ZipArchive();
+        $zip->open($folder.'/'.ExportBuilder::ZIP, ZipArchive::RDONLY);
+        $json = (string) $zip->getFromName('links.json');
+        $zip->close();
+        File::deleteDirectory($folder);
 
-        return (string) stream_get_contents($handle);
+        return $json;
     }
 
     /**
      * @since 0.22.0
      */
-    private function upload(string $contents, string $name = 'docket.json'): void
+    private function upload(string $contents, string $name = 'links.json'): void
     {
         $this->post('/import', ['file' => UploadedFile::fake()->createWithContent($name, $contents)])
             ->assertSessionHasNoErrors();
@@ -95,7 +101,7 @@ class DocketImportTest extends TestCase
         $this->assertSame('2026-01-01 10:00:00', $copy->added_at->toDateTimeString());
         $this->assertSame('2026-03-01 10:00:00', $copy->archived_at->toDateTimeString());
         $this->assertSame('2026-02-01 10:00:00', $copy->favourited_at->toDateTimeString());
-        $this->assertSame('import', $copy->source->value);
+        $this->assertSame($item->source, $copy->source);
         $highlight = $copy->highlights()->sole();
         $this->assertSame(["Two\nlines, \"quoted\"", 'before ', ' after', 'Why'], [$highlight->quote, $highlight->prefix, $highlight->suffix, $highlight->note]);
         $this->assertSame('2026-04-01 09:00:00', $highlight->created_at->toDateTimeString());

@@ -196,7 +196,10 @@ class Settings
      */
     public static function fieldsFor(SettingsSection $section): array
     {
-        return array_filter(self::fields(), static fn (array $field): bool => $field['section'] === $section && ! ($field['feature'] ?? false));
+        $noFeeds = ! app(Features::class)->available(Feature::Feeds);
+
+        return array_filter(self::fields(), static fn (array $field, string $key): bool => $field['section'] === $section && ! ($field['feature'] ?? false)
+            && ! ($noFeeds && str_starts_with($key, 'feeds.')), ARRAY_FILTER_USE_BOTH);
     }
 
     /**

@@ -45,6 +45,7 @@ class Features
     public function available(Feature $feature): bool
     {
         return match ($feature) {
+            Feature::Feeds => ! config('docket.hosted'),
             Feature::EmailCapture => app(EmailInbox::class)->available(),
             Feature::Epub => EpubBuilder::supported(),
             default => true,

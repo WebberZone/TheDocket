@@ -50,6 +50,14 @@ class ImageDownloads
     }
 
     /**
+     * @since 0.23.0
+     */
+    public function restore(string $html): string
+    {
+        return $this->localiser->restore($this->item, $html, fn (string $url): ?string => $this->download($url));
+    }
+
+    /**
      * The stored filename for the lead image, if it could be stored.
      */
     public function lead(?string $url): ?string

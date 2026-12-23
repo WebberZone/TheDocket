@@ -27,13 +27,17 @@ class DocketJsonConverter
     /**
      * @since 0.23.0
      *
-     * @throws RuntimeException when the file is damaged or holds nothing
+     * @param  string  $source  links.json, or one JSON file holding everything
+     * @param  string|null  $settings  settings.json, when it is a file of its own
+     *
+     * @throws RuntimeException when a file is damaged or holds nothing
      */
-    public function prepare(string $source, string $folder, ImportResult $result): void
+    public function prepare(string $source, ?string $settings, string $folder, ImportResult $result): void
     {
         $handle = @fopen($source, 'rb');
+        $sections = @fopen($settings ?? $source, 'rb');
 
-        if ($handle === false) {
+        if ($handle === false || $sections === false) {
             throw new RuntimeException('Could not read the import file.');
         }
 
@@ -69,8 +73,8 @@ class DocketJsonConverter
             $extras = [];
 
             foreach (self::SECTIONS as $section) {
-                rewind($handle);
-                $extras[$section] = iterator_to_array($this->reader->section($handle, $section, $skip), false);
+                rewind($sections);
+                $extras[$section] = iterator_to_array($this->reader->section($sections, $section, $skip), false);
                 $count += count($extras[$section]);
             }
 
@@ -87,6 +91,7 @@ class DocketJsonConverter
             $result->oversized += $oversized;
         } finally {
             fclose($handle);
+            fclose($sections);
 
             if (is_resource($rows)) {
                 fclose($rows);

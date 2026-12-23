@@ -13,29 +13,33 @@ Open **Import & export**. Restoring and importing only add. Nothing is overwritt
 
 | Choose | You get | It holds |
 | --- | --- | --- |
-| **Everything** | A zip file | Links, article text, highlights, saved images, PDFs and page copies, plus the items below. |
-| **Links only** | A JSON file | Links with their tags, lists, status and dates, plus the items below. No article text, files, highlights or notes. Emails and uploaded PDFs are left out. |
+| **Full library** | A zip file | Your links and settings, plus article text, highlights, AI summaries and suggested tags, and the PDFs you uploaded. |
+| **Links only** | A zip file | Your links and settings. No article text, highlights or PDFs. Emails and uploaded PDFs are left out. |
 | **CSV** | A CSV file | Title, address, date added, tags and Inbox or archive status, in Pocket's layout, exactly as stored. No favorites or lists. Emails and uploaded PDFs are left out. |
 | **Spreadsheet CSV** | A CSV file | The same, made safe to open in a spreadsheet. |
 | **Highlights (Markdown)** | A text file | Your highlights and notes. |
-| **Feeds (OPML)** | An OPML file | The feeds you follow. |
+| **Feeds (OPML)** | An OPML file | The feeds you follow (self-hosted Docket only). |
 
-**Everything** and **Links only** also carry your lists, tags, rules, saved views, followed feeds and preferences.
+The two Docket zips share one layout. `links.json` holds your links with their tags, lists, favorites, archive state, reminders and dates. `settings.json` holds your preferences, feature switches, rules, saved views, followed feeds, and your lists and tags, empty ones included.
 
-For **Everything**, keep the page open until it finishes, then choose **Download your export**. The file is kept for a day.
+Neither zip holds pictures: article images, preview images, thumbnails, screenshots and page copies are left out. A PDF saved from a link is left out too, as it can be downloaded again. [Off-site backups](/docs/backups-and-scheduler/) include all of these.
+
+For **Full library**, keep the page open until it finishes, then choose **Download your export**. The file is kept for a day.
 
 Every export leaves out links in the Trash, your Kindle address, your account and password, API keys and tokens for connected services, and email waiting to be saved. They also leave out public share links and the public feed addresses of your lists and tags, so make new ones after a restore.
 
 ## Restore
 
-1. Under **Restore**, choose your Docket zip or JSON file.
+1. Under **Restore**, choose your Docket zip.
 2. Choose **Restore**.
 
-A link you already have is not duplicated. Restoring fills gaps: missing tags, lists, highlights, article text and files. A link in your Trash stays there. A full export brings its text and files with it, so pages that have gone still read. A links-only file is fetched again.
+A link you already have is not duplicated. Restoring fills gaps: missing tags, lists, highlights, article text and PDFs. A link in your Trash stays there. A full library brings its article text with it, so pages that have gone still read. Links only are fetched again.
+
+Pictures are downloaded again afterward, from the addresses they first came from, and count towards your storage. This needs the [scheduler](/docs/backups-and-scheduler/) or another queue worker. A picture that has gone stays missing, and the article still reads. Articles saved by an earlier version of Docket have no address for their inline images: open one and choose **Refresh article**. PDFs saved from links are downloaded again when **PDFs** is on. Text already restored for one is never replaced: a file that has changed since is not kept.
 
 Your preferences come back first, so reading times and feed limits follow them. A setting you have already changed stays as it is. An entry too large to read is left out and counted in the result.
 
-If a whole export is bigger than a restore accepts, Docket says so beside the download. A single article too large to restore is skipped, and the restore tells you how many were.
+If a whole export is bigger than a restore accepts, Docket says so beside the download.
 
 ## Large libraries
 
@@ -46,7 +50,7 @@ php artisan docket:export /path/to/docket.zip
 php artisan docket:import /path/to/docket.zip
 ```
 
-`docket:export` writes everything, or add `--links` for links only. It will not write over an existing file. `docket:import` reads a Docket export and the other formats below, apart from Pocket. For a Pocket ZIP or CSV, use `docket:import-pocket` instead. It is safe to run either again.
+`docket:export` writes the full library, or add `--links` for links only. Pictures are left out of both. It will not write over an existing file. `docket:import` reads a Docket export and the other formats below, apart from Pocket. For a Pocket ZIP or CSV, use `docket:import-pocket` instead. It is safe to run either again.
 
 An export holds your whole library. Keep it somewhere private. It is not a replacement for [backups](/docs/backups-and-scheduler/), which include your account and settings.
 
@@ -71,7 +75,7 @@ A CSV whose first row already holds a link is read as having no header.
 
 ## Feeds
 
-Choose an OPML file under **Import an OPML file**. See [Feeds](/docs/feeds/).
+Choose an OPML file under **Import an OPML file**. See [Feeds](/docs/feeds/). Feeds need a self-hosted Docket.
 
 ## If an import stops
 

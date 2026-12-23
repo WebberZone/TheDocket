@@ -13,7 +13,7 @@ Docket has more than you may want. Open **Settings → Features**, switch off wh
 
 | Feature | What it does | Guide |
 | --- | --- | --- |
-| **Feeds** | Save new entries from RSS and Atom feeds. | [Feeds](/docs/feeds/) |
+| **Feeds** | Save new entries from RSS and Atom feeds. Self-hosted only. | [Feeds](/docs/feeds/) |
 | **Email capture** | Email links and newsletters to Docket. | [Email capture](/docs/email-capture/) |
 | **Rules** | Tag and list new links automatically. | [Rules](/docs/rules/) |
 | **Saved views** | Keep filters you use often. | [Saved views](/docs/saved-views/) |
