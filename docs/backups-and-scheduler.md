@@ -31,7 +31,7 @@ Docket can upload compressed backups to an S3-compatible destination such as Bac
 
 Optionally add an archive password there to encrypt the backup archive itself. Store that password separately; you need it to restore an encrypted archive. Scheduled backups are registered after the off-site destination is configured. The scheduler cleans old backups, makes a new backup and checks that recent backups are arriving.
 
-After saving, open **Tools**, run **Run backup now**, then **List backups**. Restore it on a separate copy of the installation before you rely on it. A useful backup holds the SQLite database and the private files. An [export](/docs/import-and-export/) is not a full backup: it leaves out images, screenshots, page copies and PDFs saved from links.
+After saving, open **Tools**, run **Run backup now**, then **List backups**. Restore it on a separate copy of the installation before you rely on it. A useful backup holds the SQLite database and the private files. An [export](/docs/import-and-export/) is not a full backup: it leaves out images, screenshots, page copies and PDFs.
 
 ## Scheduler health
 

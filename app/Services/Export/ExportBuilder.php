@@ -4,19 +4,17 @@ namespace App\Services\Export;
 
 use App\Models\Item;
 use App\Services\Exporter;
-use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 /**
- * Builds an export zip (links.json, settings.json and, in a full export, the
- * uploaded PDFs) in three steps that can each stop at a deadline and carry on:
- * the JSON, its entries in the zip, then the files.
+ * Builds an export zip (links.json and settings.json, no files) in two steps
+ * that can each stop at a deadline and carry on: the JSON, then the zip.
  *
  * @since 0.23.0
  *
- * @phpstan-type Checkpoint array{stage: string, full: bool, rows: bool, last: int, json: int, list: int, read: int, zip: array{zip: int, directory: int, count: int}|null}
+ * @phpstan-type Checkpoint array{stage: string, full: bool, rows: bool, last: int, json: int}
  */
-class ExportBuilder
+class ExportBuilder implements ZipExport
 {
     public const ZIP = 'library.zip';
 
@@ -24,13 +22,18 @@ class ExportBuilder
 
     public const SETTINGS = 'settings.json';
 
-    /** Lists the files still to be packed. */
-    private const LIST = 'files.txt';
-
     /** Why the finished zip is past what a restore accepts, if it is. */
     public ?string $warning = null;
 
     public function __construct(private readonly Exporter $exporter) {}
+
+    /**
+     * @since 0.23.0
+     */
+    public function warning(): ?string
+    {
+        return $this->warning;
+    }
 
     /**
      * Delete the working copies, once the finished zip has been recorded. A
@@ -40,7 +43,7 @@ class ExportBuilder
      */
     public function tidy(string $folder): void
     {
-        foreach ([self::JSON, self::SETTINGS, self::LIST, self::ZIP.'.directory'] as $name) {
+        foreach ([self::JSON, self::SETTINGS, self::ZIP.'.directory'] as $name) {
             @unlink($folder.'/'.$name);
         }
     }
@@ -52,7 +55,17 @@ class ExportBuilder
      */
     public static function start(bool $full = true): array
     {
-        return ['stage' => 'json', 'full' => $full, 'rows' => false, 'last' => 0, 'json' => 0, 'list' => 0, 'read' => 0, 'zip' => null];
+        return ['stage' => 'json', 'full' => $full, 'rows' => false, 'last' => 0, 'json' => 0];
+    }
+
+    /**
+     * @since 0.23.0
+     *
+     * @return Checkpoint
+     */
+    public function begin(): array
+    {
+        return self::start();
     }
 
     /**
@@ -63,9 +76,8 @@ class ExportBuilder
     public function estimate(): int
     {
         $text = (int) Item::query()->selectRaw('coalesce(sum(coalesce(length(cast(content_html as blob)), 0) + coalesce(length(cast(content_text as blob)), 0) + 2048), 0) as total')->value('total');
-        $files = (int) Item::query()->where('url', 'like', 'https://'.Item::PDF_HOST.'/%')->sum('pdf_bytes');
 
-        return 2 * (int) ($text * 1.2) + $files + 20 * 1024 * 1024;
+        return 2 * (int) ($text * 1.2) + 20 * 1024 * 1024;
     }
 
     /**
@@ -87,12 +99,6 @@ class ExportBuilder
         $due = fn (): bool => $deadline !== null && microtime(true) >= $deadline;
         $this->warning = null;
 
-        // Only a saved "files" checkpoint proves the JSON is safely in the zip.
-        if ($at['stage'] === 'files') {
-            @unlink($folder.'/'.self::JSON);
-            @unlink($folder.'/'.self::SETTINGS);
-        }
-
         if ($at['stage'] === 'json') {
             $at = $this->writeJson($folder, $at, $due);
 
@@ -101,59 +107,17 @@ class ExportBuilder
             }
         }
 
+        // Only two entries, so a slice killed here just writes them again.
         $zip = app(ZipWriter::class);
-        $zip->open($folder.'/'.self::ZIP, $at['zip']);
+        $zip->open($folder.'/'.self::ZIP);
 
         try {
-            if ($at['stage'] === 'zip') {
-                // First, as a damaged zip is recognized by its first entry.
-                $this->addFile($zip, self::JSON, $folder.'/'.self::JSON);
-                $this->addFile($zip, self::SETTINGS, $folder.'/'.self::SETTINGS);
-                $at = ['stage' => 'files', 'zip' => $zip->position()] + $at;
-
-                if ($due()) {
-                    return $at;
-                }
-            }
-
-            $list = fopen($folder.'/'.self::LIST, 'rb');
-
-            if ($list === false) {
-                throw new RuntimeException('Docket could not carry on with the export. Start it again.');
-            }
-
-            fseek($list, $at['read']);
-            $disk = Storage::disk(Item::disk());
-
-            try {
-                while (($line = fgets($list)) !== false) {
-                    [$id, $name] = explode('/', rtrim($line, "\n"), 2);
-                    $path = 'items/'.$id.'/'.$name;
-
-                    // Deleted since it was listed: the restore copes without it.
-                    if ($disk->exists($path)) {
-                        $stream = $disk->readStream($path);
-
-                        if (! is_resource($stream)) {
-                            throw new RuntimeException('Docket could not read one of the saved files.');
-                        }
-
-                        $zip->add('files/'.$id.'/'.$name, $stream);
-                        fclose($stream);
-                    }
-
-                    if ($due()) {
-                        return ['read' => (int) ftell($list), 'zip' => $zip->position()] + $at;
-                    }
-                }
-            } finally {
-                fclose($list);
-            }
-
-            $count = $zip->position()['count'];
+            // First, as a damaged zip is recognized by its first entry.
+            $this->addFile($zip, self::JSON, $folder.'/'.self::JSON);
+            $this->addFile($zip, self::SETTINGS, $folder.'/'.self::SETTINGS);
             $zip->finish();
             clearstatcache();
-            $this->warning = $this->restoreWarning($count, $at['json'], (int) filesize($folder.'/'.self::ZIP));
+            $this->warning = $this->restoreWarning($at['json'], (int) filesize($folder.'/'.self::ZIP));
 
             return null;
         } finally {
@@ -166,10 +130,9 @@ class ExportBuilder
      *
      * @since 0.23.0
      */
-    private function restoreWarning(int $files, int $json, int $total): ?string
+    private function restoreWarning(int $json, int $total): ?string
     {
         $over = array_keys(array_filter([
-            'too many files' => $files > (int) config('docket.restore.max_entries'),
             'a links.json that is too large' => $json > (int) config('docket.restore.max_json_kb') * 1024,
             'too much data in all' => $total > (int) config('docket.restore.max_total_kb') * 1024,
         ]));
@@ -190,7 +153,6 @@ class ExportBuilder
     private function writeJson(string $folder, array $at, callable $due): array
     {
         $json = $this->resume($folder.'/'.self::JSON, $at['json']);
-        $list = $this->resume($folder.'/'.self::LIST, $at['list']);
         // Items left out move "last" on, so this cannot be told from it.
         $first = ! $at['rows'];
         $done = true;
@@ -215,13 +177,8 @@ class ExportBuilder
             foreach ($items->lazyById($full ? 25 : 500, 'items.id', 'id') as $item) {
                 // Links only is a list of links: an email or uploaded file has no address.
                 if ($full || ! $item->hasNoPage()) {
-                    $files = $full ? $this->exporter->files($item) : [];
-                    $line = $full ? $this->exporter->itemToArray($item) + ['files' => $files] : $this->exporter->linkToArray($item);
+                    $line = $full ? $this->exporter->itemToArray($item) : $this->exporter->linkToArray($item);
                     $this->write($json, $this->exporter->line($line, $first));
-
-                    foreach ($files as $name) {
-                        $this->write($list, $item->id.'/'.$name."\n");
-                    }
 
                     $first = false;
                     $at['rows'] = true;
@@ -240,14 +197,13 @@ class ExportBuilder
                 $at['stage'] = 'zip';
             }
 
-            if (! fflush($json) || ! fflush($list)) {
+            if (! fflush($json)) {
                 throw new RuntimeException('Docket could not write the whole export: the server may be out of disk space.');
             }
 
-            return ['json' => (int) ftell($json), 'list' => (int) ftell($list)] + $at;
+            return ['json' => (int) ftell($json)] + $at;
         } finally {
             fclose($json);
-            fclose($list);
         }
     }
 

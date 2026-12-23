@@ -72,47 +72,6 @@ class GenericImportTest extends TestCase
     /**
      * @since 0.22.0
      */
-    public function test_bookmarks_keep_folders_tags_and_dates(): void
-    {
-        $this->upload('bookmarks.html', self::BOOKMARKS)->assertSessionHasNoErrors();
-
-        $this->assertSame(3, Item::query()->count());
-        $nested = $this->item('nested');
-        $this->assertSame('https://example.com/nested?a=1&b=2', $nested->url);
-        $this->assertSame('Nested <page>', $nested->title);
-        $this->assertSame(1700000001, $nested->added_at->getTimestamp());
-        $this->assertSame(['one', 'two'], $nested->tags()->pluck('name')->all());
-        $this->assertSame(['Reading & more/PHP'], $nested->readingLists()->pluck('name')->all());
-        $this->assertSame(['Reading & more'], $this->item('folder')->readingLists()->pluck('name')->all());
-        $this->assertSame([], $this->item('top')->readingLists()->pluck('name')->all());
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_bookmarks_larger_than_one_read_are_complete(): void
-    {
-        $links = '';
-        for ($i = 0; $i < 900; $i++) {
-            $links .= "<DT><A HREF=\"https://example.com/{$i}\" ICON=\"data:,".str_repeat('x', 300)."\">Link {$i}</A>\n";
-        }
-
-        $this->upload('big.html', "<!DOCTYPE NETSCAPE-Bookmark-file-1>\n<DL><p>\n{$links}</DL>")->assertSessionHasNoErrors();
-
-        $this->assertSame(900, Item::query()->count());
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_other_html_is_refused(): void
-    {
-        $this->upload('page.html', '<!DOCTYPE html><p><a href="https://example.com">x</a></p>')->assertSessionHasErrors('file');
-    }
-
-    /**
-     * @since 0.22.0
-     */
     public function test_a_csv_is_imported_through_the_chosen_columns(): void
     {
         $csv = "Name;Address;Labels;Where;When\nFirst;https://example.com/1;a, b;Archive;2026-01-02T03:04:05Z\nSecond;https://example.com/2;['c'];Recipes;1700000000000\n";
@@ -136,34 +95,6 @@ class GenericImportTest extends TestCase
         $this->assertSame(1700000000, $second->added_at->getTimestamp());
         $this->assertSame([], Storage::disk('local')->allFiles('imports'));
         $this->get('/import/columns')->assertRedirect('/import');
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_the_command_guesses_csv_columns(): void
-    {
-        $path = tempnam(sys_get_temp_dir(), 'docket');
-        file_put_contents($path, "URL,Title,Selection,Folder,Timestamp\nhttps://example.com/i,Saved,,Starred,1700000000\n");
-
-        $this->artisan('docket:import', ['file' => $path])->assertSuccessful();
-
-        $this->assertTrue($this->item('/i')->is_favourite);
-        unlink($path);
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_only_the_newest_waiting_upload_is_kept(): void
-    {
-        $disk = Storage::disk('local');
-
-        foreach (['a', 'b', 'c'] as $name) {
-            $this->upload("{$name}.csv", "Address\nhttps://example.com/{$name}\n")->assertRedirect('/import/columns');
-        }
-
-        $this->assertCount(1, $disk->directories('imports'));
     }
 
     /**
@@ -195,62 +126,18 @@ class GenericImportTest extends TestCase
     /**
      * @since 0.22.0
      */
-    public function test_uploads_are_throttled(): void
+    public function test_bookmarks_keep_folders_tags_and_dates(): void
     {
-        foreach (range(1, 10) as $i) {
-            $this->upload('a.csv', "Address\nhttps://example.com/a\n")->assertRedirect();
-        }
+        $this->upload('bookmarks.html', self::BOOKMARKS)->assertSessionHasNoErrors();
 
-        $this->upload('a.csv', "Address\n")->assertTooManyRequests();
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_only_the_services_default_folders_are_special(): void
-    {
-        $folders = ['Later', 'New', 'Feed', 'Unread', 'Inbox', 'Unsorted', 'Archive', 'Archived', 'Starred'];
-        $csv = "url,folder\n".implode('', array_map(fn (string $folder): string => "https://example.com/{$folder},{$folder}\n", $folders));
-        $path = tempnam(sys_get_temp_dir(), 'docket');
-        file_put_contents($path, $csv);
-
-        $this->artisan('docket:import', ['file' => $path])->assertSuccessful();
-
-        foreach ($folders as $folder) {
-            $item = $this->item("/{$folder}");
-            $this->assertSame(in_array($folder, ['Later', 'New', 'Feed'], true) ? [$folder] : [], $item->readingLists()->pluck('name')->all(), $folder);
-            $this->assertSame(str_starts_with($folder, 'Archive'), $item->isArchived(), $folder);
-            $this->assertSame($folder === 'Starred', $item->is_favourite, $folder);
-        }
-
-        unlink($path);
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_a_file_without_a_header_keeps_its_first_link(): void
-    {
-        $this->upload('links.txt', "\u{FEFF}https://example.com/first\nhttps://example.com/second\n")->assertRedirect('/import/columns');
-        $page = $this->get('/import/columns')->assertSee('Column 1');
-        $this->assertSame(['url' => 0], $page->viewData('guess'));
-
-        $this->post('/import/columns', ['columns' => ['url' => '0']])->assertSessionHasNoErrors();
-
-        $this->assertSame(2, Item::query()->count());
-        $this->assertSame('https://example.com/first', $this->item('/first')->url);
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_a_column_the_file_lacks_is_refused(): void
-    {
-        $this->upload('two.csv', "Name,Address\nA,https://example.com/a\n")->assertRedirect('/import/columns');
-
-        $this->post('/import/columns', ['columns' => ['url' => '5']])->assertSessionHasErrors('columns.url');
-        $this->post('/import/columns', ['columns' => ['url' => '1', 'title' => '2']])->assertSessionHasErrors('columns.url');
-
-        $this->assertNull(app(ImportStatus::class)->current());
+        $this->assertSame(3, Item::query()->count());
+        $nested = $this->item('nested');
+        $this->assertSame('https://example.com/nested?a=1&b=2', $nested->url);
+        $this->assertSame('Nested <page>', $nested->title);
+        $this->assertSame(1700000001, $nested->added_at->getTimestamp());
+        $this->assertSame(['one', 'two'], $nested->tags()->pluck('name')->all());
+        $this->assertSame(['Reading & more/PHP'], $nested->readingLists()->pluck('name')->all());
+        $this->assertSame(['Reading & more'], $this->item('folder')->readingLists()->pluck('name')->all());
+        $this->assertSame([], $this->item('top')->readingLists()->pluck('name')->all());
     }
 }

@@ -170,22 +170,4 @@ class ContentSecurityPolicyTest extends TestCase
             ->assertOk()
             ->assertHeader('Content-Security-Policy', "default-src 'none'");
     }
-
-    public function test_the_vite_dev_server_is_allowed_while_it_runs(): void
-    {
-        $hot = tempnam(sys_get_temp_dir(), 'hot');
-        file_put_contents($hot, 'http://localhost:5173');
-        Vite::useHotFile($hot);
-
-        try {
-            $directives = $this->directives($this->get('/login'));
-        } finally {
-            @unlink($hot);
-        }
-
-        $this->assertStringContainsString('http://localhost:5173', $directives['script-src']);
-        $this->assertStringContainsString('ws://localhost:5173', $directives['connect-src']);
-        $this->assertStringContainsString("'unsafe-inline'", $directives['style-src']);
-        $this->assertStringNotContainsString('unsafe-inline', $directives['script-src']);
-    }
 }

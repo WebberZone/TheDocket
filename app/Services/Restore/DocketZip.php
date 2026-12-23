@@ -7,7 +7,7 @@ use ZipArchive;
 
 /**
  * An export zip being restored, treated as hostile. Nothing is ever
- * unpacked by the archive's own names: entries of the two expected shapes are
+ * unpacked by the archive's own names: the two expected entries are
  * copied, one at a time, to paths Docket chooses, counting what is written.
  *
  * @since 0.23.0
@@ -17,8 +17,6 @@ class DocketZip
     public const LINKS = 'links.json';
 
     public const SETTINGS = 'settings.json';
-
-    private const ENTRY = '~^files/[0-9]{1,18}/document\.pdf$~D';
 
     private const CHUNK = 65536;
 
@@ -79,18 +77,19 @@ class DocketZip
         $zip = $this->open($path);
 
         try {
-            if ($zip->numFiles > (int) config('docket.restore.max_entries')) {
-                throw new RuntimeException('That zip holds too many files to be a Docket export.');
-            }
-
             $total = 0;
             $names = [];
+
+            // A directory of any other size is refused before it is walked.
+            if ($zip->numFiles > 2) {
+                throw new RuntimeException('That zip holds something a Docket export never does, so none of it was restored.');
+            }
 
             for ($index = 0; $index < $zip->numFiles; $index++) {
                 $stat = $zip->statIndex($index);
                 $name = (string) ($stat['name'] ?? '');
 
-                if ($stat === false || isset($names[$name]) || (! in_array($name, [self::LINKS, self::SETTINGS], true) && preg_match(self::ENTRY, $name) !== 1) || $this->isLink($zip, $index)) {
+                if ($stat === false || isset($names[$name]) || ! in_array($name, [self::LINKS, self::SETTINGS], true) || $this->isLink($zip, $index)) {
                     throw new RuntimeException('That zip holds something a Docket export never does, so none of it was restored.');
                 }
 
@@ -112,7 +111,7 @@ class DocketZip
                 throw new RuntimeException('That zip unpacks to more than Docket will restore.');
             }
 
-            // Files are copied while the zip is still here, and the JSON is split into a second copy.
+            // The JSON is unpacked, then split into a second copy.
             $needed = $total + (int) ($zip->statName(self::LINKS)['size'] ?? 0) + (int) ($zip->statName(self::SETTINGS)['size'] ?? 0) + 20 * 1048576;
 
             if ($free !== null && $free < $needed) {
@@ -148,13 +147,11 @@ class DocketZip
     /**
      * Copy one entry to $target, checking its length and checksum.
      *
-     * @since 0.23.0
-     *
      * @return bool false when the entry is missing, damaged or too large
      *
      * @throws RuntimeException when $target cannot be written
      */
-    public function extract(ZipArchive $zip, string $name, string $target): bool
+    private function extract(ZipArchive $zip, string $name, string $target): bool
     {
         $stat = $zip->statName($name);
         $source = $stat === false ? false : @$zip->getStream($name);
@@ -210,7 +207,7 @@ class DocketZip
 
     private function limit(string $name): int
     {
-        return (int) config($name === self::LINKS ? 'docket.restore.max_json_kb' : 'docket.restore.max_file_kb') * 1024;
+        return (int) config($name === self::LINKS ? 'docket.restore.max_json_kb' : 'docket.restore.max_settings_kb') * 1024;
     }
 
     private function isLink(ZipArchive $zip, int $index): bool

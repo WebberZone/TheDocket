@@ -24,6 +24,16 @@ return [
     'hosted' => (bool) env('DOCKET_HOSTED', false),
 
     /*
+    | What a hosted Docket offers, by App\Enums\Feature value: the operator's
+    | switch, which a hosted add-on may set at runtime. A feature not listed
+    | here, including a new one, is unavailable. Self-hosted ignores it.
+    */
+    'hosted_features' => [
+        'email', 'rules', 'saved-views', 'reminders', 'link-checks', 'pdfs', 'page-copies', 'screenshots',
+        'ai', 'highlight-sync', 'digest', 'epub', 'sharing', 'listen', 'media',
+    ],
+
+    /*
     | The filesystem disk for article images. A library can point this at
     | another disk, such as an S3 prefix.
     */
@@ -254,14 +264,12 @@ return [
     ],
 
     /*
-    | Restoring an export zip: the most entries the zip may hold, the
-    | largest links.json and other file in it, what it may unpack to in all,
-    | and how far one file may expand.
+    | Restoring an export zip: the largest links.json and settings.json in
+    | it, what it may unpack to in all, and how far one file may expand.
     */
     'restore' => [
-        'max_entries' => 500000,
         'max_json_kb' => 2097152,
-        'max_file_kb' => 102400,
+        'max_settings_kb' => 102400,
         'max_total_kb' => 52428800,
         'max_ratio' => 200,
     ],

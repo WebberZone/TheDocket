@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Feature;
 use App\Jobs\CaptureItemScreenshot;
 use App\Models\Item;
 use Illuminate\Support\Facades\Log;
@@ -21,7 +22,7 @@ class ScreenshotDispatcher
             return 'no-page';
         }
 
-        if (! settings('screenshots.enabled') || ! $this->browserRun->configured()) {
+        if (! app(Features::class)->enabled(Feature::Screenshots) || ! $this->browserRun->configured()) {
             return 'unavailable';
         }
 

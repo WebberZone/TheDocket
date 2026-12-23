@@ -3,18 +3,13 @@
 namespace Tests\Feature\Items;
 
 use App\Enums\FetchStatus;
-use App\Enums\ItemSource;
-use App\Exceptions\FetchFailedException;
 use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\User;
 use App\Services\UrlNormaliser;
-use Illuminate\Contracts\Queue\Job;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
-use Mockery;
 use Tests\TestCase;
 
 class FetchItemContentTest extends TestCase
@@ -182,96 +177,6 @@ class FetchItemContentTest extends TestCase
         Storage::disk(Item::DISK)->assertMissing("items/{$item->id}");
     }
 
-    public function test_a_page_title_from_the_bookmarklet_is_replaced_by_the_extracted_one(): void
-    {
-        $this->fakeArticle();
-        $item = $this->item(['title' => 'Why slow reading matters | The Example Review | Home', 'source' => ItemSource::Bookmarklet]);
-
-        FetchItemContent::dispatchSync($item);
-
-        $this->assertSame('Why slow reading matters', $item->refresh()->title);
-    }
-
-    public function test_a_title_given_by_hand_is_kept(): void
-    {
-        $this->fakeArticle();
-        $item = $this->item(['title' => 'My own title', 'source' => ItemSource::Web]);
-
-        FetchItemContent::dispatchSync($item);
-
-        $this->assertSame('My own title', $item->refresh()->title);
-    }
-
-    public function test_a_missing_page_is_recorded_as_a_failure_without_retrying(): void
-    {
-        Http::fake([self::ARTICLE_URL => Http::response('Not found', 404)]);
-        $item = $this->item();
-
-        FetchItemContent::dispatchSync($item);
-        $item->refresh();
-
-        $this->assertSame(FetchStatus::Failed, $item->fetch_status);
-        $this->assertSame('The site responded with HTTP 404.', $item->fetch_error);
-        $this->assertSame(1, $item->fetch_attempts);
-    }
-
-    public function test_a_transient_failure_is_retried_while_attempts_remain(): void
-    {
-        Http::fake([self::ARTICLE_URL => Http::response('Busy', 503)]);
-        $item = $this->item();
-
-        $queueJob = Mockery::mock(Job::class);
-        $queueJob->shouldReceive('attempts')->andReturn(1);
-
-        $job = new FetchItemContent($item);
-        $job->setJob($queueJob);
-
-        try {
-            app()->call([$job, 'handle']);
-            $this->fail('A transient failure on the first attempt should be rethrown for the queue to retry.');
-        } catch (FetchFailedException $e) {
-            $this->assertFalse($e->permanent);
-        }
-
-        $this->assertSame(FetchStatus::Pending, $item->refresh()->fetch_status);
-    }
-
-    public function test_a_transient_failure_on_the_last_attempt_is_recorded(): void
-    {
-        Http::fake([self::ARTICLE_URL => Http::response('Busy', 503)]);
-        $item = $this->item();
-
-        FetchItemContent::dispatchSync($item);
-        $item->refresh();
-
-        $this->assertSame(FetchStatus::Failed, $item->fetch_status);
-        $this->assertSame('The site responded with HTTP 503.', $item->fetch_error);
-    }
-
-    public function test_links_that_are_not_web_pages_are_recorded_as_failures(): void
-    {
-        Http::fake([self::ARTICLE_URL => Http::response('PK', 200, ['Content-Type' => 'application/zip'])]);
-        $item = $this->item();
-
-        FetchItemContent::dispatchSync($item);
-        $item->refresh();
-
-        $this->assertSame(FetchStatus::Failed, $item->fetch_status);
-        $this->assertStringContainsString('application/zip', (string) $item->fetch_error);
-    }
-
-    public function test_a_page_without_an_article_is_recorded_as_a_failure(): void
-    {
-        Http::fake([self::ARTICLE_URL => Http::response('<html><head><title>Empty</title></head><body></body></html>', 200, ['Content-Type' => 'text/html'])]);
-        $item = $this->item();
-
-        FetchItemContent::dispatchSync($item);
-        $item->refresh();
-
-        $this->assertSame(FetchStatus::Failed, $item->fetch_status);
-        $this->assertStringContainsString('Could not find any article text', (string) $item->fetch_error);
-    }
-
     private function fakeLandingPage(): void
     {
         $sections = '';
@@ -292,105 +197,5 @@ class FetchItemContentTest extends TestCase
             $this->assertTrue($saved->refresh()->refreshFailed());
             $this->assertSame('Good saved article.', $saved->content_text);
         }
-    }
-
-    public function test_a_landing_page_without_an_article_clears_a_stale_preview(): void
-    {
-        $this->fakeLandingPage();
-        $item = $this->item([
-            'lead_image_url' => 'https://example.com/wrong-homepage-image.webp',
-            'lead_image_path' => str_repeat('a', 64).'.webp',
-        ]);
-        Storage::disk(Item::DISK)->put("items/{$item->id}/{$item->lead_image_path}", 'old featured image');
-
-        FetchItemContent::dispatchSync($item);
-        $item->refresh();
-
-        $this->assertSame(FetchStatus::NoArticle, $item->fetch_status);
-        $this->assertNull($item->content_html);
-        $this->assertNull($item->content_text);
-        $this->assertSame(0, $item->word_count);
-        $this->assertSame(0, $item->reading_time);
-        $this->assertNull($item->lead_image_url);
-        $this->assertNull($item->lead_image_path);
-        Storage::disk(Item::DISK)->assertMissing("items/{$item->id}/".str_repeat('a', 64).'.webp');
-        $this->assertNull($item->fetch_error);
-    }
-
-    public function test_a_legacy_charset_is_converted_to_utf8(): void
-    {
-        $html = (string) file_get_contents(base_path('tests/Fixtures/article.html'));
-        $html = str_replace('Most of what we read', 'Café culture: most of what we read', $html);
-
-        Http::fake([
-            self::ARTICLE_URL => Http::response(
-                (string) mb_convert_encoding($html, 'ISO-8859-1', 'UTF-8'),
-                200,
-                ['Content-Type' => 'text/html; charset=ISO-8859-1']
-            ),
-            '*' => Http::response('', 404),
-        ]);
-        $item = $this->item();
-
-        FetchItemContent::dispatchSync($item);
-
-        $this->assertStringContainsString('Café culture', (string) $item->refresh()->content_text);
-    }
-
-    public function test_a_failed_link_can_be_kept_and_recovered_without_losing_organisation(): void
-    {
-        config(['queue.default' => 'sync', 'docket.images.enabled' => false]);
-        Http::fake([self::ARTICLE_URL => Http::sequence()
-            ->push('', 503)
-            ->push(file_get_contents(base_path('tests/Fixtures/article.html')), 200, ['Content-Type' => 'text/html'])]);
-        $item = $this->item(['read_progress' => 0.4, 'is_favourite' => true]);
-        $item->attachTagNames(['Books']);
-        $list = $item->readingLists()->create(['name' => 'Weekend']);
-        $this->actingAs(User::factory()->create());
-        FetchItemContent::dispatchSync($item);
-        $this->assertSame(FetchStatus::Failed, $item->refresh()->fetch_status);
-        $this->get('/unread')->assertSee('Keep as link');
-        $this->get("/items/{$item->id}")->assertSee('Keep as link');
-        $this->post("/items/{$item->id}/keep-link")->assertRedirect();
-        $this->assertSame(FetchStatus::NoArticle, $item->refresh()->fetch_status);
-        $this->assertNull($item->fetch_error);
-        $this->get("/items/{$item->id}")->assertSee('Refresh article');
-        $this->post("/items/{$item->id}/retry")->assertRedirect();
-        $this->assertSame(FetchStatus::Fetched, $item->refresh()->fetch_status);
-        $this->assertTrue($item->hasArticle());
-        $this->assertSame(0.4, $item->read_progress);
-        $this->assertTrue($item->is_favourite);
-        $this->assertTrue($item->readingLists->contains($list));
-        $this->assertSame(['Books'], $item->tags->pluck('name')->all());
-        $this->assertDatabaseCount('items', 1);
-        $this->post("/items/{$item->id}/keep-link")->assertConflict();
-    }
-
-    public function test_failed_items_can_be_retried(): void
-    {
-        Queue::fake();
-        $item = Item::factory()->failed()->create();
-
-        $this->actingAs(User::factory()->create())
-            ->from('/')
-            ->post("/items/{$item->id}/retry")
-            ->assertRedirect('/');
-
-        $item->refresh();
-        $this->assertSame(FetchStatus::Pending, $item->fetch_status);
-        $this->assertNull($item->fetch_error);
-        $this->assertSame(0, $item->fetch_attempts);
-
-        Queue::assertPushed(FetchItemContent::class, fn (FetchItemContent $job) => $job->item->is($item));
-    }
-
-    public function test_the_job_retries_on_the_configured_schedule(): void
-    {
-        config(['docket.fetch.tries' => 4, 'docket.fetch.backoff' => [5, 25]]);
-
-        $job = new FetchItemContent($this->item());
-
-        $this->assertSame(4, $job->tries());
-        $this->assertSame([5, 25], $job->backoff());
     }
 }

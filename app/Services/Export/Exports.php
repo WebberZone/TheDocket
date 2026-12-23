@@ -14,13 +14,12 @@ use RuntimeException;
 /**
  * The full library export: one at a time, kept in private storage until a day
  * has passed or another is started. Its state is one row in the settings
- * table, moved on by BuildExport a slice at a time.
+ * table, moved on by BuildExport a slice at a time. PdfExports is the same
+ * for the zip of PDFs.
  *
  * @since 0.23.0
  *
- * @phpstan-import-type Checkpoint from ExportBuilder
- *
- * @phpstan-type Export array{state: string, folder: string, updated_at?: string, checkpoint: Checkpoint|null, sequence: int, attempts: int, message: string|null, size: int}
+ * @phpstan-type Export array{state: string, folder: string, updated_at?: string, checkpoint: array<string, mixed>|null, sequence: int, attempts: int, message: string|null, size: int}
  */
 class Exports
 {
@@ -30,7 +29,7 @@ class Exports
 
     public const HOURS = 24;
 
-    public function __construct(private readonly ExportBuilder $builder) {}
+    public function __construct(private readonly ZipExport $builder) {}
 
     /**
      * Discard the last export and begin another.
@@ -52,7 +51,7 @@ class Exports
         }
 
         $this->write([
-            'state' => 'running', 'folder' => self::ROOT.'/'.Str::uuid(), 'checkpoint' => ExportBuilder::start(),
+            'state' => 'running', 'folder' => self::ROOT.'/'.Str::uuid(), 'checkpoint' => $this->builder->begin(),
             'sequence' => 1, 'attempts' => 0, 'message' => null, 'size' => 0,
         ]);
         $this->dispatch();
@@ -65,7 +64,7 @@ class Exports
      */
     public function current(): ?array
     {
-        $value = Setting::query()->where('key', self::KEY)->value('value');
+        $value = Setting::query()->where('key', static::KEY)->value('value');
 
         return is_array($value) && isset($value['state'], $value['folder']) ? $value : null;
     }
@@ -98,10 +97,6 @@ class Exports
 
         $at = $export['checkpoint'];
 
-        if (($at['stage'] ?? 'json') !== 'json') {
-            return 'Making your export: packing PDFs.';
-        }
-
         return sprintf('Making your export: %d of %d items.', Item::query()->where('id', '<=', $at['last'] ?? 0)->count(), Item::query()->count());
     }
 
@@ -119,7 +114,7 @@ class Exports
         }
 
         if (! $this->hasWorker() || Carbon::parse($export['updated_at'] ?? 'now')->lt(now()->subMinutes(5))) {
-            dispatch(new BuildExport($export['folder'], $export['sequence'], afterResponse: true))->afterResponse();
+            dispatch(new BuildExport($export['folder'], $export['sequence'], afterResponse: true, exports: static::class))->afterResponse();
         }
     }
 
@@ -130,7 +125,7 @@ class Exports
      */
     public function write(array $export): void
     {
-        Setting::query()->updateOrCreate(['key' => self::KEY], ['value' => ['updated_at' => now()->toIso8601String()] + $export]);
+        Setting::query()->updateOrCreate(['key' => static::KEY], ['value' => ['updated_at' => now()->toIso8601String()] + $export]);
     }
 
     /**
@@ -145,25 +140,62 @@ class Exports
     }
 
     /**
-     * Delete an export older than a day, and anything left behind, including a
-     * command line export's folder that nothing has written to for two days.
+     * Delete exports of either kind older than a day, and anything left behind,
+     * including a command line export's folder that nothing has written to for
+     * two days.
      *
      * @since 0.23.0
      */
     public function purge(): void
     {
-        $export = $this->current();
+        $keep = [];
 
-        if ($export !== null && $this->expired($export)) {
-            $this->discard();
-            $export = null;
+        foreach ([$this, app($this instanceof PdfExports ? Exports::class : PdfExports::class)] as $exports) {
+            $export = $exports->current();
+
+            if ($export !== null && $this->expired($export)) {
+                $exports->discard();
+            } elseif ($export !== null) {
+                $keep[] = $export['folder'];
+            }
         }
 
         foreach (Storage::disk('local')->directories(self::ROOT) as $folder) {
-            if ($folder !== ($export['folder'] ?? null) && (! str_starts_with(basename($folder), 'cli-') || self::abandoned($folder))) {
+            if (! in_array($folder, $keep, true) && (! str_starts_with(basename($folder), 'cli-') || self::abandoned($folder))) {
                 Storage::disk('local')->deleteDirectory($folder);
             }
         }
+    }
+
+    /**
+     * What writes the zip.
+     *
+     * @since 0.23.0
+     */
+    public function builder(): ZipExport
+    {
+        return $this->builder;
+    }
+
+    /**
+     * Whether this kind of export is offered now.
+     *
+     * @since 0.23.0
+     */
+    public function enabled(): bool
+    {
+        return true;
+    }
+
+    /**
+     * What a server that keeps killing the export says.
+     *
+     * @since 0.23.0
+     */
+    public function stoppedMessage(): string
+    {
+        return 'This server stopped the export before it could finish. '
+            .(config('docket.hosted') ? 'Contact support to get your export.' : 'Make it with php artisan docket:export instead.');
     }
 
     /**
@@ -189,7 +221,7 @@ class Exports
 
         if ($export !== null) {
             Storage::disk('local')->deleteDirectory($export['folder']);
-            Setting::query()->where('key', self::KEY)->delete();
+            Setting::query()->where('key', static::KEY)->delete();
         }
     }
 
@@ -217,9 +249,9 @@ class Exports
         }
 
         if ($this->hasWorker()) {
-            dispatch(new BuildExport($export['folder'], $sequence));
+            dispatch(new BuildExport($export['folder'], $sequence, exports: static::class));
         } else {
-            dispatch(new BuildExport($export['folder'], $sequence, afterResponse: true))->afterResponse();
+            dispatch(new BuildExport($export['folder'], $sequence, afterResponse: true, exports: static::class))->afterResponse();
         }
     }
 

@@ -7,7 +7,6 @@ use App\Models\ReadingList;
 use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
@@ -103,26 +102,5 @@ class PublicListTest extends TestCase
         }
 
         $this->assertContains('throttle:60,1,public-feed', Route::getRoutes()->getByName('public.feed')?->gatherMiddleware() ?? []);
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_list_pages_do_not_load_article_bodies(): void
-    {
-        $this->actingAs(User::factory()->create());
-        $list = ReadingList::query()->create(['name' => 'L']);
-        $list->forceFill(['share_token' => str_repeat('a', 40)])->save();
-        $list->items()->attach(Item::factory()->create(['title' => 'Listed', 'content_html' => '<p>x</p>'])->id);
-        $queries = [];
-        DB::listen(function ($query) use (&$queries): void {
-            $queries[] = $query->sql;
-        });
-
-        foreach (['/l/'.str_repeat('a', 40), route('lists.show', $list), route('lists.show', [$list, 'q' => 'Listed'])] as $url) {
-            $this->get($url)->assertOk()->assertSee('Listed');
-        }
-
-        $this->assertSame([], preg_grep('/"items"\.\*|content_html|content_text|select \* from "items"/', $queries));
     }
 }

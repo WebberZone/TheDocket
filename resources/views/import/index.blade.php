@@ -72,7 +72,7 @@
                                 <button type="submit" class="{{ $button }}" @disabled($building)><x-icon name="archive-box" />{{ __('Full library') }}</button>
                             </form>
                         </div>
-                        <p class="mt-2 text-sm text-slate-500">{{ __('Full library leaves out images, screenshots, page copies and PDFs saved from links. Links only also leaves out article text, highlights, emails and uploaded PDFs.') }}
+                        <p class="mt-2 text-sm text-slate-500">{{ __('Exports hold no files: no images, screenshots, page copies or PDFs. Links only also leaves out article text, highlights, emails and uploaded PDFs.') }}
                             <x-guide-link :slug="\App\Support\Guide::PAGES['import']" /></p>
                         @if ($building)
                             <p class="mt-3 text-sm font-medium text-slate-700" role="status">{{ $exportProgress }}</p>

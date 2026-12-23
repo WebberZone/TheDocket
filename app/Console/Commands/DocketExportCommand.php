@@ -17,8 +17,8 @@ use Symfony\Component\Console\Command\Command as SymfonyCommand;
  *
  * @since 0.23.0
  */
-#[Signature('docket:export {path : Where to write the .zip} {--links : Links only, without article text or PDFs}')]
-#[Description('Export the library to a zip without images, screenshots, page copies or PDFs saved from links; --links also leaves out emails and uploaded PDFs')]
+#[Signature('docket:export {path : Where to write the .zip} {--links : Links only, without article text}')]
+#[Description('Export the library to a zip without images, screenshots, page copies or PDFs; --links also leaves out emails and uploaded PDFs')]
 class DocketExportCommand extends Command
 {
     /**

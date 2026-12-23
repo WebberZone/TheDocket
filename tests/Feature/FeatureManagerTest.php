@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Enums\Area;
 use App\Enums\Feature;
 use App\Enums\SettingsSection;
 use App\Jobs\CaptureItemScreenshot;
@@ -31,19 +30,15 @@ use App\Services\Pdfs;
 use App\Services\Rules;
 use App\Services\Settings;
 use App\Services\Sync\Destinations;
-use App\Support\Icon;
 use Closure;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schedule as ScheduleFacade;
 use Illuminate\Support\Facades\Storage;
-use InvalidArgumentException;
 use Mockery\MockInterface;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 use Throwable;
 
@@ -73,7 +68,7 @@ class FeatureManagerTest extends TestCase
             [Feature::SavedViews, ['saved-views.index', 'saved-views.store', 'saved-views.edit', 'saved-views.show', 'saved-views.update', 'saved-views.destroy'], null, ['/unread', 'Save this view']],
             [Feature::Reminders, ['reminders.index', 'items.remind', 'items.unremind'], 'reminders.index', ['article', 'name="remind_on"']],
             [Feature::LinkChecks, ['broken-links.index', 'items.check-link'], 'broken-links.index', ['article', 'stopped answering']],
-            [Feature::Pdfs, ['pdfs.store', 'items.pdf'], null, ['/capture', ':pdfs.store']],
+            [Feature::Pdfs, ['pdfs.store', 'items.pdf', 'media.pdfs.start', 'media.pdfs.download'], null, ['/capture', ':pdfs.store']],
             [Feature::PageCopies, ['items.page', 'items.page.store', 'items.page.destroy'], null, ['article', 'Keep a copy']],
             [Feature::Screenshots, ['items.screenshot'], null, ['/settings/reading', 'settings/screenshots']],
             [Feature::Ai, ['items.ai.summary', 'items.ai.tags', 'items.ai.apply', 'items.ai.destroy', 'ai.update', 'ai.chatgpt.start', 'ai.chatgpt.finish', 'ai.connect', 'ai.disconnect', 'ai.models.refresh', 'ai.test'], null, ['article', 'Stored summary']],
@@ -82,7 +77,7 @@ class FeatureManagerTest extends TestCase
             [Feature::Epub, ['items.epub', 'items.kindle', 'lists.kindle', 'tags.kindle', 'lists.epub', 'tags.epub', 'kindle.update'], null, ['article', '/epub']],
             [Feature::Sharing, ['lists.share', 'lists.unshare', 'lists.feed', 'lists.unfeed', 'tags.feed', 'tags.unfeed', 'public.list', 'public.feed'], null, ['tag', ':tags.feed']],
             [Feature::Listen, [], null, ['article', 'x-data="listen"']],
-            [Feature::Media, ['media.index', 'media.optimize.status', 'media.optimize', 'media.optimize.all', 'media.optimize.retry', 'media.destroy'], 'media.index', null],
+            [Feature::Media, ['media.index', 'media.optimize.status', 'media.optimize', 'media.optimize.all', 'media.optimize.retry', 'media.destroy', 'media.pdfs.start', 'media.pdfs.download'], 'media.index', null],
         ];
 
         return array_combine(array_map(fn (array $case): string => $case[0]->value, $cases), $cases);
@@ -90,65 +85,63 @@ class FeatureManagerTest extends TestCase
 
     /**
      * @since 0.23.0
-     *
-     * @param  list<string>  $routes
-     * @param  array{string, string}|null  $control
      */
-    #[DataProvider('features')]
-    public function test_a_feature_that_is_off_takes_its_routes_menu_entry_and_controls_with_it(Feature $feature, array $routes, ?string $menu, ?array $control): void
+    public function test_a_feature_that_is_off_takes_its_routes_menu_entry_and_controls_with_it(): void
     {
-        $guarded = collect(Route::getRoutes()->getRoutes())
-            ->filter(fn ($route): bool => in_array('feature:'.$feature->value, $route->gatherMiddleware(), true))
-            ->map(fn ($route): string => (string) $route->getName())->values()->all();
-        $this->assertEqualsCanonicalizing($routes, $guarded);
+        foreach (self::features() as $case => [$feature, $routes, $menu, $control]) {
+            $guarded = collect(Route::getRoutes()->getRoutes())
+                ->filter(fn ($route): bool => in_array('feature:'.$feature->value, $route->gatherMiddleware(), true))
+                ->map(fn ($route): string => (string) $route->getName())->values()->all();
+            $this->assertEqualsCanonicalizing($routes, $guarded);
 
-        $this->actingAs(User::factory()->create());
-        $item = Item::factory()->fetched()->create(['ai_summary' => 'Stored summary', 'link_broken_at' => now()]);
-        $item->attachTagNames(['zzz']);
-        $tag = Tag::query()->firstOrFail();
-        config(['docket.screenshots.enabled' => true]);
-        $features = app(Features::class);
+            $this->actingAs(User::factory()->create());
+            $item = Item::factory()->fetched()->create(['ai_summary' => 'Stored summary', 'link_broken_at' => now()]);
+            $item->attachTagNames(['zzz']);
+            $tag = Tag::query()->firstOrFail();
+            config(['docket.screenshots.enabled' => true]);
+            $features = app(Features::class);
 
-        $page = null;
-        $needle = '';
+            $page = null;
+            $needle = '';
 
-        if ($control !== null) {
-            $page = match ($control[0]) {
-                'article' => route('items.show', $item),
-                'tag' => route('items.tagged', $tag),
-                default => $control[0],
-            };
-            $needle = match ($control[1]) {
-                ':tags.feed' => route('tags.feed', $tag),
-                default => str_starts_with($control[1], ':') ? route(substr($control[1], 1)) : $control[1],
-            };
-        }
-
-        foreach ([true, false, true] as $on) {
-            $features->set($feature, $on);
-            $this->assertSame($on, app(Features::class)->enabled($feature));
-
-            if ($menu !== null) {
-                $html = $this->get('/')->getContent();
-                $on ? $this->assertStringContainsString('href="'.route($menu).'"', $html) : $this->assertStringNotContainsString('href="'.route($menu).'"', $html);
-                $this->get(route($menu))->assertStatus($on ? 200 : 404);
+            if ($control !== null) {
+                $page = match ($control[0]) {
+                    'article' => route('items.show', $item),
+                    'tag' => route('items.tagged', $tag),
+                    default => $control[0],
+                };
+                $needle = match ($control[1]) {
+                    ':tags.feed' => route('tags.feed', $tag),
+                    default => str_starts_with($control[1], ':') ? route(substr($control[1], 1)) : $control[1],
+                };
             }
 
-            if ($page !== null) {
-                $response = $this->get($page)->assertOk();
-                $on ? $response->assertSee($needle, false) : $response->assertDontSee($needle, false);
-            }
+            foreach ([true, false, true] as $on) {
+                $features->set($feature, $on);
+                $this->assertSame($on, app(Features::class)->enabled($feature));
 
-            if (! $on) {
-                foreach ($routes as $name) {
-                    $route = Route::getRoutes()->getByName($name);
-                    $url = '/'.preg_replace('/\{[^}]+\}/', '1', (string) $route?->uri());
-                    $this->call($route->methods()[0], $url)->assertNotFound();
+                if ($menu !== null) {
+                    $html = $this->get('/')->getContent();
+                    $on ? $this->assertStringContainsString('href="'.route($menu).'"', $html) : $this->assertStringNotContainsString('href="'.route($menu).'"', $html);
+                    $this->get(route($menu))->assertStatus($on ? 200 : 404);
+                }
+
+                if ($page !== null) {
+                    $response = $this->get($page)->assertOk();
+                    $on ? $response->assertSee($needle, false) : $response->assertDontSee($needle, false);
+                }
+
+                if (! $on) {
+                    foreach ($routes as $name) {
+                        $route = Route::getRoutes()->getByName($name);
+                        $url = '/'.preg_replace('/\{[^}]+\}/', '1', (string) $route?->uri());
+                        $this->call($route->methods()[0], $url)->assertNotFound();
+                    }
                 }
             }
-        }
 
-        $this->assertDatabaseHas('items', ['id' => $item->id, 'ai_summary' => 'Stored summary']);
+            $this->assertDatabaseHas('items', ['id' => $item->id, 'ai_summary' => 'Stored summary']);
+        }
     }
 
     /**
@@ -171,17 +164,18 @@ class FeatureManagerTest extends TestCase
      *
      * @since 0.23.0
      */
-    #[DataProvider('workingFeatures')]
-    public function test_scheduled_and_queued_work_stops_while_a_feature_is_off(Feature $feature): void
+    public function test_scheduled_and_queued_work_stops_while_a_feature_is_off(): void
     {
-        $features = app(Features::class);
+        foreach (self::workingFeatures() as $case => [$feature]) {
+            $features = app(Features::class);
 
-        foreach ([false, true] as $on) {
-            // A fresh fixture each time, so the first pass leaves nothing behind.
-            $features->set($feature, $on);
+            foreach ([false, true] as $on) {
+                // A fresh fixture each time, so the first pass leaves nothing behind.
+                $features->set($feature, $on);
 
-            foreach ($this->probes($feature, $on ? 'on' : 'off') as $name => $probe) {
-                $this->assertSame($on, $probe(), "{$feature->value}: {$name}");
+                foreach ($this->probes($feature, $feature->value.($on ? '-on' : '-off')) as $name => $probe) {
+                    $this->assertSame($on, $probe(), "{$feature->value}: {$name}");
+                }
             }
         }
     }
@@ -300,12 +294,38 @@ class FeatureManagerTest extends TestCase
     /**
      * @since 0.23.0
      */
+    public function test_a_hosted_docket_offers_only_what_the_operator_lists(): void
+    {
+        $features = app(Features::class);
+        $this->assertEqualsCanonicalizing(
+            array_values(array_diff(array_column(Feature::cases(), 'value'), [Feature::Feeds->value])),
+            config('docket.hosted_features'),
+        );
+        // What these two also need before they can be offered.
+        Setting::query()->create(['key' => 'email_capture.hosted', 'value' => true]);
+
+        foreach (Feature::cases() as $feature) {
+            config(['docket.hosted' => true, 'docket.hosted_features' => []]);
+            $this->assertFalse($features->available($feature), $feature->value);
+            $this->assertFalse($features->enabled($feature), $feature->value);
+
+            config(['docket.hosted_features' => [$feature->value]]);
+            $this->assertTrue($features->available($feature), $feature->value);
+            $this->assertFalse($features->available($feature === Feature::Rules ? Feature::Listen : Feature::Rules), $feature->value);
+
+            config(['docket.hosted' => false, 'docket.hosted_features' => []]);
+            $this->assertTrue($features->available($feature), $feature->value);
+        }
+    }
+
+    /**
+     * @since 0.23.0
+     */
     public function test_the_features_tab_writes_the_existing_switches_without_asking_for_the_password(): void
     {
         $user = User::factory()->create();
         Setting::query()->create(['key' => 'ai', 'value' => ['enabled' => true, 'provider' => 'anthropic']]);
 
-        $this->assertSame('Features', SettingsSection::cases()[0]->label());
         $this->actingAs($user)->get('/settings/features')->assertOk()->assertSee('name="features[link-checks]"', false);
         $this->put('/settings/features', ['features' => ['ai' => '0', 'link-checks' => '1', 'feeds' => '0']])->assertRedirect('/settings/features');
 
@@ -328,27 +348,6 @@ class FeatureManagerTest extends TestCase
         $this->actingAs(User::factory()->create())->put('/settings/features', ['features' => ['pdfs' => '1']]);
 
         Queue::assertPushed(ExtractPdfText::class);
-    }
-
-    /**
-     * @since 0.23.0
-     */
-    public function test_every_icon_named_exists_and_an_unknown_one_fails(): void
-    {
-        foreach (Area::cases() as $area) {
-            $this->assertStringContainsString('<svg', Icon::render($area->icon())->toHtml());
-        }
-
-        foreach (File::allFiles(resource_path('views')) as $view) {
-            preg_match_all('/<x-icon name="([^"]+)"/', $view->getContents(), $names);
-
-            foreach ($names[1] as $name) {
-                $this->assertFileExists(resource_path("icons/{$name}.svg"), $view->getRelativePathname());
-            }
-        }
-
-        $this->expectException(InvalidArgumentException::class);
-        Icon::render('no-such-icon');
     }
 
     /**

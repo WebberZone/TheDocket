@@ -112,7 +112,8 @@ class Preferences
 
     private function restoreDigest(mixed $value): void
     {
-        if (! is_array($value) || ! in_array($value['mode'] ?? null, Digest::MODES, true)) {
+        if (! app(Features::class)->available(Feature::Digest)
+            || ! is_array($value) || ! in_array($value['mode'] ?? null, Digest::MODES, true)) {
             return;
         }
 

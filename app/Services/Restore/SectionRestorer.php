@@ -47,20 +47,34 @@ class SectionRestorer
 
         Tag::idsForNames(array_values(array_filter(array_column($each('tags'), 'name'), 'is_string')));
 
-        foreach ($each('views') as $view) {
-            $this->view($view);
+        // Not offered here at all, unlike a switch turned off, which keeps the data.
+        $features = app(Features::class);
+        $offered = function (Feature $feature, int $count) use ($features, $result): bool {
+            if ($features->available($feature)) {
+                return true;
+            }
+
+            $result->leaveOut($feature, $count);
+
+            return false;
+        };
+
+        if ($offered(Feature::SavedViews, count($each('views')))) {
+            array_map($this->view(...), $each('views'));
         }
 
-        // Not offered here at all, unlike a switch turned off, which keeps them.
-        if (! app(Features::class)->available(Feature::Feeds)) {
-            $result->feedsUnavailable += count($each('feeds'));
-        } else {
+        if ($offered(Feature::Feeds, count($each('feeds')))) {
             $this->limits->exclusively(fn () => array_map(fn (array $feed) => $this->feed($feed, $result), $each('feeds')));
         }
 
-        foreach ($each('rules') as $rule) {
-            $this->rule($rule);
+        if ($offered(Feature::Rules, count($each('rules')))) {
+            array_map($this->rule(...), $each('rules'));
         }
+
+        // The digest is restored with the preferences: this only says it was not.
+        $digest = array_filter($each('preferences'), fn (array $preference): bool => ($preference['key'] ?? null) === 'digest'
+            && ($preference['value']['mode'] ?? 'off') !== 'off');
+        $offered(Feature::Digest, count($digest));
     }
 
     /**

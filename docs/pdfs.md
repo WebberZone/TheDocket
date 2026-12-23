@@ -16,6 +16,10 @@ A PDF may be up to 20 MB, or less if your server's upload limit is lower.
 
 Docket reads the text of a PDF after saving it. You can then search, highlight and listen to the text, and **Open the PDF** shows the file itself. If there is no text, the page says why.
 
+## Keep copies of your files
+
+[Exports](/docs/import-and-export/) hold the text of a PDF, not the file. To save the files, open the [Media library](/docs/media-library/) and choose **Download PDFs**. After a restore, a PDF saved from a link is downloaded again. An uploaded one says its file is missing: upload the same file again to attach it.
+
 ## Limits
 
 - Scanned pages without a text layer have no searchable text.

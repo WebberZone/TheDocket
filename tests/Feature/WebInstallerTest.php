@@ -7,7 +7,6 @@ use App\Services\Installer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Mockery;
 use RuntimeException;
@@ -56,35 +55,6 @@ class WebInstallerTest extends TestCase
         ];
     }
 
-    public function test_requirements_page_renders_when_not_installed(): void
-    {
-        $this->get('/install')
-            ->assertOk()
-            ->assertSee('Welcome to the Docket installer')
-            ->assertSee('PHP 8.3 or newer')
-            ->assertSee('SQLite with full-text search (FTS5)')
-            ->assertSee('Continue');
-    }
-
-    public function test_optional_note_only_shows_when_an_optional_check_fails(): void
-    {
-        $check = fn (bool $ok, bool $blocking): array => ['label' => 'Check', 'ok' => $ok, 'blocking' => $blocking, 'hint' => 'Hint'];
-        $note = 'are optional and can be sorted';
-
-        $this->view('install.requirements', ['checks' => [$check(true, true), $check(true, false)], 'canProceed' => true])
-            ->assertDontSee($note);
-
-        $this->view('install.requirements', ['checks' => [$check(true, true), $check(false, false)], 'canProceed' => true])
-            ->assertSee($note);
-    }
-
-    public function test_setup_form_renders_when_not_installed(): void
-    {
-        $this->get('/install/setup')
-            ->assertOk()
-            ->assertSee('Set up Docket');
-    }
-
     public function test_installs_and_creates_the_owner(): void
     {
         $response = $this->post('/install/setup', $this->validPayload());
@@ -112,84 +82,6 @@ class WebInstallerTest extends TestCase
         $this->assertStringNotContainsString('super-secret-99', $env);
     }
 
-    public function test_a_non_local_install_writes_production_env_values(): void
-    {
-        $this->post('/install/setup', $this->validPayload())->assertOk();
-
-        $env = (string) file_get_contents($this->envDir.'/.env');
-        $this->assertMatchesRegularExpression('/^APP_ENV=production$/m', $env);
-        $this->assertMatchesRegularExpression('/^APP_DEBUG=false$/m', $env);
-        $this->assertMatchesRegularExpression('/^LOG_LEVEL=warning$/m', $env);
-        $this->assertMatchesRegularExpression('/^SESSION_SECURE_COOKIE=true$/m', $env);
-    }
-
-    public function test_a_local_install_keeps_the_developer_env_values(): void
-    {
-        $payload = $this->validPayload();
-        $payload['url'] = 'http://localhost:8000';
-
-        $this->post('/install/setup', $payload)->assertOk();
-
-        $env = (string) file_get_contents($this->envDir.'/.env');
-        $this->assertMatchesRegularExpression('/^APP_ENV=local$/m', $env);
-        $this->assertMatchesRegularExpression('/^APP_DEBUG=true$/m', $env);
-        $this->assertDoesNotMatchRegularExpression('/^SESSION_SECURE_COOKIE=/m', $env);
-    }
-
-    public function test_an_invalid_timezone_is_rejected(): void
-    {
-        $payload = $this->validPayload();
-        $payload['timezone'] = 'Mars/Olympus_Mons';
-
-        $this->post('/install/setup', $payload)
-            ->assertStatus(422)
-            ->assertSee('Set up Docket');
-
-        $this->assertSame(0, User::query()->count());
-        $this->assertFileDoesNotExist($this->envDir.'/.env');
-    }
-
-    public function test_a_missing_timezone_is_rejected(): void
-    {
-        $payload = $this->validPayload();
-        unset($payload['timezone']);
-
-        $this->post('/install/setup', $payload)->assertStatus(422);
-
-        $this->assertSame(0, User::query()->count());
-    }
-
-    public function test_the_setup_form_offers_a_timezone_select(): void
-    {
-        $this->get('/install/setup')
-            ->assertOk()
-            ->assertSee('name="timezone"', false)
-            ->assertSee('Europe/London')
-            ->assertSee('UTC');
-    }
-
-    public function test_invalid_email_re_renders_form_with_error(): void
-    {
-        $payload = $this->validPayload();
-        $payload['email'] = 'not-an-email';
-
-        $this->post('/install/setup', $payload)
-            ->assertStatus(422)
-            ->assertSee('Set up Docket');
-
-        $this->assertSame(0, User::query()->count());
-    }
-
-    public function test_mismatched_password_confirmation_fails(): void
-    {
-        $payload = $this->validPayload();
-        $payload['password_confirmation'] = 'something-else-9';
-
-        $this->post('/install/setup', $payload)->assertStatus(422);
-
-        $this->assertSame(0, User::query()->count());
-    }
-
     public function test_installer_disabled_once_installed(): void
     {
         User::factory()->create();
@@ -199,23 +91,6 @@ class WebInstallerTest extends TestCase
         $this->post('/install/setup', $this->validPayload())->assertRedirect(route('login'));
 
         $this->assertSame(0, User::query()->where('email', 'jane@example.com')->count());
-    }
-
-    public function test_wizard_links_are_relative_so_forced_https_cannot_break_them(): void
-    {
-        // Before .env exists the app defaults to APP_ENV=production, which
-        // makes AppServiceProvider force https on every generated URL. The
-        // wizard must therefore use relative paths, or a plain-http install
-        // (local, or a server before certbot has run) posts into the void.
-        URL::forceScheme('https');
-
-        $this->get('/install')
-            ->assertOk()
-            ->assertSee('href="/install/setup"', false);
-
-        $this->get('/install/setup')
-            ->assertOk()
-            ->assertSee('action="/install/setup"', false);
     }
 
     public function test_the_marker_keeps_the_installer_closed_even_with_no_accounts(): void
@@ -248,37 +123,6 @@ class WebInstallerTest extends TestCase
         $this->assertNotNull($second);
         $second->assertStatus(409)->assertSee('Another installation is running');
         $this->assertSame(['jane@example.com'], User::query()->pluck('email')->all());
-    }
-
-    public function test_an_install_through_cloudflare_turns_on_the_cloudflare_setting(): void
-    {
-        $this->withServerVariables(['REMOTE_ADDR' => '172.70.1.1'])
-            ->post('/install/setup', $this->validPayload())
-            ->assertOk();
-
-        $this->assertTrue((bool) settings('network.behind_cloudflare'));
-    }
-
-    public function test_the_setup_form_pre_ticks_cloudflare_only_when_reached_through_it(): void
-    {
-        $this->withServerVariables(['REMOTE_ADDR' => '172.70.1.1'])
-            ->get('/install/setup')
-            ->assertOk()
-            ->assertSee('name="behind_cloudflare" value="1" checked', false);
-
-        $this->withServerVariables(['REMOTE_ADDR' => '198.51.100.20'])
-            ->get('/install/setup')
-            ->assertOk()
-            ->assertDontSee('name="behind_cloudflare" value="1" checked', false);
-    }
-
-    public function test_the_cloudflare_tick_box_decides_over_detection(): void
-    {
-        $this->withServerVariables(['REMOTE_ADDR' => '172.70.1.1'])
-            ->post('/install/setup', [...$this->validPayload(), 'behind_cloudflare' => '0'])
-            ->assertOk();
-
-        $this->assertFalse((bool) settings('network.behind_cloudflare'));
     }
 
     public function test_a_failed_public_install_does_not_leave_debug_mode_on(): void

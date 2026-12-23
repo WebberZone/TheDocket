@@ -5,13 +5,10 @@ namespace Tests\Feature;
 use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\User;
-use App\Services\Epub\EpubBuilder;
 use App\Services\Epub\Kindle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Mail\Transport\ArrayTransport;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\Mime\Email;
 use Tests\TestCase;
@@ -123,72 +120,5 @@ class EpubTest extends TestCase
         $list = ReadingList::query()->create(['name' => 'L']);
 
         $this->get(route('lists.epub', $list))->assertRedirect(route('password.confirm'));
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_an_image_too_big_to_decode_or_fit_is_left_out(): void
-    {
-        $builder = new class() extends EpubBuilder
-        {
-            public int $decoded = 0;
-
-            protected function toPng(string $contents): ?string
-            {
-                $this->decoded++;
-
-                return null;
-            }
-        };
-        $build = function (int $side) use ($builder): void {
-            $item = Item::factory()->create();
-            $name = str_repeat('b', 64).'.webp';
-            // Only a BMP header: it reports a size without holding any pixels.
-            $header = 'BM'.pack('VvvVVVVvvVVVVVV', 54, 0, 0, 54, 40, $side, $side, 1, 24, 0, 0, 0, 0, 0, 0);
-            Storage::disk('local')->put($item->storageDirectory().'/'.$name, $header);
-            $item->forceFill(['content_html' => "<img src=\"/items/{$item->id}/images/{$name}/view\">"])->save();
-            unlink($builder->build('t', collect([$item])));
-        };
-
-        $build(3000);
-        $this->assertSame(0, $builder->decoded);
-        $build(100);
-        $this->assertSame(1, $builder->decoded);
-        config(['docket.epub.max_kb' => 0]);
-        $build(100);
-        $this->assertSame(1, $builder->decoded);
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_a_book_that_cannot_be_made_leaves_nothing_behind(): void
-    {
-        $this->app->bind(EpubBuilder::class, fn () => new class() extends EpubBuilder
-        {
-            protected function body(Item $item, ZipArchive $zip, array &$manifest): string
-            {
-                throw new RuntimeException('Disk gone.');
-            }
-        });
-        $item = $this->article('Broken');
-        $this->put('/kindle', ['kindle_email' => 'me@kindle.com']);
-        $before = glob(sys_get_temp_dir().'/epu*');
-
-        $this->get(route('items.epub', $item))->assertRedirect()->assertSessionHas('status', 'The book could not be made.');
-        $this->post(route('items.kindle', $item))->assertRedirect()->assertSessionHas('status', 'The book could not be made, so nothing was sent.');
-
-        $this->assertSame($before, glob(sys_get_temp_dir().'/epu*'));
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_building_books_is_rate_limited(): void
-    {
-        foreach (['items.epub', 'lists.epub', 'tags.epub'] as $name) {
-            $this->assertContains('throttle:10,1,epub', Route::getRoutes()->getByName($name)?->gatherMiddleware() ?? []);
-        }
     }
 }

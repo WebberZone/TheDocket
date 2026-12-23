@@ -1,9 +1,10 @@
 {{-- The reader's less used actions. --}}
 @php
     $copies = ! $pending && ! $item->hasNoPage() && $features->enabled(\App\Enums\Feature::PageCopies);
-    $screenshots = settings('screenshots.enabled') && ! $item->hasNoPage();
+    $screenshotsOn = $features->enabled(\App\Enums\Feature::Screenshots);
+    $screenshots = $screenshotsOn && ! $item->hasNoPage();
     $books = $item->hasArticle() && $features->enabled(\App\Enums\Feature::Epub);
-    $manage = ! $pending || settings('screenshots.enabled');
+    $manage = ! $pending || $screenshotsOn;
     $row = 'block w-full cursor-pointer rounded px-2 py-1.5 text-left hover:underline focus-visible:outline-2 focus-visible:outline-teal-600';
 @endphp
 @if ($manage || $books)

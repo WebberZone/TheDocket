@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Feature;
 use App\Exceptions\FetchFailedException;
 use App\Exceptions\ResponseTooLargeException;
 use App\Exceptions\UnsafeUrlException;
@@ -29,7 +30,7 @@ class LinkChecker
      */
     public function dispatchDue(): int
     {
-        if (! settings('link_check.enabled')) {
+        if (! app(Features::class)->enabled(Feature::LinkChecks)) {
             return 0;
         }
 

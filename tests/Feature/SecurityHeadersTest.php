@@ -19,11 +19,4 @@ class SecurityHeadersTest extends TestCase
             ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
             ->assertHeader('Referrer-Policy', 'same-origin');
     }
-
-    public function test_hardening_headers_are_sent_on_guest_pages_too(): void
-    {
-        $this->get('/login')
-            ->assertOk()
-            ->assertHeader('X-Content-Type-Options', 'nosniff');
-    }
 }

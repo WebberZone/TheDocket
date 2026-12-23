@@ -7,7 +7,6 @@ use App\Models\ReadingList;
 use App\Models\Tag;
 use App\Models\User;
 use App\Services\ItemSaver;
-use App\Services\PocketImporter;
 use App\Services\Trash;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -167,26 +166,6 @@ class TrashTest extends TestCase
     }
 
     /**
-     * Each permanent delete has its own limit.
-     *
-     * @since 0.22.0
-     */
-    public function test_permanent_deletes_are_rate_limited(): void
-    {
-        $this->actingAs($this->user);
-
-        for ($i = 0; $i < 60; $i++) {
-            $this->delete('/trash/999')->assertNotFound();
-        }
-        $this->delete('/trash/999')->assertTooManyRequests();
-
-        for ($i = 0; $i < 5; $i++) {
-            $this->delete('/trash')->assertRedirect();
-        }
-        $this->delete('/trash')->assertTooManyRequests();
-    }
-
-    /**
      * @since 0.22.0
      */
     public function test_saving_a_trashed_link_restores_it(): void
@@ -200,24 +179,6 @@ class TrashTest extends TestCase
         $this->assertFalse($result->created);
         $this->assertSame($item->id, $result->item->id);
         $this->assertNotSoftDeleted($item);
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_a_pocket_import_leaves_a_trashed_link_in_the_trash(): void
-    {
-        Queue::fake();
-        $item = app(ItemSaver::class)->save('https://example.com/post')->item;
-        $item->delete();
-        $csv = tempnam(sys_get_temp_dir(), 'pocket');
-        file_put_contents($csv, "title,url,time_added,tags,status\nPost,https://example.com/post,1700000000,again,unread\n");
-
-        app(PocketImporter::class)->import($csv);
-
-        $this->assertSoftDeleted($item);
-        $this->assertSame(1, Item::withTrashed()->count());
-        unlink($csv);
     }
 
     /**

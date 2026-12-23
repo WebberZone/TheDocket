@@ -4,6 +4,9 @@ namespace App\Providers;
 
 use App\Http\Middleware\RequirePassword;
 use App\Services\BackupSettings;
+use App\Services\Export\ExportBuilder;
+use App\Services\Export\Exports;
+use App\Services\Export\ZipExport;
 use App\Services\Fetching\HostResolver;
 use App\Services\GdWebpEncoder;
 use App\Services\Libraries;
@@ -36,6 +39,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->when(Exports::class)->needs(ZipExport::class)->give(ExportBuilder::class);
+
         // One resolver per process; tests swap it for a fixed host map.
         $this->app->singleton(HostResolver::class);
         $this->app->singleton(Libraries::class);

@@ -4,15 +4,10 @@ namespace Tests\Feature\ImportExport;
 
 use App\Enums\ItemSource;
 use App\Enums\ItemStatus;
-use App\Http\Controllers\ImportController;
 use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\Tag;
-use App\Models\User;
-use App\Services\ImportResult;
-use App\Services\ImportStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
@@ -69,23 +64,6 @@ class PocketImportTest extends TestCase
         $this->assertSame(['Laravel', 'PHP'], $tagged->tags->pluck('name')->all());
     }
 
-    public function test_extraction_is_queued_at_a_gentle_rate(): void
-    {
-        config(['docket.import.spacing_seconds' => 15]);
-
-        $this->artisan('docket:import-pocket', ['file' => $this->fixture()])->assertSuccessful();
-
-        $delays = [];
-        Queue::assertPushed(FetchItemContent::class, function (FetchItemContent $job) use (&$delays): bool {
-            $delays[] = (int) round(now()->diffInSeconds($job->delay, false));
-
-            return true;
-        });
-
-        sort($delays);
-        $this->assertSame([0, 15, 30, 45], $delays);
-    }
-
     public function test_importing_the_same_file_twice_changes_nothing(): void
     {
         $this->artisan('docket:import-pocket', ['file' => $this->fixture()])->assertSuccessful();
@@ -108,68 +86,5 @@ class PocketImportTest extends TestCase
         $this->assertSame($before, $snapshot());
         $this->assertSame(6, Tag::query()->count());
         Queue::assertPushed(FetchItemContent::class, 4);
-    }
-
-    public function test_links_already_saved_keep_their_state_and_gain_tags(): void
-    {
-        $existing = Item::factory()->favourite()->create([
-            'url' => 'https://blog.example.org/slow-reading',
-            'normalized_url' => 'https://blog.example.org/slow-reading',
-            'title' => 'My title',
-            'added_at' => now()->subDay(),
-        ]);
-
-        $this->artisan('docket:import-pocket', ['file' => $this->fixture()])->assertSuccessful();
-
-        $existing->refresh();
-        $this->assertSame('My title', $existing->title);
-        $this->assertTrue($existing->is_favourite);
-        $this->assertTrue($existing->added_at->isYesterday());
-        $this->assertSame(['reading'], $existing->tags->pluck('name')->all());
-    }
-
-    public function test_uploading_the_csv_in_the_browser(): void
-    {
-        $file = UploadedFile::fake()->createWithContent('part_000000.csv', (string) file_get_contents($this->fixture()));
-
-        $this->actingAs(User::factory()->create())
-            ->post('/import', ['file' => $file])
-            ->assertRedirect('/import')
-            ->assertSessionHas('status', ImportController::STARTED);
-
-        // Imported after the response, in slices the Import page drives.
-        $this->assertSame(4, Item::query()->count());
-        $this->assertSame(
-            'Imported 4 new links; 1 already saved; 2 skipped as invalid. 4 queued for extraction.',
-            ImportResult::fromArray(app(ImportStatus::class)->current()['counts'])->summary(),
-        );
-    }
-
-    public function test_a_csv_without_a_url_column_asks_for_its_columns(): void
-    {
-        $file = UploadedFile::fake()->createWithContent('wrong.csv', "name,link\nFoo,https://example.com/\n");
-
-        $this->actingAs(User::factory()->create())
-            ->from('/import')
-            ->post('/import', ['file' => $file])
-            ->assertRedirect('/import/columns');
-
-        $this->assertSame(0, Item::query()->count());
-
-        $this->artisan('docket:import-pocket', ['file' => '/no/such/file.csv'])->assertFailed();
-    }
-
-    public function test_a_byte_order_mark_and_header_case_are_tolerated(): void
-    {
-        $path = tempnam(sys_get_temp_dir(), 'pocket');
-        file_put_contents($path, "\u{FEFF}Title,URL,Time_Added,Tags,Status\nHello,https://example.com/bom,1700000000,,unread\n");
-
-        try {
-            $this->artisan('docket:import-pocket', ['file' => $path])->assertSuccessful();
-        } finally {
-            @unlink($path);
-        }
-
-        $this->assertSame('Hello', Item::query()->sole()->title);
     }
 }

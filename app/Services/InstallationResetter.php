@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Item;
 use App\Models\Setting;
 use App\Services\Export\Exports;
+use App\Services\Export\PdfExports;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -22,7 +23,7 @@ class InstallationResetter
         DB::transaction(function (): void {
             $this->deleteLibraryRows();
             $this->resetSequences(['items', 'tags', 'reading_lists', 'saved_views', 'email_captures', 'feeds', 'rules']);
-            Setting::query()->whereIn('key', [Exports::KEY, ImportStatus::KEY, 'system.feeds.day'])->delete();
+            Setting::query()->whereIn('key', [Exports::KEY, PdfExports::KEY, ImportStatus::KEY, 'system.feeds.day'])->delete();
         });
 
         $this->deleteWorkingFiles();

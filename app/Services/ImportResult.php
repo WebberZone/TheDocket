@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Enums\Feature;
+
 final class ImportResult
 {
     public int $created = 0;
@@ -36,17 +38,14 @@ final class ImportResult
     /** Highlights beyond what one article holds. */
     public int $highlightsCapped = 0;
 
-    /** Files of a backup that were damaged, unexpected or over the limit. */
-    public int $filesLeft = 0;
-
     /** Feeds of a backup left out because of a limit. */
     public int $feedsSkipped = 0;
 
     /** Entries of a Docket export too large to read. */
     public int $oversized = 0;
 
-    /** Feeds of a backup left out because this Docket does not offer them. */
-    public int $feedsUnavailable = 0;
+    /** @var array<string, int> entries of a backup left out, by the feature this Docket does not offer */
+    public array $unavailable = [];
 
     /** Restored links whose pictures are queued for download. */
     public int $imagesQueued = 0;
@@ -60,10 +59,8 @@ final class ImportResult
         'highlightsLimited' => 'Highlights not imported because of this library\'s limit: %d.',
         'highlightsInvalid' => 'Highlights not imported because their link was invalid: %d.',
         'highlightsCapped' => 'Highlights not imported because an article holds at most 1,000: %d.',
-        'filesLeft' => 'Saved files not restored (damaged, unexpected or over the limit): %d.',
         'feedsSkipped' => 'Feeds not added because of a limit: %d.',
         'oversized' => 'Entries too large to restore, left out: %d.',
-        'feedsUnavailable' => 'Feeds not restored: %d. Feeds need a self-hosted Docket.',
         'imagesQueued' => 'Links with pictures or PDFs queued for download: %d.',
     ];
 
@@ -76,6 +73,10 @@ final class ImportResult
 
         foreach (['created', 'existing', 'invalid', 'queued', 'limited', ...array_keys(self::LEFT_BEHIND)] as $count) {
             $result->{$count} = (int) ($counts[$count] ?? 0);
+        }
+
+        foreach (Feature::cases() as $feature) {
+            $result->leaveOut($feature, (int) ($counts['unavailable:'.$feature->value] ?? 0));
         }
 
         return $result;
@@ -97,6 +98,10 @@ final class ImportResult
             if ($this->{$count} > 0) {
                 $counts[$count] = $this->{$count};
             }
+        }
+
+        foreach ($this->unavailable as $feature => $count) {
+            $counts['unavailable:'.$feature] = $count;
         }
 
         return $counts;
@@ -124,6 +129,29 @@ final class ImportResult
             }
         }
 
+        if ($this->unavailable !== []) {
+            $skipped = [];
+
+            foreach ($this->unavailable as $feature => $count) {
+                $skipped[] = Feature::from($feature)->label().' ('.$count.')';
+            }
+
+            $summary .= ' Not restored, as this Docket does not offer them: '.implode(', ', $skipped).'.';
+        }
+
         return $summary;
+    }
+
+    /**
+     * Count entries of a backup left out because this Docket does not offer
+     * their feature.
+     *
+     * @since 0.23.0
+     */
+    public function leaveOut(Feature $feature, int $count = 1): void
+    {
+        if ($count > 0) {
+            $this->unavailable[$feature->value] = ($this->unavailable[$feature->value] ?? 0) + $count;
+        }
     }
 }

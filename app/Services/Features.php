@@ -38,14 +38,19 @@ class Features
     }
 
     /**
-     * Whether this install can offer the feature at all.
+     * Whether this install can offer the feature at all. A hosted Docket
+     * offers only what the operator lists in docket.hosted_features, read on
+     * every call so an add-on can change it at runtime.
      *
      * @since 0.23.0
      */
     public function available(Feature $feature): bool
     {
+        if (config('docket.hosted') && ! in_array($feature->value, (array) config('docket.hosted_features'), true)) {
+            return false;
+        }
+
         return match ($feature) {
-            Feature::Feeds => ! config('docket.hosted'),
             Feature::EmailCapture => app(EmailInbox::class)->available(),
             Feature::Epub => EpubBuilder::supported(),
             default => true,

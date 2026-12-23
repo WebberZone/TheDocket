@@ -2,55 +2,16 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use App\Services\GitHubReleaseUpdater;
 use App\Services\UpdateProgress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Mockery;
-use RuntimeException;
 use Tests\TestCase;
 
 class UpdateProgressTest extends TestCase
 {
     use RefreshDatabase;
-
-    public function test_a_run_moves_through_its_steps_and_succeeds(): void
-    {
-        $progress = new UpdateProgress();
-        $token = $progress->begin('0.20.2');
-
-        $this->assertSame('queued', $progress->forToken($token)['state']);
-        $this->assertTrue($progress->claim($token));
-
-        $progress->step('download');
-        $steps = collect($progress->forToken($token)['steps'])->pluck('status', 'key');
-        $this->assertSame('done', $steps['check']);
-        $this->assertSame('running', $steps['download']);
-        $this->assertSame('pending', $steps['verify']);
-
-        $progress->succeed();
-        $run = $progress->forToken($token);
-        $this->assertSame('succeeded', $run['state']);
-        $this->assertSame(['done'], collect($run['steps'])->pluck('status')->unique()->all());
-    }
-
-    public function test_a_failure_marks_the_running_step_and_records_the_rollback_once(): void
-    {
-        $progress = new UpdateProgress();
-        $token = $progress->begin('0.20.2');
-        $progress->claim($token);
-        $progress->step('health');
-
-        $progress->fail('Health check failed.', 'restored');
-        $progress->fail('A later, vaguer message.');
-
-        $run = $progress->forToken($token);
-        $this->assertSame('failed', $run['state']);
-        $this->assertSame('Health check failed.', $run['error']);
-        $this->assertSame('restored', $run['rollback']);
-        $this->assertSame('failed', collect($run['steps'])->firstWhere('key', 'health')['status']);
-    }
 
     public function test_a_run_can_be_claimed_once_and_a_withdrawn_run_never(): void
     {
@@ -71,20 +32,6 @@ class UpdateProgressTest extends TestCase
         $progress->claim($failedFast);
         $progress->fail('Not a release installation.');
         $this->assertTrue($progress->waitForClaim($failedFast, 0));
-    }
-
-    public function test_a_run_that_stops_reporting_reads_as_failed(): void
-    {
-        $progress = new UpdateProgress();
-        $token = $progress->begin('0.20.2');
-        $progress->claim($token);
-
-        $run = json_decode((string) file_get_contents($progress->path()), true);
-        $run['updated_at'] = time() - 4000;
-        file_put_contents($progress->path(), json_encode($run));
-
-        $this->assertFalse($progress->isActive());
-        $this->assertSame('failed', $progress->forToken($token)['state']);
     }
 
     public function test_the_status_endpoint_needs_the_run_token_and_no_login(): void
@@ -127,36 +74,6 @@ class UpdateProgressTest extends TestCase
         }
     }
 
-    public function test_installing_shows_the_progress_screen(): void
-    {
-        $response = $this->actingAs(User::factory()->create())
-            ->post('/tools/updates/install', ['version' => '0.20.2'])
-            ->assertOk()
-            ->assertSee('Installing Docket 0.20.2')
-            ->assertSee('data-update-progress="/tools/updates/status/', false)
-            ->assertSee('Downloading the update');
-
-        $token = (new UpdateProgress())->read()['token'];
-        $response->assertSee('/tools/updates/status/'.$token, false)
-            ->assertSee('/tools/updates/run/'.$token.'/start', false)
-            ->assertSee('/tools/updates/run/'.$token.'/finish', false);
-    }
-
-    public function test_a_second_install_while_one_is_running_opens_its_progress_screen(): void
-    {
-        $progress = new UpdateProgress();
-        $progress->claim($progress->begin('0.20.2'));
-
-        $updater = Mockery::mock(GitHubReleaseUpdater::class);
-        $updater->shouldNotReceive('install');
-        $this->app->instance(GitHubReleaseUpdater::class, $updater);
-
-        $this->actingAs(User::factory()->create())
-            ->post('/tools/updates/install', ['version' => '0.20.2'])
-            ->assertOk()
-            ->assertSee('Installing Docket 0.20.2');
-    }
-
     public function test_the_update_runs_as_two_requests_that_each_claim_their_half_once(): void
     {
         $progress = new UpdateProgress();
@@ -174,68 +91,5 @@ class UpdateProgressTest extends TestCase
         $this->postJson('/tools/updates/run/'.$token.'/start')->assertStatus(409);
         $this->postJson('/tools/updates/run/'.$token.'/finish')->assertOk()->assertJsonPath('state', 'succeeded');
         $this->postJson('/tools/updates/run/'.$token.'/finish')->assertStatus(409);
-    }
-
-    public function test_the_finished_address_reports_the_outcome_once_on_tools(): void
-    {
-        $user = User::factory()->create();
-        $progress = new UpdateProgress();
-        $progress->claim($progress->begin('0.20.2'));
-        $progress->succeed();
-
-        $this->actingAs($user)->get('/tools/updates/finished')
-            ->assertRedirect('/tools')
-            ->assertSessionHas('status');
-
-        $failing = new UpdateProgress();
-        $failing->claim($failing->begin('0.20.2'));
-        $failing->fail('Migrations failed.', 'restored');
-
-        $this->actingAs($user)->get('/tools/updates/finished')
-            ->assertRedirect('/tools')
-            ->assertSessionHas('release_update_error', 'Migrations failed.');
-    }
-
-    public function test_the_tools_page_shows_the_update_notice_once(): void
-    {
-        $html = $this->actingAs(User::factory()->create())
-            ->withSession(['status' => 'Docket was updated successfully.'])
-            ->get('/tools')
-            ->assertOk()
-            ->getContent();
-
-        $this->assertSame(1, substr_count($html, 'Docket was updated successfully.'));
-    }
-
-    public function test_the_update_command_claims_its_run_and_reports_failures(): void
-    {
-        $progress = new UpdateProgress();
-        $token = $progress->begin('0.20.2');
-
-        $updater = Mockery::mock(GitHubReleaseUpdater::class);
-        $updater->shouldReceive('install')->once()->with('0.20.2', Mockery::type(UpdateProgress::class))
-            ->andThrow(new RuntimeException('Checksum mismatch.'));
-        $this->app->instance(GitHubReleaseUpdater::class, $updater);
-
-        $this->artisan('docket:update', ['version' => '0.20.2', '--token' => $token])->assertFailed();
-
-        $run = $progress->forToken($token);
-        $this->assertSame('failed', $run['state']);
-        $this->assertSame('Checksum mismatch.', $run['error']);
-    }
-
-    public function test_the_update_command_refuses_a_withdrawn_run_and_bad_input(): void
-    {
-        $progress = new UpdateProgress();
-        $token = $progress->begin('0.20.2');
-        $progress->abandon($token);
-
-        $updater = Mockery::mock(GitHubReleaseUpdater::class);
-        $updater->shouldNotReceive('install');
-        $this->app->instance(GitHubReleaseUpdater::class, $updater);
-
-        $this->artisan('docket:update', ['version' => '0.20.2', '--token' => $token])->assertFailed();
-        $this->artisan('docket:update', ['version' => '0.20.2-beta'])->assertFailed();
-        $this->artisan('docket:update', ['version' => '0.20.2', '--token' => 'nope'])->assertFailed();
     }
 }

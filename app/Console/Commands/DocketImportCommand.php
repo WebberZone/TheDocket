@@ -81,7 +81,7 @@ class DocketImportCommand extends Command
 
         // Returns an offset when the last step has to be tried again.
         do {
-            $offset = app(Restorer::class)->run($folder, $backup ? $file : null, $offset, $result);
+            $offset = app(Restorer::class)->run($folder, $offset, $result);
         } while ($offset !== null);
     }
 }

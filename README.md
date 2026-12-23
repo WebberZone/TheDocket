@@ -113,10 +113,11 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   and Omnivore's highlights and notes come too.
 - **Export**: **Links only** is a zip of your links and settings (tags, lists,
   reminders, rules, saved views, feeds and preferences). **Full library** adds
-  article text, highlights and notes, AI text and uploaded PDFs; it is built in
-  the background and kept for a day. Neither holds pictures, screenshots or page
-  copies (off-site backups do), passwords, keys, tokens or share links. A restore
-  downloads article pictures again. `php artisan docket:export [--links] <path>`
+  article text (PDF text included), highlights and notes and AI text; it is
+  built in the background and kept for a day. Neither holds files (pictures,
+  screenshots, page copies or PDFs; off-site backups do), passwords, keys,
+  tokens or share links. A restore downloads article pictures and linked PDFs
+  again. The Media library downloads every PDF kept as one zip. `php artisan docket:export [--links] <path>`
   does the same from the command line. CSV, Markdown highlights and OPML are
   there too.
 

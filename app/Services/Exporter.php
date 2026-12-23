@@ -11,7 +11,6 @@ use App\Models\SavedView;
 use App\Models\Tag;
 use App\Services\Export\Preferences;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\LazyCollection;
 
 /**
@@ -169,19 +168,6 @@ class Exporter
     }
 
     /**
-     * The files an export carries for an item: only an uploaded PDF, which
-     * cannot be downloaded again.
-     *
-     * @since 0.23.0
-     *
-     * @return list<string>
-     */
-    public function files(Item $item): array
-    {
-        return $item->pdf_bytes > 0 && $item->hasNoPage() && Storage::disk(Item::disk())->exists(Pdfs::path($item)) ? ['document.pdf'] : [];
-    }
-
-    /**
      * @return array<string, mixed>
      */
     public function itemToArray(Item $item): array
@@ -227,7 +213,7 @@ class Exporter
             'last_read_at' => $date($item->last_read_at),
             'fetched_at' => $date($item->fetched_at),
             'remind_on' => $item->remind_on?->toDateString(),
-            // A linked PDF's file is not packed: the restore fetches it again.
+            // Exports pack no files: a restore fetches a linked PDF again.
             'pdf_linked' => ! $placeholder && $item->pdf_bytes > 0,
             'pdf_hash' => $item->pdf_hash,
             'text_from_pdf' => $item->pdf_text_hash !== null && $item->pdf_text_hash === $item->pdf_hash,

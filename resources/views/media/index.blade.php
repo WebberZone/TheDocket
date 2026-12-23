@@ -21,7 +21,7 @@
 
     <x-slot name="header">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <x-page-header :area="\App\Enums\Area::Media" :title="__('Media library')" :description="__('Browse and manage images saved with your articles.')" />
+            <x-page-header :area="\App\Enums\Area::Media" :title="__('Media library')" :description="__('Browse and manage the images and PDFs saved with your articles.')" />
             <a href="{{ route('items.index') }}" class="text-sm font-medium text-teal-800 underline underline-offset-2">{{ __('Back to your reading list') }}</a>
         </div>
     </x-slot>
@@ -47,6 +47,8 @@
             </section>
 
             @include('media.optimisation')
+
+            @include('media.pdfs')
 
             <section aria-label="{{ __('Filter media') }}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                 <form method="get" action="{{ route('media.index') }}" class="flex flex-col gap-4">

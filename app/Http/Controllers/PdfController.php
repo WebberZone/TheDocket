@@ -26,7 +26,8 @@ class PdfController extends Controller
 {
     /**
      * An uploaded file has no web address, so it gets a reserved one made
-     * from its contents; the same file twice is the same item.
+     * from its contents; the same file twice is the same item, and attaches
+     * itself to one restored from an export without it.
      *
      * @since 0.22.0
      */
@@ -43,9 +44,19 @@ class PdfController extends Controller
         $url = 'https://'.Item::PDF_HOST.'/'.hash('sha256', $contents);
         $find = fn (): ?Item => Item::withTrashed()->where('normalized_url', $url)->first();
 
+        $attached = false;
+
         try {
-            $item = $usage->exclusively(function () use ($usage, $pdfs, $file, $url, $contents, $find): Item {
+            $item = $usage->exclusively(function () use ($usage, $pdfs, $file, $url, $contents, $find, &$attached): Item {
                 if (($existing = $find()) !== null) {
+                    if ($existing->isMissingPdf()) {
+                        if (! $pdfs->store($existing, $contents)) {
+                            throw new UsageLimitReached('The file was not attached: there is not enough storage left for this PDF.');
+                        }
+
+                        $attached = true;
+                    }
+
                     return $existing;
                 }
 
@@ -84,7 +95,11 @@ class PdfController extends Controller
             $item->restore();
             $item->unarchive();
 
-            return redirect()->route('items.show', $item)->with('status', 'You had already saved that PDF.');
+            if ($attached) {
+                app(PdfText::class)->dispatch($item);
+            }
+
+            return redirect()->route('items.show', $item)->with('status', $attached ? 'PDF attached to your saved item.' : 'You had already saved that PDF.');
         }
 
         $rules->apply($item);

@@ -346,6 +346,17 @@ class Item extends Model
         return $this->isEmailArticle() || parse_url((string) $this->url, PHP_URL_HOST) === self::PDF_HOST;
     }
 
+    /**
+     * An uploaded PDF restored from an export, which carries no files. Needs
+     * the whole model: list queries leave pdf_bytes out.
+     *
+     * @since 0.23.0
+     */
+    public function isMissingPdf(): bool
+    {
+        return $this->hasNoPage() && ! $this->isEmailArticle() && (int) $this->pdf_bytes === 0;
+    }
+
     public function isArchived(): bool
     {
         return $this->status === ItemStatus::Archived;

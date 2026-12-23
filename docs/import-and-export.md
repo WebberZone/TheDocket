@@ -13,7 +13,7 @@ Open **Import & export**. Restoring and importing only add. Nothing is overwritt
 
 | Choose | You get | It holds |
 | --- | --- | --- |
-| **Full library** | A zip file | Your links and settings, plus article text, highlights, AI summaries and suggested tags, and the PDFs you uploaded. |
+| **Full library** | A zip file | Your links and settings, plus article text (PDF text included), highlights, AI summaries and suggested tags. |
 | **Links only** | A zip file | Your links and settings. No article text, highlights or PDFs. Emails and uploaded PDFs are left out. |
 | **CSV** | A CSV file | Title, address, date added, tags and Inbox or archive status, in Pocket's layout, exactly as stored. No favorites or lists. Emails and uploaded PDFs are left out. |
 | **Spreadsheet CSV** | A CSV file | The same, made safe to open in a spreadsheet. |
@@ -22,7 +22,7 @@ Open **Import & export**. Restoring and importing only add. Nothing is overwritt
 
 The two Docket zips share one layout. `links.json` holds your links with their tags, lists, favorites, archive state, reminders and dates. `settings.json` holds your preferences, feature switches, rules, saved views, followed feeds, and your lists and tags, empty ones included.
 
-Neither zip holds pictures: article images, preview images, thumbnails, screenshots and page copies are left out. A PDF saved from a link is left out too, as it can be downloaded again. [Off-site backups](/docs/backups-and-scheduler/) include all of these.
+Neither zip holds files: article images, preview images, thumbnails, screenshots, page copies and PDFs are left out. To save your PDFs, use **Download PDFs** in the [Media library](/docs/media-library/). [Off-site backups](/docs/backups-and-scheduler/) include all of these files.
 
 For **Full library**, keep the page open until it finishes, then choose **Download your export**. The file is kept for a day.
 
@@ -33,9 +33,11 @@ Every export leaves out links in the Trash, your Kindle address, your account an
 1. Under **Restore**, choose your Docket zip.
 2. Choose **Restore**.
 
-A link you already have is not duplicated. Restoring fills gaps: missing tags, lists, highlights, article text and PDFs. A link in your Trash stays there. A full library brings its article text with it, so pages that have gone still read. Links only are fetched again.
+A link you already have is not duplicated. Restoring fills gaps: missing tags, lists, highlights and article text. A link in your Trash stays there. A full library brings its article text with it, so pages that have gone still read. Links only are fetched again.
 
-Pictures are downloaded again afterward, from the addresses they first came from, and count towards your storage. They come back gradually: by default one article every 10 seconds, set by **Import spacing (seconds)** under **Settings → Fetching & images**. This needs the [scheduler](/docs/backups-and-scheduler/) or another queue worker. A picture that has gone stays missing, and the article still reads. Articles saved by an earlier version of Docket have no address for their inline images: open one and choose **Refresh article**. PDFs saved from links are downloaded again when **PDFs** is on. A restore never replaces the text already restored for one. If the file cannot be downloaded or has changed, the link keeps its text and shows why it has no PDF. Choosing **Refresh article** fetches what is at the address now, which can replace the text.
+Pictures are downloaded again afterward, from the addresses they first came from, and count towards your storage. They come back gradually: by default one article every 10 seconds, set by **Import spacing (seconds)** under **Settings → Fetching & images**. This needs the [scheduler](/docs/backups-and-scheduler/) or another queue worker. A picture that has gone stays missing, and the article still reads. Articles saved by an earlier version of Docket have no address for their inline images: open one and choose **Refresh article**. PDFs saved from links are downloaded again when **PDFs** is on. A restore never replaces the text already restored for one. An uploaded PDF keeps its text and details but says its file is missing; upload the same file again to attach it. If the file cannot be downloaded or has changed, the link keeps its text and shows why it has no PDF. Choosing **Refresh article** fetches what is at the address now, which can replace the text.
+
+A restore on a hosted Docket names any part it does not offer and leaves it out.
 
 Your preferences come back first, so reading times and feed limits follow them. A setting you have already changed stays as it is. An entry too large to read is left out and counted in the result.
 
@@ -50,7 +52,7 @@ php artisan docket:export /path/to/docket.zip
 php artisan docket:import /path/to/docket.zip
 ```
 
-`docket:export` writes the full library, or add `--links` for links only. Both leave out images, screenshots, page copies and PDFs saved from links; links only also leaves out emails and uploaded PDFs. It will not write over an existing file. `docket:import` reads a Docket export and the other formats below, apart from Pocket. For a Pocket ZIP or CSV, use `docket:import-pocket` instead. It is safe to run either again.
+`docket:export` writes the full library, or add `--links` for links only. Both leave out images, screenshots, page copies and PDFs; links only also leaves out emails and uploaded PDFs. It will not write over an existing file. `docket:import` reads a Docket export and the other formats below, apart from Pocket. For a Pocket ZIP or CSV, use `docket:import-pocket` instead. It is safe to run either again.
 
 An export holds your whole library. Keep it somewhere private. It is not a replacement for [backups](/docs/backups-and-scheduler/), which include your account and settings.
 

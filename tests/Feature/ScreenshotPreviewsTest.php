@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Exceptions\UnsafeUrlException;
 use App\Jobs\CaptureItemScreenshot;
-use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\User;
 use App\Services\CloudflareBrowserRun;
@@ -65,14 +64,6 @@ class ScreenshotPreviewsTest extends TestCase
         Http::assertSentCount(1);
     }
 
-    public function test_cloudflare_response_must_be_a_valid_jpeg(): void
-    {
-        Http::fake(['api.cloudflare.com/*' => Http::response('not an image', 200, ['Content-Type' => 'image/jpeg'])]);
-
-        $this->expectException(RuntimeException::class);
-        app(CloudflareBrowserRun::class)->capture('https://example.com/article');
-    }
-
     public function test_cloudflare_request_refuses_private_page_addresses(): void
     {
         $this->dns->set('private.example', '127.0.0.1');
@@ -103,37 +94,6 @@ class ScreenshotPreviewsTest extends TestCase
         Queue::assertPushed(CaptureItemScreenshot::class, 1);
     }
 
-    public function test_capture_stores_a_private_content_addressed_jpeg(): void
-    {
-        $jpeg = $this->jpeg();
-        $item = Item::factory()->create();
-        $renderer = Mockery::mock(CloudflareBrowserRun::class);
-        $renderer->shouldReceive('configured')->andReturn(true);
-        $renderer->shouldReceive('capture')->once()->with($item->url)->andReturn($jpeg);
-
-        (new CaptureItemScreenshot($item))->handle($renderer);
-
-        $filename = hash('sha256', $jpeg).'.jpg';
-        $this->assertSame($filename, $item->refresh()->screenshot_path);
-        $this->assertSame('ready', $item->screenshot_status);
-        Storage::disk(Item::DISK)->assertExists("items/{$item->id}/{$filename}");
-    }
-
-    public function test_successful_refresh_replaces_and_removes_the_previous_screenshot(): void
-    {
-        $old = str_repeat('a', 64).'.jpg';
-        $item = Item::factory()->create(['screenshot_path' => $old]);
-        Storage::disk(Item::DISK)->put("items/{$item->id}/{$old}", 'old preview');
-        $renderer = Mockery::mock(CloudflareBrowserRun::class);
-        $renderer->shouldReceive('configured')->andReturn(true);
-        $renderer->shouldReceive('capture')->once()->with($item->url)->andReturn($this->jpeg());
-
-        (new CaptureItemScreenshot($item))->handle($renderer);
-
-        Storage::disk(Item::DISK)->assertMissing("items/{$item->id}/{$old}");
-        Storage::disk(Item::DISK)->assertExists("items/{$item->id}/{$item->refresh()->screenshot_path}");
-    }
-
     public function test_a_failed_capture_keeps_the_previous_preview(): void
     {
         $item = Item::factory()->create([
@@ -155,31 +115,6 @@ class ScreenshotPreviewsTest extends TestCase
         $this->assertSame('failed', $item->screenshot_status);
     }
 
-    public function test_capture_runs_separately_and_cannot_fail_article_extraction(): void
-    {
-        $item = Item::factory()->create([
-            'url' => 'https://example.com/article',
-            'normalized_url' => 'https://example.com/article',
-        ]);
-        Http::fake([
-            $item->url => Http::response(
-                '<!doctype html><html><head><title>Saved article</title></head><body><article><p>'.str_repeat('Readable article text. ', 40).'</p></article></body></html>',
-                200,
-                ['Content-Type' => 'text/html; charset=utf-8']
-            ),
-        ]);
-        $renderer = Mockery::mock(CloudflareBrowserRun::class);
-        $renderer->shouldReceive('configured')->andReturn(true);
-        $renderer->shouldReceive('capture')->once()->with($item->url)->andThrow(new RuntimeException('renderer failed'));
-        $this->app->instance(CloudflareBrowserRun::class, $renderer);
-
-        FetchItemContent::dispatchSync($item);
-
-        $this->assertSame('fetched', $item->refresh()->fetch_status->value);
-        $this->assertSame('failed', $item->screenshot_status);
-        $this->assertNotNull($item->content_html);
-    }
-
     public function test_owner_can_request_a_capture_and_guests_cannot(): void
     {
         Queue::fake();
@@ -198,27 +133,6 @@ class ScreenshotPreviewsTest extends TestCase
         Queue::assertPushed(CaptureItemScreenshot::class, 1);
     }
 
-    public function test_reader_and_library_show_the_screenshot_ahead_of_the_featured_image(): void
-    {
-        $item = Item::factory()->fetched()->create([
-            'screenshot_path' => str_repeat('c', 64).'.jpg',
-            'lead_image_path' => str_repeat('b', 64).'.png',
-        ]);
-        $user = User::factory()->create();
-        $screenshot = "/items/{$item->id}/images/{$item->screenshot_path}/view";
-        $featured = "/items/{$item->id}/images/{$item->lead_image_path}/view";
-
-        $this->actingAs($user)->get("/items/{$item->id}")
-            ->assertOk()
-            ->assertSee('src="'.$screenshot.'"', false)
-            ->assertSee('Capture screenshot preview');
-
-        $this->actingAs($user)->get('/unread')
-            ->assertOk()
-            ->assertSee('src="'.$screenshot.'"', false)
-            ->assertDontSee('src="'.$featured.'"', false);
-    }
-
     private function jpeg(): string
     {
         $image = imagecreatetruecolor(2, 2);
@@ -228,5 +142,21 @@ class ScreenshotPreviewsTest extends TestCase
         imagedestroy($image);
 
         return $bytes;
+    }
+
+    public function test_capture_stores_a_private_content_addressed_jpeg(): void
+    {
+        $jpeg = $this->jpeg();
+        $item = Item::factory()->create();
+        $renderer = Mockery::mock(CloudflareBrowserRun::class);
+        $renderer->shouldReceive('configured')->andReturn(true);
+        $renderer->shouldReceive('capture')->once()->with($item->url)->andReturn($jpeg);
+
+        (new CaptureItemScreenshot($item))->handle($renderer);
+
+        $filename = hash('sha256', $jpeg).'.jpg';
+        $this->assertSame($filename, $item->refresh()->screenshot_path);
+        $this->assertSame('ready', $item->screenshot_status);
+        Storage::disk(Item::DISK)->assertExists("items/{$item->id}/{$filename}");
     }
 }

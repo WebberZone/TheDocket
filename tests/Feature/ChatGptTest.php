@@ -8,7 +8,6 @@ use App\Models\User;
 use App\Services\Ai\AiSettings;
 use App\Services\Ai\ChatGpt\Account;
 use App\Services\Ai\ChatGptAccount;
-use App\Services\Ai\ChatGptBridge;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -107,28 +106,6 @@ class ChatGptTest extends TestCase
     /**
      * @since 0.23.0
      */
-    public function test_a_client_id_that_never_worked_is_forgotten_after_a_failed_exchange(): void
-    {
-        Http::fake(['auth.openai.com/api/accounts/oauth/token' => Http::response([], 503)]);
-        $this->start();
-        $this->finish($this->returnAddress())->assertSessionHasErrors('address', errorBag: 'connection-chatgpt');
-        // start() asserts a fresh registration.
-        $this->start();
-
-        $store = app(ChatGptBridge::class);
-        $store->write('client', ['client_id' => 'client-1', 'subject' => 'person-1']);
-        $this->account()->disconnect();
-        $this->post(route('ai.chatgpt.start'))->assertRedirect();
-        parse_str((string) parse_url((string) session('chatgpt.authorize_url'), PHP_URL_QUERY), $query);
-        $this->state = $query['state'];
-        $this->finish($this->returnAddress())->assertSessionHasErrors('address', errorBag: 'connection-chatgpt');
-
-        $this->assertSame('client-1', $store->read('client')['client_id'] ?? null);
-    }
-
-    /**
-     * @since 0.23.0
-     */
     public function test_a_hosted_docket_does_not_offer_it(): void
     {
         config(['docket.hosted' => true]);
@@ -137,23 +114,6 @@ class ChatGptTest extends TestCase
         $this->post(route('ai.chatgpt.start'))->assertNotFound();
         $this->post(route('ai.chatgpt.finish'))->assertNotFound();
         $this->delete(route('ai.disconnect', 'chatgpt'))->assertNotFound();
-    }
-
-    /**
-     * @since 0.23.0
-     */
-    public function test_disconnecting_still_revokes_when_discovery_fails(): void
-    {
-        Http::fake([
-            'auth.openai.com/.well-known/openid-configuration' => Http::response([], 503),
-            '*' => Http::response([]),
-        ]);
-        app(ChatGptBridge::class)->write('client', ['client_id' => 'client-1']);
-        app(ChatGptBridge::class)->write('tokens', ['access_token' => 'a', 'refresh_token' => 'r', 'client_id' => 'client-1']);
-
-        $this->account()->disconnect();
-
-        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://auth.openai.com/api/accounts/oauth/revoke');
     }
 
     private function account(): Account

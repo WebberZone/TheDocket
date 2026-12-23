@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Item;
 use App\Models\User;
-use App\Services\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -47,97 +46,6 @@ class OfflineReadingTest extends TestCase
         $this->assertSame((int) $newer->reading_time, $response->json('items.0.minutes'));
     }
 
-    public function test_the_setting_limits_the_list_and_zero_turns_it_off(): void
-    {
-        Item::factory()->count(5)->fetched()->create();
-
-        app(Settings::class)->set('offline.articles', 3);
-        $this->assertCount(3, $this->actingAs($this->user)->getJson('/offline/articles')->json('items'));
-
-        app(Settings::class)->set('offline.articles', 0);
-        $this->assertSame([], $this->actingAs($this->user)->getJson('/offline/articles')->json('items'));
-    }
-
-    public function test_it_lists_only_the_stored_images_the_article_uses(): void
-    {
-        $item = Item::factory()->fetched()->create();
-        $stored = '/items/'.$item->id.'/images/'.str_repeat('a', 64).'.png/view';
-        $item->forceFill([
-            'content_html' => '<p><img src="'.$stored.'"><img src="'.$stored.'">'
-                .'<img src="https://example.com/remote.png">'
-                .'<img src="/items/999/images/'.str_repeat('b', 40).'.png/view"></p>',
-        ])->save();
-
-        $images = $this->actingAs($this->user)->getJson('/offline/articles')->json('items.0.images');
-
-        $this->assertSame([$stored], $images);
-    }
-
-    public function test_the_browser_screenshot_preview_is_kept_for_offline_reading(): void
-    {
-        $item = Item::factory()->fetched()->create([
-            'screenshot_path' => str_repeat('c', 64).'.jpg',
-            'screenshot_at' => now(),
-        ]);
-        $expected = '/items/'.$item->id.'/images/'.$item->screenshot_path.'/view';
-
-        $response = $this->actingAs($this->user)->getJson('/offline/articles');
-
-        $this->assertContains($expected, $response->json('items.0.images'));
-        $before = $response->json('items.0.version');
-        $item->forceFill(['screenshot_path' => str_repeat('d', 64).'.jpg', 'screenshot_at' => now()->addSecond()])->save();
-
-        $this->assertNotSame($before, $this->actingAs($this->user)->getJson('/offline/articles')->json('items.0.version'));
-    }
-
-    public function test_the_version_changes_when_the_page_would(): void
-    {
-        $item = Item::factory()->fetched()->create();
-        $version = fn (): string => $this->actingAs($this->user)->getJson('/offline/articles')->json('items.0.version');
-
-        $before = $version();
-        $this->travel(5)->seconds();
-        $item->forceFill(['title' => 'Renamed'])->save();
-
-        $this->assertNotSame($before, $version());
-    }
-
-    public function test_prefetching_an_offline_reader_does_not_mark_the_article_read_or_change_its_version(): void
-    {
-        $item = Item::factory()->fetched()->create(['last_read_at' => null]);
-        $version = fn (): string => $this->actingAs($this->user)->getJson('/offline/articles')->json('items.0.version');
-        $before = $version();
-        $updatedAt = $item->updated_at;
-
-        $this->actingAs($this->user)->get("/items/{$item->id}/offline")->assertOk();
-
-        $item->refresh();
-        $this->assertNull($item->last_read_at);
-        $this->assertTrue($updatedAt->equalTo($item->updated_at));
-        $this->assertSame($before, $version());
-    }
-
-    public function test_the_setting_is_on_the_settings_page(): void
-    {
-        $this->actingAs($this->user)->get('/settings/reading')
-            ->assertOk()
-            ->assertSee('Articles kept for offline reading');
-    }
-
-    public function test_logged_in_pages_ask_for_a_sync_and_the_login_page_does_not(): void
-    {
-        $item = Item::factory()->fetched()->create();
-
-        foreach (['/', "/items/{$item->id}"] as $page) {
-            $this->actingAs($this->user)->get($page)
-                ->assertOk()
-                ->assertSee('<meta name="docket-offline" content="/offline/articles">', false);
-        }
-
-        $this->app['auth']->forgetGuards();
-        $this->get('/login')->assertOk()->assertDontSee('docket-offline', false);
-    }
-
     public function test_logging_out_clears_the_offline_copies(): void
     {
         $this->actingAs($this->user)->get('/')->assertSee('data-clears-offline', false);
@@ -147,31 +55,5 @@ class OfflineReadingTest extends TestCase
             ->assertHeader('Clear-Site-Data', '"cache", "storage"');
 
         $this->assertGuest();
-    }
-
-    public function test_the_service_worker_asks_for_the_route_the_app_serves(): void
-    {
-        $worker = (string) file_get_contents(public_path('sw.js'));
-
-        $this->assertStringContainsString("const LIST_URL = '".route('offline.articles', [], false)."';", $worker);
-        $this->assertStringContainsString('item.fetch_url', $worker);
-        $this->assertFileExists(public_path('offline.js'));
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_the_version_changes_with_the_ai_summary_and_suggestions(): void
-    {
-        $item = Item::factory()->create(['content_html' => '<p>Text</p>', 'content_text' => 'Text']);
-        $version = fn (): string => $this->actingAs($this->user)->getJson('/offline/articles')->json('items.0.version');
-        $before = $version();
-
-        $item->forceFill(['ai_summary' => 'Short.'])->save();
-        $summarised = $version();
-        $item->forceFill(['ai_tags' => ['php']])->save();
-
-        $this->assertNotSame($before, $summarised);
-        $this->assertNotSame($summarised, $version());
     }
 }

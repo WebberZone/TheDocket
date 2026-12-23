@@ -9,7 +9,7 @@ Docket's **Tools → Danger zone: reset Docket** has two separate actions. Both 
 
 ![The Danger zone on the Tools page](images/reset-danger-zone.png)
 
-Make a [full library export](/docs/import-and-export/) first if you might want the library back. It leaves out images, screenshots, page copies and PDFs saved from links, and a **Links only** export also leaves out emails and uploaded PDFs. [Off-site backups](/docs/backups-and-scheduler/) keep those files.
+Make a [full library export](/docs/import-and-export/) first if you might want the library back. It leaves out images, screenshots, page copies and PDFs (save those with **Download PDFs** in the [Media library](/docs/media-library/)), and a **Links only** export also leaves out emails and uploaded PDFs. [Off-site backups](/docs/backups-and-scheduler/) keep those files.
 
 ## Reset content
 

@@ -194,7 +194,7 @@ class ImportPocketCsv implements ShouldQueue
                 }
 
                 $next = array_key_exists('restore', $file)
-                    ? app(Restorer::class)->run(dirname($disk->path($file['path'])), $file['restore'] === null ? null : $disk->path($file['restore']), $file['offset'], $result, $deadline, $fetchConnection)
+                    ? app(Restorer::class)->run(dirname($disk->path($file['path'])), $file['offset'], $result, $deadline, $fetchConnection)
                     : $importer->importRows($disk->path($file['path']), $file['offset'], $file['columns'], $result, $deadline, $fetchConnection);
 
                 if ($next !== null) {
@@ -276,7 +276,7 @@ class ImportPocketCsv implements ShouldQueue
      *
      * @param  array{path: string, offset: int, columns: array<string, int>, convert: array{source: string, format: string, options?: array<string, mixed>, attempts?: int}}  $file
      * @param  list<array<string, mixed>>  $remaining
-     * @return array{path: string, offset: int, columns: array<string, int>, restore?: string|null, zip?: string}|null null when there is nothing for this slice to do
+     * @return array{path: string, offset: int, columns: array<string, int>, restore?: bool, zip?: string}|null null when there is nothing for this slice to do
      */
     protected function convert(array $file, array $remaining, int $unpacked, ImportResult $result, PocketImporter $importer, ImportStatus $status): ?array
     {
@@ -341,14 +341,14 @@ class ImportPocketCsv implements ShouldQueue
     }
 
     /**
-     * Get Docket's own export ready to restore. A zip is kept, as its files
-     * are read from it link by link; a JSON file is done with.
+     * Get Docket's own export ready to restore. The upload is done with once
+     * its JSON has been split into rows.
      *
      * @since 0.23.0
      *
      * @param  array{path: string}  $file
      * @param  list<array<string, mixed>>  $remaining
-     * @return array{path: string, offset: int, columns: array<string, int>, restore: string|null, zip?: string}|null
+     * @return array{path: string, offset: int, columns: array<string, int>, restore: true}|null
      */
     private function prepareRestore(array $file, string $source, array $remaining, int $unpacked, ImportResult $result, ImportStatus $status): ?array
     {
@@ -370,9 +370,9 @@ class ImportPocketCsv implements ShouldQueue
             return null;
         }
 
-        $file = ['path' => $file['path'], 'offset' => 0, 'columns' => [], 'restore' => $zip] + ($zip === null ? [] : ['zip' => $zip]);
+        $file = ['path' => $file['path'], 'offset' => 0, 'columns' => [], 'restore' => true];
         $status->advance($this->sequence, ['file' => $file, 'remaining' => $remaining, 'unpacked' => $unpacked], $result);
-        $disk->delete($zip === null ? [$source] : [$folder.'/'.DocketZip::LINKS, $folder.'/'.DocketZip::SETTINGS]);
+        $disk->delete($zip === null ? [$source] : [$source, $folder.'/'.DocketZip::LINKS, $folder.'/'.DocketZip::SETTINGS]);
 
         return $file;
     }

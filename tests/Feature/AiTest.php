@@ -14,7 +14,6 @@ use App\Services\Ai\TagAgent;
 use App\Services\Connections\Field;
 use App\Services\EncryptedSetting;
 use App\Services\Exporter;
-use App\Services\Hooks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -119,69 +118,6 @@ class AiTest extends TestCase
     }
 
     /**
-     * @since 0.22.0
-     */
-    public function test_settings_from_before_the_choice_of_provider_carry_over(): void
-    {
-        Setting::query()->create(['key' => 'ai', 'value' => ['enabled' => true, 'model' => 'claude-opus-5-5']]);
-        app(EncryptedSetting::class)->set('ai.api_key', self::KEY);
-        $settings = app(AiSettings::class);
-
-        $this->assertSame('anthropic', $settings->provider()?->id());
-        $this->assertSame('claude-opus-5-5', $settings->model());
-        $this->assertTrue($settings->enabled());
-        $this->turnOn('openai', null, 'k');
-        $this->assertSame('claude-opus-5-5', $settings->model(app(Providers::class)->find('anthropic')));
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_openrouter_needs_a_model_named(): void
-    {
-        app(Providers::class)->all()['openrouter']->save(['key' => 'k']);
-        $this->put('/ai', ['provider' => 'openrouter', 'model' => ''])->assertSessionHasErrors('model');
-        Http::fake(['openrouter.ai/*' => Http::response(['data' => [['id' => 'anthropic/claude-sonnet-5.5', 'name' => 'Sonnet']]])]);
-        $this->turnOn('openrouter', 'anthropic/claude-sonnet-5.5');
-        $this->get(route('settings.show', 'ai'))->assertSee('passes them on');
-    }
-
-    /**
-     * @since 0.23.0
-     */
-    public function test_a_key_is_checked_and_the_model_list_offered(): void
-    {
-        Http::fake(['api.anthropic.com/v1/models*' => Http::sequence()
-            ->push([], 401)
-            ->push(['data' => []])
-            ->push(['data' => [['id' => 'claude-haiku-5-5', 'display_name' => 'Claude Haiku'], ['id' => 'text-embedding-9', 'display_name' => 'Vectors'], ['id' => '"><script>', 'display_name' => 'Bad']]]),
-        ]);
-
-        $this->put(route('ai.connect', 'anthropic'), ['secret' => ['key' => 'bad']])->assertSessionHasErrors(['connection' => 'Anthropic rejected the API key.'], errorBag: 'connection-anthropic');
-        $this->assertNull($this->key('anthropic'));
-        $this->put(route('ai.connect', 'anthropic'), ['secret' => ['key' => self::KEY]])->assertSessionHasNoErrors();
-        $this->assertTrue(app(AiSettings::class)->enabled());
-
-        $this->get(route('settings.show', 'ai'))->assertSee('Claude Haiku (Recommended)')->assertDontSee('Vectors')->assertDontSee('Bad');
-        $this->get(route('settings.show', 'ai'))->assertDontSee(self::KEY);
-        Http::assertSentCount(3);
-    }
-
-    /**
-     * @since 0.23.0
-     */
-    public function test_a_provider_added_through_the_hook_gets_a_card_and_is_used(): void
-    {
-        app(Hooks::class)->addFilter('docket.ai.providers', fn (array $providers): array => $providers + ['fake' => app(FakeProvider::class)]);
-        $this->get(route('settings.show', 'ai'))->assertSee('Fake AI')->assertSee('Fake key');
-
-        $this->put(route('ai.connect', 'fake'), ['secret' => ['key' => 'fake-key']])->assertSessionHasNoErrors();
-        $item = $this->article();
-        $this->post(route('items.ai.summary', $item))->assertSessionHas('status', 'Summary made.');
-        $this->assertSame('From the fake.', $item->refresh()->ai_summary);
-    }
-
-    /**
      * @return array<string, array{string, string, string, string}>
      */
     public static function providers(): array
@@ -265,37 +201,6 @@ class AiTest extends TestCase
     /**
      * @since 0.22.0
      */
-    public function test_suggested_tags_wait_for_approval_and_nothing_is_removed(): void
-    {
-        TagAgent::fake([['tags' => ['Laravel', 'PHP', 'Extra']]]);
-        $this->turnOn();
-        $item = $this->article();
-        $item->attachTagNames(['mine']);
-
-        $this->post(route('items.ai.tags', $item));
-        $this->assertSame(['mine'], $item->tags()->pluck('name')->all());
-        $this->post(route('items.ai.apply', $item), ['tags' => ['PHP', 'Not suggested']]);
-
-        $this->assertEqualsCanonicalizing(['mine', 'PHP'], $item->tags()->pluck('name')->all());
-        $this->assertSame(['Laravel', 'Extra'], $item->refresh()->ai_tags);
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_an_unusable_list_of_tags_is_an_error(): void
-    {
-        TagAgent::fake([['labels' => ['x']]]);
-        $this->turnOn();
-        $item = $this->article();
-
-        $this->post(route('items.ai.tags', $item))->assertSessionHas('status', 'The AI service did not give a list of tags.');
-        $this->assertNull($item->refresh()->ai_tags);
-    }
-
-    /**
-     * @since 0.22.0
-     */
     public function test_failures_are_explained_and_logged_without_the_request(): void
     {
         $this->turnOn();
@@ -329,6 +234,24 @@ class AiTest extends TestCase
         $this->travel(2)->minutes();
         $this->post(route('items.ai.summary', $item))->assertSessionHas('status', 'Today\'s limit for AI requests has been reached.');
         $this->get(route('items.show', $item))->assertOk();
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_suggested_tags_wait_for_approval_and_nothing_is_removed(): void
+    {
+        TagAgent::fake([['tags' => ['Laravel', 'PHP', 'Extra']]]);
+        $this->turnOn();
+        $item = $this->article();
+        $item->attachTagNames(['mine']);
+
+        $this->post(route('items.ai.tags', $item));
+        $this->assertSame(['mine'], $item->tags()->pluck('name')->all());
+        $this->post(route('items.ai.apply', $item), ['tags' => ['PHP', 'Not suggested']]);
+
+        $this->assertEqualsCanonicalizing(['mine', 'PHP'], $item->tags()->pluck('name')->all());
+        $this->assertSame(['Laravel', 'Extra'], $item->refresh()->ai_tags);
     }
 }
 

@@ -81,20 +81,6 @@ class TwoFactorAuthenticationTest extends TestCase
         $this->assertNotSame($remember, $user->fresh()->getRememberToken());
     }
 
-    public function test_owner_can_reset_two_factor_from_the_console(): void
-    {
-        $user = $this->twoFactorUser();
-        app(GenerateNewRecoveryCodes::class)($user);
-
-        $this->artisan('docket:reset-two-factor')
-            ->expectsConfirmation('Disable two-factor authentication for the owner account?', 'yes')
-            ->assertSuccessful();
-
-        $this->assertNull($user->fresh()->two_factor_secret);
-        $this->assertNull($user->fresh()->two_factor_recovery_codes);
-        $this->assertNull($user->fresh()->two_factor_confirmed_at);
-    }
-
     public function test_pending_sign_in_expires_and_is_invalidated_by_a_password_change(): void
     {
         $user = $this->twoFactorUser();

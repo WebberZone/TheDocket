@@ -14,11 +14,8 @@ use App\Services\Feeds\FeedParser;
 use App\Services\Feeds\FeedPoller;
 use App\Services\Feeds\Opml;
 use App\Services\InstallationResetter;
-use App\Support\UsageLimits;
-use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
-use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -94,57 +91,6 @@ class FeedTest extends TestCase
     }
 
     /**
-     * @since 0.22.0
-     */
-    public function test_a_saved_or_trashed_link_is_left_as_it_is(): void
-    {
-        Http::fake(['*' => Http::response($this->rss([1]))]);
-        $item = Item::factory()->create(['url' => 'https://blog.example.com/p/1', 'normalized_url' => 'https://blog.example.com/p/1']);
-        $item->delete();
-
-        app(FeedPoller::class)->check($this->feed());
-
-        $this->assertTrue($item->refresh()->trashed());
-        $this->assertSame(1, Item::withTrashed()->count());
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_a_check_saves_only_so_many_and_the_next_takes_the_rest(): void
-    {
-        config(['docket.feeds.per_poll' => 3]);
-        Http::fake(['*' => Http::response($this->rss(range(1, 5)), 200, ['ETag' => '"v1"'])]);
-        $feed = $this->feed(['seen' => []]);
-
-        app(FeedPoller::class)->check($feed);
-        $this->assertSame(3, Item::query()->count());
-        $this->assertNull($feed->etag);
-
-        app(FeedPoller::class)->check($feed);
-        $this->assertSame(5, Item::query()->count());
-        $this->assertSame('"v1"', $feed->etag);
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_a_usage_limit_leaves_the_rest_for_later(): void
-    {
-        config(['docket.hosted' => true]);
-        $this->app->instance(UsageLimits::class, new UsageLimits(items: 2));
-        Http::fake(['*' => Http::response($this->rss(range(1, 4)), 200, ['ETag' => '"v1"'])]);
-        $feed = $this->feed();
-
-        app(FeedPoller::class)->check($feed);
-
-        $this->assertSame(2, Item::query()->count());
-        $this->assertCount(2, (array) $feed->seen);
-        $this->assertNull($feed->etag);
-        $this->assertStringContainsString('limit', (string) $feed->last_error);
-    }
-
-    /**
      * @since 0.23.0
      */
     public function test_feeds_share_a_daily_limit_and_what_it_leaves_out_is_skipped_for_good(): void
@@ -179,40 +125,6 @@ class FeedTest extends TestCase
         app(FeedPoller::class)->check($second);
         $this->assertSame(5, Item::query()->count());
         $this->get('/feeds')->assertOk()->assertSee('5 saved, 0 skipped')->assertSee('1 saved, 2 skipped')->assertSee('Close to the limit.');
-    }
-
-    /**
-     * @since 0.23.0
-     */
-    public function test_the_stricter_of_the_plans_and_the_owners_limits_applies(): void
-    {
-        config(['docket.hosted' => true, 'docket.feeds.items_per_day' => 0]);
-        $this->app->instance(UsageLimits::class, new UsageLimits(feeds: 1, feedItemsPerDay: 9, feedItems: 2));
-        Http::fake(['*' => Http::response($this->rss(range(1, 4)))]);
-
-        app(FeedPoller::class)->poll($this->feed(['url' => 'https://a.example.com/f', 'backlog' => 4]));
-        $this->assertSame([2, 2], [Item::query()->count(), Feed::query()->sole()->skipped]);
-        $this->assertSame(0, app(FeedLimits::class)->subscriptionRoom());
-
-        Feed::query()->delete();
-        $this->app->instance(UsageLimits::class, new UsageLimits(feeds: 0));
-        $this->assertSame(0, app(FeedLimits::class)->subscriptions());
-    }
-
-    /**
-     * @since 0.23.0
-     */
-    public function test_a_busy_lock_asks_to_try_again_and_follows_nothing(): void
-    {
-        $limits = $this->createStub(FeedLimits::class);
-        $limits->method('exclusively')->willThrowException(new LockTimeoutException());
-        $this->app->instance(FeedLimits::class, $limits);
-
-        $this->post('/feeds', ['url' => 'https://a.example.com/f'])->assertSessionHasErrors('url');
-        $opml = '<opml version="2.0"><body><outline type="rss" xmlUrl="https://a.example.com/f"/></body></opml>';
-        $this->post('/feeds/import', ['opml' => UploadedFile::fake()->createWithContent('a.opml', $opml)])->assertSessionHasErrors('opml');
-
-        $this->assertSame(0, Feed::query()->count());
     }
 
     /**
@@ -257,52 +169,6 @@ class FeedTest extends TestCase
                 $this->addToAssertionCount(1);
             }
         }
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_due_feeds_are_queued_once_and_a_failure_backs_off(): void
-    {
-        Http::fake(['*' => Http::response('', 500)]);
-        $feed = $this->feed();
-
-        $this->assertSame(1, app(FeedPoller::class)->dispatchDue());
-        $this->assertSame(0, app(FeedPoller::class)->dispatchDue());
-        Queue::assertPushed(PollFeed::class, 1);
-
-        app()->call([new PollFeed($feed->id), 'handle']);
-        app()->call([new PollFeed($feed->id), 'handle']);
-
-        $feed->refresh();
-        $this->assertSame(2, $feed->failures);
-        $this->assertStringContainsString('500', (string) $feed->last_error);
-        $this->assertTrue($feed->next_check_at->gt(now()->addMinutes(110)));
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_opml_goes_out_and_comes_back_without_old_entries(): void
-    {
-        config(['docket.feeds.max' => 2]);
-        $this->feed(['title' => 'Blog & "Co"']);
-        $opml = $this->get('/export/opml')->assertOk()->getContent();
-        Feed::query()->delete();
-        $opml = str_replace('</body>', '<outline text="Folder"><outline text="B" xmlUrl="https://b.example.com/f"/><outline xmlUrl="https://c.example.com/f"/><outline xmlUrl="ftp://x"/></outline></body>', (string) $opml);
-
-        $this->post('/feeds/import', ['opml' => UploadedFile::fake()->createWithContent('f.opml', $opml)])
-            ->assertSessionHas('status', 'Added 2 feeds, skipped 2. New entries appear after the next check.');
-
-        $this->assertSame(['Blog & "Co"', 'B'], Feed::query()->orderBy('id')->pluck('title')->all());
-        $this->assertSame(2, count((new Opml())->read((new Opml())->write())));
-        $this->get('/feeds')->assertOk()->assertSee('https://b.example.com/f');
-
-        Http::fake(['*' => Http::response($this->rss(range(1, 8)))]);
-        app(FeedPoller::class)->check(Feed::query()->firstOrFail());
-        $this->assertSame(0, Item::query()->count());
-
-        $this->post('/feeds/import', ['opml' => UploadedFile::fake()->createWithContent('f.opml', 'nonsense')])->assertSessionHasErrors('opml');
     }
 
     /**

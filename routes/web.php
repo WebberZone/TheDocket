@@ -30,6 +30,7 @@ use App\Http\Controllers\MediaOptimizationController;
 use App\Http\Controllers\OfflineController;
 use App\Http\Controllers\PageCopyController;
 use App\Http\Controllers\PdfController;
+use App\Http\Controllers\PdfExportController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReadingListController;
 use App\Http\Controllers\ReminderController;
@@ -250,6 +251,8 @@ Route::middleware('auth')->group(
             Route::get('export/links', [ExportController::class, 'links'])->name('export.links');
             Route::post('export/full', [ExportController::class, 'start'])->middleware('throttle:10,1,export')->name('export.start');
             Route::get('export/full', [ExportController::class, 'download'])->name('export.download');
+            Route::post('media/pdfs', [PdfExportController::class, 'store'])->middleware(['feature:media', 'feature:pdfs', 'throttle:10,1,export-pdfs'])->name('media.pdfs.start');
+            Route::get('media/pdfs', [PdfExportController::class, 'show'])->middleware(['feature:media', 'feature:pdfs'])->name('media.pdfs.download');
             Route::get('lists/{list}/epub', [EpubController::class, 'readingList'])->whereNumber('list')->middleware('throttle:10,1,epub')->name('lists.epub')->middleware('feature:epub');
             Route::get('tags/{tag}/epub', [EpubController::class, 'tag'])->whereNumber('tag')->middleware('throttle:10,1,epub')->name('tags.epub')->middleware('feature:epub');
             Route::post('lists/{list}/share', [SharingController::class, 'store'])->whereNumber('list')->name('lists.share')->middleware('feature:sharing');

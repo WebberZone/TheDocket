@@ -189,9 +189,9 @@
             @if ($item->page_copy_error && $features->enabled(\App\Enums\Feature::PageCopies))
                 <p class="reader-muted mb-4 font-sans text-sm" role="status">{{ $item->page_copy_error }}</p>
             @endif
-            @if (settings('screenshots.enabled') && $item->screenshot_status === 'pending')
+            @if ($features->enabled(\App\Enums\Feature::Screenshots) && $item->screenshot_status === 'pending')
                 <p class="reader-muted mb-4 font-sans text-sm" role="status">{{ __('A screenshot is being captured. Reload this page in about a minute to check for it.') }}</p>
-            @elseif (settings('screenshots.enabled') && $item->screenshot_status === 'failed')
+            @elseif ($features->enabled(\App\Enums\Feature::Screenshots) && $item->screenshot_status === 'failed')
                 <p class="reader-muted mb-4 font-sans text-sm" role="status">{{ $item->screenshot_path ? __('The latest screenshot failed; the previous preview is still saved.') : __('The screenshot could not be captured. Your article and featured-image preview are unchanged.') }}</p>
             @endif
 
@@ -242,6 +242,12 @@
                 <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status">{{ __('The text of this PDF is being read. Reload this page in about a minute.') }}</p>
             @endif
 
+            @if ($item->isMissingPdf())
+                <p class="reader-panel mb-8 rounded-lg border p-4 font-sans text-sm" role="status">{{ $pdfs
+                    ? __('The PDF file is missing, as exports leave it out. Upload the same file again under Browser and phone to attach it.')
+                    : __('The PDF file is missing, as exports leave it out.') }}</p>
+            @endif
+
             @if ($item->hasArticle())
                 @if ($item->refreshFailed())
                     <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status">
@@ -254,7 +260,7 @@
                 <div class="reader-content" data-listen-text>
                     {!! $item->content_html !!}
                 </div>
-            @elseif ($item->pdf_bytes === 0)
+            @elseif ($item->pdf_bytes === 0 && ! $item->isMissingPdf())
                 <div class="reader-panel rounded-lg border p-6 font-sans">
                     @if ($pending)
                         <p>{{ __('Docket is fetching this article. Reload this page in about a minute to check for it; some sites take longer.') }}</p>
