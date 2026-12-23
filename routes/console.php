@@ -3,6 +3,7 @@
 use App\Enums\Feature;
 use App\Jobs\SyncHighlights;
 use App\Models\EmailCapture;
+use App\Services\BackupSettings;
 use App\Services\DailyEmail;
 use App\Services\Export\Exports;
 use App\Services\Features;
@@ -46,7 +47,8 @@ use Illuminate\Support\Facades\Schedule;
 | Feeds that are due are queued every 15 minutes, and links due a check hourly.
 |
 | Prune old backups first, then take the new one, then verify the newest
-| backup is fresh enough (emails if not).
+| backup is fresh enough (emails if not). BackupSettings has already put the
+| chosen day and hour in the config.
 |
 */
 
@@ -92,8 +94,8 @@ if ($installed) {
         && filled($offsite['secret'] ?? null);
 
     if ($backupsConfigured) {
-        Schedule::command('backup:clean')->dailyAt('01:30')->withoutOverlapping(1440);
-        Schedule::command('backup:run')->dailyAt('02:00')->withoutOverlapping(1440);
-        Schedule::command('backup:monitor')->dailyAt('08:00')->withoutOverlapping(1440);
+        Schedule::command('backup:clean')->cron(BackupSettings::cron(-30))->withoutOverlapping(1440);
+        Schedule::command('backup:run')->cron(BackupSettings::cron())->withoutOverlapping(1440);
+        Schedule::command('backup:monitor')->cron(BackupSettings::cron(360))->withoutOverlapping(1440);
     }
 }

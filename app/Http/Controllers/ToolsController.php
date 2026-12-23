@@ -85,7 +85,7 @@ class ToolsController extends Controller
             ],
             'backup-run' => [
                 'label' => 'Run backup now',
-                'description' => 'Take an off-site backup immediately (backup:run) instead of waiting for the nightly scheduled one. Can take a minute — the saved images are zipped and uploaded.',
+                'description' => 'Take an off-site backup immediately (backup:run) instead of waiting for the next scheduled one. Can take a minute — the saved images are zipped and uploaded.',
                 'command' => 'backup:run',
                 'params' => [],
             ],
@@ -97,7 +97,7 @@ class ToolsController extends Controller
             ],
             'schedule-list' => [
                 'label' => 'List scheduled tasks',
-                'description' => 'Show everything on the scheduler and when it next runs (schedule:list) — the nightly backup, cleanup and monitor.',
+                'description' => 'Show everything on the scheduler and when it next runs (schedule:list) — backups, cleanup and the check on them included.',
                 'command' => 'schedule:list',
                 'params' => [],
             ],
