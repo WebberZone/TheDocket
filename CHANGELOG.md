@@ -33,6 +33,7 @@ notes: the release workflow extracts a version's section from it
 - Add a limit of 100 rules.
 - Add named permissions and the `docket.permissions` filter for add-ons.
 - Add **Admin settings**: Fetching & images, Email, Backups and Server move there, and a new **Admin** menu group holds it with Tools and System status.
+- Choose when off-site backups run: every day or one day of the week, and the hour (**Admin settings → Backups**).
 - Add Zoho Mail and Zoho CPaaS (formerly ZeptoMail) to the SMTP services, each with what to sign in with.
 
 ### Changed

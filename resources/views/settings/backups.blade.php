@@ -62,6 +62,26 @@
                         @endif
                         <x-input-error class="mt-2" :messages="$errors->get('archive_password')" />
                     </div>
+                    <fieldset>
+                        <legend class="block text-sm font-medium text-slate-700">{{ __('When to back up') }}</legend>
+                        <div class="mt-1 flex flex-wrap items-center gap-3">
+                            <label for="backup_day" class="sr-only">{{ __('Day') }}</label>
+                            <select id="backup_day" name="day" class="rounded-md border-slate-300 text-sm">
+                                <option value="daily" @selected((string) old('day', $backupSettings['day'] ?? 'daily') === 'daily')>{{ __('Every day') }}</option>
+                                @foreach ([__('Every Sunday'), __('Every Monday'), __('Every Tuesday'), __('Every Wednesday'), __('Every Thursday'), __('Every Friday'), __('Every Saturday')] as $day => $label)
+                                    <option value="{{ $day }}" @selected((string) old('day', $backupSettings['day'] ?? 'daily') === (string) $day)>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            <label for="backup_hour" class="text-sm text-slate-600">{{ __('at') }}</label>
+                            <select id="backup_hour" name="hour" class="rounded-md border-slate-300 text-sm">
+                                @foreach (range(0, 23) as $hour)
+                                    <option value="{{ $hour }}" @selected((int) old('hour', $backupSettings['hour']) === $hour)>{{ sprintf('%02d:00', $hour) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <p class="mt-1 text-sm text-slate-500">{{ __('Server time (:zone).', ['zone' => config('app.timezone')]) }}</p>
+                        <x-input-error class="mt-2" :messages="[...$errors->get('day'), ...$errors->get('hour')]" />
+                    </fieldset>
                     <p class="text-sm text-slate-500">{{ __('Credentials and the archive password are encrypted in the database with this installation’s APP_KEY. Keep a secure copy of APP_KEY: without it, saved credentials cannot be decrypted. Server BACKUP_* environment settings remain supported.') }}</p>
                     <div class="flex items-center gap-4">
                         <x-primary-button>{{ __('Save backup settings') }}</x-primary-button>

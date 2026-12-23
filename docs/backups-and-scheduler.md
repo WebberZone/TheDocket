@@ -29,7 +29,9 @@ Docket can upload compressed backups to an S3-compatible destination such as Bac
 
 **Remove saved backup credentials** forgets them.
 
-Optionally add an archive password there to encrypt the backup archive itself. Store that password separately; you need it to restore an encrypted archive. Scheduled backups are registered after the off-site destination is configured. The scheduler cleans old backups, makes a new backup and checks that recent backups are arriving.
+Optionally add an archive password there to encrypt the backup archive itself. Store that password separately; you need it to restore an encrypted archive. Scheduled backups are registered after the off-site destination is configured. The scheduler cleans old backups, makes a new backup and, six hours later, checks that it arrived.
+
+Under **When to back up**, choose every day or one day of the week, and the hour. The time is your server's time zone, shown under the menu. Docket backs up every day at 02:00 until you change it.
 
 After saving, open **Tools**, run **Run backup now**, then **List backups**. Restore it on a separate copy of the installation before you rely on it. A useful backup holds the SQLite database and the private files. An [export](/docs/import-and-export/) is not a full backup: it leaves out images, screenshots, page copies and PDFs.
 

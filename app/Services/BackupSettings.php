@@ -2,11 +2,17 @@
 
 namespace App\Services;
 
+use App\Models\Setting;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Validation\ValidationException;
+use Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumAgeInDays;
 
 class BackupSettings
 {
+    public const DEFAULT_HOUR = 2;
+
+    private const SCHEDULE = 'backup.schedule';
+
     private const KEYS = [
         'access_key_id' => 'filesystems.disks.offsite.key',
         'secret_access_key' => 'filesystems.disks.offsite.secret',
@@ -29,7 +35,50 @@ class BackupSettings
             }
         }
 
+        ['day' => $day, 'hour' => $hour] = $this->schedule();
+        $changes['docket.backup'] = ['day' => $day, 'hour' => $hour];
+
+        // The check runs six hours after each backup, so a missed one is always older than this.
+        foreach (array_keys((array) config('backup.monitor_backups')) as $index) {
+            $changes["backup.monitor_backups.{$index}.health_checks.".MaximumAgeInDays::class] = $day === null ? 1 : 7;
+        }
+
         Config::set($changes);
+    }
+
+    /**
+     * When backups run: every day, or on one day of the week (0 is Sunday).
+     *
+     * @since 0.23.0
+     *
+     * @return array{day: int|null, hour: int}
+     */
+    public function schedule(): array
+    {
+        $value = Setting::query()->where('key', self::SCHEDULE)->value('value');
+        $value = is_array($value) ? $value : [];
+        $day = $value['day'] ?? null;
+        $hour = $value['hour'] ?? null;
+
+        return [
+            'day' => is_int($day) && $day >= 0 && $day <= 6 ? $day : null,
+            'hour' => is_int($hour) && $hour >= 0 && $hour <= 23 ? $hour : self::DEFAULT_HOUR,
+        ];
+    }
+
+    /**
+     * The cron expression for a task so many minutes before or after the backup.
+     *
+     * @since 0.23.0
+     */
+    public static function cron(int $minutes = 0): string
+    {
+        $day = config('docket.backup.day');
+        $at = (int) config('docket.backup.hour') * 60 + $minutes;
+        $shift = (int) floor($at / 1440);
+        $at -= $shift * 1440;
+
+        return sprintf('%d %d * * %s', $at % 60, intdiv($at, 60), $day === null ? '*' : ((int) $day + $shift + 7) % 7);
     }
 
     /**
@@ -69,6 +118,13 @@ class BackupSettings
         } elseif (filter_var($values['remove_archive_password'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
             $encrypted->set('backup.archive_password', null);
         }
+
+        if (isset($values['day'], $values['hour'])) {
+            Setting::query()->updateOrCreate(['key' => self::SCHEDULE], ['value' => [
+                'day' => $values['day'] === 'daily' ? null : (int) $values['day'],
+                'hour' => (int) $values['hour'],
+            ]]);
+        }
     }
 
     public function remove(): void
@@ -81,7 +137,7 @@ class BackupSettings
     }
 
     /**
-     * @return array{bucket: string, endpoint: string, region: string, access_key_configured: bool, secret_key_configured: bool, archive_password_configured: bool, configured: bool}
+     * @return array{bucket: string, endpoint: string, region: string, access_key_configured: bool, secret_key_configured: bool, archive_password_configured: bool, configured: bool, day: int|null, hour: int}
      */
     public function status(): array
     {
@@ -99,6 +155,7 @@ class BackupSettings
             'secret_key_configured' => $secretConfigured,
             'archive_password_configured' => filled(config('backup.backup.password')),
             'configured' => $keyConfigured && $secretConfigured && $bucket !== '',
+            ...$this->schedule(),
         ];
     }
 }

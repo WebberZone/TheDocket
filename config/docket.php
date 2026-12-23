@@ -231,6 +231,12 @@ return [
     */
 
     /*
+    | When off-site backups run, in APP_TIMEZONE: a day of the week (0 is Sunday)
+    | or null for every day, and the hour. Set under Admin settings → Backups.
+    */
+    'backup' => ['day' => null, 'hour' => 2],
+
+    /*
     | Full path to the PHP command-line binary, for the few jobs that start
     | a subprocess. Leave empty to detect it.
     */

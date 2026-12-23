@@ -9,6 +9,7 @@ use App\Services\EncryptedSetting;
 use App\Services\Hooks;
 use App\Services\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumAgeInDays;
 use Tests\TestCase;
 
 class SettingsTest extends TestCase
@@ -72,6 +73,8 @@ class SettingsTest extends TestCase
                 'access_key_id' => $accessKey,
                 'secret_access_key' => $secretKey,
                 'archive_password' => $archivePassword,
+                'day' => '0',
+                'hour' => '0',
             ])
             ->assertSessionHasNoErrors()
             ->assertRedirect('/settings/backups');
@@ -88,6 +91,10 @@ class SettingsTest extends TestCase
         $this->assertSame($accessKey, config('filesystems.disks.offsite.key'));
         $this->assertSame($secretKey, config('filesystems.disks.offsite.secret'));
         $this->assertSame($archivePassword, config('backup.backup.password'));
+
+        // Weekly on Sunday at midnight: cleaning starts on Saturday, and the check follows six hours later.
+        $this->assertSame(['30 23 * * 6', '0 0 * * 0', '0 6 * * 0'], array_map(BackupSettings::cron(...), [-30, 0, 360]));
+        $this->assertSame(7, config('backup.monitor_backups')[0]['health_checks'][MaximumAgeInDays::class]);
 
         $this->actingAs($user)->get('/settings/backups')->assertOk()
             ->assertDontSee($accessKey)
@@ -146,6 +153,7 @@ class SettingsTest extends TestCase
         $this->assertSame('existing-access-key', app(EncryptedSetting::class)->get('backup.access_key_id'));
         $this->assertSame('existing-secret-key', app(EncryptedSetting::class)->get('backup.secret_access_key'));
         $this->assertSame('new-bucket', app(EncryptedSetting::class)->get('backup.bucket'));
+        $this->assertSame('0 2 * * *', BackupSettings::cron());
     }
 
     public function test_hosted_always_converts_to_webp_whatever_is_stored_or_sent(): void
