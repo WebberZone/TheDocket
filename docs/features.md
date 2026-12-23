@@ -20,8 +20,8 @@ Docket has more than you may want. Open **Settings → Features**, switch off wh
 | **Reminders** | Come back to a link on a chosen day. | [Reminders](/docs/reminders/) |
 | **Link checks** | Ask saved sites now and then whether the page is still there. | [Broken links](/docs/broken-links/) |
 | **PDFs** | Upload, keep and read PDF files. | [PDFs](/docs/pdfs/) |
-| **Page copies** | Keep a copy of each new page as it looked. Uses more storage. | [Page copies](/docs/page-copies/) |
-| **Screenshots** | Picture previews through Cloudflare Browser Run. | [Screenshot previews](/docs/screenshot-previews/) |
+| **Page copies** | The whole original page, saved so it can still be opened if the site changes or goes. Uses more storage. | [Page copies](/docs/page-copies/) |
+| **Screenshots** | A small picture of the page, used as its thumbnail. Taken by Cloudflare. | [Screenshot previews](/docs/screenshot-previews/) |
 | **AI** | Summaries and tag suggestions with your own key. | [AI](/docs/ai/) |
 | **Send highlights to other apps** | Keep your highlights in Readwise, Notion or Obsidian. | [Highlights](/docs/highlights/#send-highlights-to-other-apps) |
 | **Daily digest** | A few unread links to read next. | [Daily digest](/docs/digest/) |
@@ -30,7 +30,7 @@ Docket has more than you may want. Open **Settings → Features**, switch off wh
 | **Listen** | Have articles read aloud by your browser. | [Listen](/docs/reading/#listen-to-an-article) |
 | **Media library** | Browse the images saved with your articles. | [Media library](/docs/media-library/) |
 
-**Link checks**, **Page copies** and **Screenshots** start off. Screenshots also need a Cloudflare account. **EPUB and Kindle** is listed only on a server with PHP's `zip` extension.
+**Daily digest**, **Link checks**, **Page copies** and **Screenshots** start off. Screenshots also need a Cloudflare account. **EPUB and Kindle** is listed only on a server with PHP's `zip` extension.
 
 ## Things to know
 

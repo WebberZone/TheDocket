@@ -28,11 +28,14 @@
                     @php($group = $view === 'list' ? ['lists', $list] : ['tags', $tag])
                     <div class="mt-2 flex flex-wrap items-center gap-3 text-sm">
                         <a href="{{ route($group[0].'.epub', $group[1]) }}" class="text-teal-800 underline underline-offset-2">{{ __('Download as EPUB') }}</a>
-                        @if (app(\App\Services\Epub\Kindle::class)->available() && app(\App\Services\Epub\Kindle::class)->address())
+                        @php($kindle = app(\App\Services\Epub\Kindle::class))
+                        @if ($kindle->available() && $kindle->address())
                             <form method="post" action="{{ route($group[0].'.kindle', $group[1]) }}">
                                 @csrf
                                 <button type="submit" class="text-teal-800 underline underline-offset-2">{{ __('Send to Kindle') }}</button>
                             </form>
+                        @elseif ($kindle->available())
+                            <a href="{{ route('settings.show', \App\Enums\SettingsSection::Kindle) }}" class="text-teal-800 underline underline-offset-2">{{ __('Set up Send to Kindle') }}</a>
                         @endif
                     </div>
                 @endif
@@ -96,7 +99,7 @@
                     </div>
                     <div class="sm:w-56">
                         <label for="tags" class="sr-only">{{ __('Tags') }}</label>
-                        <input id="tags" name="tags" type="text" value="{{ old('tags', $view === 'tag' && $tag ? $tag->name : '') }}"
+                        <input id="tags" name="tags" type="text" data-tag-input="{{ route('tags.suggest', [], false) }}" value="{{ old('tags', $view === 'tag' && $tag ? $tag->name : '') }}"
                             placeholder="{{ __('Tags (comma-separated)') }}"
                             class="block w-full rounded-md border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500">
                     </div>
@@ -157,8 +160,10 @@
                                     @endforeach
                                 </select>
                                 <label for="bulk-tags" x-show="tagging" x-cloak class="sr-only">{{ __('Tags to add') }}</label>
-                                <input id="bulk-tags" x-show="tagging" x-cloak name="tags" type="text" placeholder="{{ __('Tags to add') }}"
-                                    class="rounded-md border-slate-300 py-1 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                                <span x-show="tagging" x-cloak>
+                                    <input id="bulk-tags" name="tags" type="text" data-tag-input="{{ route('tags.suggest', [], false) }}" placeholder="{{ __('Tags to add') }}"
+                                        class="w-64 max-w-full rounded-md border-slate-300 py-1 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                                </span>
                                 <x-secondary-button type="submit" class="py-1">{{ __('Apply') }}</x-secondary-button>
                             </div>
                         </template>

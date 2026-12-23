@@ -9,7 +9,7 @@
     <section data-progress="pdfs" aria-label="{{ __('PDFs') }}" class="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-4" @if ($building) data-progress-poll @endif>
             <div class="min-w-0 flex-1 basis-64">
-                <h2 class="font-semibold text-slate-900">{{ __('PDFs') }}</h2>
+                <x-section-heading :area="\App\Enums\Area::Pdfs" :title="__('PDFs')" />
                 <p class="mt-1 text-sm text-slate-600">{{ trans_choice(':count PDF, :size|:count PDFs, :size', $pdfs['count'], ['count' => number_format($pdfs['count']), 'size' => $formatBytes($pdfs['bytes'])]) }}</p>
                 @if ($building)
                     <p class="mt-1 text-sm font-medium text-slate-700" role="status">{{ $pdfs['progress'] }}@if ($pdfs['needsPage']) {{ __('Keep this page open until it finishes.') }}@endif</p>

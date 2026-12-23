@@ -48,6 +48,18 @@ class MailSettingsTest extends TestCase
         ]);
     }
 
+    public function test_a_service_preset_fills_the_form_and_says_what_to_sign_in_with(): void
+    {
+        $this->actingAs(User::factory()->create())->withSession(['auth.password_confirmed_at' => time()]);
+
+        $this->get('/settings/email?preset=zeptomail')->assertOk()
+            ->assertSeeInOrder(['SMTP', 'API key'])
+            ->assertSee('value="smtp.zeptomail.com"', false)
+            ->assertSee('value="emailapikey"', false)
+            ->assertSee('Zoho CPaaS (formerly ZeptoMail)')
+            ->assertSee('token from your Zoho CPaaS dashboard');
+    }
+
     public function test_guests_cannot_reach_mail_settings(): void
     {
         $this->connect()->assertRedirect('/login');

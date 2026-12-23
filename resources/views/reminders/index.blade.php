@@ -5,6 +5,25 @@
 
     <div class="py-8">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+            @if ($emailAllowed)
+                <section aria-labelledby="reminder-email-title" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+                    <h2 id="reminder-email-title" class="sr-only">{{ __('Reminder emails') }}</h2>
+                    <form method="post" action="{{ route('reminders.email') }}" class="flex flex-wrap items-start gap-x-6 gap-y-3 text-sm">
+                        @csrf
+                        @method('put')
+                        <label class="flex items-center gap-2 py-2">
+                            <x-toggle name="reminders" id="reminder-email" fallback="0" :checked="$email['reminders']" />
+                            {{ __('Email me when reminders are due') }}
+                        </label>
+                        <x-email-hour id="reminder-hour" :hour="$email['hour']" />
+                        <x-primary-button class="mt-6">{{ __('Save') }}</x-primary-button>
+                    </form>
+                    @if (config('mail.default') === 'log')
+                        <p class="mt-3 text-sm text-slate-600">{{ __('Outgoing email is not set up, so no email is sent until it is.') }}</p>
+                    @endif
+                </section>
+            @endif
+
             <section aria-labelledby="reminders-title" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 id="reminders-title" class="sr-only">{{ __('Reminders') }}</h2>
                 <ul class="divide-y divide-slate-200 text-sm">

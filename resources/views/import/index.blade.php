@@ -3,19 +3,40 @@
     $building = ($export['state'] ?? null) === 'running';
     // Literal class names, so Tailwind finds them.
     $apps = [
-        'pocket' => ['Pocket', 'bookmark-square', 'The zip from its export, or a CSV from inside it.', 'group-has-[#from-pocket:checked]/from:block'],
-        'instapaper' => ['Instapaper', 'document-text', 'Its CSV export. You choose the columns next.', 'group-has-[#from-instapaper:checked]/from:block'],
-        'reader' => ['Readwise Reader', 'book-open', 'Its CSV export. You choose the columns next.', 'group-has-[#from-reader:checked]/from:block'],
-        'raindrop' => ['Raindrop', 'squares-2x2', 'Its bookmarks HTML export. Folders become lists.', 'group-has-[#from-raindrop:checked]/from:block'],
-        'omnivore' => ['Omnivore', 'newspaper', 'The export zip as it downloaded.', 'group-has-[#from-omnivore:checked]/from:block'],
-        'wallabag' => ['wallabag', 'archive-box', 'Its JSON export.', 'group-has-[#from-wallabag:checked]/from:block'],
-        'karakeep' => ['Karakeep', 'tag', 'Its bookmarks HTML export. Folders become lists.', 'group-has-[#from-karakeep:checked]/from:block'],
-        'linkwarden' => ['Linkwarden', 'share', 'Its bookmarks HTML export. Folders become lists.', 'group-has-[#from-linkwarden:checked]/from:block'],
-        'browser' => ['Browser bookmarks', 'star', 'The bookmarks HTML file your browser exports. Folders become lists.', 'group-has-[#from-browser:checked]/from:block'],
-        'csv' => ['Other CSV', 'list-bullet', 'Any CSV with a column of links. You choose the columns next.', 'group-has-[#from-csv:checked]/from:block'],
+        'pocket' => ['name' => 'Pocket', 'icon' => 'bookmark-square', 'accept' => '.zip,.csv,application/zip,text/csv', 'show' => 'group-has-[#from-pocket:checked]/from:block',
+            'steps' => [__('Pocket has closed, so you need an export you already have.'), __('Choose the zip as it downloaded, or a CSV from inside it, and select Import.')],
+            'gets' => __('Links, titles, tags, saved dates, and what was archived.'), 'loses' => __('Highlights and article text. Pages are fetched again.')],
+        'instapaper' => ['name' => 'Instapaper', 'icon' => 'document-text', 'accept' => '.csv,text/csv', 'show' => 'group-has-[#from-instapaper:checked]/from:block', 'url' => 'https://www.instapaper.com/user',
+            'steps' => [__('Sign in to Instapaper and open its settings page.'), __('Use the export option there to download your links as a CSV file.'), __('Choose that file here, then check which column is which.')],
+            'gets' => __('Links, titles, tags, saved dates, folders as lists, archived links, and starred links as favorites.'), 'loses' => __('Highlights and article text.')],
+        'reader' => ['name' => 'Readwise Reader', 'icon' => 'book-open', 'accept' => '.csv,text/csv', 'show' => 'group-has-[#from-reader:checked]/from:block', 'url' => 'https://docs.readwise.io/reader/docs/faqs/exporting',
+            'steps' => [__('Open your Account profile at read.readwise.io/profile.'), __('Under Export account data, choose Export Library as CSV.'), __('Choose that file here, then check which column is which.')],
+            'gets' => __('Links, titles, tags, saved dates and archived links. Shortlist and Feed become lists.'), 'loses' => __('Highlights, notes, reading progress, article text, and entries that came by email.')],
+        'raindrop' => ['name' => 'Raindrop', 'icon' => 'squares-2x2', 'accept' => '.html,.htm,text/html', 'show' => 'group-has-[#from-raindrop:checked]/from:block', 'url' => 'https://help.raindrop.io/export',
+            'steps' => [__('In Raindrop on the web or desktop, open the collection to export, or All bookmarks.'), __('Choose Export, then HTML.'), __('Choose that file here.')],
+            'gets' => __('Links, titles, tags, saved dates, and folders as lists.'), 'loses' => __('Highlights, notes and uploaded files.')],
+        'omnivore' => ['name' => 'Omnivore', 'icon' => 'newspaper', 'accept' => '.zip,.json,application/zip,application/json', 'show' => 'group-has-[#from-omnivore:checked]/from:block',
+            'steps' => [__('Omnivore has closed, so you need an export you already have.'), __('Choose the export zip as it downloaded, and select Import.')],
+            'gets' => __('Links, titles, labels, saved dates, archived links, reading progress and highlights.'), 'loses' => __('Article text. Pages are fetched again.')],
+        'wallabag' => ['name' => 'wallabag', 'icon' => 'archive-box', 'accept' => '.json,application/json', 'show' => 'group-has-[#from-wallabag:checked]/from:block', 'url' => 'https://doc.wallabag.org/user/import/wallabagv2',
+            'steps' => [__('In wallabag, open All articles.'), __('Export them as JSON.'), __('Choose that file here.')],
+            'gets' => __('Links, titles, tags, saved dates, archived and starred links.'), 'loses' => __('Annotations and article text. Pages are fetched again.')],
+        'karakeep' => ['name' => 'Karakeep', 'icon' => 'tag', 'accept' => '.json,.html,.htm,application/json,text/html', 'show' => 'group-has-[#from-karakeep:checked]/from:block',
+            'steps' => [__('In Karakeep, open Settings, then Import / export.'), __('Set the export format to JSON (Karakeep format) and choose Export bookmarks.'), __('Choose that file here.')],
+            'gets' => __('Links, titles, tags, saved dates, archived links, and lists (a list inside another becomes Parent/Child).'), 'loses' => __('Text notes, files, notes on bookmarks and smart lists.')],
+        'linkwarden' => ['name' => 'Linkwarden', 'icon' => 'share', 'accept' => '.json,.html,.htm,application/json,text/html', 'show' => 'group-has-[#from-linkwarden:checked]/from:block',
+            'steps' => [__('In Linkwarden, open Settings, then Account.'), __('Under Download data, choose Export Data.'), __('Choose that JSON file here.')],
+            'gets' => __('Links, names, tags, saved dates, collections as lists (Parent/Child), and pinned links as favorites.'), 'loses' => __('Saved copies, uploaded files, descriptions and highlights.')],
+        'browser' => ['name' => 'Browser bookmarks', 'icon' => 'star', 'accept' => '.html,.htm,text/html', 'show' => 'group-has-[#from-browser:checked]/from:block', 'url' => 'https://support.google.com/chrome/answer/96816',
+            'steps' => [__('Open your browser’s bookmark manager. In Chrome it is under the three-dot menu, Bookmarks and lists.'), __('Choose to export the bookmarks as an HTML file.'), __('Choose that file here.')],
+            'gets' => __('Links, titles, dates added, and folders as lists.'), 'loses' => __('Icons and anything that is not a web address.')],
+        'csv' => ['name' => 'Other CSV', 'icon' => 'list-bullet', 'accept' => '.csv,text/csv', 'show' => 'group-has-[#from-csv:checked]/from:block',
+            'steps' => [__('Export your links as a CSV file with a header row and a column of web addresses.'), __('Choose that file here, then say which column is which.')],
+            'gets' => __('Links, and any titles, tags, folders, dates, archived and favorite columns you point to.'), 'loses' => __('Everything else.')],
     ];
     $file = 'mt-1 block w-full text-sm text-slate-700 file:mr-4 file:rounded-md file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-medium hover:file:bg-slate-200';
     $button = 'inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50';
+    $sizeCheck = fn (?int $kb): string => $kb === null ? '' : 'data-max-bytes="'.($kb * 1024).'" data-too-large="'.e(__('That file is larger than :size.', ['size' => \App\Support\Uploads::format($kb)])).'"';
 @endphp
 <x-app-layout>
     @if ($running || $building)
@@ -32,6 +53,9 @@
     <div class="py-8" @if ($running || $building) data-progress-poll @endif>
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
             <x-input-error :messages="$errors->get('export')" />
+            @if (request()->boolean('too_large'))
+                <p class="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{{ \App\Http\Controllers\ImportController::tooLargeMessage() }}</p>
+            @endif
 
             @if ($import)
                 <div data-progress="import" class="rounded-md border p-3 text-sm {{ $import['state'] === 'failed' ? 'border-red-200 bg-red-50 text-red-800' : 'border-slate-200 bg-slate-50 text-slate-700' }}" role="status">
@@ -51,11 +75,11 @@
                 </div>
             @endif
 
-            @if ($syncQueue && ! config('docket.hosted'))
+            @if ($syncQueue && ! config('docket.hosted') && auth()->user()->can('manage-server'))
                 <p class="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ __('Fetching is deferred: articles wait for a queue worker. Set QUEUE_CONNECTION=database and set up the cron line.') }}</p>
             @endif
-            @unless ($schedulerHealthy || config('docket.hosted'))
-                <p class="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ __('Heads up: background tasks are not running, so imported articles will not be fetched. Check Settings, Server.') }}</p>
+            @unless ($schedulerHealthy || config('docket.hosted') || ! auth()->user()->can('manage-server'))
+                <p class="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ __('Heads up: background tasks are not running, so imported articles will not be fetched. Check Admin settings, Server.') }}</p>
             @endunless
 
             <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
@@ -95,13 +119,17 @@
                             @csrf
                             <div>
                                 <label for="backup" class="block text-sm font-medium text-slate-700">{{ __(':app export (zip)') }}</label>
-                                <input id="backup" name="file" type="file" accept=".zip,.json,application/zip,application/json" required class="{{ $file }}">
+                                <input id="backup" name="file" type="file" accept=".zip,.json,application/zip,application/json" required class="{{ $file }}" {!! $sizeCheck($maxLargeKb) !!}>
                             </div>
                             <x-primary-button>{{ __('Restore') }}</x-primary-button>
                         </form>
-                        <p class="mt-2 text-sm text-slate-500">{{ config('docket.hosted')
-                            ? __('Up to :size MB here. For a bigger one, contact support.', ['size' => round($maxLargeKb / 1024)])
-                            : __('Up to :size MB here. For a bigger one, use php artisan docket:export and docket:import.', ['size' => round($maxLargeKb / 1024)]) }}</p>
+                        <p class="mt-2 text-sm text-slate-500">{{ __(':app works out whether the zip is a full library or links only.') }}
+                            @if ($maxLargeKb !== null)
+                                {{ config('docket.hosted')
+                                    ? __('Up to :size here. For a bigger one, contact support.', ['size' => \App\Support\Uploads::format($maxLargeKb)])
+                                    : __('This server accepts up to :size. For a bigger one, raise PHP’s upload limits, or use php artisan docket:export and docket:import.', ['size' => \App\Support\Uploads::format($maxLargeKb)]) }}
+                            @endif
+                        </p>
                     </div>
                 </div>
                 <x-input-error class="mt-3" :messages="$errors->get('file')" />
@@ -112,27 +140,43 @@
                 <fieldset class="mt-4">
                     <legend class="sr-only">{{ __('App to import from') }}</legend>
                     <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-                        @foreach ($apps as $key => [$name, $icon])
+                        @foreach ($apps as $key => $app)
                             <label class="flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 p-3 text-sm font-medium text-slate-800 hover:bg-slate-50 has-checked:border-teal-600 has-checked:bg-teal-50 has-focus-visible:outline has-focus-visible:outline-2 has-focus-visible:outline-teal-700">
                                 <input type="radio" name="from" id="from-{{ $key }}" class="sr-only">
-                                <x-icon :name="$icon" class="h-5 w-5 shrink-0 text-slate-500" />{{ __($name) }}
+                                <x-icon :name="$app['icon']" class="h-5 w-5 shrink-0 text-slate-500" />{{ __($app['name']) }}
                             </label>
                         @endforeach
                     </div>
                 </fieldset>
 
-                <form method="post" action="{{ route('import.store') }}" enctype="multipart/form-data" class="mt-4 hidden space-y-3 group-has-[input[name=from]:checked]/from:block">
-                    @csrf
-                    @foreach ($apps as [, , $hint, $show])
-                        <p class="hidden text-sm text-slate-600 {{ $show }}">{{ __($hint) }}</p>
-                    @endforeach
-                    <div>
-                        <label for="file" class="block text-sm font-medium text-slate-700">{{ __('Export file') }}</label>
-                        <input id="file" name="file" type="file" accept=".zip,.csv,.json,.html,.htm,application/zip,text/csv,application/json,text/html" required class="{{ $file }}">
-                        <p class="mt-1 text-xs text-slate-500">{{ __('CSV and Pocket files up to :size MB, others up to :large MB.', ['size' => round($maxKb / 1024), 'large' => round($maxLargeKb / 1024)]) }}</p>
+                @foreach ($apps as $key => $app)
+                    @php($limit = in_array($key, ['instapaper', 'reader', 'csv'], true) ? $maxKb : $maxLargeKb)
+                    <div class="mt-5 hidden space-y-4 text-sm {{ $app['show'] }}">
+                        <ol class="list-decimal space-y-1 pl-5 text-slate-700">
+                            @foreach ($app['steps'] as $step)
+                                <li>{{ $step }}</li>
+                            @endforeach
+                        </ol>
+                        @isset($app['url'])
+                            <p><a href="{{ $app['url'] }}" target="_blank" rel="noopener noreferrer" class="text-teal-800 underline underline-offset-2">{{ __(':name export page', ['name' => __($app['name'])]) }}</a></p>
+                        @endisset
+                        <dl class="grid gap-3 text-slate-600 sm:grid-cols-2">
+                            <div><dt class="font-medium text-slate-900">{{ __('Comes across') }}</dt><dd>{{ $app['gets'] }}</dd></div>
+                            <div><dt class="font-medium text-slate-900">{{ __('Left behind') }}</dt><dd>{{ $app['loses'] }}</dd></div>
+                        </dl>
+                        <form method="post" action="{{ route('import.store') }}" enctype="multipart/form-data" class="space-y-3">
+                            @csrf
+                            <div>
+                                <label for="file-{{ $key }}" class="block text-sm font-medium text-slate-700">{{ __('Export file') }}</label>
+                                <input id="file-{{ $key }}" name="file" type="file" accept="{{ $app['accept'] }}" required class="{{ $file }}" {!! $sizeCheck($limit) !!}>
+                                @if ($limit !== null)
+                                    <p class="mt-1 text-xs text-slate-500">{{ __('Up to :size.', ['size' => \App\Support\Uploads::format($limit)]) }}</p>
+                                @endif
+                            </div>
+                            <x-primary-button>{{ __('Import') }}</x-primary-button>
+                        </form>
                     </div>
-                    <x-primary-button>{{ __('Import') }}</x-primary-button>
-                </form>
+                @endforeach
             </section>
 
             <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">

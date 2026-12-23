@@ -27,9 +27,6 @@ class Rule extends Model
 
     public const FIELDS = [self::DOMAIN, self::TITLE, self::URL];
 
-    /** How many rules an account may have. */
-    public const MAX = 100;
-
     protected $fillable = ['field', 'value', 'tag', 'reading_list_id'];
 
     /**

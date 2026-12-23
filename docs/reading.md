@@ -40,7 +40,16 @@ Links inside an article open in a new tab, without telling the site where you ca
 
 Choose **Listen** above an article to have it read aloud. You can pause, stop, and change the speed or voice. Docket remembers your place in each article in that browser.
 
-Only voices installed on your device are offered, so the article is not sent to a speech service. If **Listen** says there are no voices, add one in your device's speech settings.
+Voices installed on your device come first, and Docket only ever chooses one of those for you. Some browsers also have online voices, marked **online**. If you choose one, the text of the article is sent to the maker of your browser. Emails and uploaded PDFs offer device voices only.
+
+## Get more voices
+
+Add voices in your device's settings, then reload the article. Menu names differ between versions, and not every browser lists every system voice.
+
+- **macOS**: **System Settings → Accessibility → Read & Speak**, then the info button next to **System voice**. Choose a language and voice and download it.
+- **Windows**: **Settings → Time & language → Language & region → Add a language**. Pick a language with text-to-speech and install it.
+- **iPhone and iPad**: **Settings → Accessibility → Read & Speak** (**Spoken Content** on older versions), then **Voices**.
+- **Android**: **Settings → Accessibility → Text-to-speech output**, then install the voice data for your language. Where this setting sits varies by device.
 
 Turn **Listen** off under [**Settings → Features**](/docs/features/).
 

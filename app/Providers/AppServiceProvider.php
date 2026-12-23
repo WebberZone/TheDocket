@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Enums\Permission;
 use App\Http\Middleware\RequirePassword;
+use App\Models\User;
 use App\Services\BackupSettings;
 use App\Services\Export\ExportBuilder;
 use App\Services\Export\Exports;
@@ -11,6 +13,7 @@ use App\Services\Fetching\HostResolver;
 use App\Services\GdWebpEncoder;
 use App\Services\Libraries;
 use App\Services\MailSettings;
+use App\Services\Permissions;
 use App\Services\WebpEncoder;
 use App\Support\Branding;
 use App\Support\BrandTranslator;
@@ -20,8 +23,11 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobAttempted;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
@@ -72,6 +78,17 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Add-on permission names work through the Gate too: can() and @can.
+        Gate::before(function (User $user, string $ability): ?bool {
+            if (app(Permissions::class)->allows($ability, $user)) {
+                return true;
+            }
+
+            return Permission::tryFrom($ability) === null ? null : false;
+        });
+        Event::listen(JobProcessing::class, fn () => app(Permissions::class)->jobStarted());
+        Event::listen(JobAttempted::class, fn () => app(Permissions::class)->jobEnded());
+
         Mail::extend('docket-brevo', fn (array $config) => (new BrevoTransportFactory(null, HttpClient::create(['max_redirects' => 0, 'timeout' => 30])))
             ->create(new Dsn('brevo+api', 'default', (string) $config['key'])));
         Mail::extend('docket-resend', fn (array $config) => (new ResendTransportFactory(null, HttpClient::create(['max_redirects' => 0, 'timeout' => 30])))

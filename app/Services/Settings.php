@@ -21,7 +21,24 @@ use Illuminate\Support\Facades\Cache;
  */
 class Settings
 {
-    public const CACHE_KEY = 'docket.settings.v2';
+    public const CACHE_KEY = 'docket.settings.v3';
+
+    /** Image settings a hosted Docket decides for itself. */
+    private const HOSTED_FIXED = ['images.convert_to_webp', 'images.webp_quality'];
+
+    /**
+     * Whether this install shows and accepts a field.
+     *
+     * @since 0.23.0
+     */
+    public static function isOffered(string $key): bool
+    {
+        if (config('docket.hosted') && in_array($key, self::HOSTED_FIXED, true)) {
+            return false;
+        }
+
+        return ! str_starts_with($key, 'feeds.') || app(Features::class)->available(Feature::Feeds);
+    }
 
     /**
      * The editable fields, keyed by their dotted config path.
@@ -109,7 +126,7 @@ class Settings
             'page_copy.enabled' => [
                 'section' => SettingsSection::Fetching,
                 'label' => 'Keep a copy of each original page',
-                'help' => 'Store every newly fetched page as one file, with its styles and images, so it can be seen as it was if it changes or disappears. Uses more storage.',
+                'help' => 'Save the whole original page of every newly fetched link, with its styles and images, so it can still be opened if the site changes or goes. Uses more storage.',
                 'feature' => true,
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
@@ -196,10 +213,8 @@ class Settings
      */
     public static function fieldsFor(SettingsSection $section): array
     {
-        $noFeeds = ! app(Features::class)->available(Feature::Feeds);
-
         return array_filter(self::fields(), static fn (array $field, string $key): bool => $field['section'] === $section && ! ($field['feature'] ?? false)
-            && ! ($noFeeds && str_starts_with($key, 'feeds.')), ARRAY_FILTER_USE_BOTH);
+            && self::isOffered($key), ARRAY_FILTER_USE_BOTH);
     }
 
     /**
@@ -241,6 +256,22 @@ class Settings
      */
     public function all(): array
     {
+        $stored = $this->stored();
+
+        // Applied on every read: the operator decides, whatever a library stored.
+        if (config('docket.hosted')) {
+            $stored['images.convert_to_webp'] = true;
+            $stored['images.webp_quality'] = config('docket.images.webp_quality');
+        }
+
+        return $stored;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function stored(): array
+    {
         return Cache::rememberForever(
             self::CACHE_KEY,
             function () {
@@ -255,12 +286,12 @@ class Settings
                     $merged[$key] = $rows[$key] ?? config("docket.$key");
                 }
 
-                // Feature switches without a field of their own are on until turned off.
+                // Feature switches without a field of their own are on until turned off, unless docket.features says otherwise.
                 foreach (Feature::cases() as $feature) {
                     if (! isset($merged[$feature->key()])) {
                         $merged[$feature->key()] = (bool) ($feature->row()
                             ? $rows[$feature->row()]['enabled'] ?? true
-                            : $rows[$feature->key()] ?? true);
+                            : $rows[$feature->key()] ?? config('docket.'.$feature->key(), true));
                     }
                 }
 

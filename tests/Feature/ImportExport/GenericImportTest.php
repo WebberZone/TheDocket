@@ -6,6 +6,7 @@ use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\User;
 use App\Services\ImportStatus;
+use App\Support\Uploads;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
@@ -139,5 +140,16 @@ class GenericImportTest extends TestCase
         $this->assertSame(['Reading & more/PHP'], $nested->readingLists()->pluck('name')->all());
         $this->assertSame(['Reading & more'], $this->item('folder')->readingLists()->pluck('name')->all());
         $this->assertSame([], $this->item('top')->readingLists()->pluck('name')->all());
+    }
+
+    public function test_an_upload_php_threw_away_returns_to_the_page_with_the_real_limit(): void
+    {
+        $this->assertSame(2048, Uploads::phpLimitKb('2M', '8M'));
+        $this->assertSame(1048576, Uploads::phpLimitKb('1G', '0'));
+        $this->assertNull(Uploads::phpLimitKb('0', '0'));
+
+        $this->actingAs(User::factory()->create())
+            ->call('POST', '/import', server: ['CONTENT_LENGTH' => (string) PHP_INT_MAX])
+            ->assertStatus(303)->assertRedirect('/import?too_large=1');
     }
 }

@@ -10,6 +10,7 @@ use App\Services\Pdf\PdfText;
 use App\Services\Pdfs;
 use App\Services\Rules;
 use App\Services\Usage;
+use App\Support\Uploads;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,7 +35,9 @@ class PdfController extends Controller
      */
     public function store(Request $request, Usage $usage, Pdfs $pdfs, Rules $rules): RedirectResponse
     {
-        $request->validate(['pdf' => ['required', 'file', 'max:'.(int) config('docket.pdf.max_kb')]]);
+        $limit = (int) Uploads::limitKb((int) config('docket.pdf.max_kb'));
+        $tooLarge = __('That file is larger than :size.', ['size' => Uploads::format($limit)]);
+        $request->validate(['pdf' => ['required', 'file', 'max:'.$limit]], ['pdf.uploaded' => $tooLarge, 'pdf.max' => $tooLarge]);
         $file = $request->file('pdf');
         $contents = (string) $file?->get();
 

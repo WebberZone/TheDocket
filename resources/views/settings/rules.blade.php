@@ -27,7 +27,7 @@
             <label for="value" class="sr-only">{{ __('Text to match') }}</label>
             <input id="value" name="value" value="{{ old('value', $prefill['value']) }}" required maxlength="200" placeholder="example.com" class="{{ $control }}">
             <label for="tag">{{ __('then add the tag') }}</label>
-            <input id="tag" name="tag" value="{{ old('tag', $prefill['tag']) }}" maxlength="100" class="{{ $control }}">
+            <input id="tag" name="tag" data-tag-input="{{ route('tags.suggest', [], false) }}" data-tag-single value="{{ old('tag', $prefill['tag']) }}" maxlength="100" class="{{ $control }}">
             <label for="reading_list_id">{{ __('and/or the list') }}</label>
             <select id="reading_list_id" name="reading_list_id" class="{{ $control }}">
                 <option value="">{{ __('None') }}</option>
@@ -40,7 +40,12 @@
     </section>
 
     <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-        <h2 class="text-lg font-medium text-slate-900">{{ __('Your rules') }}</h2>
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 class="text-lg font-medium text-slate-900">{{ __('Your rules') }}</h2>
+            @if ($limit !== null)
+                <p class="text-sm text-slate-500">{{ __(':used of :limit', ['used' => $rules->count(), 'limit' => $limit]) }}</p>
+            @endif
+        </div>
         @if ($rules->isEmpty())
             <p class="mt-3 text-sm text-slate-600">{{ __('No rules yet. Start with an example:') }}</p>
             <ul class="mt-2 space-y-2 text-sm">

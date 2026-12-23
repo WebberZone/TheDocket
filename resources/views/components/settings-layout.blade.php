@@ -1,16 +1,16 @@
 @props(['section'])
 
-@php($groups = collect(\App\Enums\SettingsSection::available())->groupBy(fn (\App\Enums\SettingsSection $tab): string => $tab->group()))
+@php($groups = collect(\App\Enums\SettingsSection::available())->filter(fn (\App\Enums\SettingsSection $tab): bool => $tab->isAdmin() === $section->isAdmin())->groupBy(fn (\App\Enums\SettingsSection $tab): string => $tab->group()))
 
 <x-app-layout>
     <x-slot name="header">
-        <x-page-header :area="\App\Enums\Area::Settings" :title="__('Settings')" :guide="\App\Support\Guide::PAGES['settings.'.$section->value] ?? null" />
+        <x-page-header :area="\App\Enums\Area::Settings" :title="$section->isAdmin() ? __('Admin settings') : __('Settings')" :guide="\App\Support\Guide::PAGES['settings.'.$section->value] ?? null" />
     </x-slot>
 
     <div class="py-8">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8 lg:px-8">
             {{-- One list: wrapped rows on a small screen, a column beside the page on a large one. --}}
-            <nav aria-label="{{ __('Settings sections') }}" class="mb-6 space-y-3 lg:mb-0 lg:space-y-5">
+            <nav aria-label="{{ $section->isAdmin() ? __('Admin settings sections') : __('Settings sections') }}" class="mb-6 space-y-3 lg:mb-0 lg:space-y-5">
                 @foreach ($groups as $group => $tabs)
                     <div>
                         <h2 class="px-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __($group) }}</h2>

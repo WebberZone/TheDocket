@@ -1,7 +1,8 @@
 /**
- * Read the article aloud with the browser's own speech voices. Only voices
- * installed on the device are offered: remote ones would send the article
- * to the browser maker's servers.
+ * Read the article aloud with the browser's own speech voices. Voices on the
+ * device come first and are the only ones chosen for the reader. Online ones
+ * send the text to the browser's maker, so they are labeled, warned about and
+ * left out for articles with no public page (emails and uploaded PDFs).
  *
  * The text is spoken a sentence or two at a time, which keeps the place
  * and avoids Chrome cutting long utterances short. Pausing cancels and
@@ -58,26 +59,32 @@ export function chunk(text, max = MAX_CHUNK) {
 }
 
 /**
- * On-device voices, those matching the article's language first.
+ * The voices to offer: those on the device first, then online ones when
+ * allowed; within each, those matching the article's language first.
  */
-export function localVoices(voices, language) {
+export function offeredVoices(voices, language, online = false) {
     const prefix = (language || '').toLowerCase().split(/[-_]/)[0];
     const matches = (voice) => voice.lang.toLowerCase().split(/[-_]/)[0] === prefix;
-    const local = voices.filter((voice) => voice.localService);
+    const sorted = (list) => [...list.filter(matches), ...list.filter((voice) => !matches(voice))];
+    const local = sorted(voices.filter((voice) => voice.localService));
 
-    return [...local.filter(matches), ...local.filter((voice) => !matches(voice))];
+    return online ? [...local, ...sorted(voices.filter((voice) => !voice.localService))] : local;
 }
 
 /**
- * The saved voice when it speaks the article's language, else the default
- * or first voice that does, else whatever there is.
+ * The saved voice when it speaks the article's language, else the default or
+ * first voice on the device that does, else any on the device. An online
+ * voice is never chosen unasked, so this is null when the device has none.
  */
 export function pickVoice(voices, language, saved) {
     const prefix = (language || '').toLowerCase().split(/[-_]/)[0];
     const matching = voices.filter((voice) => voice.lang.toLowerCase().split(/[-_]/)[0] === prefix);
-    const pool = matching.length > 0 ? matching : voices;
+    const local = voices.filter((voice) => voice.localService);
+    const localMatching = matching.filter((voice) => voice.localService);
+    const pool = localMatching.length > 0 ? localMatching : local;
 
-    return pool.find((voice) => voice.voiceURI === saved) ?? pool.find((voice) => voice.default) ?? pool[0] ?? null;
+    return (matching.length > 0 ? matching : voices).find((voice) => voice.voiceURI === saved)
+        ?? pool.find((voice) => voice.default) ?? pool[0] ?? null;
 }
 
 /**
@@ -238,6 +245,7 @@ export default () => ({
     failed: false,
     voices: [],
     voice: '',
+    online: false,
     rate: 1,
     rates: RATES,
     key: '',
@@ -257,10 +265,16 @@ export default () => ({
         this.key = this.$el.dataset.key || window.location.pathname;
         this.language = this.$el.dataset.language || document.documentElement.lang;
         this.rate = RATES.includes(Number(saved.rate)) ? Number(saved.rate) : 1;
+        this.online = this.$el.dataset.online !== undefined;
+        const onlineLabel = this.$el.dataset.onlineLabel;
 
         const refresh = () => {
-            this.voices = localVoices(window.speechSynthesis.getVoices(), this.language)
-                .map((voice) => ({ id: voice.voiceURI, label: `${voice.name} (${voice.lang})` }));
+            this.voices = offeredVoices(window.speechSynthesis.getVoices(), this.language, this.online)
+                .map((voice) => ({
+                    id: voice.voiceURI,
+                    online: !voice.localService,
+                    label: `${voice.name} (${voice.lang}${voice.localService ? '' : `, ${onlineLabel}`})`,
+                }));
             this.voice = this.pick(load().voice)?.voiceURI ?? '';
         };
         refresh();
@@ -270,11 +284,15 @@ export default () => ({
     },
 
     pick(id) {
-        return pickVoice(localVoices(window.speechSynthesis.getVoices(), this.language), this.language, id);
+        return pickVoice(offeredVoices(window.speechSynthesis.getVoices(), this.language, this.online), this.language, id);
     },
 
     get ready() {
         return this.voices.length > 0;
+    },
+
+    get sendsText() {
+        return this.voices.some((voice) => voice.id === this.voice && voice.online);
     },
 
     get playLabel() {
@@ -292,7 +310,10 @@ export default () => ({
         speaker.rate = Number(this.rate);
         speaker.voice = this.pick(this.voice);
 
+        // Only online voices here: show the list so one can be chosen.
         if (!speaker.voice) {
+            this.open = true;
+
             return;
         }
 

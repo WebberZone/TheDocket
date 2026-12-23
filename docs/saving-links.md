@@ -9,7 +9,7 @@ order: 1
 
 1. Choose the **+** button on any page.
 2. Paste the address into **Link URL**.
-3. Choose a list under **Add to list** if you want one.
+3. Add **Tags** and choose a list under **Add to list** if you want them. On a tag's page, that tag is already filled in.
 4. Choose **Save link**.
 
 ![The Save a link dialog with an address pasted in](images/saving-links-quick-add.png)

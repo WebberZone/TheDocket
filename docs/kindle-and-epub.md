@@ -16,10 +16,12 @@ A book holds up to 100 of the newest articles that have a readable copy.
 
 ## Set up Send to Kindle
 
+Send to Kindle emails an article as a book to your Kindle library. Until you add your address, **Set up Send to Kindle** appears under **More** on an article and beside **Download as EPUB** on lists and tags.
+
 1. [Set up email](/docs/email/) first. Docket sends the book from your From address.
 2. Open **Settings → Kindle** and confirm your password if asked.
 3. Enter **Your @kindle.com address** and choose **Save**. An `@free.kindle.com` address works too.
-4. In your Amazon account, add the address Docket sends from to the approved senders for your Kindle. Amazon accepts files only from an address on that list. The setting is in your Amazon account's content and device preferences, under the personal document settings.
+4. In your Amazon account, add the address Docket sends from (the **Settings → Kindle** page shows it) to the approved senders for your Kindle. Amazon accepts files only from an address on that list. The setting is in your Amazon account's content and device preferences, under the personal document settings.
 
 ![The Kindle settings tab](images/kindle-and-epub-settings.png)
 

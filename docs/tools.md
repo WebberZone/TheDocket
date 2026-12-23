@@ -5,7 +5,7 @@ section: Running Docket
 order: 2
 ---
 
-Open **Tools**.
+Open **Admin → Tools**. Hosted Docket does not show it.
 
 ![The Tools page](images/tools-page.png)
 

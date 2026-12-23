@@ -4,16 +4,19 @@ namespace App\Support;
 
 use App\Enums\Area;
 use App\Enums\Feature;
+use App\Enums\Permission;
+use App\Enums\SettingsSection;
 use App\Models\Item;
 use App\Services\Email\EmailInbox;
 use App\Services\Features;
 use App\Services\Hooks;
+use App\Services\Permissions;
 
 /**
  * The menu, as one structure for the desktop and mobile copies.
  *
- * Groups are keyed "main" (always shown, no label), "library", "add" and
- * "manage", each with a "label", an "icon" (a file in resources/icons), an
+ * Groups are keyed "main" (always shown, no label), "library", "add",
+ * "manage" and "admin" (only with something in it), each with a "label", an "icon" (a file in resources/icons), an
  * "accent" and its "items". An item has a "label", "route", "pattern" (route
  * names that mark it current) and optionally "count" and "parameters". Only
  * items in "main" show an "icon" and "accent" of their own.
@@ -115,13 +118,28 @@ class Navigation
             $add['feeds'] = $this->item(Area::Feeds, 'Feeds', 'feeds.index', ['feeds.*']);
         }
 
-        $manage = ['settings' => $this->item(Area::Settings, 'Settings', 'settings.edit', ['settings.*'])];
+        // Settings and Admin settings share their route names.
+        $section = request()->route('section');
+        $onAdmin = $section instanceof SettingsSection && $section->isAdmin();
 
-        $manage['import'] = $this->item(Area::ImportExport, 'Import & export', 'import.index', ['import.*']);
-        $manage['tools'] = $this->item(Area::Tools, 'Tools', 'tools.index', ['tools.*']);
+        $manage = [
+            'settings' => $this->item(Area::Settings, 'Settings', 'settings.edit', ['settings.*']) + ['active' => request()->routeIs('settings.*') && ! $onAdmin],
+            'import' => $this->item(Area::ImportExport, 'Import & export', 'import.index', ['import.*']),
+        ];
 
-        if (! config('docket.hosted')) {
-            $manage['status'] = $this->item(Area::Status, 'System status', 'status', ['status']);
+        $admin = [];
+        $permissions = app(Permissions::class);
+
+        if (array_filter(SettingsSection::available(), fn (SettingsSection $tab): bool => $tab->isAdmin()) !== []) {
+            $admin['admin-settings'] = $this->item(Area::Settings, 'Admin settings', 'settings.admin', ['settings.admin']) + ['active' => $onAdmin];
+        }
+
+        if ($permissions->allows(Permission::RunTools)) {
+            $admin['tools'] = $this->item(Area::Tools, 'Tools', 'tools.index', ['tools.*']);
+        }
+
+        if ($permissions->allows(Permission::ViewStatus)) {
+            $admin['status'] = $this->item(Area::Status, 'System status', 'status', ['status']);
         }
 
         return [
@@ -129,6 +147,7 @@ class Navigation
             'library' => ['label' => 'Library', 'icon' => 'folder', 'accent' => 'text-indigo-300', 'items' => $library],
             'add' => ['label' => __('Add to :app'), 'icon' => 'plus', 'accent' => 'text-emerald-300', 'items' => $add],
             'manage' => ['label' => 'Manage', 'icon' => 'adjustments-horizontal', 'accent' => 'text-slate-300', 'items' => $manage],
+            'admin' => ['label' => 'Admin', 'icon' => 'wrench', 'accent' => 'text-slate-300', 'items' => $admin],
         ];
     }
 

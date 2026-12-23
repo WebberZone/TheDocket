@@ -11,18 +11,21 @@ The **Dashboard** is the first page you see after signing in. The cards at the t
 
 ![The Dashboard with its cards, daily digest and recent links](images/dashboard-and-status-dashboard.png)
 
-Below the cards:
+Below the cards, in two columns (one on a phone):
 
+- **Daily digest**, if the [digest](/docs/digest/) is on.
 - **Inbox** lists your newest unread links.
 - **Recently opened** lists the articles you last read.
 - **Your tags** and **Your lists** link to each tag and list.
-- **Fetch errors** lists pages Docket could not download, each with **Retry fetch**. Links kept as links only are not errors.
+- **Fetch errors**, across the bottom, lists pages Docket could not download, each with **Retry fetch**. Links kept as links only are not errors.
 
-If the [daily digest](/docs/digest/) is on, it appears here too. Use the **+** button on any page to [save a link](/docs/saving-links/).
+Use the **+** button on any page to [save a link](/docs/saving-links/).
 
 ## System status
 
-Open **System status** in the menu, or choose **View status** on the Dashboard. It says **Operational** or **Needs attention**, then shows:
+Hosted Docket does not show this page or the **System health** card.
+
+Open **Admin → System status** in the menu, or choose **View status** on the Dashboard. It says **Operational** or **Needs attention**, then shows:
 
 - **Installation details**, such as the Docket and PHP versions, the time zone and the upload limit.
 - **Service checks**: database, full-text search, article storage, WebP conversion, fetch queue, scheduler, off-site backup and screenshot previews.

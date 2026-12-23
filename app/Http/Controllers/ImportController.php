@@ -17,6 +17,7 @@ use App\Services\PocketExportArchive;
 use App\Services\PocketImporter;
 use App\Services\Restore\DocketZip;
 use App\Services\SchedulerHeartbeat;
+use App\Support\Uploads;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -47,8 +48,8 @@ class ImportController extends Controller
 
         return view('import.index', [
             'itemCount' => Item::query()->count(),
-            'maxKb' => (int) config('docket.import.max_kb'),
-            'maxLargeKb' => (int) config('docket.import.max_large_kb'),
+            'maxKb' => Uploads::limitKb((int) config('docket.import.max_kb')),
+            'maxLargeKb' => Uploads::largeImportKb(),
             'schedulerHealthy' => app(SchedulerHeartbeat::class)->isHealthy(),
             'importNeedsPage' => ! self::hasQueueWorker(),
             'syncQueue' => config('queue.default') === 'sync',
@@ -63,6 +64,19 @@ class ImportController extends Controller
     }
 
     /**
+     * What to say when a file is too large for this server.
+     *
+     * @since 0.23.0
+     */
+    public static function tooLargeMessage(): string
+    {
+        $limit = Uploads::largeImportKb();
+
+        return ($limit === null ? __('The upload failed. Try the file again.') : __('That file is too large. The most this server accepts is :size.', ['size' => Uploads::format($limit)]))
+            .(config('docket.hosted') ? '' : ' '.__('To raise it, increase upload_max_filesize and post_max_size in PHP.'));
+    }
+
+    /**
      * Check the file's header here, so a wrong file is refused at once,
      * then import the rows in the background: a large export has tens of
      * thousands of them, more than one web request should try to handle.
@@ -73,10 +87,13 @@ class ImportController extends Controller
      */
     public function store(Request $request, PocketImporter $importer, PocketExportArchive $archive, ImportStatus $status): RedirectResponse
     {
+        $largest = Uploads::largeImportKb();
         $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt,zip,json,html,htm', 'max:'.(int) max(config('docket.import.max_kb'), config('docket.import.max_large_kb'))],
+            'file' => ['required', 'file', 'mimes:csv,txt,zip,json,html,htm', ...($largest === null ? [] : ['max:'.$largest])],
         ], [
-            'file.mimes' => 'Upload a zip, CSV, JSON or bookmarks HTML export.',
+            'file.mimes' => 'Upload a zip, CSV, JSON or bookmarks HTML file.',
+            'file.uploaded' => self::tooLargeMessage(),
+            'file.max' => self::tooLargeMessage(),
         ]);
 
         $file = $request->file('file');
@@ -115,10 +132,10 @@ class ImportController extends Controller
         try {
             $backup = DocketZip::recognises($upload);
             $format = $backup ? ImportFormat::DocketJson : app(FormatDetector::class)->detect($upload);
-            $limit = (int) config($format?->large() ? 'docket.import.max_large_kb' : 'docket.import.max_kb');
+            $limit = $format?->large() ? Uploads::largeImportKb() : Uploads::limitKb((int) config('docket.import.max_kb'));
 
-            if ($file->getSize() > $limit * 1024) {
-                throw new RuntimeException(sprintf('That file is larger than %d MB.', intdiv($limit, 1024)).match (true) {
+            if ($limit !== null && $file->getSize() > $limit * 1024) {
+                throw new RuntimeException(__('That file is larger than :size.', ['size' => Uploads::format($limit)]).match (true) {
                     ! $backup => '',
                     (bool) config('docket.hosted') => ' Contact support to restore it.',
                     default => ' Restore it with php artisan docket:import.',

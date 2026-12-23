@@ -4,6 +4,7 @@ namespace App\Enums;
 
 use App\Services\Epub\Kindle;
 use App\Services\Features;
+use App\Services\Permissions;
 
 /**
  * The tabs of the Settings area. The backing value is the URL segment
@@ -42,6 +43,31 @@ enum SettingsSection: string
     }
 
     /**
+     * The permission the tab needs, if any.
+     *
+     * @since 0.23.0
+     */
+    public function permission(): ?Permission
+    {
+        return match ($this) {
+            self::Email, self::Backups, self::Server => Permission::ManageServer,
+            self::Fetching => Permission::ManageFetching,
+            default => null,
+        };
+    }
+
+    /**
+     * Whether the tab is under Admin settings rather than the person's own
+     * Settings: every tab that needs a permission is.
+     *
+     * @since 0.23.0
+     */
+    public function isAdmin(): bool
+    {
+        return $this->permission() !== null;
+    }
+
+    /**
      * The tabs this install offers: hosted mode drops the ones that belong
      * to whoever runs the server, and a tab goes with its feature.
      *
@@ -64,7 +90,14 @@ enum SettingsSection: string
      */
     public function isAvailable(?Features $features = null): bool
     {
-        if (config('docket.hosted') && in_array($this, [self::Email, self::Backups, self::Server], true)) {
+        $permission = $this->permission();
+
+        // The server is the operator's on a hosted install, whatever is granted.
+        if ($permission === Permission::ManageServer && config('docket.hosted')) {
+            return false;
+        }
+
+        if ($permission !== null && ! app(Permissions::class)->allows($permission)) {
             return false;
         }
 
@@ -124,7 +157,7 @@ enum SettingsSection: string
             self::Rules => 'Tag and list new links automatically.',
             self::EmailCapture => 'The address, token and senders for saving by email.',
             self::Kindle => 'Where books are sent.',
-            self::Screenshots => 'Optional visual previews captured through Cloudflare Browser Run.',
+            self::Screenshots => 'Small pictures of pages, used as their thumbnails, taken by Cloudflare.',
             self::Ai => 'Optional summaries and tag suggestions from an AI service, with your own key.',
             self::Sync => 'Send highlights to other apps: Readwise, Notion or Obsidian.',
             self::Email => 'Outgoing email for password resets and backup failure alerts.',

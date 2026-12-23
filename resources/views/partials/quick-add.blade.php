@@ -2,9 +2,10 @@
     $quickAddLists = \App\Models\ReadingList::query()->orderBy('name')->get();
     $quickAddCurrentList = request()->route('list');
     $quickAddSelectedList = old('list_id', $quickAddCurrentList instanceof \App\Models\ReadingList ? $quickAddCurrentList->id : '');
+    $quickAddCurrentTag = request()->route('tag');
 @endphp
 <div class="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-50">
-    <dialog id="quick-add-dialog" class="docket-dialog" aria-labelledby="quick-add-title" @if ($errors->has('url')) data-open-on-load @endif>
+    <dialog id="quick-add-dialog" class="docket-dialog" aria-labelledby="quick-add-title" @if ($errors->hasAny(['url', 'tags'])) data-open-on-load @endif>
         <form method="post" action="{{ route('items.store') }}" class="space-y-3">
             @csrf
             <input type="hidden" name="return_to" value="{{ request()->getRequestUri() }}">
@@ -12,6 +13,9 @@
             <label for="quick-add-url" class="sr-only">{{ __('Link URL') }}</label>
             <input id="quick-add-url" name="url" type="text" inputmode="url" required value="{{ old('url') }}" placeholder="{{ __('Paste a link') }}" autofocus class="block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
             <x-input-error :messages="$errors->get('url')" />
+            <label for="quick-add-tags" class="sr-only">{{ __('Tags') }}</label>
+            <input id="quick-add-tags" name="tags" type="text" data-tag-input="{{ route('tags.suggest', [], false) }}" value="{{ old('tags', $quickAddCurrentTag instanceof \App\Models\Tag ? $quickAddCurrentTag->name : '') }}" placeholder="{{ __('Tags (comma-separated)') }}" class="block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+            <x-input-error :messages="$errors->get('tags')" />
             @if ($quickAddLists->isNotEmpty())
                 <label for="quick-add-list" class="sr-only">{{ __('Add to list') }}</label>
                 <select id="quick-add-list" name="list_id" class="block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">

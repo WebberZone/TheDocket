@@ -5,7 +5,7 @@ section: Saving
 order: 7
 ---
 
-Open **Settings → Fetching & images**. The defaults suit most servers.
+Open **Admin settings → Fetching & images**. The defaults suit most servers. Hosted Docket does not show this tab.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
@@ -14,9 +14,11 @@ Open **Settings → Fetching & images**. The defaults suit most servers.
 | **Fetch attempts** | 3 | Tries before a queued fetch records a failure. |
 | **Fetch backoff (seconds)** | 30, 300 | Waits between tries. |
 | **Images saved per article** | 40 | Includes the lead image. `0` saves none. |
-| **Convert saved images to WebP** | off | Smaller files. Needs PHP's GD with WebP support. |
+| **Convert saved images to WebP** | on | Smaller files. Needs PHP's GD with WebP support. |
 | **WebP quality** | 80 | 40 to 95. |
 | **Import spacing (seconds)** | 10 | Gap between fetches after a large import. |
+
+Hosted Docket always converts images to WebP.
 
 The same tab holds the [feed limits](/docs/feeds/).
 

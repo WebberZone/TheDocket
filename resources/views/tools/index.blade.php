@@ -40,7 +40,7 @@
                 <x-update-notice />
             @endunless
 
-            @unless (config('docket.hosted'))
+            @if (! config('docket.hosted') && auth()->user()->can('install-updates'))
             <section aria-labelledby="updates-heading" class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
                 <div class="max-w-3xl">
                     <h2 id="updates-heading" class="text-lg font-medium text-slate-900">{{ __('Docket updates') }}</h2>
@@ -171,7 +171,7 @@
                     @endif
                 </div>
             </section>
-            @endunless
+            @endif
 
             <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
                 <header>
@@ -223,7 +223,7 @@
                         </form>
                     </div>
 
-                    @unless (config('docket.hosted'))
+                    @if (! config('docket.hosted') && auth()->user()->can('manage-server'))
                     <div class="rounded-lg border border-red-300 bg-white p-4 sm:p-6">
                         <h3 class="font-semibold text-red-950">{{ __('Reset installation') }}</h3>
                         <p class="mt-2 text-sm text-slate-700">{{ __('Delete all saved content, the owner account, settings, API tokens and queued work. Keep the app files, database schema, .env configuration and application key, then return to the browser installer. Only this browser can use the installer until setup is complete. Off-site backups and offline copies on other devices are not deleted.') }}</p>
@@ -240,7 +240,7 @@
                             <button type="submit" class="cursor-pointer rounded-md bg-red-950 px-4 py-2 text-sm font-semibold text-white hover:bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800">{{ __('Reset installation') }}</button>
                         </form>
                     </div>
-                    @endunless
+                    @endif
                 </div>
             </section>
 

@@ -10,8 +10,16 @@
  *   <button data-copy-target="#id">          copy that element's value/text to the clipboard
  *     data-copy-feedback="#id"               say so in that element, not on the button
  *   <details data-popover>                  close on an outside click or Escape
+ *   <button data-switch-all="on|off">       set every switch in the button's form;
+ *                                           shown from a hidden data-switch-all-controls
+ *   <input type="file" data-max-bytes="…"   refuse a file larger than this before
+ *          data-too-large="…">              it is uploaded, saying why
  */
 export default function behaviours(root) {
+    root.querySelectorAll?.('[data-switch-all-controls]').forEach((controls) => {
+        controls.hidden = false;
+    });
+
     const openPopovers = () => [...root.querySelectorAll('details[data-popover][open]')];
 
     root.addEventListener('click', (event) => {
@@ -34,6 +42,15 @@ export default function behaviours(root) {
     root.addEventListener('change', (event) => {
         const field = event.target;
 
+        if (field instanceof HTMLInputElement && field.type === 'file' && field.dataset.maxBytes) {
+            const tooLarge = [...field.files].some((file) => file.size > Number(field.dataset.maxBytes));
+            field.setCustomValidity(tooLarge ? field.dataset.tooLarge : '');
+
+            if (tooLarge) {
+                field.reportValidity();
+            }
+        }
+
         if ((field instanceof HTMLSelectElement || field instanceof HTMLInputElement) && field.hasAttribute('data-autosubmit') && field.form) {
             field.form.requestSubmit();
         }
@@ -45,6 +62,13 @@ export default function behaviours(root) {
         const selectable = target?.closest('[data-select-on-click]');
         if (selectable instanceof HTMLInputElement || selectable instanceof HTMLTextAreaElement) {
             selectable.select();
+        }
+
+        const switchAll = target?.closest('[data-switch-all]');
+        if (switchAll) {
+            switchAll.form?.querySelectorAll('input[type="checkbox"]').forEach((box) => {
+                box.checked = switchAll.dataset.switchAll === 'on';
+            });
         }
 
         const copyButton = target?.closest('[data-copy-target]');

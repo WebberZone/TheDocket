@@ -72,6 +72,26 @@ class OrganisingTest extends TestCase
         $this->assertSame(2, Item::query()->count());
     }
 
+    public function test_tag_picker_suggests_the_most_used_first(): void
+    {
+        Tag::idsForNames(['Unused', 'php', 'a_b', 'axb']);
+        Item::factory()->create()->attachTagNames(['php']);
+
+        $this->getJson('/tags/suggest')->assertUnauthorized();
+        $this->actingAs($this->user)->getJson('/tags/suggest')->assertOk()->assertJsonPath('0.name', 'php')->assertJsonCount(4);
+        $this->getJson('/tags/suggest?q=PH')->assertExactJson([['name' => 'php']]);
+        $this->getJson('/tags/suggest?q=a_')->assertExactJson([['name' => 'a_b']]);
+
+        // Quick-add starts with the tag of the page it is opened on.
+        $page = $this->get(route('items.tagged', Tag::query()->where('name', 'php')->sole()))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/id="quick-add-tags"[^>]* value="php"/', (string) $page);
+
+        // The tag picker reads its wording from the body, on the reader too.
+        foreach (['/unread', route('items.show', Item::query()->firstOrFail())] as $url) {
+            $this->get($url)->assertSee('data-tag-remove="Remove :name"', false);
+        }
+    }
+
     public function test_bulk_archive_favourite_tag_and_retry(): void
     {
         Queue::fake();

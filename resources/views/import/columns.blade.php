@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Choose columns') }}</h1>
+        <x-page-header :area="\App\Enums\Area::ImportExport" :title="__('Choose columns')" />
     </x-slot>
 
     <div class="py-8">

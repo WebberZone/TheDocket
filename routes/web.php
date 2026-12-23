@@ -59,7 +59,7 @@ Route::middleware('auth')->group(
         Route::post('layout', LayoutController::class)->name('layout.update');
         Route::get('capture', CaptureController::class)->name('capture.index');
         Route::get('downloads/Share to Docket.shortcut', [CaptureController::class, 'download'])->name('capture.shortcut.download');
-        Route::get('status', StatusController::class)->name('status')->middleware('self-hosted');
+        Route::get('status', StatusController::class)->name('status')->middleware('permission:view-status');
         // The lists. The route default picks the view (the tag list has
         // its own action), and ?sort= / ?q= refine it.
         Route::get('unread', [ItemController::class, 'index'])->defaults('view', 'unread')->name('items.index');
@@ -149,6 +149,7 @@ Route::middleware('auth')->group(
         Route::post('share', [SaveController::class, 'shareStore'])->name('save.share.store');
 
         Route::get('tags', [TagController::class, 'index'])->name('tags.index');
+        Route::get('tags/suggest', [TagController::class, 'suggest'])->name('tags.suggest');
         Route::post('tags', [TagController::class, 'store'])->name('tags.store');
         Route::post('tags/bulk-delete', [TagController::class, 'bulkDestroy'])->name('tags.bulk-destroy');
         Route::patch('tags/{tag}', [TagController::class, 'update'])->whereNumber('tag')->name('tags.update');
@@ -197,6 +198,7 @@ Route::middleware('auth')->group(
         Route::post('sync', [SyncController::class, 'now'])->middleware('throttle:3,1,sync')->name('sync.now')->middleware('feature:highlight-sync');
         Route::put('digest', [DigestController::class, 'update'])->name('digest.update')->middleware('feature:digest');
         Route::get('reminders', [ReminderController::class, 'index'])->name('reminders.index')->middleware('feature:reminders');
+        Route::put('reminders/email', [ReminderController::class, 'email'])->name('reminders.email')->middleware('feature:reminders');
         Route::get('broken-links', [BrokenLinkController::class, 'index'])->name('broken-links.index')->middleware('feature:link-checks');
         Route::put('items/{item}/reminder', [ReminderController::class, 'store'])->name('items.remind')->middleware('feature:reminders');
         Route::delete('items/{item}/reminder', [ReminderController::class, 'destroy'])->name('items.unremind')->middleware('feature:reminders');
@@ -208,30 +210,31 @@ Route::middleware('auth')->group(
 
         Route::put('settings/features', [FeatureController::class, 'update'])->name('settings.features.update');
         Route::get('settings', [SettingsController::class, 'edit'])->name('settings.edit');
+        Route::get('settings/admin', [SettingsController::class, 'admin'])->name('settings.admin');
         Route::get('settings/{section}', [SettingsController::class, 'show'])->name('settings.show');
         Route::patch('settings', [SettingsController::class, 'update'])->name('settings.update');
-        Route::post('settings/mail/test', [SettingsController::class, 'testMail'])->middleware('throttle:5,1')->name('settings.mail.test')->middleware('self-hosted');
+        Route::post('settings/mail/test', [SettingsController::class, 'testMail'])->middleware('throttle:5,1')->name('settings.mail.test')->middleware('self-hosted')->middleware('permission:manage-server');
         Route::delete('settings/cloudflare-token', [SettingsController::class, 'clearCloudflareToken'])->name('settings.cloudflare-token.destroy');
-        Route::post('settings/cron-token', [SettingsController::class, 'regenerateCronToken'])->name('settings.cron-token')->middleware('self-hosted');
+        Route::post('settings/cron-token', [SettingsController::class, 'regenerateCronToken'])->name('settings.cron-token')->middleware('self-hosted')->middleware('permission:manage-server');
         Route::delete('settings/tokens/{token}', [ApiTokenController::class, 'destroy'])->whereNumber('token')->name('tokens.destroy');
         Route::delete('settings/sessions', [DeviceSessionController::class, 'destroy'])->name('sessions.destroy');
         Route::delete('settings/sessions/all', [DeviceSessionController::class, 'destroyAll'])->name('sessions.destroy-all');
 
         // Maintenance tools: {tool} is a key into ToolsController::tools(),
         // never a raw command; unknown keys 404.
-        Route::get('tools', [ToolsController::class, 'index'])->name('tools.index');
-        Route::post('tools/{tool}', [ToolsController::class, 'run'])->name('tools.run');
+        Route::get('tools', [ToolsController::class, 'index'])->name('tools.index')->middleware('permission:run-tools');
+        Route::post('tools/{tool}', [ToolsController::class, 'run'])->name('tools.run')->middleware('permission:run-tools');
         Route::post('tools/updates/check', [ToolsController::class, 'checkRelease'])
             ->middleware('throttle:10,1')
-            ->name('tools.updates.check')->middleware('self-hosted');
+            ->name('tools.updates.check')->middleware('self-hosted')->middleware('permission:install-updates');
         Route::get('tools/updates/history', [ToolsController::class, 'releaseHistory'])
             ->middleware('throttle:30,1')
-            ->name('tools.updates.history')->middleware('self-hosted');
+            ->name('tools.updates.history')->middleware('self-hosted')->middleware('permission:install-updates');
         Route::post('tools/updates/install', [ToolsController::class, 'installRelease'])
             ->middleware('throttle:10,1')
-            ->name('tools.updates.install')->middleware('self-hosted');
-        Route::get('tools/updates/progress', [ToolsController::class, 'updateProgress'])->name('tools.updates.progress')->middleware('self-hosted');
-        Route::get('tools/updates/finished', [ToolsController::class, 'updateFinished'])->name('tools.updates.finished')->middleware('self-hosted');
+            ->name('tools.updates.install')->middleware('self-hosted')->middleware('permission:install-updates');
+        Route::get('tools/updates/progress', [ToolsController::class, 'updateProgress'])->name('tools.updates.progress')->middleware('self-hosted')->middleware('permission:install-updates');
+        Route::get('tools/updates/finished', [ToolsController::class, 'updateFinished'])->name('tools.updates.finished')->middleware('self-hosted')->middleware('permission:install-updates');
 
         // Changing the email needs the current password (ProfileUpdateRequest).
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -277,15 +280,15 @@ Route::middleware('auth')->group(
             Route::get('export/opml', [FeedController::class, 'export'])->name('feeds.export')->middleware('feature:feeds');
             Route::get('export/highlights', [HighlightExportController::class, 'all'])->name('export.highlights');
 
-            Route::put('settings/backups', [SettingsController::class, 'updateBackups'])->name('settings.backups.update')->middleware('self-hosted');
-            Route::delete('settings/backups', [SettingsController::class, 'removeBackups'])->name('settings.backups.destroy')->middleware('self-hosted');
-            Route::put('connections/mail/{connection}', [ConnectionController::class, 'update'])->name('mail.connect')->defaults('kind', 'mail')->middleware('self-hosted');
-            Route::delete('connections/mail/{connection}', [ConnectionController::class, 'destroy'])->name('mail.disconnect')->defaults('kind', 'mail')->middleware('self-hosted');
+            Route::put('settings/backups', [SettingsController::class, 'updateBackups'])->name('settings.backups.update')->middleware('self-hosted')->middleware('permission:manage-server');
+            Route::delete('settings/backups', [SettingsController::class, 'removeBackups'])->name('settings.backups.destroy')->middleware('self-hosted')->middleware('permission:manage-server');
+            Route::put('connections/mail/{connection}', [ConnectionController::class, 'update'])->name('mail.connect')->defaults('kind', 'mail')->middleware('self-hosted')->middleware('permission:manage-server');
+            Route::delete('connections/mail/{connection}', [ConnectionController::class, 'destroy'])->name('mail.disconnect')->defaults('kind', 'mail')->middleware('self-hosted')->middleware('permission:manage-server');
             Route::post('settings/tokens', [ApiTokenController::class, 'store'])->name('tokens.store');
 
             Route::post('tools/reset/{mode}', [ToolsController::class, 'reset'])
                 ->whereIn('mode', ['content', 'installation'])
-                ->middleware(['throttle:5,1', 'self-hosted:installation'])
+                ->middleware(['throttle:5,1', 'self-hosted:installation', 'permission:run-tools', 'permission:manage-server,installation'])
                 ->name('tools.reset');
         });
     }

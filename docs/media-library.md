@@ -15,7 +15,7 @@ Under **PDFs** you can see how many files are kept and their total size. Choose 
 
 Choose **Optimize** on one image or select several and choose **Optimize selected**. **Optimize all** covers the entire library, even when filters are active. You can leave the page and return to check progress, bytes saved and any failures.
 
-Docket uses the **WebP quality** set under **Settings → Fetching & images** even when automatic conversion is off. It replaces eligible JPEG and PNG files only when the result is smaller. Screenshots, animations and unused files are skipped.
+Docket uses the **WebP quality** set under **Admin settings → Fetching & images** even when automatic conversion is off. It replaces eligible JPEG and PNG files only when the result is smaller. Screenshots, animations and unused files are skipped.
 
 ![The Media library grid with images selected](images/media-library-grid.png)
 

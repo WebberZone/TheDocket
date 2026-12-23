@@ -7,6 +7,7 @@ use App\Enums\FetchStatus;
 use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Tag;
+use App\Services\DailyEmail;
 use App\Services\Digest;
 use App\Services\Features;
 use Illuminate\View\View;
@@ -22,6 +23,7 @@ class DashboardController extends Controller
             'digest' => $digest?->preferences(),
             'digestItems' => $digest?->picks(),
             'digestEmail' => $digest?->emailAllowed(),
+            'emailHour' => $digest === null ? null : app(DailyEmail::class)->preferences()['hour'],
             'allTags' => $digest === null ? collect() : Tag::query()->orderBy('name')->get(['id', 'name']),
             'dueCount' => $features->enabled(Feature::Reminders) ? Item::dueReminders()->count() : 0,
             'unreadCount' => Item::query()->unread()->count(),

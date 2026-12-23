@@ -23,8 +23,8 @@ use Symfony\Component\Console\Command\Command as SymfonyCommand;
  *
  * @since 0.22.0
  */
-#[Signature('docket:import {file : Path to a Docket export (zip or JSON), wallabag JSON, an Omnivore zip, a bookmarks HTML file or a CSV}')]
-#[Description('Import a Docket, wallabag, Omnivore, bookmarks or CSV export; safe to re-run')]
+#[Signature('docket:import {file : Path to a Docket export (zip or JSON), wallabag, Karakeep or Linkwarden JSON, an Omnivore zip, a bookmarks HTML file or a CSV}')]
+#[Description('Import a Docket, wallabag, Karakeep, Linkwarden, Omnivore, bookmarks or CSV export; safe to re-run')]
 class DocketImportCommand extends Command
 {
     /**

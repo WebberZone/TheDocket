@@ -35,7 +35,7 @@ Every export leaves out links in the Trash, your Kindle address, your account an
 
 A link you already have is not duplicated. Restoring fills gaps: missing tags, lists, highlights and article text. A link in your Trash stays there. A full library brings its article text with it, so pages that have gone still read. Links only are fetched again.
 
-Pictures are downloaded again afterward, from the addresses they first came from, and count towards your storage. They come back gradually: by default one article every 10 seconds, set by **Import spacing (seconds)** under **Settings → Fetching & images**. This needs the [scheduler](/docs/backups-and-scheduler/) or another queue worker. A picture that has gone stays missing, and the article still reads. Articles saved by an earlier version of Docket have no address for their inline images: open one and choose **Refresh article**. PDFs saved from links are downloaded again when **PDFs** is on. A restore never replaces the text already restored for one. An uploaded PDF keeps its text and details but says its file is missing; upload the same file again to attach it. If the file cannot be downloaded or has changed, the link keeps its text and shows why it has no PDF. Choosing **Refresh article** fetches what is at the address now, which can replace the text.
+Pictures are downloaded again afterward, from the addresses they first came from, and count towards your storage. They come back gradually: by default one article every 10 seconds, set by **Import spacing (seconds)** under **Admin settings → Fetching & images**. This needs the [scheduler](/docs/backups-and-scheduler/) or another queue worker. A picture that has gone stays missing, and the article still reads. Articles saved by an earlier version of Docket have no address for their inline images: open one and choose **Refresh article**. PDFs saved from links are downloaded again when **PDFs** is on. A restore never replaces the text already restored for one. An uploaded PDF keeps its text and details but says its file is missing; upload the same file again to attach it. If the file cannot be downloaded or has changed, the link keeps its text and shows why it has no PDF. Choosing **Refresh article** fetches what is at the address now, which can replace the text.
 
 A restore on a hosted Docket names any part it does not offer and leaves it out.
 
@@ -45,7 +45,7 @@ If a whole export is bigger than a restore accepts, Docket says so beside the do
 
 ## Large libraries
 
-The page shows the largest file your server accepts. For a bigger one, run these on the server, from Docket's folder:
+The page shows the largest file your server accepts: the smaller of PHP's `upload_max_filesize` and `post_max_size`. To raise it, increase both. A CSV file may be at most 20 MB. Hosted Docket has its own limit. For a bigger file on your own server, run these from Docket's folder:
 
 ```bash
 php artisan docket:export /path/to/docket.zip
@@ -59,17 +59,21 @@ An export holds your whole library. Keep it somewhere private. It is not a repla
 ## Bring links from another app
 
 1. Under **Bring links from another app**, choose the app.
-2. Choose its **Export file** and **Import**.
+2. Follow the steps shown there to get your file.
+3. Choose the **Export file** and **Import**.
 
 | From | Upload | What arrives |
 | --- | --- | --- |
 | Pocket | The ZIP you saved, or a CSV from it | Links, tags, dates and archive state. Pocket has closed, so you need an export you already have. |
 | Instapaper | CSV from its settings page | Check the columns Docket picks. Archive links arrive archived, Starred become favorites, other folders become lists. |
-| Raindrop | HTML or CSV export | Collections become lists, nested ones named `Parent/Child`. |
+| Readwise Reader | **Export Library as CSV** | Titles, tags, dates and archived state. Shortlist and Feed become lists. Entries that came by email are skipped and counted. |
+| Raindrop | HTML export | Collections become lists, nested ones named `Parent/Child`. |
 | wallabag | JSON from **All articles** | Tags, archived and starred state, dates. |
-| Omnivore | The export ZIP | Labels become tags; archived state, reading position, dates and highlights are kept where the export has them. |
-| Linkwarden, Karakeep, browsers | Bookmarks HTML | Folders become lists; tags and dates are kept where present. |
-| Readwise Reader and others | CSV | Docket asks which column holds what. |
+| Omnivore | The export ZIP | Labels become tags; archived state, reading position, dates and highlights are kept where the export has them. Omnivore has closed, so you need an export you already have. |
+| Linkwarden | JSON from **Export Data** (bookmarks HTML also works) | Names, tags, dates, collections as lists, pinned links as favorites. |
+| Karakeep | JSON export (bookmarks HTML also works) | Titles, tags, dates, archived state and lists. Text notes, files and smart lists are left out. |
+| Browsers | Bookmarks HTML | Folders become lists; dates are kept where present. |
+| Others | CSV | Docket asks which column holds what. |
 
 Pocket's annotations are not imported. Outside Omnivore, notes and highlights are not imported. Docket fetches each article again, and keeps the link even if the page has gone. Rows that are not web links are skipped.
 

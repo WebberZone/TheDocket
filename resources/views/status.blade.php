@@ -73,6 +73,8 @@
             </div>
         </section>
 
-        <p class="text-sm text-slate-600">{{ __('For maintenance actions and backup listings, visit') }} <a class="font-medium text-teal-800 underline" href="{{ route('tools.index') }}">{{ __('Tools') }}</a>.</p>
+        @can('run-tools')
+            <p class="text-sm text-slate-600">{{ __('For maintenance actions, visit') }} <a class="font-medium text-teal-800 underline" href="{{ route('tools.index') }}">{{ __('Tools') }}</a>.</p>
+        @endcan
     </div>
 </x-app-layout>

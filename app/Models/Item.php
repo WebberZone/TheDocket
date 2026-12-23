@@ -129,7 +129,7 @@ class Item extends Model
         'archived_at', 'is_favourite', 'favourited_at', 'read_progress',
         'last_read_at', 'source', 'fetch_status', 'fetch_error',
         'fetch_attempts', 'fetched_at', 'added_at', 'created_at', 'updated_at', 'deleted_at',
-        'link_failures', 'link_broken_at', 'link_error', 'remind_on', 'notion_page_id',
+        'link_failures', 'link_broken_at', 'link_error', 'remind_on', 'reminder_emailed_at', 'notion_page_id',
     ];
 
     protected $fillable = [
@@ -184,6 +184,7 @@ class Item extends Model
             'link_checked_at' => 'datetime',
             'link_broken_at' => 'datetime',
             'remind_on' => 'date',
+            'reminder_emailed_at' => 'datetime',
             'ai_tags' => 'array',
             'status' => ItemStatus::class,
             'source' => ItemSource::class,
@@ -208,6 +209,13 @@ class Item extends Model
     {
         static::creating(function (Item $item): void {
             $item->added_at ??= now();
+        });
+
+        // A reminder moved or removed has not been emailed.
+        static::saving(function (Item $item): void {
+            if ($item->isDirty('remind_on')) {
+                $item->reminder_emailed_at = null;
+            }
         });
 
         // Stored images go when the item is removed for good, not when it is

@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Feature;
 use App\Models\User;
+use App\Services\Features;
 use App\Services\Installer;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -57,7 +59,7 @@ class WebInstallerTest extends TestCase
 
     public function test_installs_and_creates_the_owner(): void
     {
-        $response = $this->post('/install/setup', $this->validPayload());
+        $response = $this->post('/install/setup', $this->validPayload() + ['features_submitted' => '1', 'features' => ['feeds' => '1', 'link-checks' => '1']]);
 
         $response->assertOk()
             ->assertSee('Docket is installed')
@@ -70,6 +72,8 @@ class WebInstallerTest extends TestCase
         $this->assertSame(1, User::query()->count());
         $this->assertFileExists($this->installState.'/installed');
         $this->assertFalse((bool) settings('network.behind_cloudflare'));
+        $this->assertTrue((bool) settings('link_check.enabled'));
+        $this->assertFalse(app(Features::class)->enabled(Feature::Rules));
 
         $env = (string) file_get_contents($this->envDir.'/.env');
         $this->assertStringContainsString('APP_URL=https://docket.example.com', $env);

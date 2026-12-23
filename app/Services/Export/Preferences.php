@@ -5,6 +5,7 @@ namespace App\Services\Export;
 use App\Enums\Feature;
 use App\Models\Setting;
 use App\Models\Tag;
+use App\Services\DailyEmail;
 use App\Services\Digest;
 use App\Services\Features;
 use App\Services\Settings;
@@ -63,6 +64,15 @@ class Preferences
             ]];
         }
 
+        $email = $rows->get('daily_email');
+
+        if (is_array($email)) {
+            $preferences[] = ['key' => 'daily_email', 'value' => [
+                'hour' => $email['hour'] ?? DailyEmail::DEFAULT_HOUR,
+                'reminders' => (bool) ($email['reminders'] ?? false),
+            ]];
+        }
+
         return $preferences;
     }
 
@@ -81,7 +91,26 @@ class Preferences
             $this->restoreField($key, $value);
         } elseif ($key === 'digest') {
             $this->restoreDigest($value);
+        } elseif ($key === 'daily_email') {
+            $this->restoreDailyEmail($value);
         }
+    }
+
+    private function restoreDailyEmail(mixed $value): void
+    {
+        $features = app(Features::class);
+        $reminders = $features->available(Feature::Reminders);
+
+        if (! is_array($value) || (! $reminders && ! $features->available(Feature::Digest))) {
+            return;
+        }
+
+        $hour = $value['hour'] ?? null;
+
+        app(DailyEmail::class)->save(
+            is_int($hour) && $hour >= 0 && $hour <= 23 ? $hour : null,
+            $reminders && ($value['reminders'] ?? false) === true,
+        );
     }
 
     private function restoreFeature(?Feature $feature, mixed $value): void
@@ -99,7 +128,7 @@ class Preferences
 
     private function restoreField(string $key, mixed $value): void
     {
-        if (Settings::sectionFor($key)?->isAvailable() !== true) {
+        if (Settings::sectionFor($key)?->isAvailable() !== true || ! Settings::isOffered($key)) {
             return;
         }
 

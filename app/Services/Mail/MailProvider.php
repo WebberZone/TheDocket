@@ -37,4 +37,11 @@ interface MailProvider extends Connection
      * @return array<string, string>
      */
     public function prefill(?string $preset): array;
+
+    /**
+     * One line on what to sign in with for the chosen preset.
+     *
+     * @since 0.23.0
+     */
+    public function note(?string $preset): ?string;
 }

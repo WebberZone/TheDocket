@@ -116,6 +116,126 @@ class JsonArrayReader
         throw new RuntimeException(self::BROKEN);
     }
 
+    /** Deepest nesting walk() follows. */
+    private const MAX_DEPTH = 64;
+
+    /**
+     * Every object found at a path of keys, "*" standing for an array
+     * element, one at a time. Arrays and objects under an omitted key come
+     * back empty, so a huge list inside an object is never held in memory.
+     *
+     * @since 0.23.0
+     *
+     * @param  resource  $handle  at the start of the document
+     * @param  list<string>  $path  such as ['collections', '*', 'links', '*']
+     * @param  list<string>  $omit
+     * @return Generator<int, array<array-key, mixed>>
+     *
+     * @throws RuntimeException when the JSON is broken or one object is too large
+     */
+    public function walk($handle, array $path, array $omit = []): Generator
+    {
+        /** @var list<array{0: string, 1: string}> $stack the opening bracket and current key of each level */
+        $stack = [];
+        $inString = false;
+        $escaped = false;
+        $string = '';
+        $object = '';
+        $capture = null;
+        $skip = null;
+        $closed = false;
+
+        while (($buffer = fread($handle, self::CHUNK)) !== false && $buffer !== '') {
+            $length = strlen($buffer);
+
+            for ($at = 0; $at < $length;) {
+                $taken = $capture !== null && $skip === null;
+
+                if ($escaped) {
+                    $object .= $taken ? $buffer[$at] : '';
+                    $escaped = false;
+                    $at++;
+
+                    continue;
+                }
+
+                $run = strcspn($buffer, $inString ? '"\\' : '"{}[]:,', $at);
+
+                if ($run > 0) {
+                    $plain = substr($buffer, $at, $run);
+                    $object .= $taken ? $plain : '';
+
+                    if ($inString && strlen($string) <= 100) {
+                        $string .= substr($plain, 0, 101);
+                    }
+
+                    $at += $run;
+
+                    if (strlen($object) > $this->maxObjectBytes) {
+                        throw new RuntimeException('One entry in that JSON file is too large to import.');
+                    }
+
+                    continue;
+                }
+
+                $char = $buffer[$at++];
+                $object .= $taken ? $char : '';
+                $top = count($stack) - 1;
+
+                if ($inString) {
+                    $escaped = $char === '\\';
+                    $inString = $escaped;
+                } elseif ($char === '"') {
+                    $inString = true;
+                    $string = '';
+                } elseif ($char === ':') {
+                    if ($top >= 0 && $stack[$top][0] === '{') {
+                        $stack[$top][1] = $string;
+                    }
+                } elseif ($char === '{' || $char === '[') {
+                    if (count($stack) >= self::MAX_DEPTH) {
+                        throw new RuntimeException(self::BROKEN);
+                    }
+
+                    if ($capture === null && $char === '{' && array_column($stack, 1) === $path) {
+                        $capture = count($stack);
+                        $object = $char;
+                    } elseif ($taken && $top >= 0 && in_array($stack[$top][1], $omit, true)) {
+                        $skip = count($stack);
+                    }
+
+                    $stack[] = [$char, $char === '[' ? '*' : ''];
+                } elseif ($char === '}' || $char === ']') {
+                    if (array_pop($stack) === null) {
+                        throw new RuntimeException(self::BROKEN);
+                    }
+
+                    $closed = $stack === [];
+
+                    if ($skip === count($stack)) {
+                        $object .= $char === ']' ? ']' : '}';
+                        $skip = null;
+                    } elseif ($capture === count($stack) && $skip === null) {
+                        $decoded = json_decode($object, true);
+
+                        if (! is_array($decoded)) {
+                            throw new RuntimeException(self::BROKEN);
+                        }
+
+                        $capture = null;
+                        $object = '';
+
+                        yield $decoded;
+                    }
+                }
+            }
+        }
+
+        if (! $closed) {
+            throw new RuntimeException(self::BROKEN);
+        }
+    }
+
     /**
      * The objects of the array held under one top-level key, wherever it comes
      * in the document; nothing when there is no such key.

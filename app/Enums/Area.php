@@ -26,6 +26,7 @@ enum Area: string
     case Email = 'email';
     case Feeds = 'feeds';
     case Settings = 'settings';
+    case Profile = 'profile';
     case Features = 'features';
     case Rules = 'rules';
     case ImportExport = 'import';
@@ -66,11 +67,12 @@ enum Area: string
             self::Email => 'envelope',
             self::Feeds => 'rss',
             self::Settings => 'adjustments-horizontal',
+            self::Profile => 'user-circle',
             self::Features => 'squares-2x2',
             self::Rules => 'funnel',
             self::ImportExport => 'arrow-down-tray',
             self::Tools => 'wrench',
-            self::Status => 'clock',
+            self::Status => 'heart',
             self::Fetching => 'clock',
             self::Pdfs => 'document-text',
             self::PageCopies => 'document-duplicate',
@@ -95,7 +97,7 @@ enum Area: string
             self::Dashboard => 'bg-teal-50 text-teal-700',
             self::Inbox, self::Search => 'bg-sky-50 text-sky-700',
             self::Favourites, self::Digest => 'bg-amber-50 text-amber-700',
-            self::Archive, self::Settings, self::Features, self::Tools, self::Fetching => 'bg-slate-100 text-slate-700',
+            self::Archive, self::Settings, self::Profile, self::Features, self::Tools, self::Fetching => 'bg-slate-100 text-slate-700',
             self::Lists, self::PageCopies => 'bg-indigo-50 text-indigo-700',
             self::Tags, self::Epub => 'bg-emerald-50 text-emerald-700',
             self::SavedViews, self::Ai => 'bg-violet-50 text-violet-700',
@@ -123,7 +125,7 @@ enum Area: string
             self::Dashboard => 'text-teal-300',
             self::Inbox, self::Search => 'text-sky-300',
             self::Favourites, self::Digest => 'text-amber-300',
-            self::Archive, self::Settings, self::Features, self::Tools, self::Fetching => 'text-slate-300',
+            self::Archive, self::Settings, self::Profile, self::Features, self::Tools, self::Fetching => 'text-slate-300',
             self::Lists, self::PageCopies => 'text-indigo-300',
             self::Tags, self::Epub => 'text-emerald-300',
             self::SavedViews, self::Ai => 'text-violet-300',

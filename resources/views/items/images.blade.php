@@ -1,10 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-                <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Manage saved images') }}</h1>
-                <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ $item->displayTitle() }}</p>
-            </div>
+            <x-page-header :area="\App\Enums\Area::Media" :title="__('Manage saved images')" :description="$item->displayTitle()" />
             <a href="{{ route('items.show', $item) }}" class="text-sm font-medium text-teal-800 underline underline-offset-2">{{ __('Back to article') }}</a>
         </div>
     </x-slot>

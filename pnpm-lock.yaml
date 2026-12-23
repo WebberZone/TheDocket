@@ -14,6 +14,9 @@ importers:
       '@laravel/passkeys':
         specifier: ^0.4.1
         version: 0.4.1
+      tom-select:
+        specifier: ^2.7.0
+        version: 2.7.0
     devDependencies:
       '@alpinejs/csp':
         specifier: ^3.17.4
@@ -75,6 +78,12 @@ packages:
         optional: true
       vue:
         optional: true
+
+  '@orchidjs/sifter@1.2.0':
+    resolution: {integrity: sha512-8dj5FwOUzJJc/RhuQKQq8t4XPKcyuqU6RAL3N2C/o22EnvKY/wGWwBQSXrpFrpvCsINhScSzDiQx9ebrPG1A2A==}
+
+  '@orchidjs/unicode-variants@1.2.2':
+    resolution: {integrity: sha512-Tfdm/fa2NN+75KwtkjpdOvUeaBOgZlyo08Ngb3m6UXe4ACPcKlgnX32vAI5lp39tlLdv2tXiRW0PPdbWyM5ieA==}
 
   '@oxc-project/types@0.163.0':
     resolution: {integrity: sha512-qhrnX/CaAe5hmDfzReWpZifJ7hJ7hfR4ChsDF355GjyoQAJjB2wXy5aFvJqpNCu1sEevUO45REl7JgtF1X+y8w==}
@@ -516,6 +525,9 @@ packages:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
     engines: {node: '>=12.0.0'}
 
+  tom-select@2.7.0:
+    resolution: {integrity: sha512-i/iuTfrzYfGPAILfgPdU9/CCSm8XcnomjO2bHjAcFQPV7od0ghVngjaMfB5x5Agkrpe+49/tK6soegrwWyi6Lg==}
+
   tree-kill@1.2.2:
     resolution: {integrity: sha512-L0Orpi8qGpRG//Nd+H90vFB+3iHnue1zSSGmNOOCh1GLJ7rUKVwV2HvijphGQS2UmhUZewS9VgvxYIdgr+fG1A==}
     hasBin: true
@@ -615,6 +627,12 @@ snapshots:
   '@laravel/passkeys@0.4.1':
     dependencies:
       '@simplewebauthn/browser': 13.3.0
+
+  '@orchidjs/sifter@1.2.0':
+    dependencies:
+      '@orchidjs/unicode-variants': 1.2.2
+
+  '@orchidjs/unicode-variants@1.2.2': {}
 
   '@oxc-project/types@0.163.0': {}
 
@@ -932,6 +950,11 @@ snapshots:
     dependencies:
       fdir: 6.5.0(picomatch@4.0.7)
       picomatch: 4.0.7
+
+  tom-select@2.7.0:
+    dependencies:
+      '@orchidjs/sifter': 1.2.0
+      '@orchidjs/unicode-variants': 1.2.2
 
   tree-kill@1.2.2: {}
 

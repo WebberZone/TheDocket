@@ -1,11 +1,11 @@
 ---
 title: Page copies
-description: Keep the original page as it looked, so you can still see it if it changes or disappears.
+description: Save the whole original page, so you can still open it if the site changes or goes.
 section: Saving
 order: 8
 ---
 
-The reader keeps the article's text and images. A page copy keeps the whole page, with its styles, as one file.
+A page copy is the whole original page, with its styles, saved in Docket as one file so you can still open it if the site changes or goes. The reader keeps only the article's text and images. For a small picture of a page used as its thumbnail, see [Screenshot previews](/docs/screenshot-previews/).
 
 ## Turn it on
 

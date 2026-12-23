@@ -31,6 +31,8 @@ Docket's release ZIP includes the public front controller and the required image
 
 The browser installer creates the database and runs the migrations on a fresh installation. **Tools → Run migrations** is only needed when updating an existing installation; it is not part of the first-install steps.
 
+The setup form also has **Choose your features**: switch off what you will not use. You can change these later under **Settings → Features**.
+
 The first person to finish setup on a fresh, public installation becomes its sole owner. Do not leave a new installation publicly reachable before you are ready to claim it.
 
 ## Updating

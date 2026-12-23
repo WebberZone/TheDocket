@@ -18,12 +18,22 @@ notes: the release workflow extracts a version's section from it
 - Add a **Views** menu beside search, with **Save this view**. A view can now hold Favorites or a list.
 - Add a **Guide** link to the heading of each screen and Settings tab.
 - Add connection cards for outside services, each showing whether it is connected. A key or token is checked with the service before it is stored.
-- Add limits for feeds: new articles a day, articles saved from feeds that are kept, and feeds followed (**Settings → Fetching & images**). The **Feeds** page shows how much of each is used.
+- Add limits for feeds: new articles a day, articles saved from feeds that are kept, and feeds followed (**Admin settings → Fetching & images**). The **Feeds** page shows how much of each is used.
 - Choose how many existing entries to save when you follow a feed (none unless you say).
 - Add a **Full library** export: a zip with your links and settings, article text, highlights and AI summaries. It holds no files.
 - Add **Download PDFs** to the Media library: one zip of every PDF kept.
 - Restore either export on **Import & export** or with `php artisan docket:import`. A restore only adds; nothing is overwritten. Article pictures are downloaded again from where they came from; for articles saved earlier, use **Refresh article**. PDFs saved from links are downloaded again too, and a link whose PDF cannot be brought back says why. An uploaded PDF comes back with its text and says its file is missing; upload the same file again to attach it. A hosted Docket names what it does not offer and leaves it out. An entry too large to read is left out and counted, and an export too big to restore says so.
 - Add `php artisan docket:export`.
+- Add one daily email for due reminders (**Email me when reminders are due**, off by default) and the digest links, at an hour you choose.
+- Add tag suggestions to every tag field, and a **Tags** field to the **+** save dialog.
+- Add **Choose your features** to the browser installer, and **Turn all on** and **Turn all off** to **Settings → Features**.
+- Import Linkwarden and Karakeep JSON and Readwise Reader CSV exports, with steps for each app on **Import & export**.
+- Add **Set up Send to Kindle** where the send button would be until an address is saved.
+- Offer the browser’s online voices under **Listen**, marked and with a note of what is sent. Device voices stay the default. Add help for getting more voices.
+- Add a limit of 100 rules.
+- Add named permissions and the `docket.permissions` filter for add-ons.
+- Add **Admin settings**: Fetching & images, Email, Backups and Server move there, and a new **Admin** menu group holds it with Tools and System status.
+- Add Zoho Mail and Zoho CPaaS (formerly ZeptoMail) to the SMTP services, each with what to sign in with.
 
 ### Changed
 
@@ -38,7 +48,7 @@ notes: the release workflow extracts a version's section from it
 - Redo the **AI** screen: a card for each service, a model list loaded from the chosen one, a **Test** button and a short **What gets sent?** note. An AI service that is not connected is never swapped for another.
 - Add **ChatGPT account** (beta): sign in with ChatGPT and use the plan you already pay for, on a Docket you host yourself.
 - The `docket.ai.providers` filter lets an add-on add or remove an AI service.
-- Redo **Settings → Email** as a card for each way of sending: SMTP with presets, server mail, Amazon SES, Brevo, Cloudflare, Mailgun, Postmark and Resend. A test email can go to any address, and the last successful one is shown.
+- Redo **Admin settings → Email** as a card for each way of sending: SMTP with presets, server mail, Amazon SES, Brevo, Cloudflare, Mailgun, Postmark and Resend. A test email can go to any address, and the last successful one is shown.
 - The `docket.mail.providers` filter lets an add-on add or remove a way of sending email.
 - Split **Follow-ups** into **Reminders** and **Broken links**.
 - Switch link checks, page copies, screenshots, AI and email capture on and off under **Settings → Features** instead of on their own pages. While link checks or page copies are off, **Check again** and **Keep a copy** are hidden too.
@@ -53,6 +63,13 @@ notes: the release workflow extracts a version's section from it
 - Redo **Import & export**: your own Docket first, then a picker for other apps and the other formats.
 - Replace the JSON export with **Links only**, a zip of your links and settings without article text. It also carries reminders, rules, saved views, feeds, empty lists and tags, and preferences. Neither export holds pictures, screenshots, page copies or PDFs (off-site backups do), and passwords, keys, tokens, backup and mail settings and share links are never exported.
 - Offer feeds on self-hosted Docket only. A hosted Docket offers only the features its operator lists.
+- Start the daily digest switched off.
+- Tidy the Dashboard into two even columns.
+- Group **Admin settings → Email** into SMTP and API key.
+- Convert saved images to WebP by default; a hosted Docket always does.
+- Show the largest file the server really accepts on **Import & export**, and say so when a file is too big.
+- Sort **Settings → Features** by name, and describe page copies and screenshot previews so they are not confused.
+- On a hosted Docket, hide **System status**, **Tools** and **Fetching & images** unless an add-on grants them.
 
 ### Fixed
 

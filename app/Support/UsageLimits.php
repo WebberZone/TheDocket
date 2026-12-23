@@ -21,6 +21,7 @@ final class UsageLimits
      * @param  ?int  $feeds  Feed subscriptions; 0 leaves feeds out of the plan.
      * @param  ?int  $feedItemsPerDay  New articles a day from all feeds together.
      * @param  ?int  $feedItems  Articles saved by feeds the library may hold.
+     * @param  ?int  $rules  Rules; 0 leaves rules out of the plan.
      *
      * @throws InvalidArgumentException
      */
@@ -32,6 +33,7 @@ final class UsageLimits
         public readonly ?int $feeds = null,
         public readonly ?int $feedItemsPerDay = null,
         public readonly ?int $feedItems = null,
+        public readonly ?int $rules = null,
     ) {
         if ($concurrentFetches !== null && $concurrentFetches < 1) {
             throw new InvalidArgumentException('The concurrent fetch limit must be at least 1; use null for no limit.');

@@ -18,6 +18,7 @@ use App\Models\Rule;
 use App\Models\Setting;
 use App\Models\Tag;
 use App\Models\User;
+use App\Services\DailyEmail;
 use App\Services\Digest;
 use App\Services\EncryptedSetting;
 use App\Services\Features;
@@ -66,7 +67,7 @@ class FeatureManagerTest extends TestCase
             [Feature::EmailCapture, ['email.index', 'email.save', 'email.dismiss', 'email.configure', 'email.token', 'email.senders.store', 'email.senders.destroy', 'email.inbound'], 'email.index', ['/settings/reading', ':email.index']],
             [Feature::Rules, ['rules.store', 'rules.apply', 'rules.destroy'], null, ['/settings/reading', 'settings/rules']],
             [Feature::SavedViews, ['saved-views.index', 'saved-views.store', 'saved-views.edit', 'saved-views.show', 'saved-views.update', 'saved-views.destroy'], null, ['/unread', 'Save this view']],
-            [Feature::Reminders, ['reminders.index', 'items.remind', 'items.unremind'], 'reminders.index', ['article', 'name="remind_on"']],
+            [Feature::Reminders, ['reminders.index', 'reminders.email', 'items.remind', 'items.unremind'], 'reminders.index', ['article', 'name="remind_on"']],
             [Feature::LinkChecks, ['broken-links.index', 'items.check-link'], 'broken-links.index', ['article', 'stopped answering']],
             [Feature::Pdfs, ['pdfs.store', 'items.pdf', 'media.pdfs.start', 'media.pdfs.download'], null, ['/capture', ':pdfs.store']],
             [Feature::PageCopies, ['items.page', 'items.page.store', 'items.page.destroy'], null, ['article', 'Keep a copy']],
@@ -153,7 +154,7 @@ class FeatureManagerTest extends TestCase
      */
     public static function workingFeatures(): array
     {
-        $features = [Feature::Feeds, Feature::LinkChecks, Feature::PageCopies, Feature::Screenshots, Feature::HighlightSync, Feature::EmailCapture, Feature::Digest, Feature::Pdfs, Feature::Media, Feature::Rules];
+        $features = [Feature::Feeds, Feature::LinkChecks, Feature::PageCopies, Feature::Screenshots, Feature::HighlightSync, Feature::EmailCapture, Feature::Digest, Feature::Reminders, Feature::Pdfs, Feature::Media, Feature::Rules];
 
         return array_combine(array_column($features, 'value'), array_map(fn (Feature $feature): array => [$feature], $features));
     }
@@ -254,7 +255,24 @@ class FeatureManagerTest extends TestCase
                 app(Digest::class)->save('oldest', null, true);
                 $this->travelTo(now()->setTime(9, 0));
 
-                return ['schedule' => fn (): bool => app(Digest::class)->sendDue()];
+                return ['schedule' => function (): bool {
+                    Setting::query()->where('key', 'daily_email.sent_on')->delete();
+
+                    return app(DailyEmail::class)->sendDue();
+                }];
+            case Feature::Reminders:
+                User::factory()->create();
+                config(['mail.default' => 'array']);
+                app(Digest::class)->save('off', null, false);
+                app(DailyEmail::class)->save(7, true);
+                $this->travelTo(now()->setTime(9, 0));
+                $item->forceFill(['remind_on' => today()->toDateString()])->save();
+
+                return ['schedule' => function (): bool {
+                    Setting::query()->where('key', 'daily_email.sent_on')->delete();
+
+                    return app(DailyEmail::class)->sendDue();
+                }];
             case Feature::Pdfs:
                 $item->forceFill(['pdf_bytes' => 10, 'pdf_hash' => 'hash'])->saveQuietly();
                 Storage::disk('local')->put(Pdfs::path($item), '%PDF-1.4');

@@ -23,10 +23,15 @@
                 <p class="mt-2 text-sm text-slate-600">{{ __('Keep a PDF from your device. A link to a PDF can be saved like any other link. Where the server can read a PDF\'s text, you can search and highlight it.') }}</p>
                 <form method="post" action="{{ route('pdfs.store') }}" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-center gap-3">
                     @csrf
-                    <input name="pdf" type="file" accept="application/pdf,.pdf" required aria-label="{{ __('PDF file') }}" class="text-sm">
+                    @php($pdfLimit = (int) \App\Support\Uploads::limitKb((int) config('docket.pdf.max_kb')))
+                    <input name="pdf" type="file" accept="application/pdf,.pdf" required aria-label="{{ __('PDF file') }}" class="text-sm"
+                        data-max-bytes="{{ $pdfLimit * 1024 }}" data-too-large="{{ __('That file is larger than :size.', ['size' => \App\Support\Uploads::format($pdfLimit)]) }}">
                     <x-primary-button>{{ __('Upload') }}</x-primary-button>
                 </form>
                 <x-input-error class="mt-2" :messages="$errors->get('pdf')" />
+                @if (request()->boolean('too_large'))
+                    <p class="mt-2 text-sm text-red-600" role="alert">{{ __('That file is larger than :size.', ['size' => \App\Support\Uploads::format($pdfLimit)]) }}</p>
+                @endif
             </section>
             @endif
 

@@ -31,18 +31,40 @@
         @endif
     </section>
 
-    @foreach ($providers as $provider)
-        @php $prefill = $provider->prefill($preset); @endphp
-        <x-connection-card kind="mail" :connection="$provider" :action="route('mail.connect', $provider->id())" :prefill="$prefill" :confirm="__('Disconnect :name? All saved email settings are removed.', ['name' => $provider->name()])">
-            @if ($provider->presets() !== [])
-                <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-slate-600">
-                    <span>{{ __('Fill in for:') }}</span>
-                    @foreach ($provider->presets() as $id => $name)
-                        <a href="{{ route('settings.show', ['section' => 'email', 'preset' => $id]) }}#connection-{{ $provider->id() }}" class="font-medium text-teal-800 underline underline-offset-2">{{ $name }}</a>
-                    @endforeach
-                </p>
-            @endif
-        </x-connection-card>
+    @php
+        $groups = collect($providers)->groupBy(fn ($provider) => in_array($provider->id(), ['smtp', 'sendmail'], true) ? 'smtp' : 'api', true);
+        $headings = [
+            'smtp' => [__('SMTP'), __('Works with almost any email service or host. Pick this unless you have a reason not to.')],
+            'api' => [__('API key'), __('For services with their own connection. Pick one if your host blocks SMTP.')],
+        ];
+    @endphp
+    @foreach ($headings as $group => [$heading, $help])
+        @continue(! $groups->has($group))
+        <div class="space-y-3">
+            <div>
+                <h2 class="text-lg font-medium text-slate-900">{{ $heading }}</h2>
+                <p class="mt-1 text-sm text-slate-600">{{ $help }}</p>
+            </div>
+            @foreach ($groups[$group] as $provider)
+                @php $prefill = $provider->prefill($preset); @endphp
+                <x-connection-card kind="mail" :connection="$provider" :action="route('mail.connect', $provider->id())" :prefill="$prefill" :confirm="__('Disconnect :name? All saved email settings are removed.', ['name' => $provider->name()])">
+                    @if ($provider->presets() !== [])
+                        <div class="text-sm text-slate-600">
+                            <p class="font-medium text-slate-700">{{ __('Your service') }}</p>
+                            <p class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
+                                @foreach ($provider->presets() as $id => $name)
+                                    <a href="{{ route('settings.show', ['section' => 'email', 'preset' => $id]) }}#connection-{{ $provider->id() }}" @if ($preset === $id) aria-current="true" @endif
+                                        @class(['text-teal-800 underline underline-offset-2', 'font-semibold' => $preset === $id])>{{ __($name) }}</a>
+                                @endforeach
+                            </p>
+                            @if ($note = $provider->note($preset))
+                                <p class="mt-2" role="status">{{ __($note) }}</p>
+                            @endif
+                        </div>
+                    @endif
+                </x-connection-card>
+            @endforeach
+        </div>
     @endforeach
 
     @unless (isset($providers['sendmail']))

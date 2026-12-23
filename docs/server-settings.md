@@ -5,7 +5,7 @@ section: Running Docket
 order: 1
 ---
 
-Open **Settings → Server**. Hosted Docket has no **Server** tab.
+Open **Admin settings → Server**. Hosted Docket has no **Server** tab.
 
 ## Network
 

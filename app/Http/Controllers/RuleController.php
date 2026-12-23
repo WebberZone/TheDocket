@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Rule;
 use App\Models\Tag;
+use App\Services\RuleLimits;
 use App\Services\Rules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,7 @@ class RuleController extends Controller
     /**
      * @since 0.22.0
      */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, RuleLimits $limits): RedirectResponse
     {
         $data = $request->validate([
             'field' => ['required', 'in:'.implode(',', Rule::FIELDS)],
@@ -47,8 +48,8 @@ class RuleController extends Controller
             throw ValidationException::withMessages(['value' => 'Give something to match.']);
         }
 
-        if (Rule::query()->count() >= Rule::MAX) {
-            throw ValidationException::withMessages(['value' => __('You have as many rules as :app allows. Delete one first.')]);
+        if (! $limits->hasRoom()) {
+            throw ValidationException::withMessages(['value' => $limits->refusal()]);
         }
 
         Rule::query()->create(['field' => $data['field'], 'value' => $value, 'tag' => $tag, 'reading_list_id' => $list]);

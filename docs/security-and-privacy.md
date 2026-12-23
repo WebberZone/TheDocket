@@ -61,3 +61,7 @@ A passkey is a sign-in method of its own: it needs your device and its unlock, s
 Your password keeps working. If you lose a device, sign in with your password (and authenticator or recovery code) and remove its passkey in **Settings → Security**. Changing or resetting your password does not remove passkeys, so remove any you do not recognize there too.
 
 Passkeys need HTTPS at a domain name, or `localhost`. An IP address will not work. Docket takes the domain from `APP_URL`, not from the request, so behind a reverse proxy set `APP_URL` to the public address you open in the browser. Passkeys belong to that domain: if you change it, sign in with your password and add them again.
+
+## Listen and online voices
+
+Reading aloud happens on your device when you use a voice installed there. If you choose a voice marked **online**, your browser sends the text of the article to its maker (for example Google or Microsoft). Docket never chooses one for you and does not offer them for emails or uploaded PDFs. See [Read an article](/docs/reading/#get-more-voices).

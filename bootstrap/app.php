@@ -8,6 +8,7 @@ use App\Http\Middleware\EnsureNotInstalled;
 use App\Http\Middleware\HideWhenHosted;
 use App\Http\Middleware\RequireFeature;
 use App\Http\Middleware\RequirePassword;
+use App\Http\Middleware\RequirePermission;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrustCloudflare;
 use App\Services\Libraries;
@@ -15,6 +16,7 @@ use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Webauthn\Exception\WebauthnException;
@@ -72,10 +74,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustProxies(headers: Request::HEADER_X_FORWARDED_FOR | Request::HEADER_X_FORWARDED_PROTO);
         $middleware->prepend(TrustCloudflare::class);
 
-        $middleware->alias(['password.confirm' => RequirePassword::class, 'self-hosted' => HideWhenHosted::class, 'feature' => RequireFeature::class]);
+        $middleware->alias(['password.confirm' => RequirePassword::class, 'self-hosted' => HideWhenHosted::class, 'feature' => RequireFeature::class, 'permission' => RequirePermission::class]);
         // A hidden route is a 404 for everyone, not a sign-in or password prompt first.
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: HideWhenHosted::class);
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: RequireFeature::class);
+        // After sign-in, and before a password is asked for something denied anyway.
+        $middleware->appendToPriorityList(after: AuthenticatesRequests::class, append: RequirePermission::class);
+        $middleware->appendToPriorityList(after: RequirePermission::class, append: RequirePassword::class);
 
         $middleware->preventRequestsDuringMaintenance(except: ['tools/updates/status/*', 'tools/updates/run/*']);
 
@@ -93,6 +98,18 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // PHP threw the upload away before the session started, so nothing
+        // can be flashed: go back to the form and let it say so.
+        $exceptions->render(function (PostTooLargeException $e, Request $request) {
+            $route = match (true) {
+                $request->is('import', 'feeds/import') => 'import.index',
+                $request->is('pdfs') => 'capture.index',
+                default => null,
+            };
+
+            return $route === null || $request->expectsJson() ? null : redirect()->route($route, ['too_large' => 1], 303);
+        });
 
         // The passkey library lets a refused registration (another origin,
         // say) through as a server error.

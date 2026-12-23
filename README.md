@@ -51,7 +51,8 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   to archive, `f` to favorite, `t` to tag, `#` to delete, `/` to search.
   Press `?` for the full list, or to turn them off.
 - **Listen**: the reader reads an article aloud with the voices installed on
-  your device. Nothing is sent to a speech service.
+  your device. Online voices are offered too, clearly marked, and send the
+  text to your browser's maker if you choose one.
 - **Highlights and notes**: keep passages from the reader, with a note on each.
 - **Email capture**: email a link or forward a newsletter, then choose what to
   save. Needs a mail route such as a Cloudflare Email Worker; see
@@ -90,7 +91,7 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Broken links** (optional): check saved links now and then and list the ones
   that stop answering.
 - **Features**: turn off any part you do not use under **Settings → Features**.
-  Nothing is deleted. Link checks, page copies and screenshots start off.
+  Nothing is deleted. The daily digest, link checks, page copies and screenshots start off.
 - **Daily digest**: a few unread links on the Dashboard, and optionally one
   email a day. Off by default.
 - **AI (optional)**: summaries and suggested tags on request, with your own
@@ -107,7 +108,8 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Restore**: upload either Docket export to move or restore a library, or run
   `php artisan docket:import`. A restore only adds: nothing is overwritten or
   deleted, and restoring twice changes nothing.
-- **Other imports**: bookmarks HTML files (folders become lists), and any CSV
+- **Other imports**: Linkwarden and Karakeep JSON, Readwise Reader CSV,
+  bookmarks HTML files (folders become lists), and any CSV
   with a step to choose its columns. wallabag, Omnivore, Instapaper and
   Raindrop exports keep tags, folders and read state where the file has them,
   and Omnivore's highlights and notes come too.
@@ -232,7 +234,7 @@ or saved since, are matched on their normalized URL and only gain any tags
 they were missing; nothing is duplicated, re-dated or fetched again.
 
 Extraction for new items is queued with a gap between each job (10 seconds
-by default; **Settings → Fetching & images → Import spacing**), so a few thousand links take a
+by default; **Admin settings → Fetching & images → Import spacing**), so a few thousand links take a
 few hours to fill in rather than hammering every site at once. The
 scheduler cron drains the queue; nothing else needs running. Anything that fails (dead
 links are common in an old Pocket library) is marked on the item with the
@@ -361,7 +363,7 @@ drive it.
 ```
 
 (Adjust the path and PHP binary — the installer's completion page and
-Settings → Server show the exact line for your server.) It runs
+Admin settings → Server show the exact line for your server.) It runs
 the scheduler every minute, which drains the queue and beats the heartbeat.
 Backups are scheduled only when the off-site bucket and credentials are
 configured. No systemd worker is needed. For instant fetches
@@ -371,7 +373,7 @@ entirely optional.
 
 **Option 2: no cron on your host?**
 
-Settings → Server shows a secret **cron URL**. Point a free
+Admin settings → Server shows a secret **cron URL**. Point a free
 web-cron service (cron-job.org, UptimeRobot, or your host's "URL cron")
 at it once a minute; each hit drains the queue and runs the scheduler.
 Keep the URL secret — anyone who has it can trigger your tasks; the
@@ -388,7 +390,7 @@ cron run finishes, and a pinger with a short timeout may report failures.
 
 If off-site backups are configured and the scheduler stops running, a
 warning banner appears at the top of every page until it runs again;
-Settings → Server always shows the current status.
+Admin settings → Server always shows the current status.
 
 ### First install
 
@@ -420,7 +422,7 @@ migrations** followed by **Clear cache**.
 
 ## Email
 
-Docket sends password resets and backup failure alerts. Configure SMTP, or the server's own mail program where available, in **Settings → Email** (no `.env` editing needed) and use **Send a test email** to confirm. Server `MAIL_*` values remain supported until settings are saved. See `docs/email.md`.
+Docket sends password resets and backup failure alerts. Configure SMTP, or the server's own mail program where available, in **Admin settings → Email** (no `.env` editing needed) and use **Send a test email** to confirm. Server `MAIL_*` values remain supported until settings are saved. See `docs/email.md`.
 
 ## Troubleshooting
 
@@ -428,7 +430,7 @@ Docket sends password resets and backup failure alerts. Configure SMTP, or the s
   configured but the scheduler cron has stopped. Add the cron line or set
   up the cron URL; the warning clears within a minute of it running.
 - **Imports or refetches never start** — background tasks aren't running:
-  Settings → Server has the cron line and the cron URL.
+  Admin settings → Server has the cron line and the cron URL.
 - **500 errors** — read `storage/logs/laravel.log`; wrong file ownership
   is the usual cause (`storage/`, `bootstrap/cache/` and `database/` must
   be writable by the web user).
@@ -554,14 +556,16 @@ register callbacks in `register()` or `boot()`.
 | --- | --- | --- | --- |
 | `docket.navigation` | filter | the menu groups (below) | Sidebar and mobile menu, after hosted-mode and feature filtering. |
 | `docket.brand.*` | filters | see [Your own branding](#your-own-branding) | Name, logo, icons and colors. |
+| `docket.permissions` | filter | permission names, the `User` | [Permissions](#permissions). |
 | `docket.ai.providers` | filter | AI providers keyed by ID | Settings → AI. Implement `App\Services\Ai\Provider` (extend `BaseProvider`). |
-| `docket.mail.providers` | filter | ways of sending email keyed by ID | Settings → Email. Implement `App\Services\Mail\MailProvider` (extend `BaseMailProvider`). |
+| `docket.mail.providers` | filter | ways of sending email keyed by ID | Admin settings → Email. Implement `App\Services\Mail\MailProvider` (extend `BaseMailProvider`). |
 | `docket.highlight.destinations` | filter | destinations keyed by ID | Settings → Highlights to apps. Implement `App\Services\Sync\HighlightDestination` (extend `BaseDestination`). |
 | `docket.layout.notices` | action | none | Top of `<main>`, above the status and error messages. Echo your own escaped HTML. |
 | `docket.profile.sections` | action | the signed-in `User` | Profile page, after the password card. Echo your own escaped HTML. |
 
 The menu is an array of groups keyed `main` (always shown, no label),
-`library`, `add` and `manage`. Each group is `['label' => ..., 'icon' => ...,
+`library`, `add`, `manage` (Settings and Import & export) and `admin` (Admin
+settings, Tools and System status, each only when permitted). Each group is `['label' => ..., 'icon' => ...,
 'accent' => ..., 'items' => [...]]`, with items keyed by name. An item has a
 `label`, a named `route` and a `pattern` (route names that mark it current),
 and optionally `parameters` and `count`. `icon` is a file name in
@@ -586,6 +590,48 @@ public function boot(Hooks $hooks): void
     $hooks->addAction('docket.profile.sections', function (User $user): void {
         echo '<p>'.e($user->name).'</p>';
     });
+}
+```
+
+### Permissions
+
+Screens that belong to whoever runs the server are guarded by named
+permissions. A self-hosted owner holds all of them; a hosted customer
+(`DOCKET_HOSTED=true`) holds none.
+
+| Permission | Covers |
+| --- | --- |
+| `view-status` | System status and its Dashboard card. |
+| `run-tools` | The Tools page. |
+| `install-updates` | Checking for and installing releases. |
+| `manage-server` | Email, Backups and Server settings, the cron address and the installation reset. |
+| `manage-fetching` | The whole Fetching & images tab, feed limits included. |
+
+The `docket.permissions` filter receives the list of names and the `User`, and
+returns the list to use, so an add-on can grant, remove or add names. An
+unknown name, or no user, is denied. Console and queue code act as the
+library's owner. Check them with `$user->can()` or `@can`, and guard routes
+with `permission:<name>` (denied is a 404).
+
+Permissions decide who sees what works. They do not reach what cannot work on
+a shared server: the installer, updater, mail, backups, cron address and
+installation reset stay off on hosted even when granted.
+
+```php
+use App\Models\User;
+use App\Services\Hooks;
+
+public function boot(Hooks $hooks): void
+{
+    // An operator sees System status, Tools and Fetching settings.
+    $hooks->addFilter('docket.permissions', function (array $permissions, User $user): array {
+        return $user->email === config('services.operator.email')
+            ? [...$permissions, 'view-status', 'run-tools', 'manage-fetching']
+            : $permissions;
+    });
+
+    // A permission of the add-on's own: $user->can('view-billing').
+    $hooks->addFilter('docket.permissions', fn (array $permissions): array => [...$permissions, 'view-billing']);
 }
 ```
 

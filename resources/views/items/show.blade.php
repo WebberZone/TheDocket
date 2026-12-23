@@ -39,6 +39,7 @@
 </head>
 
 <body class="min-h-full antialiased" x-data="reader"
+    @include('partials.tag-picker-text')
     data-progress-url="{{ route('items.progress', $item) }}" data-progress="{{ (float) $item->read_progress }}">
 
     <a href="#main-content" class="sr-only fixed left-4 top-4 z-50 rounded-md bg-white px-4 py-3 font-semibold text-slate-900 shadow focus:not-sr-only focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-teal-700">{{ __('Skip to main content') }}</a>
@@ -315,7 +316,7 @@
                         </div>
                         <div>
                             <label for="tags" class="reader-muted block text-xs font-semibold uppercase tracking-wide">{{ __('Tags (comma-separated)') }}</label>
-                            <input id="tags" name="tags" type="text" data-shortcut-tags value="{{ $item->tags->pluck('name')->implode(', ') }}"
+                            <input id="tags" name="tags" type="text" data-shortcut-tags data-tag-input="{{ route('tags.suggest', [], false) }}" value="{{ $item->tags->pluck('name')->implode(', ') }}"
                                 class="mt-1 block w-full rounded-md border-slate-300 text-slate-900 shadow-sm focus:border-teal-500 focus:ring-teal-500">
                         </div>
                         <fieldset>

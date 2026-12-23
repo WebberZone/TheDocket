@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Feature;
 use App\Enums\SettingsSection;
 use App\Http\Requests\BackupSettingsRequest;
 use App\Http\Requests\MailSettingsRequest;
@@ -23,6 +22,7 @@ use App\Services\Features;
 use App\Services\Installer;
 use App\Services\Mail\MailProviders;
 use App\Services\MailSettings;
+use App\Services\RuleLimits;
 use App\Services\SchedulerHeartbeat;
 use App\Services\Settings;
 use App\Services\Sync\Destinations;
@@ -49,6 +49,19 @@ class SettingsController extends Controller
     }
 
     /**
+     * /settings/admin opens the first admin tab this account may see.
+     *
+     * @since 0.23.0
+     */
+    public function admin(): RedirectResponse
+    {
+        $section = collect(SettingsSection::available())->first(fn (SettingsSection $tab): bool => $tab->isAdmin());
+        abort_if($section === null, 404);
+
+        return Redirect::route('settings.show', $section);
+    }
+
+    /**
      * One Settings tab. Each tab loads only the data it displays.
      */
     public function show(Request $request, SettingsSection $section): View
@@ -70,6 +83,7 @@ class SettingsController extends Controller
             SettingsSection::Rules => [
                 'rules' => Rule::query()->with('readingList')->orderBy('id')->get(),
                 'lists' => ReadingList::query()->orderBy('name')->get(['id', 'name']),
+                'limit' => app(RuleLimits::class)->limit(),
                 'prefill' => array_map(fn (string $key): string => is_string($request->query($key)) ? $request->query($key) : '', ['field' => 'field', 'value' => 'value', 'tag' => 'tag']),
             ],
             SettingsSection::EmailCapture => [
@@ -125,8 +139,7 @@ class SettingsController extends Controller
 
         // Refused before anything is written.
         foreach (array_keys(Settings::fields()) as $key) {
-            $offered = Settings::sectionFor($key)?->isAvailable() !== false
-                && (! str_starts_with($key, 'feeds.') || app(Features::class)->available(Feature::Feeds));
+            $offered = Settings::sectionFor($key)?->isAvailable() !== false && Settings::isOffered($key);
             abort_if($request->exists(Settings::formKey($key)) && ! $offered, 404);
         }
 

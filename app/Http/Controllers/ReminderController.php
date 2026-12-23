@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Item;
+use App\Services\DailyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,11 +19,29 @@ class ReminderController extends Controller
     /**
      * @since 0.23.0
      */
-    public function index(): View
+    public function index(DailyEmail $email): View
     {
         return view('reminders.index', [
+            'email' => $email->preferences(),
+            'emailAllowed' => $email->allowed(),
             'reminders' => Item::query()->withoutBodies()->whereNotNull('remind_on')->orderBy('remind_on')->orderBy('id')->limit(200)->get(),
         ]);
+    }
+
+    /**
+     * Whether due reminders are emailed, and at what hour.
+     *
+     * @since 0.23.0
+     */
+    public function email(Request $request, DailyEmail $email): RedirectResponse
+    {
+        abort_unless($email->allowed(), 404);
+        $data = $request->validate(['reminders' => ['required', 'boolean'], 'hour' => ['required', 'integer', 'between:0,23']]);
+        $email->save((int) $data['hour'], (bool) $data['reminders']);
+
+        $unsent = $data['reminders'] && config('mail.default') === 'log';
+
+        return redirect()->route('reminders.index')->with('status', 'Reminder emails saved.'.($unsent ? ' Outgoing email is not set up, so no email is sent until it is.' : ''));
     }
 
     /**

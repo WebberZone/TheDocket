@@ -11,13 +11,17 @@ use App\Services\Connections\Field;
  */
 class Smtp extends BaseMailProvider
 {
+    /** Name, host, fixed username (if the service has one), and what to sign in with. */
     private const PRESETS = [
-        'brevo' => ['Brevo', 'smtp-relay.brevo.com'],
-        'mailgun' => ['Mailgun', 'smtp.mailgun.org'],
-        'postmark' => ['Postmark', 'smtp.postmarkapp.com'],
-        'ses' => ['Amazon SES', 'email-smtp.us-east-1.amazonaws.com'],
-        'gmail' => ['Gmail', 'smtp.gmail.com'],
-        'fastmail' => ['Fastmail', 'smtp.fastmail.com'],
+        'brevo' => ['Brevo', 'smtp-relay.brevo.com', null, 'Use the SMTP login shown in Brevo, and an SMTP key (not an API key) as the password.'],
+        'mailgun' => ['Mailgun', 'smtp.mailgun.org', null, 'Use the SMTP credentials of your sending domain. EU accounts use the host smtp.eu.mailgun.org.'],
+        'postmark' => ['Postmark', 'smtp.postmarkapp.com', null, 'Use your server API token as both the username and the password.'],
+        'ses' => ['Amazon SES', 'email-smtp.us-east-1.amazonaws.com', null, 'Create SMTP credentials in the SES console (not your AWS login), and put your own region in the host.'],
+        'zoho' => ['Zoho Mail', 'smtp.zoho.com', null, 'Use your full Zoho address, with an app password if two-factor authentication is on. Paid business accounts use smtppro.zoho.com, and some regions differ: your account shows its server.'],
+        'zeptomail' => ['Zoho CPaaS (formerly ZeptoMail)', 'smtp.zeptomail.com', 'emailapikey', 'Keep the username emailapikey. The password is the token from your Zoho CPaaS dashboard.'],
+        'gmail' => ['Gmail', 'smtp.gmail.com', null, 'Use your Gmail address and an app password.'],
+        'fastmail' => ['Fastmail', 'smtp.fastmail.com', null, 'Use your Fastmail address and an app password.'],
+        'other' => ['Another service', '', null, 'Use the server, username and password your service or host gives you.'],
     ];
 
     public function id(): string
@@ -32,7 +36,7 @@ class Smtp extends BaseMailProvider
 
     public function description(): string
     {
-        return 'The details from your host or email service.';
+        return 'The server, username and password your service gives you.';
     }
 
     public function presets(): array
@@ -42,7 +46,18 @@ class Smtp extends BaseMailProvider
 
     public function prefill(?string $preset): array
     {
-        return isset(self::PRESETS[$preset]) ? ['host' => self::PRESETS[$preset][1], 'port' => '587', 'encryption' => 'tls'] : [];
+        if (! isset(self::PRESETS[$preset])) {
+            return [];
+        }
+
+        [, $host, $username] = self::PRESETS[$preset];
+
+        return ['host' => $host, 'port' => '587', 'encryption' => 'tls'] + ($username === null ? [] : ['username' => $username]);
+    }
+
+    public function note(?string $preset): ?string
+    {
+        return self::PRESETS[$preset][3] ?? null;
     }
 
     protected function ownFields(): array

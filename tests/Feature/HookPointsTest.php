@@ -39,6 +39,35 @@ class HookPointsTest extends TestCase
         $this->assertSame(2, substr_count($response->getContent(), 'Plan zzz'));
     }
 
+    public function test_an_add_on_can_grant_remove_and_add_permissions(): void
+    {
+        $user = User::factory()->create();
+        app(Hooks::class)->addFilter('docket.permissions', fn (array $names): array => [...array_diff($names, ['run-tools']), 'my-add-on']);
+        $this->actingAs($user);
+
+        $this->assertTrue($user->can('my-add-on'));
+        $this->assertTrue($user->can('view-status'));
+        $this->assertFalse($user->can('run-tools'));
+        $this->get('/tools')->assertNotFound();
+
+        // Settings holds one's own tabs; the admin ones are apart.
+        $this->get('/settings/reading')->assertSee(route('settings.show', 'security'))->assertDontSee(route('settings.show', 'server'));
+        $this->get('/settings/admin')->assertRedirect('/settings/fetching');
+
+        // Only the side being shown is current in the menu.
+        foreach (['reading' => 'settings.edit', 'server' => 'settings.admin'] as $section => $current) {
+            preg_match_all('/<a href="([^"]+)"[^>]*aria-current="page"/', (string) $this->get('/settings/'.$section)->getContent(), $links);
+            $this->assertContains(route($current), $links[1]);
+            $this->assertNotContains(route($current === 'settings.edit' ? 'settings.admin' : 'settings.edit'), $links[1]);
+        }
+
+        // With nothing permitted there is no Admin group and no landing.
+        app(Hooks::class)->addFilter('docket.permissions', fn (): array => []);
+        app()->forgetScopedInstances();
+        $this->get('/settings/admin')->assertNotFound();
+        $this->get('/')->assertDontSee('data-nav-group="admin"', false);
+    }
+
     /**
      * No page a visitor or the owner sees mixes the two brands.
      *

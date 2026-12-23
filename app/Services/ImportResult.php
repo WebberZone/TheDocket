@@ -41,6 +41,12 @@ final class ImportResult
     /** Feeds of a backup left out because of a limit. */
     public int $feedsSkipped = 0;
 
+    /** Rules of a backup left out because of a limit. */
+    public int $rulesSkipped = 0;
+
+    /** Notes and files of another app's export, which have no link to save. */
+    public int $noLink = 0;
+
     /** Entries of a Docket export too large to read. */
     public int $oversized = 0;
 
@@ -60,6 +66,8 @@ final class ImportResult
         'highlightsInvalid' => 'Highlights not imported because their link was invalid: %d.',
         'highlightsCapped' => 'Highlights not imported because an article holds at most 1,000: %d.',
         'feedsSkipped' => 'Feeds not added because of a limit: %d.',
+        'rulesSkipped' => 'Rules not added because of a limit: %d.',
+        'noLink' => 'Entries without a link (notes and files), not imported: %d.',
         'oversized' => 'Entries too large to restore, left out: %d.',
         'imagesQueued' => 'Links with pictures or PDFs queued for download: %d.',
     ];

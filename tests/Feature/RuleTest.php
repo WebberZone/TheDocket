@@ -6,9 +6,12 @@ use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Rule;
 use App\Models\User;
+use App\Services\ImportResult;
 use App\Services\InstallationResetter;
 use App\Services\ItemSaver;
+use App\Services\Restore\SectionRestorer;
 use App\Services\Rules;
+use App\Support\UsageLimits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -77,5 +80,27 @@ class RuleTest extends TestCase
         Rule::query()->create(['field' => 'title', 'value' => 'x', 'tag' => 't']);
         app(InstallationResetter::class)->resetContent();
         $this->assertSame(0, Rule::query()->count());
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_the_stricter_rule_limit_wins_on_the_form_and_on_restore(): void
+    {
+        config(['docket.rules.max' => 1]);
+        $rule = fn (string $value): array => ['field' => 'title', 'value' => $value, 'tag' => 't'];
+
+        $this->post('/rules', $rule('a'))->assertSessionHasNoErrors();
+        $this->post('/rules', $rule('b'))->assertSessionHasErrors('value');
+
+        $result = new ImportResult();
+        app(SectionRestorer::class)->restore(['rules' => [$rule('a'), $rule('c')]], $result);
+        $this->assertSame([1, 1], [Rule::query()->count(), $result->rulesSkipped]);
+
+        // Plan limits apply to hosted libraries only.
+        config(['docket.rules.max' => 100, 'docket.hosted' => true, 'docket.hosted_features' => ['rules']]);
+        $this->app->instance(UsageLimits::class, new UsageLimits(rules: 0));
+        $this->post('/rules', $rule('d'))->assertSessionHasErrors('value');
+        $this->assertSame(1, Rule::query()->count());
     }
 }

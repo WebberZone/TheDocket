@@ -24,7 +24,7 @@ The bars at the top show how much of each limit is used.
 
 | Limit | Default | Set it under |
 | --- | --- | --- |
-| Feeds you can follow | 100 | **Settings → Fetching & images** |
+| Feeds you can follow | 100 | **Admin settings → Fetching & images** |
 | New articles from feeds a day | 25 | the same tab |
 | Articles from feeds kept | 1000 | the same tab |
 
@@ -32,4 +32,4 @@ The bars at the top show how much of each limit is used.
 
 ## Move your subscriptions
 
-Under **Move your subscriptions**, choose your **OPML file** and **Import**. OPML is the file most feed readers export. Only entries published from then on are saved, and folders are not kept. **Download your feeds as OPML** takes your list elsewhere. You can also do both on **Import & export**.
+Under **Move your subscriptions**, choose your **OPML file** and **Import**. OPML is the file most feed readers export. The feeds are added. Articles they published before today are not saved, and folders in the file are ignored. **Download your feeds as OPML** takes your list elsewhere. You can also do both on **Import & export**.

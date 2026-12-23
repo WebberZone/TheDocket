@@ -3,7 +3,7 @@
 use App\Enums\Feature;
 use App\Jobs\SyncHighlights;
 use App\Models\EmailCapture;
-use App\Services\Digest;
+use App\Services\DailyEmail;
 use App\Services\Export\Exports;
 use App\Services\Features;
 use App\Services\Feeds\FeedPoller;
@@ -66,7 +66,7 @@ if ($installed) {
     // library only: running the schedule for each one is the add-on's job.
     Schedule::call(fn () => app(FeedPoller::class)->dispatchDue())->name('docket:poll-feeds')->everyFifteenMinutes();
     Schedule::call(fn () => app(LinkChecker::class)->dispatchDue())->name('docket:check-links')->hourly();
-    Schedule::call(fn () => app(Digest::class)->sendDue())->name('docket:digest')->hourly();
+    Schedule::call(fn () => app(DailyEmail::class)->sendDue())->name('docket:daily-email')->hourly();
     Schedule::call(function (): void {
         if (app(Features::class)->enabled(Feature::HighlightSync) && app(Destinations::class)->sending() !== []) {
             SyncHighlights::dispatch();

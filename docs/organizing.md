@@ -18,6 +18,7 @@ order: 1
 A **tag** is a label such as `recipes`. A link can have several. A **list** is a named collection such as `Weekend trip`, and a link can be in several.
 
 - Add them in the reader under **Edit title, tags and lists**, or when you save.
+- A tag field suggests your tags as you type, most used first. Press Enter or a comma to add one, including a new one, and paste a comma-separated list to add several. Without JavaScript, type the names separated by commas.
 - On **Lists**, enter a name and choose **Create list**.
 - On **Tags**, add one or several separated by commas, or choose **Rename**. Renaming a tag to another tag's name merges them.
 - Deleting a tag or list keeps the links.

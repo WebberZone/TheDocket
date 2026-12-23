@@ -49,6 +49,8 @@
                         @csrf
                         <button type="submit" class="{{ $row }}">{{ __('Send to Kindle') }}</button>
                     </form>
+                @elseif ($kindle->available())
+                    <a href="{{ route('settings.show', \App\Enums\SettingsSection::Kindle) }}" class="{{ $row }}">{{ __('Set up Send to Kindle') }}</a>
                 @endif
             @endif
         </div>

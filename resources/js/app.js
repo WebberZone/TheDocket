@@ -19,6 +19,7 @@ import reader from './reader';
 import releaseDetails from './release-details';
 import scrollToTop from './scroll-to-top';
 import shortcuts from './shortcuts';
+import tagInputs from './tag-inputs';
 import updateProgress from './update-progress';
 
 window.Alpine = Alpine;
@@ -40,6 +41,7 @@ updateProgress(document);
 initCaptureShare(document, window);
 initPasskeys(document, window);
 shortcuts(document);
+tagInputs(document);
 navGroups(document, () => window.localStorage);
 
 Alpine.start();

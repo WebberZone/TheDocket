@@ -60,6 +60,11 @@ abstract class BaseMailProvider extends BaseConnection implements MailProvider
         return [];
     }
 
+    public function note(?string $preset): ?string
+    {
+        return null;
+    }
+
     public function fields(): array
     {
         return [

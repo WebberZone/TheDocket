@@ -16,7 +16,7 @@
     @include('partials.brand-styles')
 </head>
 
-<body class="h-full font-sans antialiased bg-slate-100 text-slate-900">
+<body class="h-full font-sans antialiased bg-slate-100 text-slate-900" @include('partials.tag-picker-text')>
     <a href="#main-content" class="sr-only fixed left-4 top-4 z-50 rounded-md bg-white px-4 py-3 font-semibold text-slate-900 shadow focus:not-sr-only focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-teal-700">{{ __('Skip to main content') }}</a>
     <div x-data="navigation" class="min-h-full">
         <x-app-navigation />
@@ -37,7 +37,7 @@
                 {{-- Every-page warning only when backups would silently
                      rot: without an off-site bucket configured, the
                      Settings page carries the notice instead. --}}
-                @php($backupsAtRisk = ! config('docket.hosted') && ! app(\App\Services\SchedulerHeartbeat::class)->isHealthy() && filled(config('filesystems.disks.offsite.bucket')))
+                @php($backupsAtRisk = ! config('docket.hosted') && auth()->user()?->can('manage-server') && ! app(\App\Services\SchedulerHeartbeat::class)->isHealthy() && filled(config('filesystems.disks.offsite.bucket')))
                 @if ($backupsAtRisk || session('status') || session('error'))
                     <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6 space-y-4">
                         @if ($backupsAtRisk)

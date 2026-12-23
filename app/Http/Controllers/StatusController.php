@@ -42,6 +42,8 @@ class StatusController extends Controller
         $queueDriver = (string) config('queue.default');
         $waitingJobs = $queueDriver === 'database' && Schema::hasTable('jobs') ? DB::table('jobs')->count() : null;
         $failedJobs = Schema::hasTable('failed_jobs') ? DB::table('failed_jobs')->count() : 0;
+        // Hosted: the queue and the backups are shared by every customer.
+        $hosted = (bool) config('docket.hosted');
         $queue = match ($queueDriver) {
             'sync' => ['label' => 'Fetch queue', 'state' => 'ok', 'detail' => 'Jobs run inline · '.$failedJobs.' failed'],
             'database' => $waitingJobs !== null
@@ -69,9 +71,9 @@ class StatusController extends Controller
             $search,
             ['label' => 'Article storage', 'state' => $storageWritable ? 'ok' : 'error', 'detail' => $storageWritable ? 'Writable' : 'Not writable'],
             ['label' => 'WebP conversion', 'state' => function_exists('imagewebp') && function_exists('imagecreatefromstring') ? 'ok' : 'unknown', 'detail' => function_exists('imagewebp') ? 'GD WebP support is available' : 'GD WebP support is unavailable; original images will be kept'],
-            $queue,
+            ...($hosted ? [] : [$queue]),
             ['label' => 'Scheduler', 'state' => $heartbeat->isHealthy() ? 'ok' : 'error', 'detail' => $heartbeat->lastBeat()?->diffForHumans() ?? 'No scheduler heartbeat has been recorded'],
-            $backup,
+            ...($hosted ? [] : [$backup]),
             $screenshots,
             ['label' => 'PHP', 'state' => version_compare(PHP_VERSION, '8.3.0', '>=') ? 'ok' : 'error', 'detail' => PHP_VERSION],
         ];

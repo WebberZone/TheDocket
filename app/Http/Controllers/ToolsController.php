@@ -285,7 +285,7 @@ class ToolsController extends Controller
     public function reset(Request $request, string $mode, InstallationResetter $resetter): RedirectResponse
     {
         abort_unless(in_array($mode, ['content', 'installation'], true), 404);
-        abort_if($mode === 'installation' && config('docket.hosted'), 404);
+        abort_if($mode === 'installation' && (config('docket.hosted') || ! $request->user()->can('manage-server')), 404);
 
         $phrase = $mode === 'content' ? 'RESET CONTENT' : 'RESET INSTALLATION';
 

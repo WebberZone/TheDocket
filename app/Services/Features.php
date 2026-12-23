@@ -58,6 +58,29 @@ class Features
     }
 
     /**
+     * Whether a feature is on until the owner says otherwise. Needs no
+     * database, so the installer can ask before there is one.
+     *
+     * @since 0.23.0
+     */
+    public function onByDefault(Feature $feature): bool
+    {
+        return (bool) config('docket.'.$feature->key(), true);
+    }
+
+    /**
+     * The offered features in the order of their names on screen.
+     *
+     * @since 0.23.0
+     *
+     * @return list<Feature>
+     */
+    public function offeredByLabel(): array
+    {
+        return collect($this->offered())->sortBy(fn (Feature $feature): string => __($feature->label()), SORT_NATURAL | SORT_FLAG_CASE)->values()->all();
+    }
+
+    /**
      * @since 0.23.0
      *
      * @return list<Feature>

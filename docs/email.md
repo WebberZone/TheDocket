@@ -1,15 +1,18 @@
 ---
 title: Email
-description: Set up outgoing email so Docket can send password resets, backup alerts, the digest and books for Kindle.
+description: Set up outgoing email so Docket can send password resets, backup alerts, reminders and books for Kindle.
 section: Connections
 order: 6
 ---
 
-Docket sends email for password resets, backup failure alerts, the [daily digest](/docs/digest/) and [Send to Kindle](/docs/kindle-and-epub/). A fresh install only writes messages to a log file, so nothing is delivered until you choose how to send. You do not need to edit `.env`. Hosted Docket has no **Email** tab.
+Docket sends email for password resets, backup failure alerts, the daily email of [reminders](/docs/reminders/) and [digest](/docs/digest/) links, and [Send to Kindle](/docs/kindle-and-epub/). A fresh install only writes messages to a log file, so nothing is delivered until you choose how to send. You do not need to edit `.env`. Hosted Docket has no **Email** tab.
 
 ## Choose how to send
 
-Open **Settings → Email**. Each way of sending is a card: open one, fill in its fields and connect it. One is in use at a time, and **Not set up** means nothing is sent.
+Open **Admin settings → Email**. Each way of sending is a card: open one, fill in its fields and connect it. One is in use at a time, and **Not set up** means nothing is sent. The cards are in two groups:
+
+- **SMTP** works with almost any email service or host, using the server, username and password that service gives you. Pick this unless you have a reason not to. **Server mail** sits here too.
+- **API key** is for services with their own connection. Pick one if your host blocks SMTP.
 
 | Card | What it needs | Use when |
 | --- | --- | --- |
@@ -31,7 +34,7 @@ For any card, confirm your password if asked, fill in the fields, choose **Conne
 ## Set up SMTP
 
 1. Get SMTP details from an email provider (see the next section).
-2. Open **Settings → Email** and open the **SMTP** card. A **Fill in for** link enters the host, port and encryption for common providers.
+2. Open **Admin settings → Email** and open the **SMTP** card. Under **Your service**, choose yours: the link fills in the host, port and encryption (and the username, where it is always the same) and says what to sign in with.
 3. Enter the username and password.
 4. Enter a **From address** your provider allows you to send from, and optionally a **From name**.
 5. Choose **Connect**.
@@ -48,6 +51,8 @@ Every provider calls these something slightly different. Look for "SMTP", "SMTP 
 | [Postmark](https://postmarkapp.com/developer/user-guide/send-email-with-smtp) | `smtp.postmarkapp.com` | 587 | TLS | Your server, its message stream, **Settings**. Use the server API token as both username and password. |
 | [Amazon SES](https://docs.aws.amazon.com/ses/latest/dg/send-email-smtp.html) | `email-smtp.<region>.amazonaws.com` | 587 | TLS | SES console → SMTP settings → Create SMTP credentials. The username and password are not your AWS login. |
 | [Gmail](https://support.google.com/accounts/answer/185833) | `smtp.gmail.com` | 587 | TLS | Turn on 2-Step Verification, then create an [app password](https://myaccount.google.com/apppasswords). Work and school accounts may not offer one. |
+| [Zoho Mail](https://www.zoho.com/mail/help/zoho-smtp.html) | `smtp.zoho.com` (paid organization accounts: `smtppro.zoho.com`; other data centers differ) | 587 | TLS | Your full Zoho address. With two-factor authentication, an app password. Your account shows the exact server. |
+| [Zoho CPaaS (formerly ZeptoMail)](https://www.zoho.com/cpaas/help/smtp-home.html) | `smtp.zeptomail.com` | 587 | TLS | The username is `emailapikey`; the password is the token from its dashboard. |
 | [Fastmail](https://www.fastmail.com/help/articles/360058752854) | `smtp.fastmail.com` | 587 | TLS | **Settings → Privacy & Security → Manage app passwords and access → New app password**. |
 
 Use port 465 with **SSL** if your provider only offers implicit TLS. Choose **None** only for a trusted local mail relay.

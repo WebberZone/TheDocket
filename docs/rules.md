@@ -23,4 +23,6 @@ While you have no rules, the page offers examples you can start from.
 - **title contains** and **address contains** match any part, in any letter case.
 - Rules run when a link is saved. A title rule runs once the title is known.
 
+You can have up to 100 rules; the page shows how many are used. A server's owner can change the number in `config/docket.php` (`rules.max`, `0` for no limit).
+
 **Apply to saved links** runs a rule over the links you already have. **Delete** removes the rule; tags and lists it added stay.

@@ -73,6 +73,73 @@ class ServiceImportTest extends TestCase
     }
 
     /**
+     * @since 0.23.0
+     */
+    public function test_linkwarden_json(): void
+    {
+        $this->upload('backup.json', (string) json_encode([
+            'name' => 'me', 'collectionOrder' => [1, 2],
+            'collections' => [
+                ['id' => 3, 'name' => 'Child', 'parentId' => 2, 'links' => [
+                    ['id' => 11, 'collectionId' => 3, 'name' => 'You&#39;re here', 'url' => 'https://example.com/child', 'createdAt' => '2025-06-24T05:24:31.751Z', 'tags' => [['name' => 'a {brace}']]],
+                    ['id' => 12, 'collectionId' => 3, 'name' => 'A file', 'url' => null],
+                ]],
+                ['id' => 2, 'name' => 'Parent', 'parentId' => null, 'links' => []],
+                ['id' => 1, 'name' => 'Unorganized', 'parentId' => null, 'links' => [['id' => 10, 'collectionId' => 1, 'url' => 'https://example.com/loose', 'tags' => []]]],
+            ],
+            'pinnedLinks' => [['id' => 11]],
+        ]));
+
+        $child = $this->item('child');
+        $this->assertSame(["You're here", true, '2025-06-24'], [$child->title, $child->is_favourite, $child->added_at->toDateString()]);
+        $this->assertSame(['Parent/Child'], $child->readingLists->pluck('name')->all());
+        $this->assertSame(['a {brace}'], $child->tags->pluck('name')->all());
+        $this->assertCount(0, $this->item('loose')->readingLists);
+        $this->assertSame(1, app(ImportStatus::class)->current()['counts']['noLink']);
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_karakeep_json(): void
+    {
+        $this->upload('export.json', (string) json_encode([
+            'bookmarks' => [
+                ['createdAt' => 1700000000, 'title' => 'Kept', 'tags' => ['one'], 'lists' => ['b', 's'], 'content' => ['type' => 'link', 'url' => 'https://example.com/kept'], 'archived' => true],
+                ['createdAt' => 1700000000, 'title' => 'Note', 'tags' => [], 'content' => ['type' => 'text', 'text' => 'hi']],
+            ],
+            'lists' => [
+                ['id' => 'a', 'name' => 'Parent', 'type' => 'manual', 'parentId' => null],
+                ['id' => 'b', 'name' => 'Child', 'type' => 'manual', 'parentId' => 'a'],
+                ['id' => 's', 'name' => 'Smart', 'type' => 'smart', 'parentId' => null],
+            ],
+        ]));
+
+        $item = $this->item('kept');
+        $this->assertSame(['archived', 1700000000], [$item->status->value, $item->added_at->timestamp]);
+        $this->assertSame(['Parent/Child'], $item->readingLists->pluck('name')->all());
+        $this->assertSame(1, app(ImportStatus::class)->current()['counts']['noLink']);
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_readwise_reader_csv(): void
+    {
+        $this->upload('reader.csv', "Title,URL,ID,Document tags,Saved date,Reading progress,Location,Seen\n"
+            ."One,https://example.com/one,1,\"['a', \"\"it's\"\", 'peanut, butter']\",2025-01-20 22:13:02+00:00,,shortlist,\n"
+            ."Two,https://example.com/two,2,,,,later,\n"
+            ."Mail,mailto:reader-forwarded-email/abc,3,,,,feed,\n");
+        $this->post('/import/columns', ['columns' => ['url' => '1', 'title' => '0', 'tags' => '3', 'folder' => '6', 'date' => '4']])->assertSessionHasNoErrors();
+
+        $one = $this->item('one');
+        $this->assertEqualsCanonicalizing(['a', "it's", 'peanut butter'], $one->tags->pluck('name')->all());
+        $this->assertSame(['Shortlist'], $one->readingLists->pluck('name')->all());
+        $this->assertCount(0, $this->item('two')->readingLists);
+        $this->assertSame(1, app(ImportStatus::class)->current()['counts']['invalid']);
+    }
+
+    /**
      * @since 0.22.0
      */
     public function test_wallabag_json(): void

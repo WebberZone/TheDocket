@@ -31,6 +31,11 @@ return [
     'hosted_features' => ['reminders', 'listen'],
 
     /*
+    | Features that start off. The rest are on until turned off.
+    */
+    'features' => ['digest' => false],
+
+    /*
     | The filesystem disk for article images. A library can point this at
     | another disk, such as an S3 prefix.
     */
@@ -100,6 +105,11 @@ return [
         'interval_minutes' => 60,
         // Largest feed read, in kilobytes (2 MB).
         'max_kb' => 2048,
+    ],
+
+    'rules' => [
+        // Rules that may be kept. 0 means no limit.
+        'max' => 100,
     ],
 
     'ai' => [
@@ -180,7 +190,7 @@ return [
     */
     'images' => [
         'enabled' => true,
-        'convert_to_webp' => false,
+        'convert_to_webp' => true,
         'webp_quality' => 80,
         // Per image, in kilobytes (5 MB).
         'max_kb' => 5120,

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Feature;
+use App\Services\Features;
 use App\Services\Installer;
 use App\Support\Cloudflare;
 use Illuminate\Http\RedirectResponse;
@@ -52,6 +54,25 @@ class InstallController extends Controller
     }
 
     /**
+     * The "Choose your features" switches, as submitted or on their defaults.
+     *
+     * @since 0.23.0
+     *
+     * @param  array<string, mixed>  $input
+     * @return list<array{feature: Feature, on: bool}>
+     */
+    private function featureChoices(array $input): array
+    {
+        $features = app(Features::class);
+        $submitted = isset($input['features_submitted']);
+
+        return array_map(fn (Feature $feature): array => [
+            'feature' => $feature,
+            'on' => $submitted ? ! empty($input['features'][$feature->value]) : $features->onByDefault($feature),
+        ], $features->offeredByLabel());
+    }
+
+    /**
      * Step 3: perform the installation and show the closing checklist.
      */
     public function store(Request $request): View|RedirectResponse|Response
@@ -67,6 +88,9 @@ class InstallController extends Controller
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'timezone' => ['required', 'string', 'timezone'],
             'behind_cloudflare' => ['nullable', 'boolean'],
+            'features_submitted' => ['nullable', 'boolean'],
+            'features' => ['nullable', 'array'],
+            'features.*' => ['boolean'],
         ]);
 
         $safeInput = $request->except(['password', 'password_confirmation']);
@@ -129,6 +153,16 @@ class InstallController extends Controller
                 settings()->set('network.behind_cloudflare', true);
             }
 
+            if ($request->boolean('features_submitted')) {
+                $features = app(Features::class);
+
+                foreach ($this->featureChoices($request->all()) as ['feature' => $feature, 'on' => $on]) {
+                    if ($on !== $features->onByDefault($feature)) {
+                        $features->set($feature, $on);
+                    }
+                }
+            }
+
             $this->installer->markInstalled();
         } catch (Throwable $e) {
             report($e);
@@ -178,6 +212,7 @@ class InstallController extends Controller
             'errors' => $errors,
             'installError' => $installError,
             'timezones' => timezone_identifiers_list(),
+            'choices' => $this->featureChoices($input),
         ], $status);
     }
 }

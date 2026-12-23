@@ -17,13 +17,13 @@ The installer shows a cron command similar to:
 
 Use the actual application path shown by your installer and run the cron as the web-server user that owns the app files. It runs Laravel's scheduler once a minute. The scheduler drains queued fetch and import jobs, updates a heartbeat used by the health notice, and runs configured maintenance tasks.
 
-If your host does not provide system cron, Docket can use its secret web cron URL from **Settings → Server**. Treat the URL as a secret and regenerate its token if it is exposed. Do not configure both methods unless you understand how your host prevents overlapping runs.
+If your host does not provide system cron, Docket can use its secret web cron URL from **Admin settings → Server**. Treat the URL as a secret and regenerate its token if it is exposed. Do not configure both methods unless you understand how your host prevents overlapping runs.
 
 ## Set up off-site backups
 
 Hosted Docket has no **Backups** tab.
 
-Docket can upload compressed backups to an S3-compatible destination such as Backblaze B2 or Cloudflare R2. Configure the bucket, endpoint, region and credentials under **Settings → Backups**, confirming your password if asked, then choose **Save backup settings**. Docket encrypts the credentials and optional archive password in the database with `APP_KEY`; keep a secure copy of that key because saved values cannot be decrypted without it. Server-side `BACKUP_*` environment variables are still supported and can be used instead of the in-app settings.
+Docket can upload compressed backups to an S3-compatible destination such as Backblaze B2 or Cloudflare R2. Configure the bucket, endpoint, region and credentials under **Admin settings → Backups**, confirming your password if asked, then choose **Save backup settings**. Docket encrypts the credentials and optional archive password in the database with `APP_KEY`; keep a secure copy of that key because saved values cannot be decrypted without it. Server-side `BACKUP_*` environment variables are still supported and can be used instead of the in-app settings.
 
 ![The Backups settings tab](images/backups-and-scheduler-settings.png)
 
@@ -35,4 +35,4 @@ After saving, open **Tools**, run **Run backup now**, then **List backups**. Res
 
 ## Scheduler health
 
-**Settings → Server** shows when the scheduler last ran. If it becomes stale, confirm the cron user, application path, PHP CLI executable and permissions. The scheduler writes its heartbeat under `storage/app/`. The [System status](/docs/dashboard-and-status/) page shows it too.
+**Admin settings → Server** shows when the scheduler last ran. If it becomes stale, confirm the cron user, application path, PHP CLI executable and permissions. The scheduler writes its heartbeat under `storage/app/`. The [System status](/docs/dashboard-and-status/) page shows it too.

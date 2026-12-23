@@ -15,6 +15,7 @@ use App\Services\Export\Preferences;
 use App\Services\Features;
 use App\Services\Feeds\FeedLimits;
 use App\Services\ImportResult;
+use App\Services\RuleLimits;
 use App\Services\UrlNormaliser;
 
 /**
@@ -30,6 +31,7 @@ class SectionRestorer
         private readonly UrlNormaliser $normaliser,
         private readonly FeedLimits $limits,
         private readonly Preferences $preferences,
+        private readonly RuleLimits $ruleLimits,
     ) {}
 
     /**
@@ -69,7 +71,7 @@ class SectionRestorer
         }
 
         if ($offered(Feature::Rules, count($each('rules')))) {
-            array_map($this->rule(...), $each('rules'));
+            array_map(fn (array $rule) => $this->rule($rule, $result), $each('rules'));
         }
 
         // The digest is restored with the preferences: this only says it was not.
@@ -159,7 +161,7 @@ class SectionRestorer
     /**
      * @param  array<array-key, mixed>  $rule
      */
-    private function rule(array $rule): void
+    private function rule(array $rule, ImportResult $result): void
     {
         $value = is_string($rule['value'] ?? null) ? mb_substr(trim($rule['value']), 0, 200) : '';
         $tag = is_string($rule['tag'] ?? null) ? (Tag::cleanName($rule['tag']) ?: null) : null;
@@ -171,8 +173,16 @@ class SectionRestorer
 
         $attributes = ['field' => $rule['field'], 'value' => $value, 'tag' => $tag, 'reading_list_id' => $list];
 
-        if (! Rule::query()->where($attributes)->exists() && Rule::query()->count() < Rule::MAX) {
-            Rule::query()->create($attributes);
+        if (Rule::query()->where($attributes)->exists()) {
+            return;
         }
+
+        if (! $this->ruleLimits->hasRoom()) {
+            $result->rulesSkipped++;
+
+            return;
+        }
+
+        Rule::query()->create($attributes);
     }
 }

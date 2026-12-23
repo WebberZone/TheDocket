@@ -6,6 +6,7 @@ use App\Models\Setting;
 use App\Models\User;
 use App\Services\BackupSettings;
 use App\Services\EncryptedSetting;
+use App\Services\Hooks;
 use App\Services\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -145,5 +146,18 @@ class SettingsTest extends TestCase
         $this->assertSame('existing-access-key', app(EncryptedSetting::class)->get('backup.access_key_id'));
         $this->assertSame('existing-secret-key', app(EncryptedSetting::class)->get('backup.secret_access_key'));
         $this->assertSame('new-bucket', app(EncryptedSetting::class)->get('backup.bucket'));
+    }
+
+    public function test_hosted_always_converts_to_webp_whatever_is_stored_or_sent(): void
+    {
+        Setting::query()->create(['key' => 'images.convert_to_webp', 'value' => false]);
+        config(['docket.hosted' => true]);
+        app(Hooks::class)->addFilter('docket.permissions', fn (array $names): array => [...$names, 'manage-fetching']);
+        $this->actingAs(User::factory()->create());
+
+        $this->assertTrue(settings('images.convert_to_webp'));
+        $this->get('/settings/fetching')->assertOk()->assertDontSee('images_convert_to_webp')->assertDontSee('images_webp_quality');
+        $this->patch('/settings', ['images_convert_to_webp' => '0'])->assertNotFound();
+        $this->patch('/settings', ['images_webp_quality' => '50'])->assertNotFound();
     }
 }
