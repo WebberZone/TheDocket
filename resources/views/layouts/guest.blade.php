@@ -18,7 +18,7 @@
     <main class="flex min-h-screen flex-col items-center bg-slate-100 pt-6 sm:justify-center sm:pt-0">
         <a href="/" class="flex flex-col items-center gap-3">
             <x-application-logo class="h-14 w-14" />
-            <span class="text-2xl font-bold tracking-tight text-slate-900">Docket</span>
+            <span class="text-2xl font-bold tracking-tight text-slate-900">{{ config('app.name', 'Docket') }}</span>
         </a>
 
         <div class="mt-8 w-full bg-white px-8 py-8 shadow-sm border border-slate-200 sm:max-w-md sm:rounded-2xl">
@@ -29,7 +29,7 @@
             {{ $slot }}
         </div>
 
-        <p class="mt-6 text-xs text-slate-600">Docket — save now, read later</p>
+        <p class="mt-6 text-xs text-slate-600">{{ config('app.name', 'Docket') }} — save now, read later</p>
     </main>
 </body>
 

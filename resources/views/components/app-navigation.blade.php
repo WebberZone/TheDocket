@@ -61,7 +61,7 @@
 <aside class="hidden lg:fixed lg:inset-y-0 lg:z-40 lg:flex lg:w-60 lg:flex-col bg-slate-900">
     <div class="flex h-16 shrink-0 items-center gap-3 px-5">
         <x-application-logo class="h-8 w-8" />
-        <span class="text-lg font-bold tracking-tight text-white">Docket</span>
+        <span class="text-lg font-bold tracking-tight text-white">{{ config('app.name', 'Docket') }}</span>
     </div>
 
     <nav aria-label="Primary" class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto px-3 py-4">
@@ -115,7 +115,7 @@
 <header aria-label="Application navigation" class="sticky top-0 z-40 flex h-14 items-center justify-between bg-slate-900 px-4 lg:hidden">
     <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5">
         <x-application-logo class="h-7 w-7" />
-        <span class="text-base font-bold tracking-tight text-white">Docket</span>
+        <span class="text-base font-bold tracking-tight text-white">{{ config('app.name', 'Docket') }}</span>
     </a>
     <button type="button" x-ref="mobileMenuToggle" @click="mobileMenu = !mobileMenu" :aria-expanded="mobileMenu"
         aria-controls="mobile-primary-navigation" aria-label="{{ __('Toggle navigation menu') }}"
