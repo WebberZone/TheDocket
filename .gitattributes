@@ -8,6 +8,7 @@
 
 /.github export-ignore
 /.commandcode export-ignore
+/docs/images export-ignore
 /site export-ignore
 /browser-extension export-ignore
 /brand-assets export-ignore
