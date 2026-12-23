@@ -47,6 +47,7 @@ class AuthenticatedSessionController extends Controller
         // Drop the offline copies of articles (and the service worker
         // holding them) from this browser. The logout form also clears
         // them before submitting, for browsers that ignore this header.
-        return redirect('/')->header('Clear-Site-Data', '"cache", "storage"');
+        // Not "cache" as well: Chrome can take 20 seconds to clear that.
+        return redirect('/')->header('Clear-Site-Data', '"storage"');
     }
 }

@@ -16,6 +16,10 @@ notes: the release workflow extracts a version's section from it
 - Show the site's own name (`APP_NAME`) on the sign-in page and in the menus.
 - Index the stored size of page copies and PDFs, so adding up a large library's storage no longer reads every article.
 
+### Fixed
+
+- Log out straight away in Chrome, which could take 20 seconds to clear its whole cache. Offline copies are still cleared.
+
 ## [0.22.1] - 2026-12-22
 
 ### Fixed
