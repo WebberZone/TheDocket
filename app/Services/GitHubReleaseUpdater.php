@@ -318,6 +318,8 @@ class GitHubReleaseUpdater
             $ready = ['db_may_change' => true] + $state;
             if ($handOff) {
                 $this->savePending($ready);
+                // The next request may start as soon as the run is marked prepared.
+                $lock->release();
                 $progress?->prepared();
             }
             $state = $ready;

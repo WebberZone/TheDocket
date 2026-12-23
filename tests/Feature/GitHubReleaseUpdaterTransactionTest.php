@@ -267,12 +267,25 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
     public function test_a_web_update_hands_over_to_a_second_request_and_finishes(): void
     {
         $this->fakeRelease($this->releaseArchive($this->artisanScript()));
-        $progress = new UpdateProgress();
+        // The screen sends the second request as soon as the run says prepared.
+        $progress = new class extends UpdateProgress
+        {
+            public bool $free = false;
+
+            public function prepared(): void
+            {
+                $lock = Cache::lock('docket.release-update', 5);
+                $this->free = $lock->get();
+                $lock->release();
+                parent::prepared();
+            }
+        };
         $token = $progress->begin('99.0.0');
         $progress->claim($token);
 
         (new GitHubReleaseUpdater($this->root))->prepare('99.0.0', $progress);
         $this->assertSame('prepared', $progress->read()['state']);
+        $this->assertTrue($progress->free, 'The second request would be refused.');
         $state = json_decode((string) file_get_contents($this->root.'/storage/app/updates/pending.json'), true);
         $this->assertSame([true, true, true], [$state['maintenance'], $state['files_changed'], $state['db_may_change']]);
 
