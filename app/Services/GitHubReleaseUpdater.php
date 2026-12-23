@@ -292,7 +292,12 @@ class GitHubReleaseUpdater
             $this->extractSafely($state['archive'], $state['stage'], $version);
             $this->preflightTargets($state['stage'], $root);
             $progress?->step('backup');
-            $this->enterMaintenance($state);
+            $entered = Artisan::call('down', ['--retry' => 60]) === 0;
+            // A failed "down" may already have taken the site down.
+            $state['maintenance'] = $entered || app()->isDownForMaintenance();
+            if (! $entered) {
+                throw new RuntimeException('Docket could not enter maintenance mode, so no files were changed.');
+            }
             DB::disconnect();
             $state['db_backup'] = $this->backupDatabase($work);
             $state['code_backup'] = $work.'/code-before-'.Docket::VERSION.'-'.now()->format('YmdHis').'.zip';
@@ -366,29 +371,6 @@ class GitHubReleaseUpdater
             $this->rollBack($state, $progress, $exception);
         } finally {
             $lock->release();
-        }
-    }
-
-    /**
-     * Take Docket down, or stop. A failed "down" may already have taken it
-     * down, and the rollback has to know that to bring it back up.
-     *
-     * @since 0.23.0
-     *
-     * @param  array<string, mixed>  $state
-     */
-    private function enterMaintenance(array &$state): void
-    {
-        $entered = false;
-
-        try {
-            $entered = Artisan::call('down', ['--retry' => 60]) === 0;
-        } finally {
-            $state['maintenance'] = $entered || app()->isDownForMaintenance();
-        }
-
-        if (! $entered) {
-            throw new RuntimeException('Docket could not enter maintenance mode, so no files were changed.');
         }
     }
 

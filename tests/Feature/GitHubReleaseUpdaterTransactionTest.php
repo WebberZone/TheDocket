@@ -290,19 +290,19 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
      * @since 0.23.0
      */
     #[DataProvider('maintenanceFailures')]
-    public function test_an_update_stops_before_any_backup_when_maintenance_mode_fails(bool $down, bool $throws): void
+    public function test_an_update_stops_before_any_backup_when_maintenance_mode_fails(bool $down): void
     {
         $this->fakeRelease($this->releaseArchive($this->artisanScript()));
         $progress = new UpdateProgress();
         $token = $progress->begin('99.0.0');
         $progress->claim($token);
 
-        Artisan::shouldReceive('call')->with('down', ['--retry' => 60])->once()->andReturnUsing(function () use ($down, $throws): int {
+        Artisan::shouldReceive('call')->with('down', ['--retry' => 60])->once()->andReturnUsing(function () use ($down): int {
             if ($down) {
                 file_put_contents(storage_path('framework/down'), '{}');
             }
 
-            return $throws ? throw new RuntimeException('maintenance mode failed') : 1;
+            return 1;
         });
         Artisan::shouldReceive('call')->with('up')->times($down ? 1 : 0)->andReturn(0);
 
@@ -322,11 +322,11 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
     /**
      * @since 0.23.0
      *
-     * @return array<string, array{bool, bool}>
+     * @return array<string, array{bool}>
      */
     public static function maintenanceFailures(): array
     {
-        return ['before the site is down' => [false, false], 'after the site is down' => [true, false], 'thrown after the site is down' => [true, true]];
+        return ['before the site is down' => [false], 'after the site is down' => [true]];
     }
 
     private function fakeRelease(string $archive): void

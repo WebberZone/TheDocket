@@ -295,8 +295,6 @@ class UpdateProgress
         $temporary = $this->path().'.'.bin2hex(random_bytes(4));
 
         if (@file_put_contents($temporary, json_encode($run, JSON_THROW_ON_ERROR)) === false) {
-            @unlink($temporary);
-
             return false;
         }
 
