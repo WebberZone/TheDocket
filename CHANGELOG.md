@@ -38,6 +38,7 @@ notes: the release workflow extracts a version's section from it
 
 ### Changed
 
+- Give **Recently opened** on the Dashboard its own icon and remove its **View archive** link, since those links can be in your Inbox or Archive.
 - Rewrite the documentation: a guide for every screen and Settings tab, grouped by task, with set-up steps for each connection and a comparison with other apps.
 - Group the menu into **Library**, **Add to Docket** and **Manage**, each with an icon. The pages inside an open group sit on a line under it, and rows have more space. Saved views leave the menu for the **Views** menu on each list.
 - Group **Settings** into General, Saving, Connections and Account. Rules, email capture setup and the Kindle address move there.

@@ -9,13 +9,13 @@ order: 3
 
 The **Dashboard** is the first page you see after signing in. The cards at the top show how many links are in your Inbox and how many are waiting to be fetched. **Reminders due** appears when a reminder has come round.
 
-![The Dashboard with its cards, daily digest and recent links](images/dashboard-and-status-dashboard.png)
+![The Dashboard with its cards, Inbox and recently opened links](images/dashboard-and-status-dashboard.png)
 
 Below the cards, in two columns (one on a phone):
 
 - **Daily digest**, if the [digest](/docs/digest/) is on.
-- **Inbox** lists your newest unread links.
-- **Recently opened** lists the articles you last read.
+- **Inbox** lists the newest links you have not archived. Opening a link does not remove it.
+- **Recently opened** lists the last five links you opened, whether they are in your Inbox or Archive.
 - **Your tags** and **Your lists** link to each tag and list.
 - **Fetch errors**, across the bottom, lists pages Docket could not download, each with **Retry fetch**. Links kept as links only are not errors.
 
