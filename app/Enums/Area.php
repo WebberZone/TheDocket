@@ -12,6 +12,7 @@ enum Area: string
 {
     case Dashboard = 'dashboard';
     case Inbox = 'inbox';
+    case RecentlyOpened = 'recently-opened';
     case Favourites = 'favourites';
     case Archive = 'archive';
     case Search = 'search';
@@ -53,6 +54,7 @@ enum Area: string
         return match ($this) {
             self::Dashboard => 'squares-2x2',
             self::Inbox => 'book-open',
+            self::RecentlyOpened => 'eye',
             self::Favourites => 'star',
             self::Archive => 'archive-box',
             self::Search => 'magnifying-glass',
@@ -98,7 +100,7 @@ enum Area: string
             self::Inbox, self::Search => 'bg-sky-50 text-sky-700',
             self::Favourites, self::Digest => 'bg-amber-50 text-amber-700',
             self::Archive, self::Settings, self::Profile, self::Features, self::Tools, self::Fetching => 'bg-slate-100 text-slate-700',
-            self::Lists, self::PageCopies => 'bg-indigo-50 text-indigo-700',
+            self::Lists, self::PageCopies, self::RecentlyOpened => 'bg-indigo-50 text-indigo-700',
             self::Tags, self::Epub => 'bg-emerald-50 text-emerald-700',
             self::SavedViews, self::Ai => 'bg-violet-50 text-violet-700',
             self::Reminders, self::Feeds => 'bg-orange-50 text-orange-700',
@@ -126,7 +128,7 @@ enum Area: string
             self::Inbox, self::Search => 'text-sky-300',
             self::Favourites, self::Digest => 'text-amber-300',
             self::Archive, self::Settings, self::Profile, self::Features, self::Tools, self::Fetching => 'text-slate-300',
-            self::Lists, self::PageCopies => 'text-indigo-300',
+            self::Lists, self::PageCopies, self::RecentlyOpened => 'text-indigo-300',
             self::Tags, self::Epub => 'text-emerald-300',
             self::SavedViews, self::Ai => 'text-violet-300',
             self::Reminders, self::Feeds => 'text-orange-300',

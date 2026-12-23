@@ -31,11 +31,11 @@
                 @endforelse
             </x-dashboard-panel>
 
-            <x-dashboard-panel :area="\App\Enums\Area::Archive" heading-id="recent-title" :title="__('Recently opened')" :href="route('items.archive')" :link="__('View archive')">
+            <x-dashboard-panel :area="\App\Enums\Area::RecentlyOpened" heading-id="recent-title" :title="__('Recently opened')">
                 @forelse ($recentlyRead as $item)
                     <x-dashboard-row :href="route('items.show', $item)" :title="$item->displayTitle()">{{ __('Opened :when', ['when' => $item->last_read_at?->diffForHumans()]) }}</x-dashboard-row>
                 @empty
-                    <x-empty-state :area="\App\Enums\Area::Archive" :message="__('Articles you open will appear here.')" />
+                    <x-empty-state :area="\App\Enums\Area::RecentlyOpened" :message="__('Articles you open will appear here.')" />
                 @endforelse
             </x-dashboard-panel>
 
