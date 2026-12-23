@@ -78,7 +78,7 @@ class PocketExportArchive
                 $stream = $zip->getStreamIndex($index);
 
                 if ($stream === false) {
-                    throw new RuntimeException(sprintf(__(':app could not read %s in that zip.'), basename($name)));
+                    throw new RuntimeException(__(':app could not read :file in that zip.', ['file' => basename($name)]));
                 }
 
                 try {
@@ -109,7 +109,7 @@ class PocketExportArchive
             $index = $zip->locateName($entry);
 
             if ($index === false) {
-                throw new RuntimeException(sprintf(__(':app could not find %s in the uploaded zip.'), basename($entry)));
+                throw new RuntimeException(__(':app could not find :file in the uploaded zip.', ['file' => basename($entry)]));
             }
 
             $directory = dirname($target);

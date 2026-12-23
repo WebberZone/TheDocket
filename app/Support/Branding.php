@@ -29,7 +29,24 @@ class Branding
      */
     public static function name(): string
     {
-        return self::filter('name', (string) config('app.name')) ?: 'Docket';
+        return self::filter('name', (string) (config('docket.original_name') ?? config('app.name'))) ?: 'Docket';
+    }
+
+    /**
+     * Give the framework the name too: its own emails read it from the config.
+     * For once every add-on has booted. The first name is kept for name() to filter.
+     *
+     * @since 0.23.0
+     */
+    public static function apply(): void
+    {
+        $original = config('app.name');
+        config(['docket.original_name' => $original]);
+        config(['app.name' => self::name()]);
+
+        if (config('mail.from.name') === $original) {
+            config(['mail.from.name' => self::name()]);
+        }
     }
 
     /**

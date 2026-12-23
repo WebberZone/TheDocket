@@ -4,6 +4,8 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use App\Services\Hooks;
+use App\Support\Branding;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -70,6 +72,16 @@ class HookPointsTest extends TestCase
                 ->assertDontSee('/icons/')->assertDontSee('thedocket.uk');
             $this->assertDoesNotMatchRegularExpression('/\bDocket\b/', strip_tags($page->getContent()));
         }
+
+        // The framework's own emails, and names that XML and formats would trip over.
+        $this->hooks()->addFilter('docket.brand.name', fn (): string => 'Read & 100% Co');
+        Branding::apply();
+        $mail = (string) (new ResetPassword('token'))->toMail(User::first())->render();
+        $this->assertStringContainsString('Read &amp; 100% Co', $mail);
+        $this->assertStringNotContainsString('Docket', $mail);
+        $this->assertSame('Read & 100% Co', config('mail.from.name'));
+        $this->assertStringContainsString('<title>Read &amp; 100% Co feeds</title>', $this->withSession(['auth.password_confirmed_at' => time()])->get(route('feeds.export'))->assertOk()->getContent());
+        $this->hooks()->addFilter('docket.brand.name', fn (): string => 'Reading <Room>');
 
         auth()->logout();
         $this->get('/app.webmanifest')->assertOk()->assertCookieMissing(config('session.cookie'))

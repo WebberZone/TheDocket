@@ -53,7 +53,7 @@ class Opml
         $opml = $document->appendChild($document->createElement('opml'));
         $opml->setAttribute('version', '2.0');
         $head = $opml->appendChild($document->createElement('head'));
-        $head->appendChild($document->createElement('title', __(':app feeds')));
+        $head->appendChild($document->createElement('title'))->appendChild($document->createTextNode(__(':app feeds')));
         $body = $opml->appendChild($document->createElement('body'));
 
         foreach (Feed::query()->orderBy('id')->get() as $feed) {

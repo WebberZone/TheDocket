@@ -12,6 +12,7 @@ use App\Services\GdWebpEncoder;
 use App\Services\Libraries;
 use App\Services\MailSettings;
 use App\Services\WebpEncoder;
+use App\Support\Branding;
 use App\Support\BrandTranslator;
 use App\Support\PasskeySite;
 use App\Support\UsageLimits;
@@ -75,6 +76,9 @@ class AppServiceProvider extends ServiceProvider
             ->create(new Dsn('brevo+api', 'default', (string) $config['key'])));
         Mail::extend('docket-resend', fn (array $config) => (new ResendTransportFactory(null, HttpClient::create(['max_redirects' => 0, 'timeout' => 30])))
             ->create(new Dsn('resend+api', 'default', (string) $config['key'])));
+
+        // Before the saved mail settings below, so a sender name set there still wins.
+        $this->app->booted(fn () => Branding::apply());
 
         // Passkeys are bound to the configured address, never to a request header.
         config(PasskeySite::config((string) config('app.url')));
