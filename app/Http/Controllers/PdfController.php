@@ -15,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -50,7 +51,7 @@ class PdfController extends Controller
             $item = $usage->exclusively(function () use ($usage, $pdfs, $file, $url, $contents, $find, &$attached): Item {
                 if (($existing = $find()) !== null) {
                     if ($existing->isMissingPdf()) {
-                        if (! $pdfs->store($existing, $contents)) {
+                        if (! $this->keep($pdfs, $existing, $contents)) {
                             throw new UsageLimitReached('The file was not attached: there is not enough storage left for this PDF.');
                         }
 
@@ -77,7 +78,7 @@ class PdfController extends Controller
                     return $find() ?? throw $e;
                 }
 
-                if (! $pdfs->store($item, $contents)) {
+                if (! $this->keep($pdfs, $item, $contents)) {
                     $item->forceDelete();
 
                     throw new UsageLimitReached('Nothing was saved: there is not enough storage left for this PDF.');
@@ -106,6 +107,24 @@ class PdfController extends Controller
         app(PdfText::class)->dispatch($item);
 
         return redirect()->route('items.show', $item)->with('status', 'PDF saved to your Inbox.');
+    }
+
+    /**
+     * Store the file, leaving no new item behind if it cannot be written.
+     */
+    private function keep(Pdfs $pdfs, Item $item, string $contents): bool
+    {
+        try {
+            return $pdfs->store($item, $contents);
+        } catch (RuntimeException $e) {
+            report($e);
+
+            if ($item->wasRecentlyCreated) {
+                $item->forceDelete();
+            }
+
+            throw ValidationException::withMessages(['pdf' => $e->getMessage()]);
+        }
     }
 
     /**

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Feature;
 use App\Enums\FetchStatus;
+use App\Enums\ItemSource;
 use App\Jobs\ExtractPdfText;
 use App\Jobs\FetchItemContent;
 use App\Jobs\SavePageCopy;
@@ -23,6 +24,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Mockery;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -120,6 +122,25 @@ class PdfTest extends TestCase
     /**
      * @since 0.23.0
      */
+    public function test_a_pdf_that_cannot_be_written_is_never_counted_as_kept(): void
+    {
+        $disk = Storage::disk(Item::disk());
+        Storage::set(Item::disk(), $full = Mockery::mock($disk)->makePartial());
+        $full->shouldReceive('put')->andReturn(false);
+        $upload = fn () => $this->post('/pdfs', ['pdf' => UploadedFile::fake()->createWithContent('Paper.pdf', self::PDF)]);
+
+        $upload()->assertSessionHasErrors('pdf');
+        $this->assertSame(0, Item::withTrashed()->count());
+
+        $url = 'https://'.Item::PDF_HOST.'/'.hash('sha256', self::PDF);
+        $item = Item::factory()->create(['url' => $url, 'normalized_url' => $url, 'source' => ItemSource::Upload, 'pdf_bytes' => 0]);
+        $upload()->assertSessionHasErrors('pdf');
+        $this->assertTrue($item->refresh()->isMissingPdf());
+    }
+
+    /**
+     * @since 0.23.0
+     */
     public function test_every_pdf_kept_downloads_as_one_zip_made_a_slice_at_a_time(): void
     {
         Queue::fake([ExtractPdfText::class]);
@@ -166,6 +187,9 @@ class PdfTest extends TestCase
         app(Exports::class)->purge();
         $this->assertCount(2, array_diff(Storage::disk('local')->directories('exports'), ['exports/steps']));
         $this->get(route('media.index'))->assertSee('2 PDFs')->assertSee('Download your zip');
+        Storage::disk(Item::disk())->delete(Pdfs::path(Item::query()->firstOrFail()));
+        $this->post(route('media.pdfs.start'));
+        $this->get(route('media.index'))->assertSee('1 PDF is not in this zip');
         $this->assertStringStartsWith('PK', $this->get(route('media.pdfs.download'))->assertOk()->streamedContent());
 
         foreach ([Feature::Media, Feature::Pdfs] as $feature) {

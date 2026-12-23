@@ -17,6 +17,7 @@ use App\Services\Usage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Middleware\WithoutOverlapping;
+use RuntimeException;
 
 /**
  * Downloads again what an export does not carry for a restored link: its
@@ -110,7 +111,18 @@ class RestoreItemImages implements ShouldQueue
 
         if (! Pdfs::looksLikePdf($body) || ($item->pdf_text_hash !== null && $item->pdf_text_hash !== hash('sha256', $body))) {
             $this->recordFailure('The PDF at this address has changed since the export, so it was not saved.');
-        } elseif (! app(Pdfs::class)->store($item, $body)) {
+
+            return;
+        }
+
+        try {
+            $stored = app(Pdfs::class)->store($item, $body);
+        } catch (RuntimeException $e) {
+            report($e);
+            $stored = false;
+        }
+
+        if (! $stored) {
             $this->recordFailure('There is not enough storage left for this PDF. The original link still works.');
         }
     }

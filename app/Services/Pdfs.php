@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Item;
 use Illuminate\Support\Facades\Storage;
+use RuntimeException;
 
 /**
  * PDF files kept with their items.
@@ -36,6 +37,8 @@ class Pdfs
      * Store the file unless there is no room for it.
      *
      * @since 0.22.0
+     *
+     * @throws RuntimeException if the file could not be written
      */
     public function store(Item $item, string $contents): bool
     {
@@ -44,7 +47,10 @@ class Pdfs
             return false;
         }
 
-        Storage::disk(Item::disk())->put(self::path($item), $contents);
+        if (! Storage::disk(Item::disk())->put(self::path($item), $contents)) {
+            throw new RuntimeException('The PDF could not be written to storage. Check the free disk space.');
+        }
+
         $hash = hash('sha256', $contents);
 
         // Text read from the file being replaced goes with it. Highlights stay.

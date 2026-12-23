@@ -15,6 +15,9 @@ use RuntimeException;
  */
 class PdfZipBuilder implements ZipExport
 {
+    /** PDFs whose file was not in storage. */
+    private int $missing = 0;
+
     /**
      * The items whose PDF is kept.
      *
@@ -46,7 +49,7 @@ class PdfZipBuilder implements ZipExport
      */
     public function warning(): ?string
     {
-        return null;
+        return $this->missing === 0 ? null : trans_choice('{1} :count PDF is not in this zip: its file was not found in storage.|[2,*] :count PDFs are not in this zip: their files were not found in storage.', $this->missing);
     }
 
     /**
@@ -60,11 +63,11 @@ class PdfZipBuilder implements ZipExport
     /**
      * @since 0.23.0
      *
-     * @return array{last: int, zip: null}
+     * @return array{last: int, missing: int, zip: null}
      */
     public function begin(): array
     {
-        return ['last' => 0, 'zip' => null];
+        return ['last' => 0, 'missing' => 0, 'zip' => null];
     }
 
     /**
@@ -81,6 +84,7 @@ class PdfZipBuilder implements ZipExport
             throw new RuntimeException('Docket could not create the export folder. Check that storage/app is writable.');
         }
 
+        $this->missing = $at['missing'];
         $zip = app(ZipWriter::class);
         $zip->open($folder.'/'.ExportBuilder::ZIP, $at['zip']);
         $disk = Storage::disk(Item::disk());
@@ -91,8 +95,9 @@ class PdfZipBuilder implements ZipExport
             foreach ($items->lazyById(100, 'items.id', 'id') as $item) {
                 $path = $item->storageDirectory().'/document.pdf';
 
-                // Deleted since it was counted: nothing to pack.
-                if ($disk->exists($path)) {
+                if (! $disk->exists($path)) {
+                    $this->missing++;
+                } else {
                     $stream = $disk->readStream($path);
 
                     if (! is_resource($stream)) {
@@ -104,7 +109,7 @@ class PdfZipBuilder implements ZipExport
                 }
 
                 if ($deadline !== null && microtime(true) >= $deadline) {
-                    return ['last' => $item->id, 'zip' => $zip->position()];
+                    return ['last' => $item->id, 'missing' => $this->missing, 'zip' => $zip->position()];
                 }
             }
 

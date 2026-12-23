@@ -204,6 +204,10 @@ class Restorer
             }
         });
 
+        if ($existing === null && (($placeholder && ! $isEmail) || ($data['pdf_linked'] ?? false) === true) && ! app(Features::class)->available(Feature::Pdfs)) {
+            $result->leaveOut(Feature::Pdfs);
+        }
+
         $existing === null ? $result->created++ : $result->existing++;
 
         if (! $atomic) {

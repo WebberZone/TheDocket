@@ -59,12 +59,13 @@ class SectionRestorer
             return false;
         };
 
-        if ($offered(Feature::SavedViews, count($each('views')))) {
-            array_map($this->view(...), $each('views'));
-        }
-
+        // First: a busy lock runs this whole step again, counts included.
         if ($offered(Feature::Feeds, count($each('feeds')))) {
             $this->limits->exclusively(fn () => array_map(fn (array $feed) => $this->feed($feed, $result), $each('feeds')));
+        }
+
+        if ($offered(Feature::SavedViews, count($each('views')))) {
+            array_map($this->view(...), $each('views'));
         }
 
         if ($offered(Feature::Rules, count($each('rules')))) {

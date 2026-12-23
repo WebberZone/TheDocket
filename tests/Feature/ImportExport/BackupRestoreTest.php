@@ -22,12 +22,14 @@ use App\Services\Export\Exports;
 use App\Services\Export\ZipWriter;
 use App\Services\Features;
 use App\Services\HtmlSanitiser;
+use App\Services\Import\JsonArrayReader;
 use App\Services\ImportResult;
 use App\Services\ImportStatus;
 use App\Services\InstallationResetter;
 use App\Services\Pdfs;
 use App\Services\Restore\DocketZip;
 use App\Services\Settings;
+use Illuminate\Contracts\Queue\Job;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
@@ -618,5 +620,41 @@ class BackupRestoreTest extends TestCase
         app()->call([new RestoreItemImages($item), 'handle']);
 
         $this->assertSame('<p>Newer</p>', $item->refresh()->content_html);
+    }
+
+    public function test_an_export_past_a_restore_limit_says_so(): void
+    {
+        $this->fillLibrary();
+        config(['docket.restore.max_total_kb' => 0]);
+
+        $this->post('/export/full')->assertSessionHasNoErrors();
+
+        $this->assertSame('ready', app(Exports::class)->current()['state']);
+        $this->get('/import')->assertSee('Docket will not restore it as it stands: it has too much data in all.');
+    }
+
+    public function test_one_entry_too_large_to_read_is_left_out_and_counted(): void
+    {
+        $this->app->bind(JsonArrayReader::class, fn () => new JsonArrayReader(2000));
+        $link = fn (string $path, string $title): array => ['url' => "https://example.com/{$path}", 'title' => $title];
+        $path = $this->path($this->document([$link('a', 'First'), $link('b', str_repeat('{"[', 1500)), $link('c', 'Third')]));
+
+        $this->restore($path, 'links.json');
+
+        $this->assertSame(['First', 'Third'], Item::query()->orderBy('url')->pluck('title')->all());
+        $this->get('/import')->assertSee('Entries too large to restore, left out: 1.');
+    }
+
+    public function test_a_queued_slice_that_finds_the_lock_held_comes_back(): void
+    {
+        Queue::fake([BuildExport::class]);
+        app(Exports::class)->write(['state' => 'running', 'folder' => 'exports/held', 'checkpoint' => ExportBuilder::start(), 'sequence' => 1, 'attempts' => 0, 'message' => null, 'size' => 0]);
+        Cache::lock(BuildExport::LOCK, 60)->get();
+        $job = new BuildExport('exports/held', 1);
+        $job->setJob($this->createStub(Job::class));
+
+        app()->call([$job, 'handle']);
+
+        Queue::assertPushed(BuildExport::class, fn (BuildExport $next): bool => $next->sequence === 1 && $next->delay === 30);
     }
 }

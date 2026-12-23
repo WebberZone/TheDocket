@@ -296,4 +296,17 @@ class LibraryResolverTest extends TestCase
         $this->libraries()->use($this->alpha);
         $this->assertSame(1, RateLimiter::attempts('docket:ai-day'));
     }
+
+    public function test_a_job_for_a_missing_library_is_dropped(): void
+    {
+        $this->libraries()->use($this->beta);
+        app(ItemSaver::class)->save('https://example.com/beta');
+        unset($this->resolver->libraries['beta']);
+        $this->libraries()->use(null);
+
+        Artisan::call('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024]);
+
+        $this->assertSame(0, DB::table('jobs')->count());
+        Http::assertNothingSent();
+    }
 }

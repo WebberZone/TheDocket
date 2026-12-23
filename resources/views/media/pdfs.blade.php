@@ -15,6 +15,9 @@
                     <p class="mt-1 text-sm font-medium text-slate-700" role="status">{{ $pdfs['progress'] }}@if ($pdfs['needsPage']) {{ __('Keep this page open until it finishes.') }}@endif</p>
                 @elseif ($pdfs['ready'])
                     <p class="mt-1 text-sm"><a href="{{ route('media.pdfs.download') }}" class="font-medium text-teal-800 underline">{{ __('Download your zip (:size)', ['size' => $formatBytes($pdfs['export']['size'])]) }}</a></p>
+                    @if ($pdfs['export']['message'] ?? null)
+                        <p class="mt-1 text-sm text-amber-800" role="status">{{ $pdfs['export']['message'] }}</p>
+                    @endif
                 @elseif (($pdfs['export']['state'] ?? null) === 'failed')
                     <p class="mt-1 text-sm text-red-700" role="status">{{ $pdfs['export']['message'] }}</p>
                 @endif
