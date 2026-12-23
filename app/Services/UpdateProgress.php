@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use RuntimeException;
+
 /**
  * Where an in-app update has got to, kept in a small private file rather
  * than the database or cache: the updater swaps the code and the SQLite file
@@ -63,7 +65,7 @@ class UpdateProgress
     }
 
     /**
-     * Take a queued run for this process. False when it was withdrawn,
+     * Take a queued run for this process. False when it was
      * already taken or never existed, so a late starter does nothing.
      */
     public function claim(string $token): bool
@@ -86,11 +88,12 @@ class UpdateProgress
 
     /**
      * The first half is done and the site is waiting, in maintenance mode,
-     * for a fresh request to finish the update.
+     * for a fresh request to finish the update. That request can only start
+     * from this record, so failing to write it is an error.
      */
     public function prepared(): void
     {
-        $this->update(function (array $run): array {
+        $recorded = $this->update(function (array $run): array {
             $run['state'] = 'prepared';
             $run['steps']['apply'] = 'done';
             $run['steps']['migrate'] = 'running';
@@ -98,6 +101,10 @@ class UpdateProgress
 
             return $run;
         });
+
+        if (! $recorded) {
+            throw new RuntimeException('Docket could not record the progress of the update.');
+        }
     }
 
     /**
@@ -118,43 +125,6 @@ class UpdateProgress
             $this->token = $token;
 
             return true;
-        });
-    }
-
-    /**
-     * Wait for a launched process to claim its run. A run that has already
-     * failed was claimed too: it reports its own error rather than being run again.
-     */
-    public function waitForClaim(string $token, int $seconds): bool
-    {
-        $deadline = microtime(true) + $seconds;
-
-        do {
-            $run = $this->read();
-
-            if ($run !== null && hash_equals($run['token'], $token) && $run['state'] !== 'queued') {
-                return in_array($run['state'], ['running', 'prepared', 'succeeded', 'failed'], true);
-            }
-
-            usleep(200_000);
-        } while (microtime(true) < $deadline);
-
-        return false;
-    }
-
-    /**
-     * Withdraw a queued run that nothing claimed.
-     */
-    public function abandon(string $token): void
-    {
-        $this->locked(function () use ($token): void {
-            $run = $this->read();
-
-            if ($run !== null && hash_equals($run['token'], $token) && $run['state'] === 'queued') {
-                $run['state'] = 'abandoned';
-                $run['updated_at'] = time();
-                $this->write($run);
-            }
         });
     }
 
@@ -289,50 +259,61 @@ class UpdateProgress
     }
 
     /**
+     * Change this process's run. False when it could not be read or written.
+     *
      * @param  callable(array<string, mixed>): array<string, mixed>  $change
      */
-    private function update(callable $change): void
+    private function update(callable $change): bool
     {
-        $this->locked(function () use ($change): void {
+        return (bool) $this->locked(function () use ($change): bool {
             $run = $this->read();
 
             if ($run === null || $this->token === null || ! hash_equals($run['token'], $this->token)) {
-                return;
+                return false;
             }
 
             $run = $change($run);
             $run['updated_at'] = time();
-            $this->write($run);
+
+            return $this->write($run);
         });
     }
 
     /**
+     * Replace the file in one step. False when that failed.
+     *
      * @param  array<string, mixed>  $run
      */
-    private function write(array $run): void
+    private function write(array $run): bool
     {
         $directory = dirname($this->path());
 
         if (! is_dir($directory) && ! @mkdir($directory, 0700, true) && ! is_dir($directory)) {
-            return;
+            return false;
         }
 
         $temporary = $this->path().'.'.bin2hex(random_bytes(4));
 
         if (@file_put_contents($temporary, json_encode($run, JSON_THROW_ON_ERROR)) === false) {
-            return;
+            @unlink($temporary);
+
+            return false;
         }
 
         @chmod($temporary, 0600);
 
         if (! @rename($temporary, $this->path())) {
             @unlink($temporary);
+
+            return false;
         }
+
+        return true;
     }
 
     /**
-     * Run a change while holding an exclusive lock, so a claim and a
-     * withdrawal cannot both succeed.
+     * Run a change while holding an exclusive lock, so two processes
+     * cannot both claim a run.
      *
      * @template T
      *

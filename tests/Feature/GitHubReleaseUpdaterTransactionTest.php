@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase as ApplicationTestCase;
 use ZipArchive;
@@ -205,6 +206,127 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
         $this->assertSame('ok', $check->query('PRAGMA integrity_check')->fetchColumn());
         $this->assertSame('before', $check->query('SELECT value FROM preserved')->fetchColumn());
         $this->assertSame(0, (int) $check->query("SELECT count(*) FROM cache_locks WHERE key LIKE '%docket.release-update'")->fetchColumn());
+    }
+
+    /**
+     * The web update hands over to a second request through two files: losing
+     * either one must undo the update, not leave the site down.
+     *
+     * @since 0.23.0
+     */
+    #[DataProvider('handOffFailures')]
+    public function test_a_failed_hand_off_to_the_second_request_restores_the_previous_version(string $failing): void
+    {
+        $this->fakeRelease($this->releaseArchive($this->artisanScript()));
+        $folder = $this->temporary.'/progress';
+        config(['docket.updates.progress_file' => $folder.'/progress.json']);
+        $progress = new UpdateProgress();
+        $token = $progress->begin('99.0.0');
+        $progress->claim($token);
+
+        // The last command before the hand-off, so everything earlier is recorded.
+        Artisan::shouldReceive('call')->with('optimize:clear')->andReturnUsing(function () use ($failing, $folder): int {
+            $failing === 'pending' ? @mkdir($this->root.'/storage/app/updates/pending.json') : chmod($folder, 0500);
+
+            return 0;
+        });
+        Artisan::shouldReceive('call')->with('up')->once()->andReturn(0);
+
+        try {
+            (new GitHubReleaseUpdater($this->root))->prepare('99.0.0', $progress);
+            $this->fail('The failed hand-off should abort the update.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('could not record', $exception->getMessage());
+        } finally {
+            chmod($folder, 0700);
+        }
+
+        $this->assertStringContainsString("VERSION = '0.13.0'", file_get_contents($this->root.'/app/Support/Docket.php'));
+        $this->assertFileDoesNotExist($this->root.'/app/Support/added-by-update.php');
+        $this->assertSame('before', DB::table('preserved')->value('value'));
+        $this->assertFalse(is_file($this->root.'/storage/app/updates/pending.json'));
+
+        if ($failing === 'pending') {
+            $this->assertSame(['failed', 'restored'], [$progress->read()['state'], $progress->read()['rollback']]);
+        }
+    }
+
+    /**
+     * @since 0.23.0
+     *
+     * @return array<string, array{string}>
+     */
+    public static function handOffFailures(): array
+    {
+        return ['the state for the second request' => ['pending'], 'the progress of the run' => ['progress']];
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_a_web_update_hands_over_to_a_second_request_and_finishes(): void
+    {
+        $this->fakeRelease($this->releaseArchive($this->artisanScript()));
+        $progress = new UpdateProgress();
+        $token = $progress->begin('99.0.0');
+        $progress->claim($token);
+
+        (new GitHubReleaseUpdater($this->root))->prepare('99.0.0', $progress);
+        $this->assertSame('prepared', $progress->read()['state']);
+        $state = json_decode((string) file_get_contents($this->root.'/storage/app/updates/pending.json'), true);
+        $this->assertSame([true, true, true], [$state['maintenance'], $state['files_changed'], $state['db_may_change']]);
+
+        $second = new UpdateProgress();
+        $this->assertTrue($second->resume($token));
+        (new GitHubReleaseUpdater($this->root))->resume($second);
+        $this->assertSame('succeeded', $second->read()['state']);
+        $this->assertFileDoesNotExist($this->root.'/storage/app/updates/pending.json');
+        $this->assertStringContainsString("VERSION = '99.0.0'", file_get_contents($this->root.'/app/Support/Docket.php'));
+    }
+
+    /**
+     * Laravel's `down` can fail before or after it has taken the site down.
+     *
+     * @since 0.23.0
+     */
+    #[DataProvider('maintenanceFailures')]
+    public function test_an_update_stops_before_any_backup_when_maintenance_mode_fails(bool $down, bool $throws): void
+    {
+        $this->fakeRelease($this->releaseArchive($this->artisanScript()));
+        $progress = new UpdateProgress();
+        $token = $progress->begin('99.0.0');
+        $progress->claim($token);
+
+        Artisan::shouldReceive('call')->with('down', ['--retry' => 60])->once()->andReturnUsing(function () use ($down, $throws): int {
+            if ($down) {
+                file_put_contents(storage_path('framework/down'), '{}');
+            }
+
+            return $throws ? throw new RuntimeException('maintenance mode failed') : 1;
+        });
+        Artisan::shouldReceive('call')->with('up')->times($down ? 1 : 0)->andReturn(0);
+
+        try {
+            (new GitHubReleaseUpdater($this->root))->prepare('99.0.0', $progress);
+            $this->fail('The update should not go on with the site up.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('maintenance mode', $exception->getMessage());
+        }
+
+        $this->assertSame('failed', $progress->read()['state']);
+        $this->assertStringContainsString("VERSION = '0.13.0'", file_get_contents($this->root.'/app/Support/Docket.php'));
+        $this->assertFileDoesNotExist($this->root.'/app/Support/added-by-update.php');
+        $this->assertSame([], [...glob($this->root.'/storage/app/updates/code-before-*') ?: [], ...glob($this->root.'/storage/app/updates/database-before-*') ?: []]);
+    }
+
+    /**
+     * @since 0.23.0
+     *
+     * @return array<string, array{bool, bool}>
+     */
+    public static function maintenanceFailures(): array
+    {
+        return ['before the site is down' => [false, false], 'after the site is down' => [true, false], 'thrown after the site is down' => [true, true]];
     }
 
     private function fakeRelease(string $archive): void

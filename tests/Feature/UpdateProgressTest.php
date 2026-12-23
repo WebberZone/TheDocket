@@ -14,7 +14,7 @@ class UpdateProgressTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_run_can_be_claimed_once_and_a_withdrawn_run_never(): void
+    public function test_a_run_can_be_claimed_only_once(): void
     {
         $progress = new UpdateProgress();
         $token = $progress->begin('0.20.2');
@@ -22,17 +22,6 @@ class UpdateProgressTest extends TestCase
         $this->assertFalse($progress->claim(str_repeat('a', 40)));
         $this->assertTrue($progress->claim($token));
         $this->assertFalse((new UpdateProgress())->claim($token));
-
-        $withdrawn = $progress->begin('0.20.2');
-        $progress->abandon($withdrawn);
-        $this->assertFalse($progress->claim($withdrawn));
-        $this->assertFalse($progress->waitForClaim($withdrawn, 0));
-        $this->assertFalse($progress->isActive());
-
-        $failedFast = $progress->begin('0.20.2');
-        $progress->claim($failedFast);
-        $progress->fail('Not a release installation.');
-        $this->assertTrue($progress->waitForClaim($failedFast, 0));
     }
 
     public function test_the_status_endpoint_needs_the_run_token_and_no_login(): void

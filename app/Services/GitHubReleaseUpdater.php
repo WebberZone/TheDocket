@@ -207,9 +207,7 @@ class GitHubReleaseUpdater
      */
     public function prepare(string $version, UpdateProgress $progress): void
     {
-        $state = $this->stage($version, $progress);
-        $this->savePending($state);
-        $progress->prepared();
+        $this->stage($version, $progress, true);
     }
 
     /**
@@ -228,8 +226,13 @@ class GitHubReleaseUpdater
         $this->complete($state, $progress, $inProcess);
     }
 
-    /** @return array<string, mixed> */
-    private function stage(string $version, ?UpdateProgress $progress): array
+    /**
+     * Everything up to the file swap, undone if any of it fails. With $handOff
+     * that includes recording the update for the request that finishes it.
+     *
+     * @return array<string, mixed>
+     */
+    private function stage(string $version, ?UpdateProgress $progress, bool $handOff = false): array
     {
         $lock = Cache::lock(self::LOCK_KEY, 900);
         if (! $lock->get()) {
@@ -289,8 +292,7 @@ class GitHubReleaseUpdater
             $this->extractSafely($state['archive'], $state['stage'], $version);
             $this->preflightTargets($state['stage'], $root);
             $progress?->step('backup');
-            Artisan::call('down', ['--retry' => 60]);
-            $state['maintenance'] = true;
+            $this->enterMaintenance($state);
             DB::disconnect();
             $state['db_backup'] = $this->backupDatabase($work);
             $state['code_backup'] = $work.'/code-before-'.Docket::VERSION.'-'.now()->format('YmdHis').'.zip';
@@ -307,7 +309,13 @@ class GitHubReleaseUpdater
             if (Artisan::call('clear-compiled') !== 0 || Artisan::call('optimize:clear') !== 0) {
                 throw new RuntimeException('Docket could not clear the previous caches.');
             }
-            $state['db_may_change'] = true;
+            // Nothing has touched the database yet, so a failed hand-off leaves it alone.
+            $ready = ['db_may_change' => true] + $state;
+            if ($handOff) {
+                $this->savePending($ready);
+                $progress?->prepared();
+            }
+            $state = $ready;
         } catch (Throwable $exception) {
             $this->rollBack($state, $progress, $exception);
         } finally {
@@ -358,6 +366,29 @@ class GitHubReleaseUpdater
             $this->rollBack($state, $progress, $exception);
         } finally {
             $lock->release();
+        }
+    }
+
+    /**
+     * Take Docket down, or stop. A failed "down" may already have taken it
+     * down, and the rollback has to know that to bring it back up.
+     *
+     * @since 0.23.0
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private function enterMaintenance(array &$state): void
+    {
+        $entered = false;
+
+        try {
+            $entered = Artisan::call('down', ['--retry' => 60]) === 0;
+        } finally {
+            $state['maintenance'] = $entered || app()->isDownForMaintenance();
+        }
+
+        if (! $entered) {
+            throw new RuntimeException('Docket could not enter maintenance mode, so no files were changed.');
         }
     }
 
