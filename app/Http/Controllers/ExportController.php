@@ -44,6 +44,9 @@ class ExportController extends Controller
      */
     public function links(ExportBuilder $builder): StreamedResponse|RedirectResponse
     {
+        // A cancelled download must still reach the cleanup below.
+        ignore_user_abort(true);
+
         // Named as a command line export, so the purge of old folders leaves it be.
         $folder = Storage::disk('local')->path(Exports::ROOT.'/cli-'.Str::random(12));
         $mask = umask(0077);

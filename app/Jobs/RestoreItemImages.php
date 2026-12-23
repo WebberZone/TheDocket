@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Enums\Feature;
+use App\Enums\FetchStatus;
 use App\Exceptions\FetchFailedException;
 use App\Jobs\Middleware\LimitConcurrentFetches;
 use App\Models\Item;
@@ -20,8 +21,9 @@ use Illuminate\Queue\Middleware\WithoutOverlapping;
 /**
  * Downloads again what an export does not carry for a restored link: its
  * preview image, the article images whose web addresses it kept and, for a
- * PDF saved from a link, the file. The text is left as restored, and anything
- * that fails is simply missing.
+ * PDF saved from a link, the file. The text is left as restored. A picture
+ * that fails is simply missing; a PDF that cannot be brought back is recorded
+ * on the link.
  *
  * @since 0.23.0
  */
@@ -75,10 +77,10 @@ class RestoreItemImages implements ShouldQueue
 
         // Only over the text they were downloaded for: a refresh meanwhile wins.
         if ($html !== (string) $original) {
-            Item::query()->whereKey($item->id)->where('content_html', $original)->update(['content_html' => $html]);
+            Item::withTrashed()->whereKey($item->id)->where('content_html', $original)->update(['content_html' => $html]);
         }
 
-        if ($lead !== null && Item::query()->whereKey($item->id)->whereNull('lead_image_path')->update(['lead_image_path' => $lead]) === 1) {
+        if ($lead !== null && Item::withTrashed()->whereKey($item->id)->whereNull('lead_image_path')->update(['lead_image_path' => $lead]) === 1) {
             $thumbnails->generate($item->refresh(), $lead, $downloads->budget());
         }
 
@@ -98,14 +100,32 @@ class RestoreItemImages implements ShouldQueue
 
         try {
             $body = app(SafeHttpClient::class)->get($this->item->url, max(1, (int) config('docket.pdf.max_kb')) * 1024, 'application/pdf,*/*;q=0.5')->body;
-        } catch (FetchFailedException) {
+        } catch (FetchFailedException $e) {
+            $this->recordFailure('The PDF could not be downloaded again. '.$e->getMessage());
+
             return;
         }
 
         $item = $this->item->refresh();
 
-        if (Pdfs::looksLikePdf($body) && ($item->pdf_text_hash === null || $item->pdf_text_hash === hash('sha256', $body))) {
-            app(Pdfs::class)->store($item, $body);
+        if (! Pdfs::looksLikePdf($body) || ($item->pdf_text_hash !== null && $item->pdf_text_hash !== hash('sha256', $body))) {
+            $this->recordFailure('The PDF at this address has changed since the export, so it was not saved.');
+        } elseif (! app(Pdfs::class)->store($item, $body)) {
+            $this->recordFailure('There is not enough storage left for this PDF. The original link still works.');
         }
+    }
+
+    /**
+     * Shown as a failed refresh, beside the restored text. A refresh or upload
+     * made meanwhile wins.
+     *
+     * @since 0.23.0
+     */
+    private function recordFailure(string $message): void
+    {
+        Item::withTrashed()->whereKey($this->item->getKey())
+            ->where('pdf_bytes', 0)
+            ->where('fetch_status', '!=', FetchStatus::Pending->value)
+            ->update(['fetch_status' => FetchStatus::Failed->value, 'fetch_error' => mb_substr($message, 0, 1000)]);
     }
 }

@@ -44,7 +44,7 @@ class Exporter
     {
         fputcsv($handle, self::CSV_COLUMNS, ',', '"', '');
 
-        foreach ($this->items(withBodies: false) as $item) {
+        foreach ($this->items() as $item) {
             // A list of links: an email or uploaded file has none.
             if ($item->hasNoPage()) {
                 continue;
@@ -244,16 +244,12 @@ class Exporter
 
     /**
      * Every item in ID order, fetched in small keyset batches (stable even
-     * if items change mid-export). The CSV needs no article bodies; the
-     * JSON does, so its batches are smaller.
+     * if items change mid-export), without article bodies.
      *
      * @return LazyCollection<int, Item>
      */
-    protected function items(bool $withBodies): LazyCollection
+    protected function items(): LazyCollection
     {
-        return Item::query()
-            ->when(! $withBodies, fn ($query) => $query->withoutBodies())
-            ->with($withBodies ? ['tags', 'readingLists', 'highlights'] : ['tags'])
-            ->lazyById($withBodies ? 25 : 500, 'items.id', 'id');
+        return Item::query()->withoutBodies()->with('tags')->lazyById(500, 'items.id', 'id');
     }
 }

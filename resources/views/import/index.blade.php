@@ -72,10 +72,8 @@
                                 <button type="submit" class="{{ $button }}" @disabled($building)><x-icon name="archive-box" />{{ __('Full library') }}</button>
                             </form>
                         </div>
-                        <p class="mt-2 text-sm text-slate-500">{{ __('Both are zips of your links and settings. Full library adds article text, highlights, AI text and uploaded PDFs, and is kept for a day.') }}</p>
-                        <p class="mt-1 text-sm text-slate-500">{{ config('docket.hosted')
-                            ? __('Pictures, screenshots and page copies are left out.')
-                            : __('Pictures, screenshots and page copies are left out. Off-site backups include them.') }}</p>
+                        <p class="mt-2 text-sm text-slate-500">{{ __('Full library leaves out images, screenshots, page copies and PDFs saved from links. Links only also leaves out article text, highlights, emails and uploaded PDFs.') }}
+                            <x-guide-link :slug="\App\Support\Guide::PAGES['import']" /></p>
                         @if ($building)
                             <p class="mt-3 text-sm font-medium text-slate-700" role="status">{{ $exportProgress }}</p>
                             @if ($exportNeedsPage)

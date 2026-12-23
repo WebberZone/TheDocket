@@ -781,19 +781,21 @@ class BackupRestoreTest extends TestCase
     }
 
     /**
-     * @return array<string, array{string, bool}>
+     * @return array<string, array{0: string, 1: int, 2: string|null, 3?: int}>
      */
     public static function linkedPdfAnswers(): array
     {
         return [
-            'the same file' => ['%PDF-1.4 linked', true],
-            'a changed file' => ['%PDF-1.4 changed', false],
-            'a web page' => ['<html><body><p>Gone</p></body></html>', false],
+            'the same file' => ['%PDF-1.4 linked', 200, null],
+            'a changed file' => ['%PDF-1.4 changed', 200, 'has changed since the export'],
+            'a web page' => ['<html><body><p>Gone</p></body></html>', 200, 'has changed since the export'],
+            'a missing file' => ['', 404, 'could not be downloaded again'],
+            'no room left' => ['%PDF-1.4 linked', 200, 'not enough storage left', 1],
         ];
     }
 
     #[DataProvider('linkedPdfAnswers')]
-    public function test_a_linked_pdf_is_downloaded_again_and_its_text_survives(string $answer, bool $kept): void
+    public function test_a_linked_pdf_is_downloaded_again_and_its_text_survives(string $answer, int $status, ?string $error, ?int $room = null): void
     {
         $pdf = '%PDF-1.4 linked';
         $item = Item::factory()->create(['url' => 'https://example.com/p.pdf', 'normalized_url' => 'https://example.com/p.pdf', 'title' => 'Linked', 'content_html' => '<p>From the PDF</p>', 'content_text' => 'From the PDF', 'fetch_status' => 'fetched']);
@@ -805,12 +807,37 @@ class BackupRestoreTest extends TestCase
 
         $this->restore($zip);
         Queue::assertNotPushed(FetchItemContent::class);
-        Http::fake(['*' => Http::response($answer)]);
+        Http::fake(['*' => Http::response($answer, $status)]);
+        // Limits only apply to a hosted Docket.
+        config(['docket.hosted' => $room !== null]);
+        $this->app->instance(UsageLimits::class, new UsageLimits(mediaBytes: $room));
         app()->call([Queue::pushed(RestoreItemImages::class)->sole(), 'handle']);
 
         $item = Item::query()->sole();
-        $this->assertSame($kept ? strlen($pdf) : 0, $item->pdf_bytes);
+        $this->assertSame($error === null ? strlen($pdf) : 0, $item->pdf_bytes);
         $this->assertSame('<p>From the PDF</p>', $item->content_html);
+        $this->assertSame($error !== null, $item->refreshFailed());
+
+        if ($error !== null) {
+            $this->get(route('items.show', $item))->assertSee($error)->assertSee('From the PDF');
+        }
+    }
+
+    public function test_pictures_reach_a_link_moved_to_the_trash_before_they_arrive(): void
+    {
+        $this->fillLibrary();
+        $zip = $this->everything();
+        $this->emptyLibrary();
+        $this->restore($zip);
+        $job = Queue::pushed(RestoreItemImages::class)->first(fn (RestoreItemImages $job): bool => $job->item->title === 'An article');
+        $job->item->delete();
+        Http::fake(['*' => Http::response($this->image(), 200, ['Content-Type' => 'image/png'])]);
+
+        app()->call([unserialize(serialize($job)), 'handle']);
+
+        $item = Item::onlyTrashed()->where('title', 'An article')->sole();
+        $this->assertNotNull($item->lead_image_path);
+        $this->assertStringContainsString('src="/items/'.$item->id.'/images/', (string) $item->content_html);
     }
 
     public function test_a_hosted_picture_download_waits_for_a_free_fetch_slot(): void

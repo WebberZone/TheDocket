@@ -20,7 +20,7 @@ notes: the release workflow extracts a version's section from it
 - Add limits for feeds: new articles a day, articles saved from feeds that are kept, and feeds followed (**Settings → Fetching & images**). The **Feeds** page shows how much of each is used.
 - Choose how many existing entries to save when you follow a feed (none unless you say).
 - Add a **Full library** export: a zip with your links and settings, article text, highlights, AI summaries and uploaded PDFs.
-- Restore either export on **Import & export** or with `php artisan docket:import`. A restore only adds; nothing is overwritten. Article pictures are downloaded again from where they came from; for articles saved earlier, use **Refresh article**. An entry too large to read is left out and counted, and an export too big to restore says so.
+- Restore either export on **Import & export** or with `php artisan docket:import`. A restore only adds; nothing is overwritten. Article pictures are downloaded again from where they came from; for articles saved earlier, use **Refresh article**. PDFs saved from links are downloaded again too, and a link whose PDF cannot be brought back says why. An entry too large to read is left out and counted, and an export too big to restore says so.
 - Add `php artisan docket:export`.
 
 ### Changed

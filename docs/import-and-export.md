@@ -35,7 +35,7 @@ Every export leaves out links in the Trash, your Kindle address, your account an
 
 A link you already have is not duplicated. Restoring fills gaps: missing tags, lists, highlights, article text and PDFs. A link in your Trash stays there. A full library brings its article text with it, so pages that have gone still read. Links only are fetched again.
 
-Pictures are downloaded again afterward, from the addresses they first came from, and count towards your storage. This needs the [scheduler](/docs/backups-and-scheduler/) or another queue worker. A picture that has gone stays missing, and the article still reads. Articles saved by an earlier version of Docket have no address for their inline images: open one and choose **Refresh article**. PDFs saved from links are downloaded again when **PDFs** is on. Text already restored for one is never replaced: a file that has changed since is not kept.
+Pictures are downloaded again afterward, from the addresses they first came from, and count towards your storage. They come back gradually: by default one article every 10 seconds, set by **Import spacing (seconds)** under **Settings → Fetching & images**. This needs the [scheduler](/docs/backups-and-scheduler/) or another queue worker. A picture that has gone stays missing, and the article still reads. Articles saved by an earlier version of Docket have no address for their inline images: open one and choose **Refresh article**. PDFs saved from links are downloaded again when **PDFs** is on. A restore never replaces the text already restored for one. If the file cannot be downloaded or has changed, the link keeps its text and shows why it has no PDF. Choosing **Refresh article** fetches what is at the address now, which can replace the text.
 
 Your preferences come back first, so reading times and feed limits follow them. A setting you have already changed stays as it is. An entry too large to read is left out and counted in the result.
 
@@ -50,7 +50,7 @@ php artisan docket:export /path/to/docket.zip
 php artisan docket:import /path/to/docket.zip
 ```
 
-`docket:export` writes the full library, or add `--links` for links only. Pictures are left out of both. It will not write over an existing file. `docket:import` reads a Docket export and the other formats below, apart from Pocket. For a Pocket ZIP or CSV, use `docket:import-pocket` instead. It is safe to run either again.
+`docket:export` writes the full library, or add `--links` for links only. Both leave out images, screenshots, page copies and PDFs saved from links; links only also leaves out emails and uploaded PDFs. It will not write over an existing file. `docket:import` reads a Docket export and the other formats below, apart from Pocket. For a Pocket ZIP or CSV, use `docket:import-pocket` instead. It is safe to run either again.
 
 An export holds your whole library. Keep it somewhere private. It is not a replacement for [backups](/docs/backups-and-scheduler/), which include your account and settings.
 
