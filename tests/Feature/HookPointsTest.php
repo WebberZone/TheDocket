@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\ReadingList;
 use App\Models\User;
 use App\Services\Hooks;
 use Illuminate\Container\Container;
@@ -154,6 +155,19 @@ class HookPointsTest extends TestCase
 
         $this->assertStringNotContainsString('cloud-section', $bare);
         $this->assertSame($this->squash($bare), $this->squash($passedThrough));
+    }
+
+    public function test_the_public_footer_action_receives_the_list_at_the_end_of_main(): void
+    {
+        $list = ReadingList::query()->create(['name' => 'Shared']);
+        $list->forceFill(['share_token' => str_repeat('a', 40)])->save();
+        $this->hooks()->addAction('docket.public.footer', function (ReadingList $which): void {
+            echo '<p id="cloud-footer">'.e($which->name).'</p>';
+        });
+
+        $html = $this->get('/l/'.$list->share_token)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<p id="cloud-footer">Shared</p>\s*</main>#', $html);
     }
 
     /**

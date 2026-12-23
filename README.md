@@ -538,6 +538,7 @@ register callbacks in `register()` or `boot()`.
 | `docket.navigation` | filter | the navigation array | Sidebar and mobile menu, after hosted-mode filtering. Each item is `['route', 'pattern', 'label', 'icon']`, plus an optional `count`; `route` must be a named route. |
 | `docket.layout.notices` | action | none | Top of `<main>`, above the status and error messages. Echo your own escaped HTML. |
 | `docket.profile.sections` | action | the signed-in `User` | Profile page, after the password card. Echo your own escaped HTML. |
+| `docket.public.footer` | action | the shared `ReadingList` | Public shared-list page, at the end of `<main>`. Echo your own escaped HTML. |
 
 ```php
 use App\Models\User;

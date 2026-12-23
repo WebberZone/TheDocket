@@ -9,7 +9,11 @@ notes: the release workflow extracts a version's section from it
 
 ### Added
 
-- Add filters and actions (`App\Services\Hooks`) so an add-on package can add menu items, notices above the page and sections on the Profile page. Nothing changes without one.
+- Add filters and actions (`App\Services\Hooks`) so an add-on package can add menu items, notices above the page, sections on the Profile page and a footer on shared lists. Nothing changes without one.
+
+### Changed
+
+- Index the stored size of page copies and PDFs, so adding up a large library's storage no longer reads every article.
 
 ## [0.22.1] - 2026-12-22
 
