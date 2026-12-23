@@ -28,6 +28,7 @@
             </ul>
             <div class="mt-6">{{ $items->links() }}</div>
         @endif
+        @php(app(\App\Services\Hooks::class)->action('docket.public.footer', $list))
     </main>
 </body>
 

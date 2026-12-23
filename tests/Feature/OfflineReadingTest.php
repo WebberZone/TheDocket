@@ -52,7 +52,7 @@ class OfflineReadingTest extends TestCase
 
         $this->actingAs($this->user)->post('/logout')
             ->assertRedirect('/')
-            ->assertHeader('Clear-Site-Data', '"cache", "storage"');
+            ->assertHeader('Clear-Site-Data', '"storage"');
 
         $this->assertGuest();
     }

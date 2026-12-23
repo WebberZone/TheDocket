@@ -562,6 +562,7 @@ register callbacks in `register()` or `boot()`.
 | `docket.highlight.destinations` | filter | destinations keyed by ID | Settings → Highlights to apps. Implement `App\Services\Sync\HighlightDestination` (extend `BaseDestination`). |
 | `docket.layout.notices` | action | none | Top of `<main>`, above the status and error messages. Echo your own escaped HTML. |
 | `docket.profile.sections` | action | the signed-in `User` | Profile page, after the password card. Echo your own escaped HTML. |
+| `docket.public.footer` | action | the shared `ReadingList` | Public shared-list page, at the end of `<main>`. Echo your own escaped HTML. |
 
 The menu is an array of groups keyed `main` (always shown, no label),
 `library`, `add`, `manage` (Settings and Import & export) and `admin` (Admin

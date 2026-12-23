@@ -9,7 +9,7 @@ notes: the release workflow extracts a version's section from it
 
 ### Added
 
-- Add filters and actions (`App\Services\Hooks`) so an add-on package can add menu items, notices above the page and sections on the Profile page. Nothing changes without one.
+- Add filters and actions (`App\Services\Hooks`) so an add-on package can add menu items, notices above the page, sections on the Profile page and a footer on shared lists. Nothing changes without one.
 - Add the `docket.brand.*` filters, so an add-on can replace Docket's name, logo, icons, colors and help links with its own.
 - Add **Settings → Features**: turn off the parts of Docket you do not use. Nothing is deleted.
 - Add icons and colors to the main menu entries, page headings and Dashboard, and a due-reminders card on the Dashboard.
@@ -39,7 +39,7 @@ notes: the release workflow extracts a version's section from it
 
 - Rewrite the documentation: a guide for every screen and Settings tab, grouped by task, with set-up steps for each connection and a comparison with other apps.
 - Group the menu into **Library**, **Add to Docket** and **Manage**, each with an icon. The pages inside an open group sit on a line under it, and rows have more space. Saved views leave the menu for the **Views** menu on each list.
-- Group **Settings** into Reading, Saving, Connections and System. Rules, email capture setup and the Kindle address move there.
+- Group **Settings** into General, Saving, Connections and Account. Rules, email capture setup and the Kindle address move there.
 - Show only waiting messages on the **Email capture** page.
 - Put Docket updates first on the **Tools** page.
 - Use switches, not checkboxes, for the digest email and keyboard shortcuts.
@@ -70,6 +70,8 @@ notes: the release workflow extracts a version's section from it
 - Show the largest file the server really accepts on **Import & export**, and say so when a file is too big.
 - Sort **Settings → Features** by name, and describe page copies and screenshot previews so they are not confused.
 - On a hosted Docket, hide **System status**, **Tools** and **Fetching & images** unless an add-on grants them.
+- Show the site's own name (`APP_NAME`) on the sign-in page and in the menus.
+- Index the stored size of page copies and PDFs, so adding up a large library's storage no longer reads every article.
 
 ### Fixed
 
@@ -81,6 +83,7 @@ notes: the release workflow extracts a version's section from it
 - Show feed usage bars as empty when nothing is used, and ask to submit a form again only once on the password page.
 - The spreadsheet CSV shows accents correctly in Excel and has readable dates.
 - The feed address box is no longer squeezed on a phone.
+- Log out straight away in Chrome, which could take 20 seconds to clear its whole cache. Offline copies are still cleared.
 
 ## [0.22.1] - 2026-12-22
 
