@@ -27,7 +27,7 @@
                 <h2 class="text-lg font-medium text-slate-900">{{ __('Follow a feed') }}</h2>
                 <form method="post" action="{{ route('feeds.store') }}" class="mt-4 flex flex-wrap items-end gap-3">
                     @csrf
-                    <div class="min-w-0 flex-1">
+                    <div class="w-full min-w-0 sm:w-auto sm:flex-1">
                         <x-input-label for="url" :value="__('Feed address')" />
                         <x-text-input id="url" name="url" type="url" class="mt-1 block w-full" :value="old('url')" required />
                     </div>

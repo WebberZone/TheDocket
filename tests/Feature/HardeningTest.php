@@ -104,7 +104,10 @@ class HardeningTest extends TestCase
         $plain = $parse($this->actingAs($user)->get('/export/csv')->streamedContent());
         $safe = $this->actingAs($user)->get('/export/csv?for=spreadsheet');
         $this->assertStringContainsString('-spreadsheet.csv', (string) $safe->headers->get('Content-Disposition'));
-        $safe = $parse($safe->streamedContent());
+        $content = $safe->streamedContent();
+        $this->assertStringStartsWith("\xEF\xBB\xBFtitle,url,\"date added\"", $content);
+        $safe = $parse($content);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d$/', $safe[1][2]);
 
         $this->assertSame('=HYPERLINK("https://evil.example","x")', $plain[1][0]);
         $this->assertSame('\'=HYPERLINK("https://evil.example","x")', $safe[1][0]);

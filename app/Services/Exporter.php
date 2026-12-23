@@ -36,12 +36,21 @@ class Exporter
      * $forSpreadsheets, any cell a spreadsheet would run as a formula gets
      * a leading apostrophe: titles and tags come from other people's web
      * pages, and "=HYPERLINK(...)" in a title is someone else's formula.
+     * It also starts with the mark Excel needs to read accents, and its dates
+     * are written out, under a heading of their own.
      *
      * @param  resource  $handle
      */
     public function writeCsv($handle, bool $forSpreadsheets = false): void
     {
-        fputcsv($handle, self::CSV_COLUMNS, ',', '"', '');
+        $columns = self::CSV_COLUMNS;
+
+        if ($forSpreadsheets) {
+            fwrite($handle, "\xEF\xBB\xBF");
+            $columns[2] = 'date added';
+        }
+
+        fputcsv($handle, $columns, ',', '"', '');
 
         foreach ($this->items() as $item) {
             // A list of links: an email or uploaded file has none.
@@ -52,7 +61,7 @@ class Exporter
             $row = [
                 $item->title ?? '',
                 $item->url,
-                (string) ($item->added_at?->getTimestamp() ?? ''),
+                (string) ($forSpreadsheets ? $item->added_at?->format('Y-m-d H:i:s') : $item->added_at?->getTimestamp()),
                 $item->tags->pluck('name')->implode('|'),
                 $item->status->pocketName(),
             ];

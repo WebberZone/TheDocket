@@ -16,7 +16,7 @@ Open **Import & export**. Restoring and importing only add. Nothing is overwritt
 | **Full library** | A zip file | Your links and settings, plus article text (PDF text included), highlights, AI summaries and suggested tags. |
 | **Links only** | A zip file | Your links and settings. No article text, highlights or PDFs. Emails and uploaded PDFs are left out. |
 | **CSV** | A CSV file | Title, address, date added, tags and Inbox or archive status, in Pocket's layout, exactly as stored. No favorites or lists. Emails and uploaded PDFs are left out. |
-| **Spreadsheet CSV** | A CSV file | The same, made safe to open in a spreadsheet. |
+| **Spreadsheet CSV** | A CSV file | The same, for Excel and other spreadsheets: readable dates and accents, and no title can run as a formula. |
 | **Highlights (Markdown)** | A text file | Your highlights and notes. |
 | **Feeds (OPML)** | An OPML file | The feeds you follow (self-hosted Docket only). |
 

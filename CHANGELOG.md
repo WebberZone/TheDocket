@@ -79,6 +79,8 @@ notes: the release workflow extracts a version's section from it
 - Keep a chosen file on **Import & export** while an import is running: the page now updates its progress instead of reloading.
 - Ask you to try again, instead of showing an error page, when a feed is added while Docket is busy saving from your feeds.
 - Show feed usage bars as empty when nothing is used, and ask to submit a form again only once on the password page.
+- The spreadsheet CSV shows accents correctly in Excel and has readable dates.
+- The feed address box is no longer squeezed on a phone.
 
 ## [0.22.1] - 2026-12-22
 

@@ -35,10 +35,11 @@ enum SettingsSection: string
     public function group(): string
     {
         return match ($this) {
-            self::Reading, self::Features => 'Reading',
+            self::Reading, self::Features => 'General',
             self::Fetching, self::Screenshots, self::Rules, self::EmailCapture => 'Saving',
             self::Ai, self::Sync, self::Kindle => 'Connections',
-            self::Email, self::Backups, self::Security, self::Server => 'System',
+            self::Security => 'Account',
+            self::Email, self::Backups, self::Server => 'System',
         };
     }
 
