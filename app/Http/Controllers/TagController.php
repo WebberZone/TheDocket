@@ -15,7 +15,7 @@ class TagController extends Controller
     public function index(): View
     {
         return view('tags.index', [
-            'tags' => Tag::query()->withCount('items')->orderBy('name')->get(),
+            'tags' => Tag::query()->withItemsCount()->orderBy('name')->get(),
         ]);
     }
 
@@ -31,7 +31,7 @@ class TagController extends Controller
         return response()->json(
             Tag::query()
                 ->when($query !== '', fn (Builder $tags) => $tags->whereRaw("name like ? escape '\\'", ['%'.addcslashes($query, '%_\\').'%']))
-                ->withCount('items')
+                ->withItemsCount()
                 ->orderByDesc('items_count')
                 ->orderBy('name')
                 ->limit(20)

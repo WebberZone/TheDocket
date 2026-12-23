@@ -73,6 +73,7 @@ notes: the release workflow extracts a version's section from it
 - On a hosted Docket, hide **System status**, **Tools** and **Fetching & images** unless an add-on grants them.
 - Show the site's own name (`APP_NAME`) on the sign-in page and in the menus.
 - Index the stored size of page copies and PDFs, so adding up a large library's storage no longer reads every article.
+- Open the Dashboard faster, and do much less work each hour, in a large library: counts, recently read links, link checks and the Trash no longer read past every article.
 
 ### Fixed
 

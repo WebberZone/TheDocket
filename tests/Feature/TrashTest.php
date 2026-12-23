@@ -142,6 +142,7 @@ class TrashTest extends TestCase
         $kept = $this->item();
         $trashed->delete();
 
+        (require database_path('migrations/2026_12_23_000019_narrow_items_indexes.php'))->down();
         (require database_path('migrations/2026_12_22_000001_add_deleted_at_to_items_table.php'))->down();
 
         $this->assertFalse(Schema::hasColumn('items', 'deleted_at'));
@@ -156,6 +157,7 @@ class TrashTest extends TestCase
     public function test_the_media_table_is_built_before_the_trash_exists(): void
     {
         $item = $this->item();
+        (require database_path('migrations/2026_12_23_000019_narrow_items_indexes.php'))->down();
         (require database_path('migrations/2026_12_22_000001_add_deleted_at_to_items_table.php'))->down();
         Schema::drop('media_images');
 
@@ -193,7 +195,8 @@ class TrashTest extends TestCase
         $this->actingAs($this->user);
         $this->get('/search?q=zebra')->assertOk()->assertDontSee('Vanishing zebra');
         $this->get('/media')->assertOk()->assertViewHas('totalImages', 0)->assertDontSee('Vanishing zebra');
-        $this->assertSame(0, Tag::query()->withCount('items')->first()->items_count);
+        $this->item();
+        $this->assertSame(1, (int) Tag::query()->withItemsCount()->first()->items_count);
         $this->withSession(['auth.password_confirmed_at' => time()])
             ->get('/export/csv')->assertDontSee('Vanishing zebra');
     }

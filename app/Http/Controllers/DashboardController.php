@@ -32,7 +32,7 @@ class DashboardController extends Controller
             'failedItems' => Item::query()->withoutBodies()->where('fetch_status', FetchStatus::Failed)->latest('updated_at')->limit(5)->get(),
             'newestUnread' => Item::query()->withoutBodies()->unread()->latest('added_at')->limit(5)->get(),
             'recentlyRead' => Item::query()->withoutBodies()->whereNotNull('last_read_at')->latest('last_read_at')->limit(5)->get(),
-            'tags' => Tag::query()->withCount('items')->orderByDesc('items_count')->orderBy('name')->limit(8)->get(),
+            'tags' => Tag::query()->withItemsCount()->orderByDesc('items_count')->orderBy('name')->limit(8)->get(),
             'lists' => ReadingList::query()->withCount('items')->orderBy('name')->limit(8)->get(),
         ]);
     }

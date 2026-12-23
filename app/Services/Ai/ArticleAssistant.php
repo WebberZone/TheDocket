@@ -68,7 +68,7 @@ class ArticleAssistant
             return false;
         }
 
-        $existing = Tag::query()->withCount('items')->orderByDesc('items_count')->limit(200)->pluck('name')->implode(', ');
+        $existing = Tag::query()->withItemsCount()->orderByDesc('items_count')->limit(200)->pluck('name')->implode(', ');
         $reply = $this->about($item, 'Suggest up to five short tags for the article. Use an existing tag when one fits. '.self::DATA_RULE."\nExisting tags: ".($existing ?: 'none'), tags: true);
         $tags = $reply->structured['tags'] ?? null;
 
