@@ -56,7 +56,7 @@
                         <p class="mt-1 text-sm text-slate-500">{{ __('Encrypts the backup archive itself. Keep this password separately; you need it to restore the archive.') }}</p>
                         @if ($backupSettings['archive_password_configured'])
                             <label class="mt-2 flex items-center gap-2 text-sm text-slate-600">
-                                <input type="checkbox" name="remove_archive_password" value="1" class="rounded border-slate-300 text-teal-700 shadow-sm focus:ring-teal-500">
+                                <input type="checkbox" name="remove_archive_password" value="1" class="rounded border-slate-300 shadow-sm focus:ring-teal-500">
                                 {{ __('Remove the saved archive password') }}
                             </label>
                         @endif

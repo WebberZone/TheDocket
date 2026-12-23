@@ -27,6 +27,11 @@ class NotionSync extends BaseDestination
     /** Keeps a request under Notion's 500 KB. */
     private const MAX_REQUEST = 400000;
 
+    public function guide(): ?string
+    {
+        return 'notion';
+    }
+
     public function id(): string
     {
         return 'notion';

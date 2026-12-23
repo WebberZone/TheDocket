@@ -109,7 +109,7 @@ class ZipWriter
     }
 
     /**
-     * Append the directory and close.
+     * Append the directory and close. The directory file is the caller's to delete.
      *
      * @since 0.23.0
      */
@@ -135,9 +135,7 @@ class ZipWriter
             throw new RuntimeException(self::WRITE_FAILED);
         }
 
-        $path = stream_get_meta_data($this->directory)['uri'];
         $this->close();
-        @unlink($path);
     }
 
     /**

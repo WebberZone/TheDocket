@@ -302,7 +302,8 @@ class ImportPocketCsv implements ShouldQueue
             $attempts = (int) ($convert['attempts'] ?? 0);
 
             if ($attempts >= self::MAX_CONVERSIONS) {
-                $status->fail($result, 'Docket could not read that file in the time this server allows. Split it into smaller files, or import it with php artisan docket:import.');
+                $status->fail($result, 'Docket could not read that file in the time this server allows. '
+                    .(config('docket.hosted') ? 'Contact support to import it.' : 'Split it into smaller files, or import it with php artisan docket:import.'));
 
                 return null;
             }
@@ -369,7 +370,7 @@ class ImportPocketCsv implements ShouldQueue
             }
         }
 
-        app(DocketJsonConverter::class)->prepare($disk->path($json), $disk->path($folder));
+        app(DocketJsonConverter::class)->prepare($disk->path($json), $disk->path($folder), $result);
 
         if (! $this->isConverting($status, $source)) {
             return null;

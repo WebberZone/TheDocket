@@ -2,6 +2,7 @@
 
 namespace App\Services\Import;
 
+use Closure;
 use Generator;
 use RuntimeException;
 
@@ -20,16 +21,20 @@ class JsonArrayReader
 
     private const BROKEN = 'That JSON file is damaged or cut off. Export it again and upload the new file.';
 
+    public function __construct(private readonly int $maxObjectBytes = self::MAX_OBJECT_BYTES) {}
+
     /**
      * @since 0.22.0
      *
      * @param  resource  $handle
+     * @param  (Closure(): void)|null  $skipped  called for each object too large to read, which is then passed over; without it such an object is refused
      * @return Generator<int, array<array-key, mixed>>
      *
      * @throws RuntimeException when the JSON is broken or has no array
      */
-    public function objects($handle): Generator
+    public function objects($handle, ?Closure $skipped = null): Generator
     {
+        $tooLarge = false;
         $started = false;
         $inString = false;
         $escaped = false;
@@ -42,7 +47,7 @@ class JsonArrayReader
 
             while ($at < $length) {
                 if ($escaped) {
-                    $object .= $depth > 0 ? $buffer[$at] : '';
+                    $object .= $depth > 0 && ! $tooLarge ? $buffer[$at] : '';
                     $escaped = false;
                     $at++;
 
@@ -51,11 +56,16 @@ class JsonArrayReader
 
                 $plain = strcspn($buffer, $inString ? '"\\' : '"{}[]', $at);
 
-                if ($depth > 0) {
+                if ($depth > 0 && ! $tooLarge) {
                     $object .= substr($buffer, $at, $plain);
 
-                    if (strlen($object) > self::MAX_OBJECT_BYTES) {
-                        throw new RuntimeException('One entry in that JSON file is too large to import.');
+                    if (strlen($object) > $this->maxObjectBytes) {
+                        if ($skipped === null) {
+                            throw new RuntimeException('One entry in that JSON file is too large to import.');
+                        }
+
+                        $tooLarge = true;
+                        $object = '';
                     }
                 }
 
@@ -66,7 +76,7 @@ class JsonArrayReader
                 }
 
                 $char = $buffer[$at++];
-                $object .= $depth > 0 ? $char : '';
+                $object .= $depth > 0 && ! $tooLarge ? $char : '';
 
                 if ($inString) {
                     $escaped = $char === '\\';
@@ -83,6 +93,13 @@ class JsonArrayReader
                 } elseif ($depth === 0) {
                     return;
                 } elseif (--$depth === 0) {
+                    if ($tooLarge) {
+                        $tooLarge = false;
+                        $skipped();
+
+                        continue;
+                    }
+
                     $decoded = json_decode($object, true);
 
                     if (! is_array($decoded)) {
@@ -106,11 +123,12 @@ class JsonArrayReader
      * @since 0.23.0
      *
      * @param  resource  $handle  seekable, at the start of the document
+     * @param  (Closure(): void)|null  $skipped  as for objects()
      * @return Generator<int, array<array-key, mixed>>
      *
      * @throws RuntimeException when the JSON is broken
      */
-    public function section($handle, string $key): Generator
+    public function section($handle, string $key, ?Closure $skipped = null): Generator
     {
         $depth = 0;
         $inString = false;
@@ -159,7 +177,7 @@ class JsonArrayReader
                     if ($char === '[' && $depth === 1 && $name === $key) {
                         fseek($handle, $at + $i);
 
-                        yield from $this->objects($handle);
+                        yield from $this->objects($handle, $skipped);
 
                         return;
                     }

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Ai\Providers;
 use App\Services\Mail\MailProviders;
 use App\Services\Sync\Destinations;
+use App\Services\Sync\ReadwiseSync;
 use App\Support\Guide;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -46,5 +47,17 @@ class GuideLinkTest extends TestCase
         $this->actingAs(User::factory()->create());
         $this->get('/settings/email')->assertSee(Guide::url('email'), false);
         $this->get(route('dashboard'))->assertSee(Guide::url('dashboard-and-status'), false);
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_a_locked_card_still_links_to_its_guide(): void
+    {
+        session()->forget('auth.password_confirmed_at');
+
+        $this->withViewErrors([])
+            ->blade('<x-connection-card :connection="$connection" action="/x" kind="sync" />', ['connection' => app(ReadwiseSync::class)])
+            ->assertSee('/docs/readwise/');
     }
 }

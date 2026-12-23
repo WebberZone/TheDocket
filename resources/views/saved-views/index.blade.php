@@ -80,7 +80,7 @@
                         <div class="mt-2 flex flex-wrap gap-x-5 gap-y-2">
                             @foreach ($tags as $tag)
                                 <label class="inline-flex items-center gap-2 text-sm text-slate-700">
-                                    <input type="checkbox" name="tag_ids[]" value="{{ $tag->id }}" @checked(in_array($tag->id, $selectedTags)) class="rounded border-slate-300 text-teal-700 focus:ring-teal-500">
+                                    <input type="checkbox" name="tag_ids[]" value="{{ $tag->id }}" @checked(in_array($tag->id, $selectedTags)) class="rounded border-slate-300 focus:ring-teal-500">
                                     {{ $tag->name }}
                                 </label>
                             @endforeach

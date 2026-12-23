@@ -38,6 +38,11 @@
         </span>
     </{{ $asLink ? 'a' : 'summary' }}>
 
+    {{-- A locked card is one link with nothing to open, so its guide sits under it. --}}
+    @if ($asLink && $connection->guide() !== null)
+        <p class="border-t border-slate-200 px-4 py-2"><x-guide-link :slug="$connection->guide()" /></p>
+    @endif
+
     @unless ($asLink)
     <div class="space-y-4 border-t border-slate-200 p-4">
         @if ($connection->problem() !== null)

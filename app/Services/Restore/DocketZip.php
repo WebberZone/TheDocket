@@ -111,9 +111,11 @@ class DocketZip
                 throw new RuntimeException('That zip unpacks to more than Docket will restore.');
             }
 
-            // Files are copied while the zip is still here.
-            if ($free !== null && $free < $total + 20 * 1048576) {
-                throw new RuntimeException(sprintf('There is not enough disk space to restore that export: it needs about %d MB.', (int) ceil($total / 1048576) + 20));
+            // Files are copied while the zip is still here, and docket.json is split into a second copy.
+            $needed = $total + (int) ($zip->statName(self::JSON)['size'] ?? 0) + 20 * 1048576;
+
+            if ($free !== null && $free < $needed) {
+                throw new RuntimeException(sprintf('There is not enough disk space to restore that export: it needs about %d MB.', (int) ceil($needed / 1048576)));
             }
         } finally {
             $zip->close();

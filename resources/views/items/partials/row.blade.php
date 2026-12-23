@@ -8,7 +8,7 @@
         <label class="{{ $grid ? 'absolute left-2 top-2 flex rounded-md bg-white/95 p-2 shadow-sm' : 'flex' }}">
             <input type="checkbox" name="ids[]" value="{{ $item->id }}" form="bulk" x-model="selected"
                 aria-label="{{ __('Select :title', ['title' => $item->displayTitle()]) }}"
-                class="rounded border-slate-300 text-teal-700 focus:ring-teal-500">
+                class="rounded border-slate-300 focus:ring-teal-500">
         </label>
         @if ($grid)
             <a href="{{ route('items.show', $item) }}" class="block" tabindex="-1" aria-hidden="true">

@@ -26,7 +26,23 @@ class ExportBuilder
     /** Lists the files still to be packed. */
     private const LIST = 'files.txt';
 
+    /** Why the finished zip is past what a restore accepts, if it is. */
+    public ?string $warning = null;
+
     public function __construct(private readonly Exporter $exporter) {}
+
+    /**
+     * Delete the working copies, once the finished zip has been recorded. A
+     * slice that is killed before then has to find them again.
+     *
+     * @since 0.23.0
+     */
+    public function tidy(string $folder): void
+    {
+        foreach ([self::JSON, self::LIST, self::ZIP.'.directory'] as $name) {
+            @unlink($folder.'/'.$name);
+        }
+    }
 
     /**
      * @since 0.23.0
@@ -69,6 +85,12 @@ class ExportBuilder
         }
 
         $due = fn (): bool => $deadline !== null && microtime(true) >= $deadline;
+        $this->warning = null;
+
+        // Only a saved "files" checkpoint proves the JSON is safely in the zip.
+        if ($at['stage'] === 'files') {
+            @unlink($folder.'/'.self::JSON);
+        }
 
         if ($at['stage'] === 'json') {
             $at = $this->writeJson($folder, $at, $due);
@@ -84,7 +106,6 @@ class ExportBuilder
         try {
             if ($at['stage'] === 'zip') {
                 $this->addFile($zip, self::JSON, $folder.'/'.self::JSON);
-                @unlink($folder.'/'.self::JSON);
                 $at = ['stage' => 'files', 'zip' => $zip->position()] + $at;
 
                 if ($due()) {
@@ -126,13 +147,36 @@ class ExportBuilder
                 fclose($list);
             }
 
+            $count = $zip->position()['count'];
             $zip->finish();
-            @unlink($folder.'/'.self::LIST);
+            clearstatcache();
+            $this->warning = $this->restoreWarning($count, $at['json'], (int) filesize($folder.'/'.self::ZIP));
 
             return null;
         } finally {
             $zip->close();
         }
+    }
+
+    /**
+     * Says which restore limit the finished zip is past, if any.
+     *
+     * @since 0.23.0
+     */
+    private function restoreWarning(int $files, int $json, int $total): ?string
+    {
+        $over = array_keys(array_filter([
+            'too many files' => $files > (int) config('docket.restore.max_entries'),
+            'a docket.json that is too large' => $json > (int) config('docket.restore.max_json_kb') * 1024,
+            'too much data in all' => $total > (int) config('docket.restore.max_total_kb') * 1024,
+        ]));
+
+        if ($over === []) {
+            return null;
+        }
+
+        return 'This export is complete, but Docket will not restore it as it stands: it has '.implode(' and ', $over).'. '
+            .(config('docket.hosted') ? 'Contact support before you rely on it.' : 'Raise the docket.restore limits in config/docket.php on the server you restore it to.');
     }
 
     /**

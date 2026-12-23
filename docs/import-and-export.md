@@ -24,7 +24,7 @@ Open **Import & export**. Restoring and importing only add. Nothing is overwritt
 
 For **Everything**, keep the page open until it finishes, then choose **Download your export**. The file is kept for a day.
 
-Every export leaves out links in the Trash, your Kindle address, your account and password, API keys and tokens for connected services, and email waiting to be saved.
+Every export leaves out links in the Trash, your Kindle address, your account and password, API keys and tokens for connected services, and email waiting to be saved. They also leave out public share links and the public feed addresses of your lists and tags, so make new ones after a restore.
 
 ## Restore
 
@@ -32,6 +32,10 @@ Every export leaves out links in the Trash, your Kindle address, your account an
 2. Choose **Restore**.
 
 A link you already have is not duplicated. Restoring fills gaps: missing tags, lists, highlights, article text and files. A link in your Trash stays there. A full export brings its text and files with it, so pages that have gone still read. A links-only file is fetched again.
+
+Your preferences come back first, so reading times and feed limits follow them. A setting you have already changed stays as it is. An entry too large to read is left out and counted in the result.
+
+If an export is bigger than a restore accepts, Docket says so beside the download.
 
 ## Large libraries
 

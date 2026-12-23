@@ -4,7 +4,9 @@ namespace Tests\Feature\ImportExport;
 
 use App\Enums\Feature;
 use App\Enums\ItemSource;
+use App\Jobs\BuildExport;
 use App\Jobs\FetchItemContent;
+use App\Jobs\ImportPocketCsv;
 use App\Models\Feed;
 use App\Models\Highlight;
 use App\Models\Item;
@@ -19,11 +21,16 @@ use App\Services\Export\ExportBuilder;
 use App\Services\Export\Exports;
 use App\Services\Export\ZipWriter;
 use App\Services\Features;
+use App\Services\Feeds\FeedLimits;
 use App\Services\HtmlSanitiser;
+use App\Services\Import\JsonArrayReader;
 use App\Services\ImportStatus;
 use App\Services\InstallationResetter;
 use App\Services\Restore\DocketZip;
 use App\Services\Settings;
+use App\Support\UsageLimits;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Contracts\Queue\Job;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
@@ -509,6 +516,206 @@ class BackupRestoreTest extends TestCase
 
         $this->assertGreaterThan(5, $steps);
         $this->assertCount(3, $this->contents($folder.'/library.zip')['files']);
+    }
+
+    public function test_a_slice_killed_after_the_zip_stage_resumes_from_the_saved_checkpoint(): void
+    {
+        $this->fillLibrary();
+        $folder = Storage::disk('local')->path('exports/killed');
+        $builder = app(ExportBuilder::class);
+        $saved = ExportBuilder::start();
+
+        while ($saved['stage'] === 'json') {
+            $saved = $builder->build($folder, $saved, microtime(true));
+        }
+
+        $this->app->bind(ZipWriter::class, fn () => new class() extends ZipWriter
+        {
+            public function add(string $name, $source): void
+            {
+                if (str_starts_with($name, 'files/')) {
+                    throw new RuntimeException('Killed.');
+                }
+
+                parent::add($name, $source);
+            }
+        });
+
+        try {
+            $builder->build($folder, $saved, microtime(true) + 3600);
+            $this->fail('The slice was not cut off.');
+        } catch (RuntimeException $e) {
+            $this->assertSame('Killed.', $e->getMessage());
+        }
+
+        $this->app->offsetUnset(ZipWriter::class);
+
+        // Twice over: a slice can also be killed once the zip is finished.
+        foreach ([1, 2] as $run) {
+            $this->assertNull($builder->build($folder, $saved, null), "run {$run}");
+            $this->assertCount(3, $this->contents($folder.'/library.zip')['files'], "run {$run}");
+        }
+
+        $builder->tidy($folder);
+        $this->assertSame([$folder.'/library.zip'], glob($folder.'/*'));
+    }
+
+    public function test_a_slice_that_fails_after_its_export_was_replaced_leaves_the_new_one_alone(): void
+    {
+        $this->fillLibrary();
+        $exports = app(Exports::class);
+        $exports->write(['state' => 'running', 'folder' => 'exports/old', 'checkpoint' => ExportBuilder::start(), 'sequence' => 1, 'attempts' => 0, 'message' => null, 'size' => 0]);
+        $this->app->bind(ZipWriter::class, fn () => new class() extends ZipWriter
+        {
+            public function add(string $name, $source): void
+            {
+                app(Exports::class)->write(['folder' => 'exports/new'] + app(Exports::class)->current());
+
+                throw new RuntimeException('Too late.');
+            }
+        });
+
+        app()->call([new BuildExport('exports/old', 1), 'handle']);
+
+        $this->assertSame(['running', 'exports/new'], [$exports->current()['state'], $exports->current()['folder']]);
+        $this->assertFalse(Storage::disk('local')->exists('exports/old'));
+    }
+
+    public function test_a_queued_slice_that_finds_the_lock_held_comes_back(): void
+    {
+        Queue::fake([BuildExport::class]);
+        app(Exports::class)->write(['state' => 'running', 'folder' => 'exports/held', 'checkpoint' => ExportBuilder::start(), 'sequence' => 1, 'attempts' => 0, 'message' => null, 'size' => 0]);
+        Cache::lock(BuildExport::LOCK, 60)->get();
+        $job = new BuildExport('exports/held', 1);
+        $job->setJob($this->createStub(Job::class));
+
+        app()->call([$job, 'handle']);
+
+        Queue::assertPushed(BuildExport::class, fn (BuildExport $next): bool => $next->sequence === 1 && $next->delay === 30);
+    }
+
+    public function test_an_abandoned_command_line_export_is_purged_but_not_one_being_written(): void
+    {
+        $disk = Storage::disk('local');
+
+        foreach (['cli-old', 'cli-busy'] as $name) {
+            $disk->put("exports/{$name}/docket.json", 'x');
+            touch($disk->path("exports/{$name}/docket.json"), time() - 3 * 86400);
+        }
+
+        $disk->put('exports/cli-busy/library.zip', 'x');
+        touch($disk->path('exports/cli-old'), time() - 3 * 86400);
+
+        app(Exports::class)->purge();
+
+        $this->assertSame(['exports/cli-busy'], $disk->directories('exports'));
+    }
+
+    public function test_preferences_apply_to_the_links_and_feeds_restored_with_them(): void
+    {
+        config(['docket.feeds.max' => 1]);
+        app(Settings::class)->set('words_per_minute', 300);
+        app(Settings::class)->set('feeds.max', 3);
+        $words = trim(str_repeat('word ', 1200));
+        Item::factory()->create([
+            'url' => 'https://example.com/long', 'normalized_url' => 'https://example.com/long', 'fetch_status' => 'fetched',
+            'content_html' => "<p>{$words}</p>", 'content_text' => $words, 'word_count' => 1200, 'reading_time' => 4,
+        ]);
+
+        foreach ([1, 2, 3] as $n) {
+            Feed::query()->create(['url' => "https://blog{$n}.example.com/feed"]);
+        }
+
+        $zip = $this->everything();
+        $this->emptyLibrary();
+        $this->assertSame(1, (int) settings('feeds.max'));
+
+        $this->restore($zip);
+
+        $this->assertSame(4, Item::query()->sole()->reading_time);
+        $this->assertSame(3, Feed::query()->count());
+    }
+
+    public function test_a_hosted_plans_feed_limit_holds_over_restored_preferences(): void
+    {
+        app(Settings::class)->set('feeds.max', 3);
+
+        foreach ([1, 2, 3] as $n) {
+            Feed::query()->create(['url' => "https://blog{$n}.example.com/feed"]);
+        }
+
+        $zip = $this->everything();
+        $this->emptyLibrary();
+        config(['docket.hosted' => true]);
+        $this->app->instance(UsageLimits::class, new UsageLimits(feeds: 2));
+
+        $this->restore($zip);
+
+        $this->assertSame(2, Feed::query()->count());
+        $this->assertSame(1, app(ImportStatus::class)->current()['counts']['feedsSkipped']);
+    }
+
+    public function test_busy_feeds_are_restored_by_the_next_step(): void
+    {
+        $this->fillLibrary();
+        $zip = $this->everything();
+        $this->emptyLibrary();
+        $tries = 0;
+        $limits = $this->createStub(FeedLimits::class);
+        $limits->method('exclusively')->willReturnCallback(function (callable $callback) use (&$tries) {
+            return ++$tries === 1 ? throw new LockTimeoutException() : $callback();
+        });
+        $limits->method('subscriptionRoom')->willReturn(10);
+        $this->app->instance(FeedLimits::class, $limits);
+
+        $this->restore($zip);
+
+        $this->assertSame([1, 0, 3], [$tries, Feed::query()->count(), Item::query()->count()]);
+        app()->call([new ImportPocketCsv(app(ImportStatus::class)->resumableSequence()), 'handle']);
+
+        $this->assertSame([2, 1, 3], [$tries, Feed::query()->count(), Item::query()->count()]);
+        $this->assertSame('finished', app(ImportStatus::class)->current()['state']);
+    }
+
+    public function test_one_entry_too_large_to_read_is_left_out_and_counted(): void
+    {
+        $this->app->bind(JsonArrayReader::class, fn () => new JsonArrayReader(2000));
+        $link = fn (string $path, string $title): array => ['url' => "https://example.com/{$path}", 'title' => $title];
+        $path = $this->path($this->document([$link('a', 'First'), $link('b', str_repeat('{"[', 1500)), $link('c', 'Third')]));
+
+        $this->restore($path, 'docket.json');
+
+        $this->assertSame(['First', 'Third'], Item::query()->orderBy('url')->pluck('title')->all());
+        $this->get('/import')->assertSee('Entries too large to restore, left out: 1.');
+    }
+
+    public function test_an_export_past_a_restore_limit_says_so(): void
+    {
+        $this->fillLibrary();
+        config(['docket.restore.max_entries' => 1]);
+
+        $this->post('/export/everything')->assertSessionHasNoErrors();
+
+        $this->assertSame('ready', app(Exports::class)->current()['state']);
+        $this->get('/import')->assertSee('Docket will not restore it as it stands: it has too many files.');
+    }
+
+    public function test_the_space_check_counts_the_second_copy_of_the_links(): void
+    {
+        // Random text, so the zip is not refused for how far it unpacks.
+        $path = $this->zip(['docket.json' => $this->document([['url' => 'https://example.com/a', 'title' => bin2hex(random_bytes(1572864))]])]);
+        $zip = new DocketZip();
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('not enough disk space');
+        $zip->check($path, (20 + 4) * 1048576);
+    }
+
+    public function test_a_hosted_docket_never_names_a_command(): void
+    {
+        config(['docket.hosted' => true]);
+
+        $this->get('/import')->assertSee('contact support')->assertDontSee('php artisan');
     }
 
     public function test_the_commands_export_and_restore(): void

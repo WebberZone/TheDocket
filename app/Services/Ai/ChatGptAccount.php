@@ -16,6 +16,11 @@ use App\Services\Connections\ConnectionStatus;
  */
 class ChatGptAccount extends BaseProvider
 {
+    public function guide(): ?string
+    {
+        return 'chatgpt';
+    }
+
     public function id(): string
     {
         return 'chatgpt';

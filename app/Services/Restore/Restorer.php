@@ -19,6 +19,7 @@ use App\Services\PocketImporter;
 use App\Services\ThumbnailService;
 use App\Services\UrlNormaliser;
 use App\Services\Usage;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -77,6 +78,15 @@ class Restorer
         $staging = $folder.'/staging';
 
         try {
+            $extras = json_decode((string) @file_get_contents($folder.'/'.DocketJsonConverter::EXTRAS), true);
+            $extras = is_array($extras) ? $extras : [];
+            $sections = app(SectionRestorer::class);
+
+            // Before the first link: reading speed and feed limits decide what follows.
+            if ($offset === 0) {
+                $sections->preferences($extras);
+            }
+
             fseek($rows, $offset);
 
             while (($line = fgets($rows)) !== false) {
@@ -92,8 +102,12 @@ class Restorer
                 }
             }
 
-            $extras = json_decode((string) @file_get_contents($folder.'/'.DocketJsonConverter::EXTRAS), true);
-            app(SectionRestorer::class)->restore(is_array($extras) ? $extras : [], $result);
+            try {
+                $sections->restore($extras, $result);
+            } catch (LockTimeoutException) {
+                // Feeds are busy: the same step again in the next slice.
+                return (int) ftell($rows);
+            }
 
             return null;
         } finally {

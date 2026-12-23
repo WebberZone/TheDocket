@@ -2,6 +2,7 @@
 
 namespace App\Services\Import;
 
+use App\Services\ImportResult;
 use RuntimeException;
 
 /**
@@ -28,7 +29,7 @@ class DocketJsonConverter
      *
      * @throws RuntimeException when the file is damaged or holds nothing
      */
-    public function prepare(string $source, string $folder): void
+    public function prepare(string $source, string $folder, ImportResult $result): void
     {
         $handle = @fopen($source, 'rb');
 
@@ -49,8 +50,13 @@ class DocketJsonConverter
             }
 
             $count = 0;
+            $oversized = 0;
+            // Left out and counted, so one huge entry does not block the rest.
+            $skip = function () use (&$oversized): void {
+                $oversized++;
+            };
 
-            foreach ($this->reader->section($handle, 'items') as $item) {
+            foreach ($this->reader->section($handle, 'items', $skip) as $item) {
                 $line = json_encode($item, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)."\n";
 
                 if (@fwrite($rows, $line) !== strlen($line)) {
@@ -64,11 +70,11 @@ class DocketJsonConverter
 
             foreach (self::SECTIONS as $section) {
                 rewind($handle);
-                $extras[$section] = iterator_to_array($this->reader->section($handle, $section), false);
+                $extras[$section] = iterator_to_array($this->reader->section($handle, $section, $skip), false);
                 $count += count($extras[$section]);
             }
 
-            if ($count === 0) {
+            if ($count + $oversized === 0) {
                 throw new RuntimeException('No links were found in that file.');
             }
 
@@ -77,6 +83,8 @@ class DocketJsonConverter
             if (@file_put_contents($folder.'/'.self::EXTRAS, $json) !== strlen($json) || ! fclose($rows) || ! rename($partial, $folder.'/'.self::ITEMS)) {
                 throw new RuntimeException(self::WRITE_FAILED);
             }
+
+            $result->oversized += $oversized;
         } finally {
             fclose($handle);
 

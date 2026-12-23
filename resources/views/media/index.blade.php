@@ -105,7 +105,7 @@
                         <div class="flex items-center gap-3">
                             <label class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
                                 <input type="checkbox" x-bind:checked="all" @change="toggleAll()"
-                                    aria-label="{{ __('Select all images on this page') }}" class="rounded border-slate-300 text-teal-700 focus:ring-teal-600">
+                                    aria-label="{{ __('Select all images on this page') }}" class="rounded border-slate-300 focus:ring-teal-600">
                                 {{ __('Select all on this page') }}
                             </label>
                             <span class="text-sm text-slate-500" aria-live="polite" x-text="countLabel"></span>
@@ -133,7 +133,7 @@
                                     <label class="{{ $grid ? 'absolute left-2 top-2 flex rounded-md bg-white/95 p-2 shadow-sm' : 'flex py-2' }}">
                                         <input type="checkbox" name="ids[]" x-model="selected" value="{{ $image->id }}" form="media-bulk-remove"
                                             aria-label="{{ __('Select image :number from :title', ['number' => $number, 'title' => $image->title]) }}"
-                                            class="rounded border-slate-300 text-teal-700 focus:ring-teal-600">
+                                            class="rounded border-slate-300 focus:ring-teal-600">
                                     </label>
                                     <a href="{{ $image->original }}" target="_blank" rel="noopener" class="block bg-slate-100 {{ $grid ? 'text-teal-800 hover:underline' : '' }} focus-visible:outline-2 focus-visible:outline-teal-700"
                                         aria-label="{{ __('Open image :number from :title in a new tab', ['number' => $number, 'title' => $image->title]) }}">

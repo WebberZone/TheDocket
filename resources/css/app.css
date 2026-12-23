@@ -166,6 +166,17 @@ input:not([type='hidden']), select, textarea {
         background-image: url('../images/select-arrow.svg');
     }
 
+    /* A ticked box is filled with its text color, which the forms plugin makes blue. */
+    input[type='checkbox'],
+    input[type='radio'] {
+        color: var(--color-teal-700);
+    }
+
+    input[type='checkbox']:focus,
+    input[type='radio']:focus {
+        --tw-ring-color: var(--color-teal-600);
+    }
+
     input[type='checkbox']:checked {
         background-image: url('../images/checkbox-tick.svg');
     }

@@ -19,6 +19,11 @@ class ReadwiseSync extends BaseDestination
 
     private const CHECK_URL = 'https://readwise.io/api/v2/auth/';
 
+    public function guide(): ?string
+    {
+        return 'readwise';
+    }
+
     public function id(): string
     {
         return 'readwise';

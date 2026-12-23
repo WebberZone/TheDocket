@@ -16,8 +16,9 @@ use App\Services\ImportResult;
 use App\Services\UrlNormaliser;
 
 /**
- * Restores what an export carries besides links: lists, tags, saved views,
- * feeds, preferences and, last, rules. Whatever is already here stays as it is.
+ * Restores what an export carries besides links: preferences first, then, after
+ * the links, lists, tags, saved views, feeds and rules. Whatever is already
+ * here stays as it is.
  *
  * @since 0.23.0
  */
@@ -50,14 +51,25 @@ class SectionRestorer
 
         $this->limits->exclusively(fn () => array_map(fn (array $feed) => $this->feed($feed, $result), $each('feeds')));
 
-        foreach ($each('preferences') as $preference) {
+        foreach ($each('rules') as $rule) {
+            $this->rule($rule);
+        }
+    }
+
+    /**
+     * Restored on their own, before the first link. Safe to run again, as a
+     * setting already here is left alone.
+     *
+     * @since 0.23.0
+     *
+     * @param  array<array-key, mixed>  $sections  from the file, so trusted in nothing
+     */
+    public function preferences(array $sections): void
+    {
+        foreach (array_filter((array) ($sections['preferences'] ?? []), 'is_array') as $preference) {
             if (is_string($preference['key'] ?? null)) {
                 $this->preferences->restore($preference['key'], $preference['value'] ?? null);
             }
-        }
-
-        foreach ($each('rules') as $rule) {
-            $this->rule($rule);
         }
     }
 

@@ -319,7 +319,7 @@
                                 <div class="mt-2 flex flex-wrap gap-x-5 gap-y-2">
                                     @foreach ($lists as $readingList)
                                         <label class="flex items-center gap-2 text-sm">
-                                            <input type="checkbox" name="lists[]" value="{{ $readingList->id }}" @checked($item->readingLists->contains('id', $readingList->id)) class="rounded border-slate-300 text-teal-700 focus:ring-teal-500">
+                                            <input type="checkbox" name="lists[]" value="{{ $readingList->id }}" @checked($item->readingLists->contains('id', $readingList->id)) class="rounded border-slate-300 focus:ring-teal-500">
                                             {{ $readingList->name }}
                                         </label>
                                     @endforeach

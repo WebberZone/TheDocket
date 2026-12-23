@@ -285,7 +285,14 @@ class Account
         }
 
         try {
-            $this->http->send('POST', $this->idToken->endpoint('revocation_endpoint') ?? self::REVOKE_URL, [], http_build_query([
+            $url = $this->idToken->endpoint('revocation_endpoint') ?? self::REVOKE_URL;
+        } catch (ChatGptException) {
+            // Discovery is down: the known address still revokes.
+            $url = self::REVOKE_URL;
+        }
+
+        try {
+            $this->http->send('POST', $url, [], http_build_query([
                 'token' => $tokens['refresh_token'],
                 'token_type_hint' => 'refresh_token',
                 'client_id' => $tokens['client_id'],

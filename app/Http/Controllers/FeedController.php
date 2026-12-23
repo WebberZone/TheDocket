@@ -10,6 +10,8 @@ use App\Services\Feeds\FeedLimits;
 use App\Services\Feeds\FeedPoller;
 use App\Services\Feeds\Opml;
 use App\Services\UrlNormaliser;
+use Closure;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -61,7 +63,7 @@ class FeedController extends Controller
             throw ValidationException::withMessages(['url' => $e->getMessage()]);
         }
 
-        $feed = $this->limits->exclusively(function () use ($url, $data): Feed {
+        $feed = $this->unlessBusy('url', fn (): Feed => $this->limits->exclusively(function () use ($url, $data): Feed {
             if (Feed::query()->where('url', $url)->exists()) {
                 throw ValidationException::withMessages(['url' => 'You already follow that feed.']);
             }
@@ -71,7 +73,7 @@ class FeedController extends Controller
             }
 
             return Feed::query()->create(['url' => $url, 'backlog' => (int) ($data['backlog'] ?? 0)]);
-        });
+        }));
 
         try {
             $saved = $poller->poll($feed);
@@ -115,7 +117,7 @@ class FeedController extends Controller
             throw ValidationException::withMessages(['opml' => $this->limits->refusal()]);
         }
 
-        [$added, $skipped] = $this->limits->exclusively(function () use ($listed): array {
+        [$added, $skipped] = $this->unlessBusy('opml', fn (): array => $this->limits->exclusively(function () use ($listed): array {
             $room = $this->limits->subscriptionRoom();
             $added = $skipped = 0;
 
@@ -139,7 +141,7 @@ class FeedController extends Controller
             }
 
             return [$added, $skipped];
-        });
+        }));
 
         return redirect()->route('feeds.index')->with('status', "Added {$added} ".($added === 1 ? 'feed' : 'feeds').", skipped {$skipped}. New entries appear after the next check.");
     }
@@ -153,5 +155,24 @@ class FeedController extends Controller
             'Content-Type' => 'text/x-opml; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="docket-feeds.opml"',
         ]);
+    }
+
+    /**
+     * Turns a wait for the feed lock that ran out into a message on the form.
+     *
+     * @since 0.23.0
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    private function unlessBusy(string $field, Closure $callback): mixed
+    {
+        try {
+            return $callback();
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages([$field => 'Docket is busy saving from your feeds. Try again in a minute.']);
+        }
     }
 }

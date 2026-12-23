@@ -5,7 +5,7 @@
         <p class="text-sm text-slate-600">{{ __('Turn off what you do not use. Nothing is deleted.') }}</p>
         <x-input-error :messages="$errors->get('features')" />
 
-        <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul class="grid gap-4 sm:grid-cols-2">
             @foreach ($features->offered() as $feature)
                 <li class="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg {{ $feature->area()->chip() }}">

@@ -984,6 +984,12 @@ mark::before {
     text-decoration: none;
 }
 
+/* The section menu is folded away on narrow screens only: a checkbox, so no script is needed. */
+.docs-menu-toggle,
+.docs-menu-button {
+    display: none;
+}
+
 .docs-layout {
     width: min(100% - 2rem, 76rem);
     margin: var(--s12) auto var(--s24);
@@ -1194,6 +1200,42 @@ mark::before {
 
     .docs-sidebar {
         position: static;
+    }
+
+    /* Kept focusable while hidden from view, so the keyboard can open the menu. */
+    .docs-menu-toggle {
+        display: block;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+    }
+
+    .docs-menu-button {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.6rem 0.75rem;
+        border: 1px solid currentColor;
+        border-radius: var(--r-control);
+        font-weight: 650;
+        cursor: pointer;
+    }
+
+    .docs-menu-button::after {
+        content: '+';
+    }
+
+    .docs-menu-toggle:checked + .docs-menu-button::after {
+        content: '\2212';
+    }
+
+    .docs-menu-toggle:focus-visible + .docs-menu-button {
+        outline: 2px solid var(--ink);
+        outline-offset: 2px;
+    }
+
+    .docs-menu-toggle:not(:checked) ~ nav {
+        display: none;
     }
 
     .docs-index {

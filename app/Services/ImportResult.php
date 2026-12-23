@@ -42,6 +42,9 @@ final class ImportResult
     /** Feeds of a backup left out because of a limit. */
     public int $feedsSkipped = 0;
 
+    /** Entries of a Docket export too large to read. */
+    public int $oversized = 0;
+
     /** Each way something is left behind, and how the summary words it. */
     private const LEFT_BEHIND = [
         'highlightsUnmatched' => 'Highlight files that matched no link: %d.',
@@ -53,6 +56,7 @@ final class ImportResult
         'highlightsCapped' => 'Highlights not imported because an article holds at most 1,000: %d.',
         'filesLeft' => 'Saved files not restored (damaged, unexpected or over the limit): %d.',
         'feedsSkipped' => 'Feeds not added because of a limit: %d.',
+        'oversized' => 'Entries too large to restore, left out: %d.',
     ];
 
     /**

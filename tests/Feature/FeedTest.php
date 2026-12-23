@@ -15,6 +15,7 @@ use App\Services\Feeds\FeedPoller;
 use App\Services\Feeds\Opml;
 use App\Services\InstallationResetter;
 use App\Support\UsageLimits;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
@@ -197,6 +198,22 @@ class FeedTest extends TestCase
         Feed::query()->delete();
         $this->app->instance(UsageLimits::class, new UsageLimits(feeds: 0));
         $this->post('/feeds', ['url' => 'https://b.example.com/f'])->assertSessionHasErrors(['url' => 'Feeds are not part of your plan.']);
+        $this->assertSame(0, Feed::query()->count());
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_a_busy_lock_asks_to_try_again_and_follows_nothing(): void
+    {
+        $limits = $this->createStub(FeedLimits::class);
+        $limits->method('exclusively')->willThrowException(new LockTimeoutException());
+        $this->app->instance(FeedLimits::class, $limits);
+
+        $this->post('/feeds', ['url' => 'https://a.example.com/f'])->assertSessionHasErrors('url');
+        $opml = '<opml version="2.0"><body><outline type="rss" xmlUrl="https://a.example.com/f"/></body></opml>';
+        $this->post('/feeds/import', ['opml' => UploadedFile::fake()->createWithContent('a.opml', $opml)])->assertSessionHasErrors('opml');
+
         $this->assertSame(0, Feed::query()->count());
     }
 

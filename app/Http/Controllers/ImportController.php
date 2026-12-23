@@ -118,7 +118,11 @@ class ImportController extends Controller
             $limit = (int) config($format?->large() ? 'docket.import.max_large_kb' : 'docket.import.max_kb');
 
             if ($file->getSize() > $limit * 1024) {
-                throw new RuntimeException(sprintf('That file is larger than %d MB.', intdiv($limit, 1024)).($backup ? ' Restore it with php artisan docket:import.' : ''));
+                throw new RuntimeException(sprintf('That file is larger than %d MB.', intdiv($limit, 1024)).match (true) {
+                    ! $backup => '',
+                    (bool) config('docket.hosted') => ' Contact support to restore it.',
+                    default => ' Restore it with php artisan docket:import.',
+                });
             }
 
             if ($backup) {

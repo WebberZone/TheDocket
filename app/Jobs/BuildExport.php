@@ -50,6 +50,11 @@ class BuildExport implements ShouldQueue
         $lock = Cache::lock(self::LOCK, ($this->afterResponse ? self::SLICE_SECONDS : $this->timeout) + 60);
 
         if (! $lock->get()) {
+            // A killed slice can hold the lock a while: look again, or the export stops here.
+            if ($this->onRealQueue() && (app(Exports::class)->current()['folder'] ?? null) === $this->folder) {
+                dispatch(new self($this->folder, $this->sequence))->delay(30);
+            }
+
             return;
         }
 
@@ -71,14 +76,15 @@ class BuildExport implements ShouldQueue
         }
 
         if ($export['attempts'] >= self::MAX_ATTEMPTS) {
-            $exports->fail($export, 'This server stopped the export before it could finish. Make it with php artisan docket:export instead.');
+            $exports->fail($export, 'This server stopped the export before it could finish. '
+                .(config('docket.hosted') ? 'Contact support to get your export.' : 'Make it with php artisan docket:export instead.'));
 
             return;
         }
 
         $export['attempts']++;
         $exports->write($export);
-        $queued = $this->job !== null && ! $this->job instanceof SyncJob;
+        $queued = $this->onRealQueue();
         $seconds = match (true) {
             $queued && app()->runningInConsole() => self::WORK_SECONDS,
             $queued, $this->afterResponse => self::SLICE_SECONDS,
@@ -93,6 +99,13 @@ class BuildExport implements ShouldQueue
             $next = $builder->build($disk->path($this->folder), $export['checkpoint'], $seconds === null ? null : microtime(true) + $seconds);
         } catch (Throwable $e) {
             report($e);
+
+            if (($exports->current()['folder'] ?? null) !== $this->folder) {
+                $disk->deleteDirectory($this->folder);
+
+                return;
+            }
+
             $exports->fail($export, $e::class === RuntimeException::class ? $e->getMessage() : 'The export failed. The log says why.');
 
             return;
@@ -105,7 +118,8 @@ class BuildExport implements ShouldQueue
         }
 
         if ($next === null) {
-            $exports->write(['state' => 'ready', 'checkpoint' => null, 'attempts' => 0, 'size' => $disk->size($this->folder.'/'.ExportBuilder::ZIP)] + $export);
+            $exports->write(['state' => 'ready', 'checkpoint' => null, 'attempts' => 0, 'message' => $builder->warning, 'size' => $disk->size($this->folder.'/'.ExportBuilder::ZIP)] + $export);
+            $builder->tidy($disk->path($this->folder));
 
             return;
         }
@@ -115,6 +129,16 @@ class BuildExport implements ShouldQueue
         if ($queued || $exports->hasWorker()) {
             dispatch(new self($this->folder, $this->sequence + 1));
         }
+    }
+
+    /**
+     * Whether a queue worker is running this slice.
+     *
+     * @since 0.23.0
+     */
+    private function onRealQueue(): bool
+    {
+        return $this->job !== null && ! $this->job instanceof SyncJob;
     }
 
     /**

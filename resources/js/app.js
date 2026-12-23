@@ -8,6 +8,7 @@ import bulkSelection from './bulk-selection';
 import { initCaptureShare } from './capture-share';
 import dialogs from './dialogs';
 import highlights from './highlights';
+import importProgress from './import-progress';
 import listen from './listen';
 import mediaProgress from './media-progress';
 import navigation from './navigation';
@@ -29,6 +30,7 @@ Alpine.data('reader', reader);
 Alpine.data('scrollToTop', scrollToTop);
 
 behaviours(document);
+importProgress(document);
 dialogs(document);
 releaseDetails(document);
 offline(document);

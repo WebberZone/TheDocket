@@ -19,9 +19,9 @@
 @endphp
 <x-app-layout>
     @if ($running || $building)
-        {{-- Shows progress and, with no queue worker, carries the work on. --}}
+        {{-- Without JavaScript, reloading shows progress and, with no queue worker, carries the work on. --}}
         @push('head')
-            <meta http-equiv="refresh" content="15">
+            <noscript><meta http-equiv="refresh" content="15"></noscript>
         @endpush
     @endif
 
@@ -29,12 +29,12 @@
         <x-page-header :area="\App\Enums\Area::ImportExport" :title="__('Import & export')" :description="__('Your library in and out. Restoring and importing only add; nothing is overwritten.')" />
     </x-slot>
 
-    <div class="py-8">
+    <div class="py-8" @if ($running || $building) data-progress-poll @endif>
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
             <x-input-error :messages="$errors->get('export')" />
 
             @if ($import)
-                <div class="rounded-md border p-3 text-sm {{ $import['state'] === 'failed' ? 'border-red-200 bg-red-50 text-red-800' : 'border-slate-200 bg-slate-50 text-slate-700' }}" role="status">
+                <div data-progress="import" class="rounded-md border p-3 text-sm {{ $import['state'] === 'failed' ? 'border-red-200 bg-red-50 text-red-800' : 'border-slate-200 bg-slate-50 text-slate-700' }}" role="status">
                     @if ($running)
                         <p class="font-medium">{{ __('Import in progress.') }}</p>
                         <p>{{ __('So far: :summary', ['summary' => $importSummary]) }}
@@ -63,7 +63,7 @@
                 <p class="mt-1 text-sm text-slate-600">{{ trans_choice('Your library has :count item.|Your library has :count items.', $itemCount) }}</p>
 
                 <div class="mt-5 grid gap-6 lg:grid-cols-2">
-                    <div>
+                    <div data-progress="export">
                         <h3 class="font-medium text-slate-900">{{ __('Export') }}</h3>
                         <div class="mt-3 flex flex-wrap items-center gap-3">
                             <a href="{{ route('export.links') }}" class="{{ $button }}"><x-icon name="list-bullet" />{{ __('Links only') }}</a>
@@ -80,6 +80,9 @@
                             @endif
                         @elseif ($exportReady)
                             <p class="mt-3 text-sm"><a href="{{ route('export.download') }}" class="font-medium text-teal-800 underline">{{ __('Download your export (:size MB)', ['size' => number_format($export['size'] / 1048576, 1)]) }}</a></p>
+                            @if ($export['message'] ?? null)
+                                <p class="mt-2 text-sm text-amber-800" role="status">{{ $export['message'] }}</p>
+                            @endif
                         @elseif (($export['state'] ?? null) === 'failed')
                             <p class="mt-3 text-sm text-red-700" role="status">{{ $export['message'] }}</p>
                         @endif
@@ -95,7 +98,9 @@
                             </div>
                             <x-primary-button>{{ __('Restore') }}</x-primary-button>
                         </form>
-                        <p class="mt-2 text-sm text-slate-500">{{ __('Up to :size MB here. For a bigger one, use php artisan docket:export and docket:import.', ['size' => round($maxLargeKb / 1024)]) }}</p>
+                        <p class="mt-2 text-sm text-slate-500">{{ config('docket.hosted')
+                            ? __('Up to :size MB here. For a bigger one, contact support.', ['size' => round($maxLargeKb / 1024)])
+                            : __('Up to :size MB here. For a bigger one, use php artisan docket:export and docket:import.', ['size' => round($maxLargeKb / 1024)]) }}</p>
                     </div>
                 </div>
                 <x-input-error class="mt-3" :messages="$errors->get('file')" />

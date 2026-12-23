@@ -27,7 +27,7 @@
                     <form id="bulk" method="post" action="{{ route('tags.bulk-destroy') }}" @submit="submit($event)" class="mb-3 flex flex-wrap items-center gap-3 text-sm">
                         @csrf
                         <label class="flex items-center gap-2 text-slate-600">
-                            <input type="checkbox" class="rounded border-slate-300 text-teal-700 focus:ring-teal-500" :checked="all" @change="toggleAll()">
+                            <input type="checkbox" class="rounded border-slate-300 focus:ring-teal-500" :checked="all" @change="toggleAll()">
                             {{ __('Select all') }}
                         </label>
                         <template x-if="count > 0">
@@ -43,7 +43,7 @@
                     @foreach ($tags as $tag)
                         <li class="flex flex-wrap items-center gap-3 px-4 py-3" x-data="{ editing: false }">
                             <input type="checkbox" name="ids[]" value="{{ $tag->id }}" form="bulk" x-model="selected" aria-label="{{ __('Select :name', ['name' => $tag->name]) }}"
-                                class="rounded border-slate-300 text-teal-700 focus:ring-teal-500">
+                                class="rounded border-slate-300 focus:ring-teal-500">
                             <div class="min-w-0 flex-1" x-show="! editing">
                                 <a href="{{ route('items.tagged', $tag) }}" class="font-medium text-slate-900 hover:text-teal-800">{{ $tag->name }}</a>
                                 <span class="ml-2 text-sm text-slate-500">{{ trans_choice(':count item|:count items', $tag->items_count) }}</span>

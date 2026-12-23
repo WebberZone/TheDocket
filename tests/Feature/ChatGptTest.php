@@ -139,6 +139,23 @@ class ChatGptTest extends TestCase
         $this->delete(route('ai.disconnect', 'chatgpt'))->assertNotFound();
     }
 
+    /**
+     * @since 0.23.0
+     */
+    public function test_disconnecting_still_revokes_when_discovery_fails(): void
+    {
+        Http::fake([
+            'auth.openai.com/.well-known/openid-configuration' => Http::response([], 503),
+            '*' => Http::response([]),
+        ]);
+        app(ChatGptBridge::class)->write('client', ['client_id' => 'client-1']);
+        app(ChatGptBridge::class)->write('tokens', ['access_token' => 'a', 'refresh_token' => 'r', 'client_id' => 'client-1']);
+
+        $this->account()->disconnect();
+
+        Http::assertSent(fn (Request $request): bool => $request->url() === 'https://auth.openai.com/api/accounts/oauth/revoke');
+    }
+
     private function account(): Account
     {
         return app(ChatGptAccount::class)->account();

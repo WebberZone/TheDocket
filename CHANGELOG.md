@@ -20,7 +20,7 @@ notes: the release workflow extracts a version's section from it
 - Add limits for feeds: new articles a day, articles saved from feeds that are kept, and feeds followed (**Settings → Fetching & images**). The **Feeds** page shows how much of each is used.
 - Choose how many existing entries to save when you follow a feed (none unless you say).
 - Add an **Everything** export: a zip with your links, article text, highlights, saved images, screenshots, PDFs and page copies.
-- Restore either export on **Import & export** or with `php artisan docket:import`. A restore only adds; nothing is overwritten.
+- Restore either export on **Import & export** or with `php artisan docket:import`. A restore only adds; nothing is overwritten. An entry too large to read is left out and counted, and an export too big to restore says so.
 - Add `php artisan docket:export`.
 
 ### Changed
@@ -46,6 +46,7 @@ notes: the release workflow extracts a version's section from it
 - Ask for your password before a connection key is typed, not after, and no longer for **Settings → Features**.
 - On a phone, save links with the round **+** button instead of the form above the list.
 - Use American English throughout and write dates as December 23, 2026. The Favorites list is now at `/favorites`.
+- Make **Sign out everywhere**, **Empty Trash** and other destructive buttons match the other buttons.
 - Ask for your password before the Kindle address or backup settings are typed, not after.
 - Redo **Import & export**: your own Docket first, then a picker for other apps and the other formats.
 - The JSON export is now **Links only**, without article text, and also carries reminders, rules, saved views, feeds, empty lists and tags, and preferences. Passwords, keys, tokens, backup and mail settings and share links are never exported.
@@ -53,6 +54,9 @@ notes: the release workflow extracts a version's section from it
 ### Fixed
 
 - Show the arrows on dropdowns and the marks in ticked boxes, which the content security policy had blocked.
+- Color ticked boxes teal, not the browser's blue.
+- Keep a chosen file on **Import & export** while an import is running: the page now updates its progress instead of reloading.
+- Ask you to try again, instead of showing an error page, when a feed is added while Docket is busy saving from your feeds.
 - Show feed usage bars as empty when nothing is used, and ask to submit a form again only once on the password page.
 
 ## [0.22.1] - 2026-12-22

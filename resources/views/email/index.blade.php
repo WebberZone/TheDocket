@@ -18,13 +18,13 @@
                         @csrf
                         @if ($capture->html !== null)
                             <label class="flex items-start gap-2">
-                                <input type="checkbox" name="article" value="1" @checked(count($capture->links ?? []) !== 1) class="mt-0.5 rounded border-slate-300 text-teal-700 focus:ring-teal-500">
+                                <input type="checkbox" name="article" value="1" @checked(count($capture->links ?? []) !== 1) class="mt-0.5 rounded border-slate-300 focus:ring-teal-500">
                                 <span>{{ __('Save the email itself as an article') }}</span>
                             </label>
                         @endif
                         @foreach ($capture->links ?? [] as $position => $link)
                             <label class="flex items-start gap-2">
-                                <input type="checkbox" name="links[]" value="{{ $position }}" @checked(count($capture->links) === 1) class="mt-0.5 rounded border-slate-300 text-teal-700 focus:ring-teal-500">
+                                <input type="checkbox" name="links[]" value="{{ $position }}" @checked(count($capture->links) === 1) class="mt-0.5 rounded border-slate-300 focus:ring-teal-500">
                                 <span class="min-w-0">
                                     @if ($link['title'])
                                         <span class="block text-slate-900">{{ $link['title'] }}</span>

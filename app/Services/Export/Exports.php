@@ -145,7 +145,8 @@ class Exports
     }
 
     /**
-     * Delete an export older than a day, and anything left behind.
+     * Delete an export older than a day, and anything left behind, including a
+     * command line export's folder that nothing has written to for two days.
      *
      * @since 0.23.0
      */
@@ -159,10 +160,24 @@ class Exports
         }
 
         foreach (Storage::disk('local')->directories(self::ROOT) as $folder) {
-            if ($folder !== ($export['folder'] ?? null) && ! str_starts_with(basename($folder), 'cli-')) {
+            if ($folder !== ($export['folder'] ?? null) && (! str_starts_with(basename($folder), 'cli-') || $this->abandoned($folder))) {
                 Storage::disk('local')->deleteDirectory($folder);
             }
         }
+    }
+
+    /**
+     * Whether nothing in that folder has been written to for two days.
+     *
+     * @since 0.23.0
+     */
+    private function abandoned(string $folder): bool
+    {
+        $disk = Storage::disk('local');
+        clearstatcache();
+        $times = [(int) @filemtime($disk->path($folder)), ...array_map(fn (string $file): int => (int) @filemtime($disk->path($file)), $disk->allFiles($folder))];
+
+        return max($times) < time() - 2 * 86400;
     }
 
     /**

@@ -67,6 +67,10 @@ class DocketExportCommand extends Command
 
         $this->components->info('Exported to '.$path);
 
+        if ($builder->warning !== null) {
+            $this->components->warn($builder->warning);
+        }
+
         return SymfonyCommand::SUCCESS;
     }
 }

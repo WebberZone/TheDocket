@@ -140,7 +140,7 @@
                         class="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm shadow-sm">
                         @csrf
                         <label class="flex cursor-pointer items-center gap-2 font-medium text-slate-700">
-                            <input type="checkbox" class="rounded border-slate-300 text-teal-700 focus:ring-teal-500"
+                            <input type="checkbox" class="rounded border-slate-300 focus:ring-teal-500"
                                 :checked="all" @change="toggleAll()">
                             {{ __('Select all on this page') }}
                         </label>

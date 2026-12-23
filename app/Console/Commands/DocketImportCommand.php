@@ -82,7 +82,12 @@ class DocketImportCommand extends Command
             }
         }
 
-        app(DocketJsonConverter::class)->prepare($json, $folder);
-        app(Restorer::class)->run($folder, $backup ? $file : null, 0, $result);
+        app(DocketJsonConverter::class)->prepare($json, $folder, $result);
+        $offset = 0;
+
+        // Returns an offset when the last step has to be tried again.
+        do {
+            $offset = app(Restorer::class)->run($folder, $backup ? $file : null, $offset, $result);
+        } while ($offset !== null);
     }
 }
