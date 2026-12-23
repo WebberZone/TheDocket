@@ -268,7 +268,7 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
     {
         $this->fakeRelease($this->releaseArchive($this->artisanScript()));
         // The screen sends the second request as soon as the run says prepared.
-        $progress = new class extends UpdateProgress
+        $progress = new class() extends UpdateProgress
         {
             public bool $free = false;
 
