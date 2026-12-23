@@ -92,7 +92,7 @@ enum Feature: string
     {
         return match ($this) {
             self::Feeds => 'Save new entries from RSS and Atom feeds.',
-            self::EmailCapture => 'Email links and newsletters to Docket.',
+            self::EmailCapture => __('Email links and newsletters to :app.'),
             self::Rules => 'Tag and list new links automatically.',
             self::SavedViews => 'Keep filters you use often.',
             self::Reminders => 'Come back to a link on a chosen day.',

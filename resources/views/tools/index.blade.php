@@ -202,7 +202,7 @@
 
 
             <section aria-labelledby="reset-heading" class="rounded-lg border-2 border-red-300 bg-red-50 p-4 shadow sm:p-8">
-                <h2 id="reset-heading" class="text-lg font-semibold text-red-950">{{ __('Danger zone: reset Docket') }}</h2>
+                <h2 id="reset-heading" class="text-lg font-semibold text-red-950">{{ __('Danger zone: reset :app') }}</h2>
                 <p class="mt-2 max-w-3xl text-sm text-red-900">{{ __('These actions permanently delete data. They require your current password and a typed confirmation phrase. There is no undo.') }}</p>
 
                 <div class="mt-6 grid gap-5 lg:grid-cols-2">

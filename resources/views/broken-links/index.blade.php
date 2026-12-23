@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-page-header :area="\App\Enums\Area::BrokenLinks" :title="__('Broken links')" :description="__('Docket asks each saved page now and then whether it still answers.')" />
+        <x-page-header :area="\App\Enums\Area::BrokenLinks" :title="__('Broken links')" :description="__(':app asks each saved page now and then whether it still answers.')" />
     </x-slot>
 
     <div class="py-8">

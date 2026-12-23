@@ -20,7 +20,7 @@ class DocketJsonConverter
 
     public const SECTIONS = ['lists', 'tags', 'views', 'feeds', 'preferences', 'rules'];
 
-    private const WRITE_FAILED = 'Docket could not prepare the upload: the server may be out of disk space.';
+    private const WRITE_FAILED = ':app could not prepare the upload: the server may be out of disk space.';
 
     public function __construct(private readonly JsonArrayReader $reader) {}
 
@@ -50,7 +50,7 @@ class DocketJsonConverter
 
         try {
             if ($rows === false) {
-                throw new RuntimeException(self::WRITE_FAILED);
+                throw new RuntimeException(__(self::WRITE_FAILED));
             }
 
             $count = 0;
@@ -64,7 +64,7 @@ class DocketJsonConverter
                 $line = json_encode($item, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE)."\n";
 
                 if (@fwrite($rows, $line) !== strlen($line)) {
-                    throw new RuntimeException(self::WRITE_FAILED);
+                    throw new RuntimeException(__(self::WRITE_FAILED));
                 }
 
                 $count++;
@@ -85,7 +85,7 @@ class DocketJsonConverter
             $json = (string) json_encode($extras, JSON_INVALID_UTF8_SUBSTITUTE);
 
             if (@file_put_contents($folder.'/'.self::EXTRAS, $json) !== strlen($json) || ! fclose($rows) || ! rename($partial, $folder.'/'.self::ITEMS)) {
-                throw new RuntimeException(self::WRITE_FAILED);
+                throw new RuntimeException(__(self::WRITE_FAILED));
             }
 
             $result->oversized += $oversized;

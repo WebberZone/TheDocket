@@ -12,7 +12,7 @@
     <x-input-error :messages="$errors->all()" />
 
     <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-        <p class="text-sm text-slate-700">{{ __('Like filters in your email: when a new link matches, Docket adds the tag or list for you.') }}</p>
+        <p class="text-sm text-slate-700">{{ __('Like filters in your email: when a new link matches, :app adds the tag or list for you.') }}</p>
         <p class="mt-1 text-sm text-slate-500">{{ __('For example: if the domain is youtube.com, then add the tag video.') }}</p>
 
         <form method="post" action="{{ route('rules.store') }}" class="mt-4 flex flex-wrap items-center gap-2 text-sm">

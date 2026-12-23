@@ -136,7 +136,7 @@ final class ImportResult
                 $skipped[] = Feature::from($feature)->label().' ('.$count.')';
             }
 
-            $summary .= ' Not restored, as this Docket does not offer them: '.implode(', ', $skipped).'.';
+            $summary .= __(' Not restored, as this :app does not offer them: ').implode(', ', $skipped).'.';
         }
 
         return $summary;

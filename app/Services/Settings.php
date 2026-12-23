@@ -145,15 +145,15 @@ class Settings
             ],
             'network.behind_cloudflare' => [
                 'section' => SettingsSection::Server,
-                'label' => 'Docket is behind Cloudflare',
-                'help' => 'Turn on when visitors reach Docket through Cloudflare’s proxy (the orange cloud in Cloudflare DNS). Docket then sees each visitor’s real address, so sign-in limits apply per visitor, and recognizes HTTPS that ends at Cloudflare.',
+                'label' => __(':app is behind Cloudflare'),
+                'help' => __('Turn on when visitors reach :app through Cloudflare’s proxy (the orange cloud in Cloudflare DNS). :app then sees each visitor’s real address, so sign-in limits apply per visitor, and recognizes HTTPS that ends at Cloudflare.'),
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
             ],
             'screenshots.enabled' => [
                 'section' => SettingsSection::Screenshots,
                 'label' => 'Capture browser screenshot previews',
-                'help' => 'Optional. When configured, Docket sends saved page URLs to Cloudflare Browser Run and stores the returned screenshot privately. Otherwise, featured images and the placeholder remain in use.',
+                'help' => __('Optional. When configured, :app sends saved page URLs to Cloudflare Browser Run and stores the returned screenshot privately. Otherwise, featured images and the placeholder remain in use.'),
                 'feature' => true,
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],

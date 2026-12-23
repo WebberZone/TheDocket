@@ -6,13 +6,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ config('app.name', 'Docket') }}</title>
+    <title>{{ \App\Support\Branding::name() }}</title>
 
     @include('partials.pwa')
     @stack('head')
 
     <!-- Scripts -->
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('partials.brand-styles')
 </head>
 
 <body class="h-full font-sans antialiased bg-slate-100 text-slate-900">

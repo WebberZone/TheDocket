@@ -93,7 +93,7 @@ class ExportBuilder implements ZipExport
     public function build(string $folder, array $at, ?float $deadline = null): ?array
     {
         if (! is_dir($folder) && ! @mkdir($folder, 0700, true) && ! is_dir($folder)) {
-            throw new RuntimeException('Docket could not create the export folder. Check that storage/app is writable.');
+            throw new RuntimeException(__(':app could not create the export folder. Check that storage/app is writable.'));
         }
 
         $due = fn (): bool => $deadline !== null && microtime(true) >= $deadline;
@@ -141,7 +141,7 @@ class ExportBuilder implements ZipExport
             return null;
         }
 
-        return 'This export is complete, but Docket will not restore it as it stands: it has '.implode(' and ', $over).'. '
+        return __('This export is complete, but :app will not restore it as it stands: it has ').implode(' and ', $over).'. '
             .(config('docket.hosted') ? 'Contact support before you rely on it.' : 'Raise the docket.restore limits in config/docket.php on the server you restore it to.');
     }
 
@@ -164,7 +164,7 @@ class ExportBuilder implements ZipExport
                 $settings = $this->exporter->settings($full);
 
                 if (@file_put_contents($folder.'/'.self::SETTINGS, $settings) !== strlen($settings)) {
-                    throw new RuntimeException('Docket could not write the whole export: the server may be out of disk space.');
+                    throw new RuntimeException(__(':app could not write the whole export: the server may be out of disk space.'));
                 }
 
                 $this->write($json, $this->exporter->opening($full));
@@ -198,7 +198,7 @@ class ExportBuilder implements ZipExport
             }
 
             if (! fflush($json)) {
-                throw new RuntimeException('Docket could not write the whole export: the server may be out of disk space.');
+                throw new RuntimeException(__(':app could not write the whole export: the server may be out of disk space.'));
             }
 
             return ['json' => (int) ftell($json)] + $at;
@@ -212,7 +212,7 @@ class ExportBuilder implements ZipExport
         $stream = @fopen($path, 'rb');
 
         if ($stream === false) {
-            throw new RuntimeException('Docket could not carry on with the export. Start it again.');
+            throw new RuntimeException(__(':app could not carry on with the export. Start it again.'));
         }
 
         try {
@@ -230,7 +230,7 @@ class ExportBuilder implements ZipExport
         $handle = @fopen($path, 'c+b');
 
         if ($handle === false || (fstat($handle)['size'] ?? 0) < $length || ! ftruncate($handle, $length)) {
-            throw new RuntimeException('Docket could not carry on with the export. Start it again.');
+            throw new RuntimeException(__(':app could not carry on with the export. Start it again.'));
         }
 
         fseek($handle, $length);
@@ -244,7 +244,7 @@ class ExportBuilder implements ZipExport
     protected function write($handle, string $text): void
     {
         if (@fwrite($handle, $text) !== strlen($text)) {
-            throw new RuntimeException('Docket could not write the whole export: the server may be out of disk space.');
+            throw new RuntimeException(__(':app could not write the whole export: the server may be out of disk space.'));
         }
     }
 }

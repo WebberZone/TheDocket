@@ -82,7 +82,7 @@ class DocketZip
 
             // A directory of any other size is refused before it is walked.
             if ($zip->numFiles > 2) {
-                throw new RuntimeException('That zip holds something a Docket export never does, so none of it was restored.');
+                throw new RuntimeException(__('That zip holds something an export from :app never does, so none of it was restored.'));
             }
 
             for ($index = 0; $index < $zip->numFiles; $index++) {
@@ -90,7 +90,7 @@ class DocketZip
                 $name = (string) ($stat['name'] ?? '');
 
                 if ($stat === false || isset($names[$name]) || ! in_array($name, [self::LINKS, self::SETTINGS], true) || $this->isLink($zip, $index)) {
-                    throw new RuntimeException('That zip holds something a Docket export never does, so none of it was restored.');
+                    throw new RuntimeException(__('That zip holds something an export from :app never does, so none of it was restored.'));
                 }
 
                 $names[$name] = true;
@@ -99,16 +99,16 @@ class DocketZip
 
                 if ($size > $this->limit($name)
                     || ($size > 10 * 1048576 && $size > (int) $stat['comp_size'] * (int) config('docket.restore.max_ratio'))) {
-                    throw new RuntimeException('A file in that zip unpacks to far more than a Docket export would, so none of it was restored.');
+                    throw new RuntimeException(__('A file in that zip unpacks to far more than an export from :app would, so none of it was restored.'));
                 }
             }
 
             if (! isset($names[self::LINKS], $names[self::SETTINGS])) {
-                throw new RuntimeException('That zip has no links.json and settings.json, so it is not a Docket export.');
+                throw new RuntimeException(__('That zip has no links.json and settings.json, so it is not an export from :app.'));
             }
 
             if ($total > (int) config('docket.restore.max_total_kb') * 1024) {
-                throw new RuntimeException('That zip unpacks to more than Docket will restore.');
+                throw new RuntimeException(__('That zip unpacks to more than :app will restore.'));
             }
 
             // The JSON is unpacked, then split into a second copy.
@@ -165,7 +165,7 @@ class DocketZip
         if ($output === false) {
             fclose($source);
 
-            throw new RuntimeException('Docket could not unpack the export: check that storage/app is writable.');
+            throw new RuntimeException(__(':app could not unpack the export: check that storage/app is writable.'));
         }
 
         $limit = min($this->limit($name), (int) $stat['size']);
@@ -201,7 +201,7 @@ class DocketZip
     protected function write($handle, string $chunk): void
     {
         if ($chunk !== '' && @fwrite($handle, $chunk) !== strlen($chunk)) {
-            throw new RuntimeException('Docket could not unpack the export: the server may be out of disk space. Free some space, then restore it again.');
+            throw new RuntimeException(__(':app could not unpack the export: the server may be out of disk space. Free some space, then restore it again.'));
         }
     }
 

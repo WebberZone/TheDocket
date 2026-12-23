@@ -81,7 +81,7 @@ class StatusController extends Controller
             'overallHealthy' => $overallHealthy,
             'lastChecked' => now()->format('F j, Y H:i:s T'),
             'details' => [
-                ['label' => 'Docket version', 'value' => Docket::VERSION],
+                ['label' => __(':app version'), 'value' => Docket::VERSION],
                 ['label' => 'Laravel version', 'value' => app()->version()],
                 ['label' => 'Environment', 'value' => app()->environment()],
                 ['label' => 'Date and time', 'value' => now()->format('F j, Y H:i:s')],

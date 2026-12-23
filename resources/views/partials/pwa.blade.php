@@ -1,10 +1,11 @@
 {{-- PWA: manifest + icons + service worker registration. --}}
-<link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#0f3d3e">
+@php($icons = \App\Support\Branding::icons())
+<link rel="manifest" href="{{ route('manifest', [], false) }}">
+<meta name="theme-color" content="{{ \App\Support\Branding::themeColor() }}">
 <meta name="mobile-web-app-capable" content="yes">
-<link rel="icon" href="/icons/icon.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
-<link rel="icon" href="/icons/icon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
-<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="icon" href="{{ $icons['icon'] }}" media="(prefers-color-scheme: light)">
+<link rel="icon" href="{{ $icons['icon_dark'] }}" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="{{ $icons['touch'] }}">
 <meta name="apple-mobile-web-app-capable" content="yes">
 @auth
     {{-- Logged in: resources/js/offline.js keeps the offline copies in step. --}}

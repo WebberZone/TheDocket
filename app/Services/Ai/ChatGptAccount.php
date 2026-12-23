@@ -7,6 +7,7 @@ use App\Services\Ai\ChatGpt\ChatGptException;
 use App\Services\Ai\ChatGpt\Responses;
 use App\Services\Connections\ConnectionException;
 use App\Services\Connections\ConnectionStatus;
+use App\Support\Branding;
 
 /**
  * The owner's own ChatGPT plan, through Sign in with ChatGPT. OpenAI allows it
@@ -68,7 +69,7 @@ class ChatGptAccount extends BaseProvider
      */
     public function start(bool $switch): string
     {
-        return $this->account()->start('Docket ('.rtrim((string) config('app.url'), '/').')', $switch);
+        return $this->account()->start(Branding::name().' ('.rtrim((string) config('app.url'), '/').')', $switch);
     }
 
     /**

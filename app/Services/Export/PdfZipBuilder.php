@@ -81,7 +81,7 @@ class PdfZipBuilder implements ZipExport
     public function build(string $folder, array $at, ?float $deadline = null): ?array
     {
         if (! is_dir($folder) && ! @mkdir($folder, 0700, true) && ! is_dir($folder)) {
-            throw new RuntimeException('Docket could not create the export folder. Check that storage/app is writable.');
+            throw new RuntimeException(__(':app could not create the export folder. Check that storage/app is writable.'));
         }
 
         $this->missing = $at['missing'];
@@ -101,7 +101,7 @@ class PdfZipBuilder implements ZipExport
                     $stream = $disk->readStream($path);
 
                     if (! is_resource($stream)) {
-                        throw new RuntimeException('Docket could not read one of the saved files.');
+                        throw new RuntimeException(__(':app could not read one of the saved files.'));
                     }
 
                     $zip->add(self::fileName($item->title, $item->id), $stream);

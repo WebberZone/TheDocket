@@ -553,6 +553,7 @@ register callbacks in `register()` or `boot()`.
 | Hook | Kind | Arguments | Where |
 | --- | --- | --- | --- |
 | `docket.navigation` | filter | the menu groups (below) | Sidebar and mobile menu, after hosted-mode and feature filtering. |
+| `docket.brand.*` | filters | see [Your own branding](#your-own-branding) | Name, logo, icons and colors. |
 | `docket.ai.providers` | filter | AI providers keyed by ID | Settings → AI. Implement `App\Services\Ai\Provider` (extend `BaseProvider`). |
 | `docket.mail.providers` | filter | ways of sending email keyed by ID | Settings → Email. Implement `App\Services\Mail\MailProvider` (extend `BaseMailProvider`). |
 | `docket.highlight.destinations` | filter | destinations keyed by ID | Settings → Highlights to apps. Implement `App\Services\Sync\HighlightDestination` (extend `BaseDestination`). |
@@ -560,13 +561,14 @@ register callbacks in `register()` or `boot()`.
 | `docket.profile.sections` | action | the signed-in `User` | Profile page, after the password card. Echo your own escaped HTML. |
 
 The menu is an array of groups keyed `main` (always shown, no label),
-`library`, `add` and `manage`. Each group is `['label' => ..., 'items' => [...]]`,
-with items keyed by name. An item has a `label`, a named `route`, a `pattern`
-(route names that mark it current) and an `icon` (a file name in
-`resources/icons`), and optionally `parameters`, `accent` (a text color class
-that Docket already uses), `count` and `children` (`label`, `route`,
-`parameters`, `active`). Add to `main` for a top-level item, or to another
-group. A group with no items is not drawn.
+`library`, `add` and `manage`. Each group is `['label' => ..., 'icon' => ...,
+'accent' => ..., 'items' => [...]]`, with items keyed by name. An item has a
+`label`, a named `route` and a `pattern` (route names that mark it current),
+and optionally `parameters` and `count`. `icon` is a file name in
+`resources/icons` and `accent` a text color class that Docket already uses:
+groups and the items in `main` show them, items inside a group do not. Add to
+`main` for a top-level item, or to another group. A group with no items is not
+drawn.
 
 ```php
 use App\Models\User;
@@ -586,6 +588,38 @@ public function boot(Hooks $hooks): void
     });
 }
 ```
+
+### Your own branding
+
+An add-on can put another brand on Docket with these filters. Each receives
+the current value and returns the new one; `App\Support\Branding` reads them.
+
+| Filter | Value | Changes |
+| --- | --- | --- |
+| `docket.brand.name` | text | The product name in the menu, page titles, messages, emails, two-factor codes and the installed app. Starts as `APP_NAME`. |
+| `docket.brand.tagline` | text or null | The line under the sign-in form. |
+| `docket.brand.logo` | address or null | The square logo. Also receives the place: `menu` (dark background), `login` or `page` (light). |
+| `docket.brand.wordmark` | address or null | A wide logo shown instead of the square one and the name. Also receives the place: `menu` or `login`. |
+| `docket.brand.icons` | addresses keyed `icon`, `icon_dark`, `touch`, `app` (512 px) and `maskable` (512 px) | Browser tab and home screen icons. If `icon` changes, any other left alone uses it too. |
+| `docket.brand.theme_color` | a color such as `#0f3d3e` | The browser's own bars and the installed app's window. |
+| `docket.brand.stylesheets` | list of addresses | Stylesheets loaded after Docket's. Set `--docket-menu` for the menu background and `--color-teal-50` to `--color-teal-950` for buttons, links and highlights. |
+| `docket.brand.guide_url` | address or null | The **Guide** links. Also receives the page's slug. Null hides them. |
+| `docket.brand.support_url` | address or null | **Report a problem**. Null hides it. |
+
+Images and stylesheets must be served from the same site: the content
+security policy blocks any other address, and inline styles.
+
+```php
+$hooks->addFilter('docket.brand.name', fn (): string => 'Reading Room');
+$hooks->addFilter('docket.brand.logo', fn (?string $logo, string $place): string => $place === 'menu'
+    ? '/vendor/reading-room/logo-light.svg'
+    : '/vendor/reading-room/logo.svg');
+$hooks->addFilter('docket.brand.stylesheets', fn (array $sheets): array => [...$sheets, '/vendor/reading-room/brand.css']);
+```
+
+In interface text, write `:app` inside `__()` for the product name. The name
+stays Docket where it is the software itself: updates, the installer, commands
+and logs, and the names of the browser add-ons and the iPhone Shortcut.
 
 ## Not in version 1
 

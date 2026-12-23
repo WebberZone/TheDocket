@@ -172,7 +172,7 @@ class FeedController extends Controller
         try {
             return $callback();
         } catch (LockTimeoutException) {
-            throw ValidationException::withMessages([$field => 'Docket is busy saving from your feeds. Try again in a minute.']);
+            throw ValidationException::withMessages([$field => __(':app is busy saving from your feeds. Try again in a minute.')]);
         }
     }
 }

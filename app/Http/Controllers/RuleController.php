@@ -48,7 +48,7 @@ class RuleController extends Controller
         }
 
         if (Rule::query()->count() >= Rule::MAX) {
-            throw ValidationException::withMessages(['value' => 'You have as many rules as Docket allows. Delete one first.']);
+            throw ValidationException::withMessages(['value' => __('You have as many rules as :app allows. Delete one first.')]);
         }
 
         Rule::query()->create(['field' => $data['field'], 'value' => $value, 'tag' => $tag, 'reading_list_id' => $list]);

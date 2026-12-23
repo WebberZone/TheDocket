@@ -16,7 +16,7 @@ class FormatDetector
 {
     private const HEAD_BYTES = 8192;
 
-    private const UNKNOWN_JSON = 'That JSON file is not an export Docket can read.';
+    private const UNKNOWN_JSON = 'That JSON file is not an export :app can read.';
 
     /** Headers Pocket's export, and Docket's CSV in its shape, can have. */
     private const POCKET_HEADERS = ['url', 'title', 'tags', 'status', 'time_added', 'cursor'];
@@ -38,7 +38,7 @@ class FormatDetector
                 return ImportFormat::DocketJson;
             }
 
-            throw new RuntimeException(self::UNKNOWN_JSON);
+            throw new RuntimeException(__(self::UNKNOWN_JSON));
         }
 
         if ($start !== '' && $start[0] === '[') {
@@ -87,7 +87,7 @@ class FormatDetector
             fclose($handle);
         }
 
-        throw new RuntimeException(self::UNKNOWN_JSON);
+        throw new RuntimeException(__(self::UNKNOWN_JSON));
     }
 
     /**

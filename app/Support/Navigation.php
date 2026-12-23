@@ -13,15 +13,16 @@ use App\Services\Hooks;
  * The menu, as one structure for the desktop and mobile copies.
  *
  * Groups are keyed "main" (always shown, no label), "library", "add" and
- * "manage", each with a "label" and its "items". An item has a "label",
- * "route", "pattern" (route names that mark it current), "icon" (a file in
- * resources/icons) and optionally "accent", "count" and "parameters".
+ * "manage", each with a "label", an "icon" (a file in resources/icons), an
+ * "accent" and its "items". An item has a "label", "route", "pattern" (route
+ * names that mark it current) and optionally "count" and "parameters". Only
+ * items in "main" show an "icon" and "accent" of their own.
  * Add-ons change it through the "docket.navigation" filter.
  *
  * @since 0.23.0
  *
- * @phpstan-type Entry array{label: string, route: string, pattern: list<string>, icon: string, accent?: string, count?: int, active?: bool, parameters?: array<string, mixed>}
- * @phpstan-type Group array{label: ?string, items: array<string, Entry>}
+ * @phpstan-type Entry array{label: string, route: string, pattern: list<string>, icon?: string, accent?: string, count?: int, active?: bool, parameters?: array<string, mixed>}
+ * @phpstan-type Group array{label: ?string, icon?: string, accent?: string, items: array<string, Entry>}
  */
 class Navigation
 {
@@ -125,9 +126,9 @@ class Navigation
 
         return [
             'main' => ['label' => null, 'items' => $main],
-            'library' => ['label' => 'Library', 'items' => $library],
-            'add' => ['label' => 'Add to Docket', 'items' => $add],
-            'manage' => ['label' => 'Manage', 'items' => $manage],
+            'library' => ['label' => 'Library', 'icon' => 'folder', 'accent' => 'text-indigo-300', 'items' => $library],
+            'add' => ['label' => __('Add to :app'), 'icon' => 'plus', 'accent' => 'text-emerald-300', 'items' => $add],
+            'manage' => ['label' => 'Manage', 'icon' => 'adjustments-horizontal', 'accent' => 'text-slate-300', 'items' => $manage],
         ];
     }
 

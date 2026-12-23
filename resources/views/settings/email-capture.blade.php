@@ -3,7 +3,7 @@
 
     @if (session('email_token'))
         <section class="rounded-lg border border-amber-300 bg-amber-50 p-6 text-sm">
-            <p class="font-medium text-slate-900">{{ __('Your new intake token. Copy it now: Docket does not show it again, and any earlier token has stopped working.') }}</p>
+            <p class="font-medium text-slate-900">{{ __('Your new intake token. Copy it now: :app does not show it again, and any earlier token has stopped working.') }}</p>
             <p class="mt-2 break-all font-mono" id="email-token">{{ session('email_token') }}</p>
             <button type="button" data-copy-target="#email-token" class="mt-2 rounded-md border border-slate-300 bg-white px-3 py-1.5">{{ __('Copy token') }}</button>
         </section>

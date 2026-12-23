@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <x-page-header :area="\App\Enums\Area::Status" :title="__('System status')" :description="__('Private checks for this Docket installation. No saved page content is shown.')" />
+        <x-page-header :area="\App\Enums\Area::Status" :title="__('System status')" :description="__('Private checks for this :app installation. No saved page content is shown.')" />
     </x-slot>
 
     <div class="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">

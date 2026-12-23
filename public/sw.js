@@ -11,7 +11,7 @@
 // Pages are always fetched from the network first, so online behavior is
 // unchanged. Nothing is kept while logged out: a sync that finds the session
 // gone deletes the copies, and logging out clears them as well.
-const SHELL = 'docket-shell-v3';
+const SHELL = 'docket-shell-v4';
 const ARTICLES = 'docket-articles-v2';
 const ASSETS = 'docket-assets';
 const KEEP = [SHELL, ARTICLES, ASSETS];

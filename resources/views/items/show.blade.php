@@ -16,7 +16,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="referrer" content="no-referrer">
 
-    <title>{{ $item->displayTitle() }} — {{ config('app.name', 'Docket') }}</title>
+    <title>{{ $item->displayTitle() }} — {{ \App\Support\Branding::name() }}</title>
 
     {{-- Appearance before first paint, so a dark-theme reader never flashes white. Mirrors resources/js/reader.js. --}}
     <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
@@ -34,6 +34,8 @@
     @include('partials.pwa')
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    @include('partials.brand-styles')
 </head>
 
 <body class="min-h-full antialiased" x-data="reader"
@@ -135,7 +137,7 @@
 
         @if ($pending && $item->hasArticle() && ! session('status'))
             <p class="reader-panel reader-muted mb-6 rounded-lg border p-4 font-sans text-sm" role="status">
-                {{ __('Docket is fetching a fresh copy. The article below is your saved copy. Reload this page in about a minute to check for the update; some sites take longer.') }}
+                {{ __(':app is fetching a fresh copy. The article below is your saved copy. Reload this page in about a minute to check for the update; some sites take longer.') }}
             </p>
         @endif
 
@@ -263,7 +265,7 @@
             @elseif ($item->pdf_bytes === 0 && ! $item->isMissingPdf())
                 <div class="reader-panel rounded-lg border p-6 font-sans">
                     @if ($pending)
-                        <p>{{ __('Docket is fetching this article. Reload this page in about a minute to check for it; some sites take longer.') }}</p>
+                        <p>{{ __(':app is fetching this article. Reload this page in about a minute to check for it; some sites take longer.') }}</p>
                     @elseif ($failed)
                         <p>{{ __('Your link is saved.') }}</p>
                         <p>{{ $item->fetch_error ?: __('The article could not be fetched.') }}</p>
@@ -272,7 +274,7 @@
                             <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">{{ __('Keep as link') }}</button>
                         </form>
                     @elseif ($noArticle)
-                        <p>{{ __('Docket saved this link without an article. Choose Refresh article to try fetching it later.') }}</p>
+                        <p>{{ __(':app saved this link without an article. Choose Refresh article to try fetching it later.') }}</p>
                     @endif
 
                     @if ($item->excerpt)

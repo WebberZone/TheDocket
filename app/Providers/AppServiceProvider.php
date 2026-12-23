@@ -12,6 +12,7 @@ use App\Services\GdWebpEncoder;
 use App\Services\Libraries;
 use App\Services\MailSettings;
 use App\Services\WebpEncoder;
+use App\Support\BrandTranslator;
 use App\Support\PasskeySite;
 use App\Support\UsageLimits;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -25,6 +26,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Translation\Translator;
 use Spatie\Backup\Events\BackupHasFailed;
 use Spatie\Backup\Events\BackupWasSuccessful;
 use Symfony\Component\HttpClient\HttpClient;
@@ -40,6 +42,13 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->when(Exports::class)->needs(ZipExport::class)->give(ExportBuilder::class);
+
+        $this->app->extend('translator', function (Translator $translator, $app): BrandTranslator {
+            $branded = new BrandTranslator($translator->getLoader(), $translator->getLocale());
+            $branded->setFallback($translator->getFallback());
+
+            return $branded;
+        });
 
         // One resolver per process; tests swap it for a fixed host map.
         $this->app->singleton(HostResolver::class);

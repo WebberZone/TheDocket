@@ -1,6 +1,6 @@
 <x-settings-layout :section="$section">
     <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-        <p class="text-sm text-slate-600">{{ __('In your Amazon account, add the address Docket sends from to the approved senders.') }}</p>
+        <p class="text-sm text-slate-600">{{ __('In your Amazon account, add the address :app sends from to the approved senders.') }}</p>
         @if (! \App\Http\Middleware\RequirePassword::recentlyConfirmed())
             @if ($kindle->address())
                 <p class="mt-4 text-sm text-slate-700">{{ __('Books go to :address.', ['address' => $kindle->address()]) }}</p>

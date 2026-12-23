@@ -59,7 +59,7 @@
             @endunless
 
             <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 class="text-lg font-medium text-slate-900">{{ __('Your Docket') }}</h2>
+                <h2 class="text-lg font-medium text-slate-900">{{ __('Your :app') }}</h2>
                 <p class="mt-1 text-sm text-slate-600">{{ trans_choice('Your library has :count item.|Your library has :count items.', $itemCount) }}</p>
 
                 <div class="mt-5 grid gap-6 lg:grid-cols-2">
@@ -94,7 +94,7 @@
                         <form method="post" action="{{ route('import.store') }}" enctype="multipart/form-data" class="mt-3 space-y-3">
                             @csrf
                             <div>
-                                <label for="backup" class="block text-sm font-medium text-slate-700">{{ __('Docket export (zip)') }}</label>
+                                <label for="backup" class="block text-sm font-medium text-slate-700">{{ __(':app export (zip)') }}</label>
                                 <input id="backup" name="file" type="file" accept=".zip,.json,application/zip,application/json" required class="{{ $file }}">
                             </div>
                             <x-primary-button>{{ __('Restore') }}</x-primary-button>

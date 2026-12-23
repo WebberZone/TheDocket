@@ -101,7 +101,9 @@
                 <x-guide-link :slug="$connection->guide()" />
             @endif
             @if ($connection->beta())
-                <a href="https://github.com/WebberZone/TheDocket/issues" target="_blank" rel="noopener noreferrer" class="text-sm text-slate-600 underline underline-offset-2">{{ __('Report a problem') }}</a>
+                @if ($support = \App\Support\Branding::supportUrl())
+                    <a href="{{ $support }}" target="_blank" rel="noopener noreferrer" class="text-sm text-slate-600 underline underline-offset-2">{{ __('Report a problem') }}</a>
+                @endif
             @endif
         </div>
     </div>

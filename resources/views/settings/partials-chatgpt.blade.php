@@ -1,7 +1,7 @@
 {{-- Inside the ChatGPT card: the notice, the two sign-in steps and, once connected, where to manage access. --}}
 @php $account = $provider->account(); $url = session('chatgpt.authorize_url'); @endphp
 <ul class="list-disc space-y-1 pl-5 text-sm text-slate-600">
-    <li>{{ __('Docket is independent of OpenAI.') }}</li>
+    <li>{{ __(':app is independent of OpenAI.') }}</li>
     <li>{{ __('This is a preview that may change.') }}</li>
     <li>{{ __('It is for your own requests only, and uses your plan\'s limits.') }}</li>
 </ul>

@@ -118,7 +118,7 @@ enum SettingsSection: string
     public function description(): string
     {
         return match ($this) {
-            self::Features => 'Turn parts of Docket on or off.',
+            self::Features => __('Turn parts of :app on or off.'),
             self::Reading => 'How lists are paged, how reading time is estimated and what is kept for offline reading.',
             self::Fetching => 'How pages are downloaded, how many images are saved with them and how gently imports run.',
             self::Rules => 'Tag and list new links automatically.',

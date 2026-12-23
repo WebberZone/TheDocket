@@ -134,7 +134,7 @@ class ImportController extends Controller
                 $source = $file->storeAs($folder, 'source', 'local');
 
                 if ($source === false || ! $disk->exists($source)) {
-                    throw new RuntimeException('Docket could not store the upload. Check that storage/app is writable.');
+                    throw new RuntimeException(__(':app could not store the upload. Check that storage/app is writable.'));
                 }
 
                 // A CSV waits for its columns to be chosen before anything starts.
@@ -156,7 +156,7 @@ class ImportController extends Controller
                 $zip = $file->storeAs($folder, 'export.zip', 'local');
 
                 if ($zip === false || ! $disk->exists($zip)) {
-                    throw new RuntimeException('Docket could not store the upload. Check that storage/app is writable.');
+                    throw new RuntimeException(__(':app could not store the upload. Check that storage/app is writable.'));
                 }
 
                 $files = [];
@@ -175,7 +175,7 @@ class ImportController extends Controller
                 $path = $file->storeAs('imports', Str::uuid().'.csv', 'local');
 
                 if ($path === false || ! $disk->exists($path)) {
-                    return back()->withErrors(['file' => 'Docket could not store the upload. Check that storage/app is writable.']);
+                    return back()->withErrors(['file' => __(':app could not store the upload. Check that storage/app is writable.')]);
                 }
 
                 $files = [['path' => $path, 'offset' => $offset, 'columns' => $columns]];

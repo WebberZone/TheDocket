@@ -36,4 +36,43 @@ class HookPointsTest extends TestCase
         $this->assertSame(2, substr_count($response->getContent(), 'Billing zzz'));
         $this->assertSame(2, substr_count($response->getContent(), 'Plan zzz'));
     }
+
+    /**
+     * No page a visitor or the owner sees mixes the two brands.
+     *
+     * @since 0.23.0
+     */
+    public function test_the_brand_filters_replace_the_name_logo_icons_and_colors(): void
+    {
+        $this->get('/login')->assertSee('Docket')->assertSee('/icons/icon.svg');
+
+        $brand = [
+            'name' => 'Reading <Room>',
+            'tagline' => null,
+            'logo' => '/brand/logo.svg',
+            'icons' => ['icon' => '/brand/icon.png'],
+            'stylesheets' => ['/brand/brand.css'],
+            'guide_url' => null,
+        ];
+
+        foreach ($brand as $part => $value) {
+            $this->hooks()->addFilter('docket.brand.'.$part, fn (): mixed => $value);
+        }
+
+        $pages = [$this->get('/login')->assertOk()];
+        $this->actingAs(User::factory()->create());
+        $pages[] = $this->get('/')->assertOk();
+        $pages[] = $this->get('/unread')->assertOk();
+        $pages[] = $this->get('/save?url=https://example.com/a')->assertOk()->assertSee('Save this link to Reading <Room>?');
+
+        foreach ($pages as $page) {
+            $page->assertSee('Reading <Room>')->assertSee('/brand/logo.svg')->assertSee('/brand/brand.css')
+                ->assertDontSee('/icons/')->assertDontSee('thedocket.uk');
+            $this->assertDoesNotMatchRegularExpression('/\bDocket\b/', strip_tags($page->getContent()));
+        }
+
+        auth()->logout();
+        $this->get('/app.webmanifest')->assertOk()->assertCookieMissing(config('session.cookie'))
+            ->assertJsonPath('name', 'Reading <Room>')->assertJsonPath('icons.2.src', '/brand/icon.png');
+    }
 }

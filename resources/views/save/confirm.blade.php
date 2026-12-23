@@ -5,14 +5,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>{{ __('Save to Docket') }}</title>
+    <title>{{ __('Save to :app') }}</title>
     @vite(['resources/css/app.css'])
+    @include('partials.brand-styles')
 </head>
 
 <body class="flex min-h-screen items-center justify-center bg-slate-100 p-6 font-sans text-slate-900 antialiased">
     <main class="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-6 text-center shadow-sm">
         <x-application-logo class="mx-auto h-10 w-10" />
-        <h1 class="mt-4 text-lg font-semibold">{{ __('Save this link to Docket?') }}</h1>
+        <h1 class="mt-4 text-lg font-semibold">{{ __('Save this link to :app?') }}</h1>
         <p class="mt-2 break-all text-sm text-slate-600">{{ $title ?: $url }}</p>
         <p class="mt-1 text-xs text-slate-500">{{ $source }}</p>
         <form method="POST" action="{{ $action }}" class="mt-5 flex justify-center gap-3">

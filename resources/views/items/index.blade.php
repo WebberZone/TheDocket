@@ -121,7 +121,7 @@
                     @if ($q !== '')
                         {{ __('Nothing matches that search.') }}
                     @elseif ($view === 'unread')
-                        {{ __('Nothing to read. Save a link, use the bookmarklet, or share to Docket from your phone.') }}
+                        {{ __('Nothing to read. Save a link, use the bookmarklet, or share to :app from your phone.') }}
                     @elseif ($view === 'archive')
                         {{ __('Nothing archived yet.') }}
                     @elseif ($view === 'favourites')

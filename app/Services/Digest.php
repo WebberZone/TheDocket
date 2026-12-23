@@ -131,7 +131,7 @@ class Digest
         $body = (string) preg_replace('~https://(?:'.preg_quote(Item::EMAIL_HOST, '~').'|'.preg_quote(Item::PDF_HOST, '~').')/\S*~', '', $body);
 
         try {
-            Mail::raw($body, fn ($message) => $message->to($owner->email)->subject('Your Docket reading for today'));
+            Mail::raw($body, fn ($message) => $message->to($owner->email)->subject(__('Your :app reading for today')));
         } catch (Throwable $e) {
             Log::warning('Could not send the daily digest.', ['exception' => $e::class]);
 

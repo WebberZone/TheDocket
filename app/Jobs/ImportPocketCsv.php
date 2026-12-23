@@ -302,7 +302,7 @@ class ImportPocketCsv implements ShouldQueue
             $attempts = (int) ($convert['attempts'] ?? 0);
 
             if ($attempts >= self::MAX_CONVERSIONS) {
-                $status->fail($result, 'Docket could not read that file in the time this server allows. '
+                $status->fail($result, __(':app could not read that file in the time this server allows. ')
                     .(config('docket.hosted') ? 'Contact support to import it.' : 'Split it into smaller files, or import it with php artisan docket:import.'));
 
                 return null;

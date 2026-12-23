@@ -4,7 +4,7 @@
             <section aria-labelledby="backups-heading">
                 <header>
                     <h2 id="backups-heading" class="text-lg font-medium text-slate-900">{{ __('Off-site backups') }}</h2>
-                    <p class="mt-1 text-sm text-slate-600">{{ __('Store verified backups in an S3-compatible bucket, such as Cloudflare R2 or Backblaze B2. Docket includes the SQLite database and saved article images.') }}</p>
+                    <p class="mt-1 text-sm text-slate-600">{{ __('Store verified backups in an S3-compatible bucket, such as Cloudflare R2 or Backblaze B2. :app includes the SQLite database and saved article images.') }}</p>
                 </header>
 
                 @if ($backupSettings['configured'])

@@ -83,14 +83,14 @@
                     </form>
                     <p class="mt-2 text-sm text-red-700" role="alert" data-passkey-status></p>
                 @else
-                    <p class="mt-4 text-sm text-slate-600">{{ __('Passkeys need Docket to be served over HTTPS at a domain name. Set APP_URL to that address.') }}</p>
+                    <p class="mt-4 text-sm text-slate-600">{{ __('Passkeys need :app to be served over HTTPS at a domain name. Set APP_URL to that address.') }}</p>
                 @endif
             </section>
 
             <section>
                 <header>
                     <h2 class="text-lg font-medium text-slate-900">{{ __('Devices & sessions') }}</h2>
-                    <p class="mt-1 text-sm text-slate-600">{{ __('The browsers signed in to Docket and the extensions connected to it. API tokens are listed separately below.') }}</p>
+                    <p class="mt-1 text-sm text-slate-600">{{ __('The browsers signed in to :app and the extensions connected to it. API tokens are listed separately below.') }}</p>
                 </header>
 
                 <form id="revoke-selected" method="post" action="{{ route('sessions.destroy') }}">
@@ -165,7 +165,7 @@
                 <header>
                     <h2 class="text-lg font-medium text-slate-900">{{ __('API tokens') }}</h2>
                     <p class="mt-1 text-sm text-slate-600">
-                        {{ __('Create revocable tokens for scripts and integrations that send links to the Docket API. The iPhone Shortcut uses your signed-in session and does not need a token.') }}
+                        {{ __('Create revocable tokens for scripts and integrations that send links to the :app API. The iPhone Shortcut uses your signed-in session and does not need a token.') }}
                     </p>
                     <p class="mt-2 text-sm"><a class="font-medium text-teal-800 underline" href="{{ route('capture.index') }}">{{ __('Set up a way to save links') }}</a></p>
                 </header>

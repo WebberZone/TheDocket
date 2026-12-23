@@ -187,8 +187,8 @@ class SettingsController extends Controller
         }
 
         try {
-            Mail::raw('This is a test email from Docket. If you can read it, your email settings work.', function ($message) use ($to): void {
-                $message->to($to)->subject('Docket test email');
+            Mail::raw(__('This is a test email from :app. If you can read it, your email settings work.'), function ($message) use ($to): void {
+                $message->to($to)->subject(__(':app test email'));
             });
         } catch (Throwable $e) {
             return $back->with('mail_test_error', 'The test email could not be sent: '.$mail->scrub($e->getMessage()));

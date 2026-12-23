@@ -20,7 +20,7 @@ class ZipWriter
 
     private const MAX_32 = 0xFFFFFFFF;
 
-    private const WRITE_FAILED = 'Docket could not write the whole export: the server may be out of disk space.';
+    private const WRITE_FAILED = ':app could not write the whole export: the server may be out of disk space.';
 
     /** Offsets from here on are written in the Zip64 field. */
     protected int $largeOffset = self::MAX_32;
@@ -66,7 +66,7 @@ class ZipWriter
             $chunk = fread($source, self::CHUNK);
 
             if ($chunk === false) {
-                throw new RuntimeException('Docket could not read one of the saved files.');
+                throw new RuntimeException(__(':app could not read one of the saved files.'));
             }
 
             hash_update($hash, $chunk);
@@ -102,7 +102,7 @@ class ZipWriter
     public function position(): array
     {
         if (! fflush($this->zip) || ! fflush($this->directory)) {
-            throw new RuntimeException(self::WRITE_FAILED);
+            throw new RuntimeException(__(self::WRITE_FAILED));
         }
 
         return ['zip' => (int) ftell($this->zip), 'directory' => (int) ftell($this->directory), 'count' => $this->count];
@@ -132,7 +132,7 @@ class ZipWriter
         ));
 
         if (! fflush($this->zip)) {
-            throw new RuntimeException(self::WRITE_FAILED);
+            throw new RuntimeException(__(self::WRITE_FAILED));
         }
 
         $this->close();
@@ -156,7 +156,7 @@ class ZipWriter
     protected function write($handle, string $bytes): void
     {
         if ($bytes !== '' && @fwrite($handle, $bytes) !== strlen($bytes)) {
-            throw new RuntimeException(self::WRITE_FAILED);
+            throw new RuntimeException(__(self::WRITE_FAILED));
         }
     }
 
@@ -168,7 +168,7 @@ class ZipWriter
         $handle = @fopen($path, 'c+b');
 
         if ($handle === false || (fstat($handle)['size'] ?? 0) < $length || ! ftruncate($handle, $length)) {
-            throw new RuntimeException('Docket could not carry on with the export. Start it again.');
+            throw new RuntimeException(__(':app could not carry on with the export. Start it again.'));
         }
 
         fseek($handle, $length);

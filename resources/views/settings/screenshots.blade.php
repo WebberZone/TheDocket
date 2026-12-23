@@ -4,7 +4,7 @@
             <section aria-labelledby="screenshots-heading">
                 <header>
                     <h2 id="screenshots-heading" class="text-lg font-medium text-slate-900">{{ __('Screenshot previews') }}</h2>
-                    <p class="mt-1 text-sm text-slate-600">{{ __('Docket uses Cloudflare Browser Run to capture a visual preview. No browser software needs to be installed on your server. The saved page URL is sent to Cloudflare, and the resulting image is stored privately in Docket.') }}</p>
+                    <p class="mt-1 text-sm text-slate-600">{{ __(':app uses Cloudflare Browser Run to capture a visual preview. No browser software needs to be installed on your server. The saved page URL is sent to Cloudflare, and the resulting image is stored privately in :app.') }}</p>
                 </header>
 
                 <form method="post" action="{{ route('settings.update') }}" class="mt-6 space-y-6">
