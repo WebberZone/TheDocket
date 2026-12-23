@@ -103,7 +103,7 @@ class EpubTest extends TestCase
         $this->assertSame('me@kindle.com', $email->getTo()[0]->getAddress());
         $this->assertSame('read-me.epub', $email->getAttachments()[0]->getFilename());
 
-        config(['docket.hosted' => true]);
+        config(['docket.hosted' => true, 'docket.hosted_features' => ['epub']]);
         $this->assertFalse(app(Kindle::class)->available());
         $this->post(route('items.kindle', $item))->assertNotFound();
         $this->get(route('items.epub', $item))->assertOk();

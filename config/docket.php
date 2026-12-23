@@ -28,10 +28,7 @@ return [
     | switch, which a hosted add-on may set at runtime. A feature not listed
     | here, including a new one, is unavailable. Self-hosted ignores it.
     */
-    'hosted_features' => [
-        'email', 'rules', 'saved-views', 'reminders', 'link-checks', 'pdfs', 'page-copies', 'screenshots',
-        'ai', 'highlight-sync', 'digest', 'epub', 'sharing', 'listen', 'media',
-    ],
+    'hosted_features' => ['reminders', 'listen'],
 
     /*
     | The filesystem disk for article images. A library can point this at

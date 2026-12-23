@@ -108,7 +108,7 @@ class ChatGptTest extends TestCase
      */
     public function test_a_hosted_docket_does_not_offer_it(): void
     {
-        config(['docket.hosted' => true]);
+        config(['docket.hosted' => true, 'docket.hosted_features' => ['ai']]);
 
         $this->get(route('settings.show', 'ai'))->assertOk()->assertDontSee('ChatGPT account');
         $this->post(route('ai.chatgpt.start'))->assertNotFound();

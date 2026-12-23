@@ -86,7 +86,7 @@ class PdfTest extends TestCase
      */
     public function test_a_pdf_that_does_not_fit_is_refused(): void
     {
-        config(['docket.hosted' => true]);
+        config(['docket.hosted' => true, 'docket.hosted_features' => ['pdfs']]);
         $this->app->instance(UsageLimits::class, new UsageLimits(mediaBytes: 10));
 
         $this->post('/pdfs', ['pdf' => UploadedFile::fake()->createWithContent('x.pdf', self::PDF)])->assertSessionHasErrors('pdf');

@@ -297,10 +297,7 @@ class FeatureManagerTest extends TestCase
     public function test_a_hosted_docket_offers_only_what_the_operator_lists(): void
     {
         $features = app(Features::class);
-        $this->assertEqualsCanonicalizing(
-            array_values(array_diff(array_column(Feature::cases(), 'value'), [Feature::Feeds->value])),
-            config('docket.hosted_features'),
-        );
+        $this->assertSame([Feature::Reminders->value, Feature::Listen->value], config('docket.hosted_features'));
         // What these two also need before they can be offered.
         Setting::query()->create(['key' => 'email_capture.hosted', 'value' => true]);
 

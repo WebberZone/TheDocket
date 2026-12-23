@@ -275,7 +275,7 @@ class LibraryResolverTest extends TestCase
      */
     public function test_rate_limits_are_not_shared_between_libraries(): void
     {
-        config(['cache.default' => 'file']);
+        config(['cache.default' => 'file', 'docket.hosted_features' => ['highlight-sync']]);
         $this->libraries()->use(null);
         $this->libraries()->use($this->alpha);
         Queue::fake();
