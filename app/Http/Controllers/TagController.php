@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Tag;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -15,6 +17,27 @@ class TagController extends Controller
         return view('tags.index', [
             'tags' => Tag::query()->withCount('items')->orderBy('name')->get(),
         ]);
+    }
+
+    /**
+     * Tag names for the tag picker: those matching the query, most used first.
+     *
+     * @since 0.23.0
+     */
+    public function suggest(Request $request): JsonResponse
+    {
+        $query = trim((string) $request->string('q')->limit(100, ''));
+
+        return response()->json(
+            Tag::query()
+                ->when($query !== '', fn (Builder $tags) => $tags->whereRaw("name like ? escape '\\'", ['%'.addcslashes($query, '%_\\').'%']))
+                ->withCount('items')
+                ->orderByDesc('items_count')
+                ->orderBy('name')
+                ->limit(20)
+                ->pluck('name')
+                ->map(fn (string $name): array => ['name' => $name])
+        );
     }
 
     /**

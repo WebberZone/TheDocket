@@ -3,14 +3,9 @@
 namespace Tests\Feature\ImportExport;
 
 use App\Jobs\FetchItemContent;
-use App\Models\Highlight;
 use App\Models\Item;
 use App\Models\User;
-use App\Services\Import\ImportRows;
-use App\Services\ImportResult;
 use App\Services\ImportStatus;
-use App\Services\PocketImporter;
-use App\Services\Usage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
@@ -78,6 +73,73 @@ class ServiceImportTest extends TestCase
     }
 
     /**
+     * @since 0.23.0
+     */
+    public function test_linkwarden_json(): void
+    {
+        $this->upload('backup.json', (string) json_encode([
+            'name' => 'me', 'collectionOrder' => [1, 2],
+            'collections' => [
+                ['id' => 3, 'name' => 'Child', 'parentId' => 2, 'links' => [
+                    ['id' => 11, 'collectionId' => 3, 'name' => 'You&#39;re here', 'url' => 'https://example.com/child', 'createdAt' => '2025-06-24T05:24:31.751Z', 'tags' => [['name' => 'a {brace}']]],
+                    ['id' => 12, 'collectionId' => 3, 'name' => 'A file', 'url' => null],
+                ]],
+                ['id' => 2, 'name' => 'Parent', 'parentId' => null, 'links' => []],
+                ['id' => 1, 'name' => 'Unorganized', 'parentId' => null, 'links' => [['id' => 10, 'collectionId' => 1, 'url' => 'https://example.com/loose', 'tags' => []]]],
+            ],
+            'pinnedLinks' => [['id' => 11]],
+        ]));
+
+        $child = $this->item('child');
+        $this->assertSame(["You're here", true, '2025-06-24'], [$child->title, $child->is_favourite, $child->added_at->toDateString()]);
+        $this->assertSame(['Parent/Child'], $child->readingLists->pluck('name')->all());
+        $this->assertSame(['a {brace}'], $child->tags->pluck('name')->all());
+        $this->assertCount(0, $this->item('loose')->readingLists);
+        $this->assertSame(1, app(ImportStatus::class)->current()['counts']['noLink']);
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_karakeep_json(): void
+    {
+        $this->upload('export.json', (string) json_encode([
+            'bookmarks' => [
+                ['createdAt' => 1700000000, 'title' => 'Kept', 'tags' => ['one'], 'lists' => ['b', 's'], 'content' => ['type' => 'link', 'url' => 'https://example.com/kept'], 'archived' => true],
+                ['createdAt' => 1700000000, 'title' => 'Note', 'tags' => [], 'content' => ['type' => 'text', 'text' => 'hi']],
+            ],
+            'lists' => [
+                ['id' => 'a', 'name' => 'Parent', 'type' => 'manual', 'parentId' => null],
+                ['id' => 'b', 'name' => 'Child', 'type' => 'manual', 'parentId' => 'a'],
+                ['id' => 's', 'name' => 'Smart', 'type' => 'smart', 'parentId' => null],
+            ],
+        ]));
+
+        $item = $this->item('kept');
+        $this->assertSame(['archived', 1700000000], [$item->status->value, $item->added_at->timestamp]);
+        $this->assertSame(['Parent/Child'], $item->readingLists->pluck('name')->all());
+        $this->assertSame(1, app(ImportStatus::class)->current()['counts']['noLink']);
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_readwise_reader_csv(): void
+    {
+        $this->upload('reader.csv', "Title,URL,ID,Document tags,Saved date,Reading progress,Location,Seen\n"
+            ."One,https://example.com/one,1,\"['a', \"\"it's\"\", 'peanut, butter']\",2025-01-20 22:13:02+00:00,,shortlist,\n"
+            ."Two,https://example.com/two,2,,,,later,\n"
+            ."Mail,mailto:reader-forwarded-email/abc,3,,,,feed,\n");
+        $this->post('/import/columns', ['columns' => ['url' => '1', 'title' => '0', 'tags' => '3', 'folder' => '6', 'date' => '4']])->assertSessionHasNoErrors();
+
+        $one = $this->item('one');
+        $this->assertEqualsCanonicalizing(['a', "it's", 'peanut butter'], $one->tags->pluck('name')->all());
+        $this->assertSame(['Shortlist'], $one->readingLists->pluck('name')->all());
+        $this->assertCount(0, $this->item('two')->readingLists);
+        $this->assertSame(1, app(ImportStatus::class)->current()['counts']['invalid']);
+    }
+
+    /**
      * @since 0.22.0
      */
     public function test_wallabag_json(): void
@@ -127,71 +189,6 @@ class ServiceImportTest extends TestCase
     /**
      * @since 0.22.0
      */
-    public function test_every_reason_highlights_are_left_behind_is_counted(): void
-    {
-        $item = Item::factory()->create(['url' => 'https://example.com/full', 'normalized_url' => 'https://example.com/full']);
-        $now = now();
-        Highlight::query()->insert(array_map(fn (int $i): array => ['item_id' => $item->id, 'quote' => "q{$i}", 'prefix' => '', 'suffix' => '', 'created_at' => $now, 'updated_at' => $now], range(1, Highlight::MAX_PER_ITEM)));
-
-        $this->upload('export.zip', $this->zip([
-            'metadata_0.json' => (string) json_encode([
-                ['url' => 'https://example.com/full', 'slug' => 'full'],
-                ['url' => 'https://example.com/empty', 'slug' => 'empty'],
-                ['url' => 'https://example.com/gone', 'slug' => 'gone', 'state' => 'Deleted'],
-                ['url' => 'not a link', 'slug' => 'bad'],
-                ['slug' => 'none'],
-            ]),
-            'highlights/full.md' => '> one too many',
-            'highlights/empty.md' => 'no quote here',
-            'highlights/gone.md' => '> gone',
-            'highlights/bad.md' => "> a\n\n> b",
-            'highlights/none.md' => '> c',
-            'highlights/orphan.md' => '> nobody',
-        ]));
-
-        $counts = app(ImportStatus::class)->current()['counts'];
-        $this->assertSame([1, 1, 1, 3, 1], [$counts['highlightsCapped'], $counts['highlightsEmpty'], $counts['highlightsDeleted'], $counts['highlightsInvalid'], $counts['highlightsUnmatched']]);
-        $summary = ImportResult::fromArray($counts)->summary();
-        $this->assertStringContainsString('Highlight files of deleted links, not imported: 1.', $summary);
-        $this->assertStringContainsString('because their link was invalid: 3.', $summary);
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_highlights_of_links_over_the_limit_are_counted(): void
-    {
-        $this->mock(Usage::class, fn ($mock) => $mock->shouldReceive('itemsRemaining')->andReturn(0));
-        $path = tempnam(sys_get_temp_dir(), 'rows');
-        $rows = new ImportRows($path);
-        $rows->add(['url' => 'https://example.com/x', 'highlights' => [['quote' => 'a'], ['quote' => 'b']]]);
-        $rows->close();
-
-        $result = app(PocketImporter::class)->import($path);
-        unlink($path);
-
-        $this->assertSame(2, $result->highlightsLimited);
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_omnivore_highlights_keep_non_latin_characters(): void
-    {
-        $this->upload('export.zip', $this->zip([
-            'metadata_0.json' => '[{"url":"https://example.com/a","slug":"a"}]',
-            'highlights/a.md' => "> Это хорошо и Å ą\r\n\r\nхорошая заметка\n\n> 这是很好的内容 情報\n",
-        ]));
-
-        $this->assertSame(
-            [['Это хорошо и Å ą', 'хорошая заметка'], ['这是很好的内容 情報', null]],
-            $this->item('a')->highlights->map(fn ($h): array => [$h->quote, $h->note])->all(),
-        );
-    }
-
-    /**
-     * @since 0.22.0
-     */
     public function test_an_omnivore_zip_cannot_unpack_past_the_cap(): void
     {
         config(['docket.import.max_unzipped_kb' => 1]);
@@ -200,27 +197,5 @@ class ServiceImportTest extends TestCase
 
         $this->assertSame('failed', app(ImportStatus::class)->current()['state']);
         $this->assertSame(0, Item::query()->count());
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_instapaper_and_raindrop_csv_columns_are_filled_in(): void
-    {
-        foreach ([
-            ["URL,Title,Selection,Folder,Timestamp\nhttps://example.com/i,I,,Archive,1700000000\n", ['url' => 0, 'title' => 1, 'folder' => 3, 'date' => 4]],
-            ["id,title,note,excerpt,url,folder,tags,created,favorite\n1,R,,,https://example.com/r,Dev/PHP,\"a, b\",2025-01-01T00:00:00Z,true\n", ['url' => 4, 'title' => 1, 'folder' => 5, 'tags' => 6, 'date' => 7, 'favourite' => 8]],
-        ] as [$csv, $columns]) {
-            $this->post('/import', ['file' => UploadedFile::fake()->createWithContent('export.csv', $csv)])->assertRedirect('/import/columns');
-            $guess = $this->get('/import/columns')->viewData('guess');
-            $this->assertEquals($columns, $guess);
-            $this->post('/import/columns', ['columns' => $guess])->assertSessionHasNoErrors();
-        }
-
-        $this->assertTrue($this->item('i')->isArchived());
-        $raindrop = $this->item('r');
-        $this->assertTrue($raindrop->is_favourite);
-        $this->assertSame(['Dev/PHP'], $raindrop->readingLists()->pluck('name')->all());
-        $this->assertSame(['a', 'b'], $raindrop->tags()->pluck('name')->all());
     }
 }

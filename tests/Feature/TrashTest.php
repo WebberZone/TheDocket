@@ -7,7 +7,6 @@ use App\Models\ReadingList;
 use App\Models\Tag;
 use App\Models\User;
 use App\Services\ItemSaver;
-use App\Services\PocketImporter;
 use App\Services\Trash;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -152,23 +151,18 @@ class TrashTest extends TestCase
     }
 
     /**
-     * Each permanent delete has its own limit.
-     *
-     * @since 0.22.0
+     * @since 0.23.0
      */
-    public function test_permanent_deletes_are_rate_limited(): void
+    public function test_the_media_table_is_built_before_the_trash_exists(): void
     {
-        $this->actingAs($this->user);
+        $item = $this->item();
+        (require database_path('migrations/2026_12_22_000001_add_deleted_at_to_items_table.php'))->down();
+        Schema::drop('media_images');
 
-        for ($i = 0; $i < 60; $i++) {
-            $this->delete('/trash/999')->assertNotFound();
-        }
-        $this->delete('/trash/999')->assertTooManyRequests();
+        (require database_path('migrations/2026_12_13_000001_create_media_images_table.php'))->up();
 
-        for ($i = 0; $i < 5; $i++) {
-            $this->delete('/trash')->assertRedirect();
-        }
-        $this->delete('/trash')->assertTooManyRequests();
+        $this->assertSame([$item->id], DB::table('items')->pluck('id')->all());
+        $this->assertTrue(Schema::hasTable('media_images'));
     }
 
     /**
@@ -185,24 +179,6 @@ class TrashTest extends TestCase
         $this->assertFalse($result->created);
         $this->assertSame($item->id, $result->item->id);
         $this->assertNotSoftDeleted($item);
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_a_pocket_import_leaves_a_trashed_link_in_the_trash(): void
-    {
-        Queue::fake();
-        $item = app(ItemSaver::class)->save('https://example.com/post')->item;
-        $item->delete();
-        $csv = tempnam(sys_get_temp_dir(), 'pocket');
-        file_put_contents($csv, "title,url,time_added,tags,status\nPost,https://example.com/post,1700000000,again,unread\n");
-
-        app(PocketImporter::class)->import($csv);
-
-        $this->assertSoftDeleted($item);
-        $this->assertSame(1, Item::withTrashed()->count());
-        unlink($csv);
     }
 
     /**

@@ -3,17 +3,18 @@
 namespace App\Services;
 
 use App\Models\Setting;
+use App\Services\Connections\Field;
+use App\Services\Mail\MailProviders;
+use App\Support\DisplayDate;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Mail;
 
+/**
+ * Which way of sending email is in use, applied over the server's
+ * configuration. Its details are kept by its module.
+ */
 class MailSettings
 {
-    public const DRIVERS = ['log', 'smtp', 'sendmail'];
-
-    public const ENCRYPTIONS = ['none', 'tls', 'ssl'];
-
-    private const PLAIN = ['driver', 'host', 'port', 'encryption', 'username', 'from_address', 'from_name'];
-
     private const SENDMAIL_CANDIDATES = ['/usr/sbin/sendmail', '/usr/lib/sendmail', '/usr/bin/sendmail', '/usr/local/sbin/sendmail', '/usr/local/bin/sendmail'];
 
     /**
@@ -43,40 +44,43 @@ class MailSettings
         return Setting::query()->where('key', 'mail.driver')->exists();
     }
 
+    /**
+     * @since 0.23.0
+     */
+    public function driver(): ?string
+    {
+        $driver = Setting::query()->where('key', 'mail.driver')->value('value');
+
+        return is_string($driver) ? $driver : null;
+    }
+
+    /**
+     * A saved choice that cannot send, or is no longer offered, only logs.
+     */
     public function apply(): void
     {
         if (! $this->hasSaved()) {
             return;
         }
 
-        $saved = $this->saved();
-        $changes = ['mail.default' => $saved['driver']];
+        $provider = app(MailProviders::class)->find((string) $this->driver());
+        $transport = $provider?->connected() ? $provider->transport() : null;
+        $changes = ['mail.default' => 'log'];
 
-        if ($saved['driver'] === 'sendmail') {
-            $binary = $this->sendmailBinary();
-            $changes['mail.default'] = $binary === null ? 'log' : 'sendmail';
-            if ($binary !== null) {
-                $changes['mail.mailers.sendmail.path'] = $binary.' -bs -i';
+        if ($provider !== null && $transport !== null) {
+            $name = $provider->mailer();
+            $changes = [
+                'mail.default' => $name,
+                'mail.mailers.'.$name => $transport + (array) config('mail.mailers.'.$name, []) + ['transport' => $name],
+            ];
+        }
+
+        foreach (['mail.from.address' => 'mail.from_address', 'mail.from.name' => 'mail.from_name'] as $config => $key) {
+            $value = Setting::query()->where('key', $key)->value('value');
+
+            if (is_string($value) && $value !== '') {
+                $changes[$config] = $value;
             }
-        }
-
-        if ($saved['driver'] === 'smtp') {
-            $encryption = $saved['encryption'];
-            $changes['mail.mailers.smtp.host'] = $saved['host'];
-            $changes['mail.mailers.smtp.port'] = (int) $saved['port'];
-            $changes['mail.mailers.smtp.scheme'] = $encryption === 'ssl' ? 'smtps' : 'smtp';
-            $changes['mail.mailers.smtp.auto_tls'] = $encryption !== 'none';
-            $changes['mail.mailers.smtp.url'] = null;
-            $changes['mail.mailers.smtp.username'] = filled($saved['username']) ? $saved['username'] : null;
-            $changes['mail.mailers.smtp.password'] = app(EncryptedSetting::class)->get('mail.password');
-        }
-
-        if (filled($saved['from_address'])) {
-            $changes['mail.from.address'] = $saved['from_address'];
-        }
-
-        if (filled($saved['from_name'])) {
-            $changes['mail.from.name'] = $saved['from_name'];
         }
 
         Config::set($changes);
@@ -84,24 +88,14 @@ class MailSettings
     }
 
     /**
-     * @param  array<string, mixed>  $values
+     * Put a provider into use. It has not been tested with these details.
+     *
+     * @since 0.23.0
      */
-    public function save(array $values): void
+    public function activate(string $driver): void
     {
-        foreach (self::PLAIN as $name) {
-            $value = $values[$name] ?? null;
-            $value = is_string($value) ? trim($value) : $value;
-
-            Setting::updateOrCreate(['key' => 'mail.'.$name], ['value' => $value === null ? '' : (string) $value]);
-        }
-
-        $encrypted = app(EncryptedSetting::class);
-
-        if (filled($values['password'] ?? null)) {
-            $encrypted->set('mail.password', (string) $values['password']);
-        } elseif (filter_var($values['remove_password'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
-            $encrypted->set('mail.password', null);
-        }
+        Setting::query()->updateOrCreate(['key' => 'mail.driver'], ['value' => $driver]);
+        Setting::query()->where('key', 'mail.tested')->delete();
     }
 
     public function reset(): void
@@ -110,59 +104,60 @@ class MailSettings
     }
 
     /**
-     * The values to show on the form. The password is never included.
+     * The last test email that was accepted with the current details.
      *
-     * @return array{driver: string, host: string, port: string, encryption: string, username: string, from_address: string, from_name: string, password_configured: bool, saved: bool}
+     * @since 0.23.0
+     *
+     * @return array{at: string, to: string}|null
      */
-    public function form(): array
+    public function tested(): ?array
     {
-        $saved = $this->hasSaved();
-        $values = $saved ? $this->saved() : $this->fromConfig();
+        $value = Setting::query()->where('key', 'mail.tested')->value('value');
 
-        return $values + [
-            'password_configured' => $saved
-                ? app(EncryptedSetting::class)->get('mail.password') !== null
-                : filled(config('mail.mailers.smtp.password')),
-            'saved' => $saved,
-        ];
+        return isset($value['at'], $value['to']) ? $value : null;
     }
 
     /**
-     * @return array{driver: string, host: string, port: string, encryption: string, username: string, from_address: string, from_name: string}
+     * @since 0.23.0
      */
-    private function saved(): array
+    public function markTested(string $to): void
     {
-        $rows = Setting::query()->where('key', 'like', 'mail.%')->pluck('value', 'key')->all();
-        $get = static fn (string $name): string => is_scalar($rows['mail.'.$name] ?? null) ? (string) $rows['mail.'.$name] : '';
-
-        return [
-            'driver' => in_array($get('driver'), self::DRIVERS, true) ? $get('driver') : 'log',
-            'host' => $get('host'),
-            'port' => $get('port'),
-            'encryption' => in_array($get('encryption'), self::ENCRYPTIONS, true) ? $get('encryption') : 'tls',
-            'username' => $get('username'),
-            'from_address' => $get('from_address'),
-            'from_name' => $get('from_name'),
-        ];
+        if ($this->hasSaved()) {
+            Setting::query()->updateOrCreate(['key' => 'mail.tested'], ['value' => ['at' => DisplayDate::time(now()), 'to' => $to]]);
+        }
     }
 
     /**
-     * @return array{driver: string, host: string, port: string, encryption: string, username: string, from_address: string, from_name: string}
+     * An error from the mail service, safe to show: no key or password, plain
+     * or encoded.
+     *
+     * @since 0.23.0
      */
-    private function fromConfig(): array
+    public function scrub(string $message): string
     {
-        $smtp = (array) config('mail.mailers.smtp', []);
-        $scheme = (string) ($smtp['scheme'] ?? '');
-        $port = (int) ($smtp['port'] ?? 587);
+        $secrets = [(string) config('mail.mailers.smtp.password')];
+        $provider = app(MailProviders::class)->find((string) $this->driver());
 
-        return [
-            'driver' => in_array(config('mail.default'), ['smtp', 'sendmail'], true) ? (string) config('mail.default') : 'log',
-            'host' => (string) ($smtp['host'] ?? ''),
-            'port' => (string) $port,
-            'encryption' => $scheme === 'smtps' || $port === 465 ? 'ssl' : 'tls',
-            'username' => (string) ($smtp['username'] ?? ''),
-            'from_address' => (string) config('mail.from.address'),
-            'from_name' => (string) config('mail.from.name'),
-        ];
+        if ($provider !== null) {
+            foreach (array_filter($provider->fields(), fn (Field $field): bool => $field->secret) as $field) {
+                $secrets[] = (string) $provider->value($field->name);
+            }
+        }
+
+        $username = (string) config('mail.mailers.smtp.username');
+
+        foreach (array_filter($secrets, fn (string $secret): bool => $secret !== '') as $secret) {
+            $message = str_replace([
+                $secret,
+                rawurlencode($secret),
+                urlencode($secret),
+                base64_encode($secret),
+                base64_encode('api:'.$secret),
+                base64_encode("\0{$username}\0{$secret}"),
+                base64_encode("{$username}:{$secret}"),
+            ], '[hidden]', $message);
+        }
+
+        return mb_substr($message, 0, 300);
     }
 }

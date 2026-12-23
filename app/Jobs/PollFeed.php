@@ -2,7 +2,9 @@
 
 namespace App\Jobs;
 
+use App\Enums\Feature;
 use App\Models\Feed;
+use App\Services\Features;
 use App\Services\Feeds\FeedPoller;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -27,6 +29,10 @@ class PollFeed implements ShouldQueue
      */
     public function handle(FeedPoller $poller): void
     {
+        if (! app(Features::class)->enabled(Feature::Feeds)) {
+            return;
+        }
+
         $feed = Feed::query()->find($this->feedId);
 
         if ($feed !== null) {

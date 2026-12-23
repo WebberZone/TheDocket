@@ -57,7 +57,7 @@
                                 <div>
                                     <span class="font-medium text-slate-900">{{ $passkey->name }}</span>
                                     <span class="ml-2 text-slate-500">
-                                        {{ __('added :date', ['date' => $passkey->created_at?->format('j M Y')]) }},
+                                        {{ __('added :date', ['date' => \App\Support\DisplayDate::short($passkey->created_at)]) }},
                                         {{ $passkey->last_used_at ? __('last used :when', ['when' => $passkey->last_used_at->diffForHumans()]) : __('never used') }}
                                     </span>
                                 </div>
@@ -83,14 +83,14 @@
                     </form>
                     <p class="mt-2 text-sm text-red-700" role="alert" data-passkey-status></p>
                 @else
-                    <p class="mt-4 text-sm text-slate-600">{{ __('Passkeys need Docket to be served over HTTPS at a domain name. Set APP_URL to that address.') }}</p>
+                    <p class="mt-4 text-sm text-slate-600">{{ __('Passkeys need :app to be served over HTTPS at a domain name. Set APP_URL to that address.') }}</p>
                 @endif
             </section>
 
             <section>
                 <header>
                     <h2 class="text-lg font-medium text-slate-900">{{ __('Devices & sessions') }}</h2>
-                    <p class="mt-1 text-sm text-slate-600">{{ __('The browsers signed in to Docket and the extensions connected to it. API tokens are listed separately below.') }}</p>
+                    <p class="mt-1 text-sm text-slate-600">{{ __('The browsers signed in to :app and the extensions connected to it. API tokens are listed separately below.') }}</p>
                 </header>
 
                 <form id="revoke-selected" method="post" action="{{ route('sessions.destroy') }}">
@@ -165,7 +165,7 @@
                 <header>
                     <h2 class="text-lg font-medium text-slate-900">{{ __('API tokens') }}</h2>
                     <p class="mt-1 text-sm text-slate-600">
-                        {{ __('Create revocable tokens for scripts and integrations that send links to the Docket API. The iPhone Shortcut uses your signed-in session and does not need a token.') }}
+                        {{ __('Create revocable tokens for scripts and integrations that send links to the :app API. The iPhone Shortcut uses your signed-in session and does not need a token.') }}
                     </p>
                     <p class="mt-2 text-sm"><a class="font-medium text-teal-800 underline" href="{{ route('capture.index') }}">{{ __('Set up a way to save links') }}</a></p>
                 </header>
@@ -180,10 +180,7 @@
                             <button type="button" data-copy-target="#new-api-token" data-copy-feedback="#new-api-token-copy-feedback"
                                 aria-label="{{ __('Copy API token') }}"
                                 class="shrink-0 cursor-pointer rounded-md border border-amber-300 bg-white p-2 text-amber-900 hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700">
-                                <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" class="h-5 w-5">
-                                    <rect x="8" y="8" width="12" height="12" rx="2" />
-                                    <path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3" />
-                                </svg>
+                                <x-icon name="clipboard-document" class="h-5 w-5" />
                             </button>
                         </div>
                         <p id="new-api-token-copy-feedback" class="mt-2 text-sm text-amber-900" role="status"></p>
@@ -197,10 +194,12 @@
                         <x-text-input id="token_name" name="name" type="text" class="mt-1 block w-full"
                             placeholder="{{ __('e.g. Research script') }}" required maxlength="100" />
                     </div>
+                    @if (app(\App\Services\Features::class)->enabled(\App\Enums\Feature::HighlightSync))
                     <label class="flex w-full items-center gap-2 text-sm">
                         <input type="checkbox" name="read_highlights" value="1" class="rounded border-slate-300">
                         {{ __('Can read highlights (for the Obsidian script)') }}
                     </label>
+                    @endif
                     <x-primary-button>{{ __('Create token') }}</x-primary-button>
                 </form>
                 <x-input-error class="mt-2" :messages="$errors->get('name')" />
@@ -212,7 +211,7 @@
                                 <div>
                                     <span class="font-medium text-slate-900">{{ $token->name }}</span>
                                     <span class="ml-2 text-slate-500">
-                                        {{ __('created :date', ['date' => $token->created_at?->format('j M Y')]) }},
+                                        {{ __('created :date', ['date' => \App\Support\DisplayDate::short($token->created_at)]) }},
                                         {{ $token->last_used_at ? __('last used :when', ['when' => $token->last_used_at->diffForHumans()]) : __('never used') }}@if (in_array('highlights:read', $token->abilities ?? [], true)), {{ __('can read highlights') }}@endif
                                     </span>
                                 </div>

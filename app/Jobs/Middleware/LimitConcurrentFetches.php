@@ -4,6 +4,7 @@ namespace App\Jobs\Middleware;
 
 use App\Jobs\CheckLink;
 use App\Jobs\FetchItemContent;
+use App\Jobs\RestoreItemImages;
 use App\Jobs\SavePageCopy;
 use Closure;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -29,9 +30,9 @@ class LimitConcurrentFetches
     /**
      * @since 0.22.0
      *
-     * @param  Closure(FetchItemContent|SavePageCopy|CheckLink): mixed  $next
+     * @param  Closure(FetchItemContent|SavePageCopy|CheckLink|RestoreItemImages): mixed  $next
      */
-    public function handle(FetchItemContent|SavePageCopy|CheckLink $job, Closure $next): void
+    public function handle(FetchItemContent|SavePageCopy|CheckLink|RestoreItemImages $job, Closure $next): void
     {
         for ($slot = 0; $slot < $this->limit; $slot++) {
             $lock = Cache::lock('docket:fetch-slot:'.$slot, $job->timeout + 60);
@@ -56,8 +57,9 @@ class LimitConcurrentFetches
         }
 
         // Sent through the bus, not dispatch(): a unique job still holds its own lock here.
+        $again = $job instanceof RestoreItemImages ? new RestoreItemImages($job->item, $job->pdf) : new ($job::class)($job->item);
         app(Dispatcher::class)->dispatch(
-            (new ($job::class)($job->item))
+            $again
                 ->onConnection(config('queue.default') === 'sync' ? 'database' : null)
                 ->delay(self::RETRY_SECONDS)
         );

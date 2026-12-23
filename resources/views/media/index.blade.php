@@ -21,10 +21,7 @@
 
     <x-slot name="header">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-                <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Media library') }}</h1>
-                <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ __('Browse and manage images saved with your articles.') }}</p>
-            </div>
+            <x-page-header :area="\App\Enums\Area::Media" :title="__('Media library')" :description="__('Browse and manage the images and PDFs saved with your articles.')" />
             <a href="{{ route('items.index') }}" class="text-sm font-medium text-teal-800 underline underline-offset-2">{{ __('Back to your reading list') }}</a>
         </div>
     </x-slot>
@@ -50,6 +47,8 @@
             </section>
 
             @include('media.optimisation')
+
+            @include('media.pdfs')
 
             <section aria-label="{{ __('Filter media') }}" class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
                 <form method="get" action="{{ route('media.index') }}" class="flex flex-col gap-4">
@@ -80,16 +79,7 @@
                             </div>
                             <div class="col-span-2 sm:col-span-1">
                                 <span class="mb-1 block text-sm font-medium text-slate-700">{{ __('Display') }}</span>
-                                <div class="flex rounded-md border border-slate-300 p-0.5" role="group" aria-label="{{ __('Media display') }}">
-                                    <button type="submit" name="view" value="grid" aria-pressed="{{ $view === 'grid' ? 'true' : 'false' }}"
-                                        class="flex flex-1 items-center justify-center gap-1.5 rounded px-2 py-1.5 text-sm {{ $view === 'grid' ? 'bg-teal-50 font-semibold text-teal-900' : 'text-slate-600 hover:bg-slate-50' }}">
-                                        <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M2 2h7v7H2zm9 0h7v7h-7zM2 11h7v7H2zm9 0h7v7h-7z" /></svg>{{ __('Grid') }}
-                                    </button>
-                                    <button type="submit" name="view" value="list" aria-pressed="{{ $view === 'list' ? 'true' : 'false' }}"
-                                        class="flex flex-1 items-center justify-center gap-1.5 rounded px-2 py-1.5 text-sm {{ $view === 'list' ? 'bg-teal-50 font-semibold text-teal-900' : 'text-slate-600 hover:bg-slate-50' }}">
-                                        <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path d="M2 3h3v3H2zm5 0h11v3H7zM2 8.5h3v3H2zm5 0h11v3H7zM2 14h3v3H2zm5 0h11v3H7z" /></svg>{{ __('List') }}
-                                    </button>
-                                </div>
+                                <x-layout-toggle name="view" :layout="$view" :label="__('Media display')" />
                             </div>
                         </div>
                         <button type="submit" class="rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700">{{ __('Search') }}</button>
@@ -100,7 +90,7 @@
             @if ($images->isEmpty())
                 <div class="rounded-xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
                     <div class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500">
-                        <svg aria-hidden="true" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3.75" y="3.75" width="16.5" height="16.5" rx="2"/><circle cx="8.25" cy="8.25" r="1.5"/><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 17.25 5.25-5.25 3 3 2.25-2.25 4.5 4.5"/></svg>
+                        <x-icon name="photo" class="h-6 w-6" />
                     </div>
                     <h2 class="mt-4 font-semibold text-slate-900">{{ $q !== '' || $role !== '' ? __('No images match these filters') : __('Your media library is empty') }}</h2>
                     <p class="mx-auto mt-2 max-w-md text-sm text-slate-600">{{ $q !== '' || $role !== '' ? __('Try a different title or role, or clear the filters.') : __('Images saved with articles will appear here, where you can review their roles and storage use.') }}</p>
@@ -117,7 +107,7 @@
                         <div class="flex items-center gap-3">
                             <label class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
                                 <input type="checkbox" x-bind:checked="all" @change="toggleAll()"
-                                    aria-label="{{ __('Select all images on this page') }}" class="rounded border-slate-300 text-teal-700 focus:ring-teal-600">
+                                    aria-label="{{ __('Select all images on this page') }}" class="rounded border-slate-300 focus:ring-teal-600">
                                 {{ __('Select all on this page') }}
                             </label>
                             <span class="text-sm text-slate-500" aria-live="polite" x-text="countLabel"></span>
@@ -126,8 +116,8 @@
                             <button type="button" x-show="count" x-cloak @click="clear()" class="text-sm font-medium text-slate-600 underline underline-offset-2">{{ __('Clear selection') }}</button>
                             @if ($canOptimize && ! $optimizing)
                                 <button type="submit" formaction="{{ route('media.optimize') }}" disabled x-bind:disabled="!count"
-                                    data-confirm="{{ __('Optimise selected article images? Smaller WebP files will permanently replace eligible originals.') }}"
-                                    class="rounded-md bg-teal-700 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-40">{{ __('Optimise selected') }}</button>
+                                    data-confirm="{{ __('Optimize selected article images? Smaller WebP files will permanently replace eligible originals.') }}"
+                                    class="rounded-md bg-teal-700 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-40">{{ __('Optimize selected') }}</button>
                             @endif
                             <button type="submit" disabled x-bind:disabled="!count" class="rounded-md bg-red-700 px-3 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-40">{{ __('Remove selected') }}</button>
                         </div>
@@ -145,7 +135,7 @@
                                     <label class="{{ $grid ? 'absolute left-2 top-2 flex rounded-md bg-white/95 p-2 shadow-sm' : 'flex py-2' }}">
                                         <input type="checkbox" name="ids[]" x-model="selected" value="{{ $image->id }}" form="media-bulk-remove"
                                             aria-label="{{ __('Select image :number from :title', ['number' => $number, 'title' => $image->title]) }}"
-                                            class="rounded border-slate-300 text-teal-700 focus:ring-teal-600">
+                                            class="rounded border-slate-300 focus:ring-teal-600">
                                     </label>
                                     <a href="{{ $image->original }}" target="_blank" rel="noopener" class="block bg-slate-100 {{ $grid ? 'text-teal-800 hover:underline' : '' }} focus-visible:outline-2 focus-visible:outline-teal-700"
                                         aria-label="{{ __('Open image :number from :title in a new tab', ['number' => $number, 'title' => $image->title]) }}">
@@ -154,9 +144,7 @@
                                         @if ($grid)
                                             <span class="flex items-center justify-center gap-1.5 bg-teal-50 px-2 py-2 text-sm font-semibold">
                                                 {{ __('Open image in new tab') }}
-                                                <svg aria-hidden="true" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                                    <path d="M14 4h6v6m0-6L10 14m0-9H5a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h13a1 1 0 0 0 1-1v-5"/>
-                                                </svg>
+                                                <x-icon name="arrow-top-right-on-square" class="h-4 w-4" />
                                             </span>
                                         @endif
                                     </a>
@@ -168,7 +156,7 @@
                                     @endunless
                                     <p class="mt-1 text-xs text-slate-600">
                                         {{ strtoupper(pathinfo($image->filename, PATHINFO_EXTENSION)) }} · {{ $formatBytes($image->bytes) }} ·
-                                        <time datetime="{{ $date->toDateString() }}">{{ $date->format('j M Y') }}</time>
+                                        <time datetime="{{ $date->toDateString() }}">{{ \App\Support\DisplayDate::short($date) }}</time>
                                     </p>
                                 </div>
                                 <div class="flex flex-wrap items-center text-sm {{ $grid ? 'gap-4 px-4 pb-2' : 'w-full justify-between gap-2 sm:w-auto' }}">
@@ -176,10 +164,10 @@
                                         <a class="text-teal-800 underline underline-offset-2" href="{{ route('items.images', $image->item_id) }}">{{ __('Manage images') }}</a>
                                     @endunless
                                     @if ($canOptimize && ! $optimizing && ! $image->is_screenshot && ($image->is_featured || $image->is_inline) && in_array(pathinfo($image->filename, PATHINFO_EXTENSION), ['jpg', 'png'], true))
-                                        <form method="post" action="{{ route('media.optimize') }}" data-confirm="{{ __('Optimise this image? A smaller WebP file will permanently replace the original.') }}">
+                                        <form method="post" action="{{ route('media.optimize') }}" data-confirm="{{ __('Optimize this image? A smaller WebP file will permanently replace the original.') }}">
                                             @csrf
                                             <input type="hidden" name="ids[]" value="{{ $image->id }}">
-                                            <button type="submit" aria-label="{{ __('Optimise image :number', ['number' => $number]) }}" class="{{ $grid ? 'py-2' : 'py-1' }} font-medium text-teal-800 underline underline-offset-2">{{ __('Optimise') }}</button>
+                                            <button type="submit" aria-label="{{ __('Optimize image :number', ['number' => $number]) }}" class="{{ $grid ? 'py-2' : 'py-1' }} font-medium text-teal-800 underline underline-offset-2">{{ __('Optimize') }}</button>
                                         </form>
                                     @endif
                                     <form method="post" action="{{ route('media.destroy') }}" data-confirm="{{ __('Remove this image and its thumbnail from the saved article? The article text will stay.') }}">

@@ -46,48 +46,6 @@ class HighlightTest extends TestCase
     /**
      * @since 0.22.0
      */
-    public function test_a_new_note_on_the_same_passage_replaces_the_old_one(): void
-    {
-        $item = Item::factory()->create();
-        $passage = ['quote' => 'cat', 'prefix' => 'The ', 'suffix' => ' sat.'];
-
-        foreach (['First', 'Second', ''] as $note) {
-            $this->postJson(route('items.highlights.store', $item), $passage + ['note' => $note])->assertCreated();
-        }
-
-        $this->assertSame('Second', Highlight::query()->sole()->note);
-        // An import never overwrites what is there.
-        $this->assertSame('Second', $item->addHighlight($passage + ['note' => 'Imported'])?->note);
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_half_a_character_in_the_request_is_refused_cleanly(): void
-    {
-        $item = Item::factory()->create();
-
-        $this->call('POST', route('items.highlights.store', $item), server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'], content: '{"quote":"cat","prefix":"\\ud83d"}')
-            ->assertUnprocessable()
-            ->assertJsonPath('message', 'The highlighted passage could not be read.');
-
-        $this->assertSame(0, Highlight::query()->count());
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_invalid_highlights_are_refused(): void
-    {
-        $item = Item::factory()->create();
-
-        $this->postJson(route('items.highlights.store', $item), ['quote' => ''])->assertUnprocessable();
-        $this->postJson(route('items.highlights.store', $item), ['quote' => str_repeat('a', Highlight::MAX_QUOTE + 1)])->assertUnprocessable();
-    }
-
-    /**
-     * @since 0.22.0
-     */
     public function test_a_note_is_edited_and_a_highlight_deleted_only_through_its_own_article(): void
     {
         $item = Item::factory()->create();

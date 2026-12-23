@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Feature;
 use App\Exceptions\FetchFailedException;
 use App\Exceptions\ResponseTooLargeException;
 use App\Exceptions\UnsafeUrlException;
@@ -29,7 +30,7 @@ class LinkChecker
      */
     public function dispatchDue(): int
     {
-        if (! settings('link_check.enabled')) {
+        if (! app(Features::class)->enabled(Feature::LinkChecks)) {
             return 0;
         }
 
@@ -93,7 +94,7 @@ class LinkChecker
         $this->record($item, $error);
     }
 
-    // Nothing learnt: soon again while a failure is in doubt, otherwise in a week.
+    // Nothing learned: soon again while a failure is in doubt, otherwise in a week.
     private function skip(Item $item): void
     {
         $item->forceFill(['link_next_check_at' => now()->addDays($item->link_failures > 0 ? 1 : 7)])->saveQuietly();

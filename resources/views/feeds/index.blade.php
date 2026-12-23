@@ -1,27 +1,42 @@
 <x-app-layout>
     <x-slot name="header">
-        <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Feeds') }}</h1>
-        <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ __('Follow RSS and Atom feeds. New entries are saved to your Inbox.') }}</p>
+        <x-page-header :area="\App\Enums\Area::Feeds" :title="__('Feeds')" :description="__('For reading later, not a full feed reader: new entries are saved to your Inbox.')" />
     </x-slot>
 
     <div class="py-8">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
-            @if (session('status'))
-                <p class="rounded-lg border border-teal-200 bg-teal-50 p-4 text-sm text-teal-900" role="status">{{ session('status') }}</p>
-            @endif
             <x-input-error :messages="$errors->all()" />
+
+            <section class="grid gap-4 rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:grid-cols-3" aria-label="{{ __('Feed limits') }}">
+                @foreach ($usage as $label => [$used, $limit])
+                    <div class="text-sm">
+                        <p class="flex justify-between gap-2"><span class="font-medium text-slate-900">{{ __($label) }}</span><span class="text-slate-600">{{ $limit === null ? $used : __(':used of :limit', ['used' => $used, 'limit' => $limit]) }}</span></p>
+                        @if ($limit !== null)
+                            <progress class="mt-1 block h-2 w-full appearance-none overflow-hidden rounded-full border-0 bg-slate-200 [&::-moz-progress-bar]:bg-teal-700 [&::-webkit-progress-bar]:bg-slate-200 [&::-webkit-progress-value]:bg-teal-700" max="{{ max(1, $limit) }}" value="{{ min($used, max(1, $limit)) }}" aria-label="{{ __($label) }}"></progress>
+                            @if ($used >= $limit)
+                                <p class="text-amber-800">{{ __('Limit reached.') }}</p>
+                            @elseif ($used >= $limit * 0.8)
+                                <p class="text-amber-800">{{ __('Close to the limit.') }}</p>
+                            @endif
+                        @endif
+                    </div>
+                @endforeach
+            </section>
 
             <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 class="text-lg font-medium text-slate-900">{{ __('Follow a feed') }}</h2>
                 <form method="post" action="{{ route('feeds.store') }}" class="mt-4 flex flex-wrap items-end gap-3">
                     @csrf
-                    <div class="min-w-0 flex-1">
+                    <div class="w-full min-w-0 sm:w-auto sm:flex-1">
                         <x-input-label for="url" :value="__('Feed address')" />
                         <x-text-input id="url" name="url" type="url" class="mt-1 block w-full" :value="old('url')" required />
                     </div>
+                    <div>
+                        <x-input-label for="backlog" :value="__('Existing entries to save')" />
+                        <x-text-input id="backlog" name="backlog" type="number" min="0" :max="$maxBacklog" class="mt-1 block w-40" :value="old('backlog', 0)" />
+                    </div>
                     <x-primary-button>{{ __('Follow') }}</x-primary-button>
                 </form>
-                <p class="mt-2 text-sm text-slate-500">{{ __('The five newest entries are saved now.') }}</p>
             </section>
 
             <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
@@ -33,7 +48,7 @@
                                 <p class="font-medium text-slate-900">{{ $feed->title ?? __('Not checked yet') }}</p>
                                 <p class="break-all text-slate-500">{{ $feed->url }}</p>
                                 @if ($feed->last_checked_at)
-                                    <p class="text-slate-500">{{ __('Last checked :when', ['when' => $feed->last_checked_at->diffForHumans()]) }}</p>
+                                    <p class="text-slate-500">{{ __('Last checked :when', ['when' => $feed->last_checked_at->diffForHumans()]) }} · {{ __(':saved saved, :skipped skipped', ['saved' => $feed->saved, 'skipped' => $feed->skipped]) }}</p>
                                 @endif
                                 @if ($feed->last_error)
                                     <p class="text-red-700">{{ $feed->last_error }}</p>
@@ -57,11 +72,11 @@
                     @csrf
                     <div>
                         <x-input-label for="opml" :value="__('OPML file')" />
-                        <input id="opml" name="opml" type="file" accept=".opml,.xml,text/xml,text/x-opml" required class="mt-1 block text-sm">
+                        <input id="opml" name="opml" type="file" accept=".opml,.xml,text/xml,text/x-opml" required class="mt-1 block w-full text-sm text-slate-700 file:mr-4 file:rounded-md file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-medium hover:file:bg-slate-200">
                     </div>
                     <x-primary-button>{{ __('Import') }}</x-primary-button>
                 </form>
-                <p class="mt-2 text-sm text-slate-500">{{ __('Importing saves nothing old: only entries published from now on. Folders are not kept.') }}</p>
+                <p class="mt-2 text-sm text-slate-500">{{ __('The feeds are added. Articles they published before today are not saved, and folders in the file are ignored.') }}</p>
                 <p class="mt-4 text-sm"><a href="{{ route('feeds.export') }}" class="text-teal-700 underline">{{ __('Download your feeds as OPML') }}</a></p>
             </section>
         </div>

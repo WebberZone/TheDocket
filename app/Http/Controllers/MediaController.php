@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Export\PdfExports;
+use App\Services\Export\PdfZipBuilder;
 use App\Services\ItemImageManager;
 use App\Services\MediaOptimizationBatch;
 use App\Services\ThumbnailService;
@@ -13,7 +15,7 @@ use Illuminate\View\View;
 
 class MediaController extends Controller
 {
-    public function __invoke(Request $request, ThumbnailService $thumbnails, MediaOptimizationBatch $batch, WebpEncoder $encoder): View|RedirectResponse
+    public function __invoke(Request $request, ThumbnailService $thumbnails, MediaOptimizationBatch $batch, WebpEncoder $encoder, PdfExports $pdfExports): View|RedirectResponse
     {
         $request->validate([
             'q' => ['nullable', 'string', 'max:255'],
@@ -65,7 +67,24 @@ class MediaController extends Controller
                 : $image->original;
         }
 
+        $pdfs = null;
+
+        if ($pdfExports->enabled()) {
+            $pdfExports->purge();
+            $pdfExports->resume();
+            $kept = PdfZipBuilder::items()->toBase()->selectRaw('count(*) as files, coalesce(sum(pdf_bytes), 0) as bytes')->first();
+            $pdfs = [
+                'count' => (int) $kept->files,
+                'bytes' => (int) $kept->bytes,
+                'export' => $pdfExports->current(),
+                'ready' => $pdfExports->file() !== null,
+                'progress' => $pdfExports->progress(),
+                'needsPage' => ! $pdfExports->hasWorker(),
+            ];
+        }
+
         return view('media.index', [
+            'pdfs' => $pdfs,
             'images' => $images,
             'optimization' => $batch->status(),
             'canOptimize' => $encoder->available(),

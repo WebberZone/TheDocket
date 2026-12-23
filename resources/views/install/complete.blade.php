@@ -37,7 +37,7 @@
 
         <li>
             Optional off-site backups: configure an S3-compatible bucket in
-            <a href="{{ route('settings.show', \App\Enums\SettingsSection::Backups) }}" class="underline">Settings → Backups</a>.
+            <a href="{{ route('settings.show', \App\Enums\SettingsSection::Backups) }}" class="underline">Admin settings → Backups</a>.
             Server <code>BACKUP_*</code> environment settings are also supported.
         </li>
         <li>
@@ -48,6 +48,8 @@
             <code>.env</code>. The cron line alone is enough otherwise.
         </li>
     </ol>
+
+    <p>You can turn features on or off later in <a href="/settings/features">Settings → Features</a>.</p>
 
     <div class="actions">
         {{-- Relative path: this page renders in the same request that

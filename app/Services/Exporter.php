@@ -2,38 +2,57 @@
 
 namespace App\Services;
 
+use App\Models\Feed;
 use App\Models\Highlight;
 use App\Models\Item;
+use App\Models\ReadingList;
+use App\Models\Rule;
+use App\Models\SavedView;
 use App\Models\Tag;
+use App\Services\Export\Preferences;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\LazyCollection;
 
 /**
- * Writes the two export formats to a stream:
+ * Writes the export formats:
  *
  *  - CSV in the shape of Pocket's export (title, url, time_added, tags,
  *    status), so it goes back into Docket, Pocket-compatible tools, or a
  *    spreadsheet;
- *  - JSON with everything, including the extracted article text and HTML,
- *    for a complete copy of the library.
+ *  - Docket's own: links.json (links, and in a full export their text) and
+ *    settings.json (lists, tags, rules, saved views, feeds and preferences).
  */
 class Exporter
 {
     public const CSV_COLUMNS = ['title', 'url', 'time_added', 'tags', 'status'];
+
+    /** Ends what opening() began. */
+    public const CLOSING = "\n]}\n";
+
+    private const FLAGS = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE;
 
     /**
      * Pocket's CSV. Lossless by default, so it imports back exactly. With
      * $forSpreadsheets, any cell a spreadsheet would run as a formula gets
      * a leading apostrophe: titles and tags come from other people's web
      * pages, and "=HYPERLINK(...)" in a title is someone else's formula.
+     * It also starts with the mark Excel needs to read accents, and its dates
+     * are written out, under a heading of their own.
      *
      * @param  resource  $handle
      */
     public function writeCsv($handle, bool $forSpreadsheets = false): void
     {
-        fputcsv($handle, self::CSV_COLUMNS, ',', '"', '');
+        $columns = self::CSV_COLUMNS;
 
-        foreach ($this->items(withBodies: false) as $item) {
+        if ($forSpreadsheets) {
+            fwrite($handle, "\xEF\xBB\xBF");
+            $columns[2] = 'date added';
+        }
+
+        fputcsv($handle, $columns, ',', '"', '');
+
+        foreach ($this->items() as $item) {
             // A list of links: an email or uploaded file has none.
             if ($item->hasNoPage()) {
                 continue;
@@ -42,7 +61,7 @@ class Exporter
             $row = [
                 $item->title ?? '',
                 $item->url,
-                (string) ($item->added_at?->getTimestamp() ?? ''),
+                (string) ($forSpreadsheets ? $item->added_at?->format('Y-m-d H:i:s') : $item->added_at?->getTimestamp()),
                 $item->tags->pluck('name')->implode('|'),
                 $item->status->pocketName(),
             ];
@@ -52,7 +71,7 @@ class Exporter
     }
 
     /**
-     * Neutralise a cell a spreadsheet would treat as a formula: one starting
+     * Neutralize a cell a spreadsheet would treat as a formula: one starting
      * with = + - or @, including after leading whitespace or control
      * characters, or starting with a tab or carriage return.
      */
@@ -62,25 +81,100 @@ class Exporter
     }
 
     /**
-     * Written one item at a time, from small batches, so a large library
-     * never has to fit in memory.
+     * Everything in links.json before its first item. Docket's own format is
+     * written one item at a time, so a large library never has to fit in memory.
      *
-     * @param  resource  $handle
+     * @since 0.23.0
      */
-    public function writeJson($handle): void
+    public function opening(bool $full): string
     {
-        $flags = JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE;
+        return substr($this->header($full), 0, -1).',"items":[';
+    }
 
-        fwrite($handle, '{"format":"docket","version":1,"exported_at":'.json_encode(now()->toIso8601String()).',"items":[');
+    /**
+     * settings.json: everything in an export that is not a link.
+     *
+     * @since 0.23.0
+     */
+    public function settings(bool $full): string
+    {
+        $head = substr($this->header($full), 0, -1);
+        $names = ReadingList::query()->pluck('name', 'id');
+        $tagNames = Tag::query()->pluck('name', 'id');
+        $sections = [
+            'lists' => $names->sort()->values()->map(fn (string $name): array => ['name' => $name]),
+            'tags' => $tagNames->sort()->values()->map(fn (string $name): array => ['name' => $name]),
+            'rules' => Rule::query()->orderBy('id')->get()->map(fn (Rule $rule): array => [
+                'field' => $rule->field,
+                'value' => $rule->value,
+                'tag' => $rule->tag,
+                'list' => $names[$rule->reading_list_id] ?? null,
+            ]),
+            'views' => SavedView::query()->orderBy('name')->get()->map(fn (SavedView $view): array => [
+                'name' => $view->name,
+                'sort' => $view->sort,
+                'state' => $view->filters['state'] ?? 'inbox',
+                'max_reading_time' => $view->filters['max_reading_time'] ?? null,
+                'source' => $view->filters['source'] ?? null,
+                'q' => $view->filters['q'] ?? '',
+                'list' => $names[$view->filters['list_id'] ?? 0] ?? null,
+                'tags' => array_values(array_filter(array_map(fn (int $id): ?string => $tagNames[$id] ?? null, $view->filters['tag_ids'] ?? []))),
+            ]),
+            'feeds' => Feed::query()->orderBy('id')->get()->map(fn (Feed $feed): array => ['url' => $feed->url, 'title' => $feed->title]),
+            'preferences' => collect(app(Preferences::class)->export()),
+        ];
 
-        $first = true;
-
-        foreach ($this->items(withBodies: true) as $item) {
-            fwrite($handle, ($first ? "\n" : ",\n").json_encode($this->itemToArray($item), $flags));
-            $first = false;
+        foreach ($sections as $key => $entries) {
+            $head .= ",\n\"".$key.'":['.$entries->map(fn (array $entry): string => (string) json_encode($entry, self::FLAGS))->implode(",\n").']';
         }
 
-        fwrite($handle, "\n]}\n");
+        return $head."}\n";
+    }
+
+    private function header(bool $full): string
+    {
+        return (string) json_encode(['format' => 'docket', 'version' => 3, 'kind' => $full ? 'full' : 'links', 'exported_at' => now()->toIso8601String()], self::FLAGS);
+    }
+
+    /**
+     * One item as it sits in the items array.
+     *
+     * @since 0.23.0
+     *
+     * @param  array<string, mixed>  $item
+     */
+    public function line(array $item, bool $first): string
+    {
+        return ($first ? "\n" : ",\n").json_encode($item, self::FLAGS);
+    }
+
+    /**
+     * What a link carries without its article.
+     *
+     * @since 0.23.0
+     *
+     * @return array<string, mixed>
+     */
+    public function linkToArray(Item $item): array
+    {
+        $date = fn (?Carbon $value): ?string => $value?->toIso8601String();
+
+        return [
+            'url' => $item->url,
+            'title' => $item->title,
+            'tags' => $item->tags->map(fn (Tag $tag): string => $tag->name)->values()->all(),
+            'lists' => $item->readingLists->pluck('name')->values()->all(),
+            'status' => $item->status->value,
+            'is_favourite' => $item->is_favourite,
+            'read_progress' => $item->read_progress,
+            'published_at' => $date($item->published_at),
+            'added_at' => $date($item->added_at),
+            'archived_at' => $date($item->archived_at),
+            'favourited_at' => $date($item->favourited_at),
+            'last_read_at' => $date($item->last_read_at),
+            'remind_on' => $item->remind_on?->toDateString(),
+            'reminder_emailed_at' => $date($item->reminder_emailed_at),
+        ];
     }
 
     /**
@@ -89,13 +183,15 @@ class Exporter
     public function itemToArray(Item $item): array
     {
         $date = fn (?Carbon $value): ?string => $value?->toIso8601String();
+        $placeholder = $item->hasNoPage();
 
         return [
             'id' => $item->id,
-            'url' => $item->hasNoPage() ? null : $item->url,
-            'normalized_url' => $item->hasNoPage() ? null : $item->normalized_url,
+            'url' => $placeholder ? null : $item->url,
+            'normalized_url' => $placeholder ? null : $item->normalized_url,
             // Tells one email or upload from another, in place of an address.
-            'placeholder_id' => $item->hasNoPage() ? basename((string) parse_url($item->url, PHP_URL_PATH)) : null,
+            'placeholder_id' => $placeholder ? basename((string) parse_url($item->url, PHP_URL_PATH)) : null,
+            'placeholder' => $placeholder ? ($item->isEmailArticle() ? 'email' : 'pdf') : null,
             'resolved_url' => $item->resolved_url,
             'title' => $item->title,
             'author' => $item->author,
@@ -126,23 +222,31 @@ class Exporter
             'favourited_at' => $date($item->favourited_at),
             'last_read_at' => $date($item->last_read_at),
             'fetched_at' => $date($item->fetched_at),
+            'remind_on' => $item->remind_on?->toDateString(),
+            'reminder_emailed_at' => $date($item->reminder_emailed_at),
+            // Exports pack no files: a restore fetches a linked PDF again.
+            'pdf_linked' => ! $placeholder && $item->pdf_bytes > 0,
+            'pdf_hash' => $item->pdf_hash,
+            'text_from_pdf' => $item->pdf_text_hash !== null && $item->pdf_text_hash === $item->pdf_hash,
+            'pdf_text_note' => $item->pdf_text_note,
+            'ai_summary' => $item->ai_summary,
+            'ai_summary_hash' => $item->ai_summary_hash,
+            'ai_tags' => $item->ai_tags,
+            'ai_tags_hash' => $item->ai_tags_hash,
             'content_text' => $item->content_text,
-            'content_html' => $item->content_html,
+            // No pictures are packed, so an address inside Docket would lead nowhere.
+            'content_html' => $item->content_html === null ? null : preg_replace('~(<img\b[^>]*?)\ssrc="/items/\d+/images/[^"]*"~i', '$1', $item->content_html),
         ];
     }
 
     /**
      * Every item in ID order, fetched in small keyset batches (stable even
-     * if items change mid-export). The CSV needs no article bodies; the
-     * JSON does, so its batches are smaller.
+     * if items change mid-export), without article bodies.
      *
      * @return LazyCollection<int, Item>
      */
-    protected function items(bool $withBodies): LazyCollection
+    protected function items(): LazyCollection
     {
-        return Item::query()
-            ->when(! $withBodies, fn ($query) => $query->withoutBodies())
-            ->with($withBodies ? ['tags', 'readingLists', 'highlights'] : ['tags'])
-            ->lazyById($withBodies ? 25 : 500, 'items.id', 'id');
+        return Item::query()->withoutBodies()->with('tags')->lazyById(500, 'items.id', 'id');
     }
 }

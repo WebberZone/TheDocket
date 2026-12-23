@@ -1,39 +1,49 @@
 ---
 title: Browser add-ons
-description: Save the current page to your self-hosted Docket from the WebberZone browser add-on.
-order: 4
+description: Save the current page from Chrome or Firefox with the Docket add-on.
+section: Saving
+order: 2
 ---
 
-**WebberZone Docket – Save to Docket** saves the current page to a self-hosted Docket installation; there is no shared Docket service or account. Install it from its Chrome Web Store or Firefox Browser Add-ons listing when available. Until then, the source packages can be built from the [Docket repository](https://github.com/WebberZone/TheDocket/tree/master/browser-extension). Safari requires a containing app for installation on macOS and iOS; the source package alone is not an installable Safari app.
+The **WebberZone Docket – Save to Docket** add-on saves the page you are on to your own Docket. It is not yet in the Chrome Web Store or Firefox Browser Add-ons, so for now you load it from the source. It is in beta. There is no Safari add-on.
 
-## Build and load the add-on locally
+## Load the add-on
 
-For local testing, build the packages with `./browser-extension/build.sh` and extract the package. In Chrome, open `chrome://extensions`, enable Developer mode, then choose **Load unpacked** and select the extracted folder. In Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, then select the extracted `manifest.json`. See Google's [load an unpacked extension guide](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) and Mozilla's [temporary add-on guide](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/). For regular use, install **WebberZone Docket – Save to Docket** from its official browser listing when available.
+1. Get the [`browser-extension` folder](https://github.com/WebberZone/TheDocket/tree/master/browser-extension) from the Docket repository.
+2. Run `./browser-extension/build.sh` and extract the package.
+3. In Chrome, open `chrome://extensions`, enable Developer mode, choose **Load unpacked** and select the extracted folder.
+4. In Firefox, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select the extracted `manifest.json`. Firefox removes a temporary add-on when it closes.
 
-## Connect your Docket site
+Google explains [loading an unpacked extension](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world#load-unpacked) and Mozilla explains [temporary add-ons](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/).
 
-1. Open the add-on settings and enter the address you use to open Docket, such as `https://app.example.com/`.
+## Connect it to Docket
+
+1. Open the add-on's settings and enter the address you use to open Docket, such as `https://read.example.com/`.
 2. Read and accept the data-use notice, then choose **Connect to Docket**.
-3. Approve the browser's request to access your Docket site.
-4. Docket opens in a tab. Sign in if you are asked, including your authenticator code, and confirm your password. Check what the add-on may do, give this connection a name if you like, and choose **Allow**. **Cancel** grants nothing.
-5. The tab closes and the add-on settings page says it is connected. Keep that page open until it does.
+3. Allow the browser's request to reach your Docket site.
+4. Docket opens in a tab. Sign in if asked and confirm your password. Check what the add-on may do, name the connection if you like, and choose **Allow**. **Cancel** grants nothing.
+5. Keep the settings page open until it says it is connected.
 
-Each browser and browser profile connects separately. The add-on may only save pages; it cannot read your library or change settings. You do not give it your password.
+![The page in Docket asking you to allow the add-on](images/browser-add-ons-allow.png)
 
-Use HTTPS for your Docket site. HTTP is allowed only for `localhost` and `127.0.0.1` during development. The address you enter must be the one in Docket's `APP_URL`.
+Each browser and profile connects separately. The add-on may only save pages. It cannot read your library, and it never sees your password.
 
-You can still create an API token under **Settings → Security** and paste it in under **Use an API token instead**.
+The address must use HTTPS (`localhost` is the exception) and match `APP_URL` on your server.
+
+You can paste an [API token](/docs/api/) under **Use an API token instead**.
 
 ## Save a page
 
-Open an HTTP or HTTPS page and click the Docket toolbar button. The add-on sends that page's URL and title to the configured Docket API. A success message confirms that the link is saved; Docket fetches its readable copy in the background. Choose **Open in Docket** to view the saved item. Clicking again reports that the page is already saved and offers the same link.
+Click the Docket toolbar button. The add-on sends the page's address and title to your Docket. Choose **Open in Docket** to see the saved item. Clicking again tells you the page is already saved.
 
-Browser settings pages, extension stores and other non-web tabs cannot be saved. If Docket is unavailable, the add-on reports that it could not reach the site; check the site address and connection, then try again. If you disconnected it in Docket or revoked its token, the add-on reports that Docket rejected it. Connect again in the add-on settings.
+It sends nothing until you click, apart from connecting and disconnecting. It does not read the page's text, your cookies or your history, and it sends nothing to WebberZone.
 
-The add-on does not read the page body, cookies, or browsing history. Apart from connecting and disconnecting, it sends nothing until you click its button, and it sends requests directly to the Docket site you configured. Its access token stays in local browser extension storage and is not sent to WebberZone.
+## If something goes wrong
+
+- The add-on cannot reach the site: check the address and your connection.
+- Docket rejected the add-on: it was disconnected or its token revoked. Connect again.
+- Browser settings pages, extension stores and other non-web tabs cannot be saved.
 
 ## Disconnect
 
-Choose **Disconnect** in the add-on settings to remove the stored address, token and site permission; a connected add-on also ends its access in Docket. To cut off a browser you no longer have, open **Settings → Security → Devices & sessions** and choose **Disconnect** next to it. A token you pasted in yourself is revoked under **API tokens** instead.
-
-See the [API and integrations guide](/docs/api/) for details about the API endpoint and other integrations.
+Choose **Disconnect** in the add-on's settings. For a browser you no longer have, open **Settings → Security → Devices & sessions** and choose **Disconnect** beside it. Revoke a token you pasted in under **API tokens**.

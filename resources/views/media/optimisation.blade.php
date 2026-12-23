@@ -1,8 +1,8 @@
-<section aria-label="{{ __('WebP optimisation') }}" class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+<section aria-label="{{ __('WebP optimization') }}" class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
     <div class="min-w-0 flex-1 basis-64">
-        <h2 class="font-semibold text-slate-900">{{ __('WebP optimisation') }}</h2>
+        <h2 class="font-semibold text-slate-900">{{ __('WebP optimization') }}</h2>
         @if (! $canOptimize)
-            <p class="mt-1 text-sm text-slate-600">{{ __('This server needs PHP GD with WebP support to optimise images.') }}</p>
+            <p class="mt-1 text-sm text-slate-600">{{ __('This server needs PHP GD with WebP support to optimize images.') }}</p>
         @elseif ($optimizing)
             @php($done = $optimization['converted'] + $optimization['skipped'] + $optimization['failed'])
             <p class="mt-1 text-sm text-slate-600" role="status">
@@ -33,9 +33,9 @@
                 <x-secondary-button type="submit">{{ __('Retry failed') }}</x-secondary-button>
             </form>
         @endif
-        <form method="post" action="{{ route('media.optimize.all') }}" data-confirm="{{ __('Optimise all eligible images across the entire library, including those outside these filters? Smaller WebP files will permanently replace the originals.') }}">
+        <form method="post" action="{{ route('media.optimize.all') }}" data-confirm="{{ __('Optimize all eligible images across the entire library, including those outside these filters? Smaller WebP files will permanently replace the originals.') }}">
             @csrf
-            <button type="submit" class="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800">{{ __('Optimise all') }}</button>
+            <button type="submit" class="rounded-md bg-teal-700 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-800">{{ __('Optimize all') }}</button>
         </form>
     @endif
 </section>

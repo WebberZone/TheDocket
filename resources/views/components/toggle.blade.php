@@ -8,7 +8,7 @@
 <input type="checkbox" id="{{ $id ?? $name }}" name="{{ $name }}" value="{{ $value }}" role="switch" @checked($checked)
     {{ $attributes->class([
         'relative h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-slate-300 transition-colors',
-        'checked:bg-teal-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50',
+        'checked:bg-teal-700 checked:bg-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600 disabled:cursor-not-allowed disabled:opacity-50',
         "after:absolute after:left-0.5 after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-transform after:content-['']",
         'checked:after:translate-x-5',
     ]) }}>

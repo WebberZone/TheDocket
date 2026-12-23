@@ -16,7 +16,7 @@ class FormatDetector
 {
     private const HEAD_BYTES = 8192;
 
-    private const UNKNOWN_JSON = 'That JSON file is not an export Docket can read.';
+    private const UNKNOWN_JSON = 'That JSON file is not an export :app can read.';
 
     /** Headers Pocket's export, and Docket's CSV in its shape, can have. */
     private const POCKET_HEADERS = ['url', 'title', 'tags', 'status', 'time_added', 'cursor'];
@@ -38,7 +38,7 @@ class FormatDetector
                 return ImportFormat::DocketJson;
             }
 
-            throw new RuntimeException(self::UNKNOWN_JSON);
+            return $this->jsonObject($path);
         }
 
         if ($start !== '' && $start[0] === '[') {
@@ -58,6 +58,35 @@ class FormatDetector
         }
 
         return $this->isPocketCsv($head) ? null : ImportFormat::Csv;
+    }
+
+    /**
+     * Karakeep and Linkwarden both export an object, told apart by what it
+     * holds rather than by where its keys come.
+     */
+    private function jsonObject(string $path): ImportFormat
+    {
+        $handle = @fopen($path, 'rb');
+
+        if ($handle === false) {
+            throw new RuntimeException('Could not read the import file.');
+        }
+
+        try {
+            if (app(KarakeepConverter::class)->recognises($handle)) {
+                return ImportFormat::Karakeep;
+            }
+
+            rewind($handle);
+
+            if (app(LinkwardenConverter::class)->recognises($handle)) {
+                return ImportFormat::Linkwarden;
+            }
+        } finally {
+            fclose($handle);
+        }
+
+        throw new RuntimeException(__(self::UNKNOWN_JSON));
     }
 
     /**
@@ -87,7 +116,7 @@ class FormatDetector
             fclose($handle);
         }
 
-        throw new RuntimeException(self::UNKNOWN_JSON);
+        throw new RuntimeException(__(self::UNKNOWN_JSON));
     }
 
     /**
@@ -116,7 +145,7 @@ class FormatDetector
         $rows = new ImportRows($target);
 
         try {
-            $format->converter()->convert($source, $rows, $result, $options);
+            $format->converter()?->convert($source, $rows, $result, $options);
         } finally {
             $count = $rows->close();
         }

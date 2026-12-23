@@ -2,7 +2,9 @@
 
 namespace App\Jobs;
 
+use App\Enums\Feature;
 use App\Models\Item;
+use App\Services\Features;
 use App\Services\Pdf\PdfText;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -31,6 +33,10 @@ class ExtractPdfText implements ShouldQueue
      */
     public function handle(PdfText $text): void
     {
+        if (! app(Features::class)->enabled(Feature::Pdfs)) {
+            return;
+        }
+
         @set_time_limit($this->timeout);
         ignore_user_abort(true);
 

@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\ReadingList;
 use App\Models\Rule;
 use App\Models\Tag;
+use App\Services\RuleLimits;
 use App\Services\Rules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
-use Illuminate\View\View;
 
 /**
  * Rules that tag or file links.
@@ -21,18 +20,7 @@ class RuleController extends Controller
     /**
      * @since 0.22.0
      */
-    public function index(): View
-    {
-        return view('rules.index', [
-            'rules' => Rule::query()->with('readingList')->orderBy('id')->get(),
-            'lists' => ReadingList::query()->orderBy('name')->get(['id', 'name']),
-        ]);
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request, RuleLimits $limits): RedirectResponse
     {
         $data = $request->validate([
             'field' => ['required', 'in:'.implode(',', Rule::FIELDS)],
@@ -60,13 +48,15 @@ class RuleController extends Controller
             throw ValidationException::withMessages(['value' => 'Give something to match.']);
         }
 
-        if (Rule::query()->count() >= Rule::MAX) {
-            throw ValidationException::withMessages(['value' => 'You have as many rules as Docket allows. Delete one first.']);
-        }
+        $limits->exclusively(function () use ($limits, $data, $value, $tag, $list): void {
+            if (! $limits->hasRoom()) {
+                throw ValidationException::withMessages(['value' => $limits->refusal()]);
+            }
 
-        Rule::query()->create(['field' => $data['field'], 'value' => $value, 'tag' => $tag, 'reading_list_id' => $list]);
+            Rule::query()->create(['field' => $data['field'], 'value' => $value, 'tag' => $tag, 'reading_list_id' => $list]);
+        });
 
-        return redirect()->route('rules.index')->with('status', 'Rule added. It applies to links saved from now on.');
+        return redirect()->route('settings.show', 'rules')->with('status', 'Rule added. It applies to links saved from now on.');
     }
 
     /**
@@ -76,7 +66,7 @@ class RuleController extends Controller
     {
         $matched = $rules->applyToExisting($rule);
 
-        return redirect()->route('rules.index')->with('status', "Applied to {$matched} saved ".($matched === 1 ? 'link.' : 'links.'));
+        return redirect()->route('settings.show', 'rules')->with('status', "Applied to {$matched} saved ".($matched === 1 ? 'link.' : 'links.'));
     }
 
     /**
@@ -86,6 +76,6 @@ class RuleController extends Controller
     {
         $rule->delete();
 
-        return redirect()->route('rules.index')->with('status', 'Rule deleted. Tags and lists it added stay.');
+        return redirect()->route('settings.show', 'rules')->with('status', 'Rule deleted. Tags and lists it added stay.');
     }
 }

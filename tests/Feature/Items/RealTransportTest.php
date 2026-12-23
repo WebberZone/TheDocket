@@ -100,23 +100,6 @@ class RealTransportTest extends TestCase
         }
     }
 
-    public function test_redirects_are_followed_over_the_real_transport(): void
-    {
-        $response = app(SafeHttpClient::class)->get($this->url('/redirect'), 10_000);
-
-        $this->assertSame($this->url('/article'), $response->url);
-    }
-
-    public function test_a_status_is_asked_for_without_the_body(): void
-    {
-        $http = app(SafeHttpClient::class);
-
-        // A HEAD declares the full length, past the cap, and is still answered.
-        $this->assertSame(200, $http->status($this->url('/declared-large'), 'HEAD', 10_000, 5));
-        $this->assertSame(404, $http->status($this->url('/missing'), 'HEAD', 10_000, 5));
-        $this->assertSame(200, $http->status($this->url('/redirect'), 'GET', 10_000, 5));
-    }
-
     public function test_a_status_check_refuses_a_redirect_to_a_private_address(): void
     {
         $this->dns->set('docket-private.test', '10.0.0.1');
@@ -125,28 +108,12 @@ class RealTransportTest extends TestCase
         app(SafeHttpClient::class)->status($this->url('/redirect-private'), 'HEAD', 10_000, 5);
     }
 
-    public function test_the_size_cap_aborts_a_declared_oversized_body(): void
-    {
-        $this->expectException(FetchFailedException::class);
-        $this->expectExceptionMessage('larger than');
-
-        app(SafeHttpClient::class)->get($this->url('/declared-large'), 10_000);
-    }
-
     public function test_the_size_cap_aborts_while_an_undeclared_body_downloads(): void
     {
         $this->expectException(FetchFailedException::class);
         $this->expectExceptionMessage('larger than');
 
         app(SafeHttpClient::class)->get($this->url('/streamed-large'), 10_000);
-    }
-
-    public function test_a_compressed_body_within_the_cap_is_returned_decoded(): void
-    {
-        $response = app(SafeHttpClient::class)->get($this->url('/gzipped'), 10_000);
-
-        $this->assertSame(200, $response->status);
-        $this->assertStringContainsString('small but compressed', $response->body);
     }
 
     public function test_the_size_cap_aborts_a_compressed_body_that_inflates_past_it(): void

@@ -10,9 +10,9 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * A strict Content-Security-Policy on every web page.
  *
- * The reader prints third-party article HTML unescaped. The sanitiser is
+ * The reader prints third-party article HTML unescaped. The sanitizer is
  * what keeps scripts out of it; this is the second lock: even if markup
- * slipped past the sanitiser, the browser would refuse to run inline
+ * slipped past the sanitizer, the browser would refuse to run inline
  * scripts, inline event handlers, javascript: URLs or code from any other
  * origin.
  *

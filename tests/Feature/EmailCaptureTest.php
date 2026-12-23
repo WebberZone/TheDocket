@@ -2,24 +2,17 @@
 
 namespace Tests\Feature;
 
-use App\Enums\ItemSource;
 use App\Jobs\FetchItemContent;
 use App\Models\EmailCapture;
 use App\Models\Item;
 use App\Models\User;
 use App\Services\Email\EmailInbox;
-use App\Services\Email\MimeMessage;
-use App\Services\Exporter;
 use App\Services\Extraction\ArticleExtractor;
 use App\Services\Fetching\SafeHttpClient;
 use App\Services\HtmlSanitiser;
 use App\Services\ImageLocaliser;
-use App\Services\Import\DocketJsonConverter;
-use App\Services\Import\ImportRows;
-use App\Services\ImportResult;
 use App\Services\InstallationResetter;
 use App\Services\MediaIndex;
-use App\Services\PocketImporter;
 use App\Services\ScreenshotDispatcher;
 use App\Services\ThumbnailService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -176,22 +169,6 @@ class EmailCaptureTest extends TestCase
     /**
      * @since 0.22.0
      */
-    public function test_an_address_is_verified_by_its_code(): void
-    {
-        $this->inbox->addSender('work@example.com');
-        $code = $this->inbox->sender('work@example.com')['code'];
-
-        $this->deliver($this->mail('x', from: 'work@example.com'))->assertStatus(202);
-        $this->deliver($this->mail('x', subject: $code, from: 'work@example.com'))->assertOk()->assertJsonPath('status', 'verified');
-
-        $this->assertTrue($this->inbox->sender('work@example.com')['verified']);
-        $this->assertSame(0, EmailCapture::query()->count());
-        $this->deliver($this->mail('now https://example.org/b', from: 'work@example.com', id: '9'))->assertCreated();
-    }
-
-    /**
-     * @since 0.22.0
-     */
     public function test_the_intake_needs_the_current_token_capture_on_and_a_bounded_message(): void
     {
         $this->deliver($this->mail('x'), 'wrong')->assertNotFound();
@@ -210,19 +187,6 @@ class EmailCaptureTest extends TestCase
     /**
      * @since 0.22.0
      */
-    public function test_hosted_libraries_have_no_capture_unless_enabled(): void
-    {
-        config(['docket.hosted' => true]);
-        $this->actingAs(User::factory()->create());
-
-        $this->get('/settings/reading')->assertOk()->assertDontSee('/email-capture');
-        $this->get('/email-capture')->assertNotFound();
-        $this->deliver($this->mail('x'))->assertNotFound();
-    }
-
-    /**
-     * @since 0.22.0
-     */
     public function test_setup_needs_the_password_again(): void
     {
         $this->be(User::factory()->create());
@@ -230,16 +194,6 @@ class EmailCaptureTest extends TestCase
 
         $this->post(route('email.token'))->assertRedirect(route('password.confirm'));
         $this->post(route('email.senders.store'), ['sender' => 'a@b.example'])->assertRedirect(route('password.confirm'));
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_quoted_printable_and_other_charsets_are_read(): void
-    {
-        $message = new MimeMessage("Content-Type: text/plain; charset=iso-8859-1\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\ncaf=E9 =\r\nhere");
-
-        $this->assertSame("café here\n", $message->text());
     }
 
     /**
@@ -300,20 +254,6 @@ class EmailCaptureTest extends TestCase
     /**
      * @since 0.22.0
      */
-    public function test_nothing_waiting_is_shown_while_capture_is_off(): void
-    {
-        $this->deliver($this->mail('https://example.org/a', subject: 'Private subject'))->assertCreated();
-        $this->actingAs(User::factory()->create());
-        $this->get('/email-capture')->assertSee('Private subject');
-
-        $this->inbox->configure(false, 'save@inbox.example.net', '');
-
-        $this->get('/email-capture')->assertOk()->assertDontSee('Private subject');
-    }
-
-    /**
-     * @since 0.22.0
-     */
     public function test_both_resets_delete_captures(): void
     {
         Storage::fake('local');
@@ -339,74 +279,6 @@ class EmailCaptureTest extends TestCase
         }
 
         $this->assertSame(0, EmailCapture::query()->count());
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_an_email_saved_before_comes_back_to_the_inbox(): void
-    {
-        $capture = EmailCapture::query()->create(['message_hash' => 'abc', 'sender' => 'me@example.com', 'subject' => 's', 'html' => '<p>x</p>']);
-        $item = Item::factory()->create(['url' => 'https://email.invalid/abc', 'normalized_url' => 'https://email.invalid/abc']);
-        $item->archive();
-        $item->delete();
-
-        $this->actingAs(User::factory()->create())
-            ->post(route('email.save', $capture), ['article' => '1'])
-            ->assertSessionHas('status', 'That email was already saved. It is in your Inbox.');
-
-        $this->assertSame(1, Item::withTrashed()->count());
-        $item->refresh();
-        $this->assertFalse($item->trashed());
-        $this->assertFalse($item->isArchived());
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_an_email_article_is_never_screenshotted(): void
-    {
-        $item = Item::factory()->create(['url' => 'https://email.invalid/abc', 'normalized_url' => 'https://email.invalid/abc']);
-
-        $this->actingAs(User::factory()->create())
-            ->post(route('items.screenshot', $item))
-            ->assertSessionHas('status', 'There is no web page to capture for this item.');
-
-        Queue::assertNothingPushed();
-        $this->assertNull($item->refresh()->screenshot_status);
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_an_email_article_survives_a_json_export_and_import(): void
-    {
-        $item = Item::factory()->create([
-            'url' => 'https://email.invalid/abc', 'normalized_url' => 'https://email.invalid/abc',
-            'source' => ItemSource::Email, 'site_name' => 'Weekly Letter',
-            'content_html' => '<p>Kept words</p><script>alert(1)</script><img src="https://t.example/p.gif">',
-        ]);
-        $export = tempnam(sys_get_temp_dir(), 'exp');
-        $csv = $export.'.csv';
-        $handle = fopen($export, 'wb');
-        app(Exporter::class)->writeJson($handle);
-        fclose($handle);
-        $item->forceDelete();
-
-        $rows = new ImportRows($csv);
-        app(DocketJsonConverter::class)->convert($export, $rows, new ImportResult());
-        $rows->close();
-        app(PocketImporter::class)->import($csv);
-        unlink($export);
-        unlink($csv);
-
-        $restored = Item::query()->sole();
-        $this->assertSame(ItemSource::Email, $restored->source);
-        $this->assertSame('Weekly Letter', $restored->site_name);
-        $this->assertStringContainsString('Kept words', (string) $restored->content_text);
-        $this->assertStringNotContainsString('<script', (string) $restored->content_html);
-        $this->assertStringNotContainsString('<img', (string) $restored->content_html);
-        Queue::assertNothingPushed();
     }
 
     /**

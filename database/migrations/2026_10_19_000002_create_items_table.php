@@ -14,9 +14,9 @@ return new class() extends Migration
         Schema::create('items', function (Blueprint $table) {
             $table->id();
 
-            // The URL as given, and its normalised form (lowercased host,
+            // The URL as given, and its normalized form (lowercased host,
             // no fragment or tracking parameters, sorted query). The
-            // normalised form is the de-duplication key.
+            // normalized form is the de-duplication key.
             $table->text('url');
             $table->string('normalized_url', 2048)->unique();
             // Where the fetch actually ended up after redirects.
@@ -30,7 +30,7 @@ return new class() extends Migration
             // Local copy of the lead image on the private disk.
             $table->string('lead_image_path')->nullable();
 
-            // Sanitised article HTML (inline images rewritten to local
+            // Sanitized article HTML (inline images rewritten to local
             // copies) and its plain-text twin, which feeds the search index.
             $table->longText('content_html')->nullable();
             $table->longText('content_text')->nullable();

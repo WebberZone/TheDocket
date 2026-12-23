@@ -62,7 +62,7 @@ test('prepares the signed file before enabling a user-gesture share', async () =
     assert.match(testHarness.status.textContent, /share sheet closed/i);
 });
 
-test('keeps download fallback and does not force another action when sharing is cancelled', async () => {
+test('keeps download fallback and does not force another action when sharing is canceled', async () => {
     let rejectShare;
     const shareResult = new Promise((resolve, reject) => { rejectShare = reject; });
     const error = new Error('cancelled');
@@ -73,7 +73,7 @@ test('keeps download fallback and does not force another action when sharing is 
     rejectShare(error);
     await new Promise((resolve) => setImmediate(resolve));
 
-    assert.match(testHarness.status.textContent, /cancelled/i);
+    assert.match(testHarness.status.textContent, /canceled/i);
     assert.equal(testHarness.button.hidden, false);
 });
 

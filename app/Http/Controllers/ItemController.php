@@ -22,13 +22,13 @@ class ItemController extends Controller
     public const VIEWS = [
         'unread' => 'Inbox',
         'archive' => 'Archive',
-        'favourites' => 'Favourites',
+        'favourites' => 'Favorites',
         'search' => 'Search',
         'tag' => 'Tagged',
     ];
 
     /**
-     * Every list: unread (the home page), archive, favourites, a tag, or
+     * Every list: unread (the home page), archive, favorites, a tag, or
      * search results. ?sort= picks newest/oldest/longest; search results
      * default to relevance.
      */
@@ -92,7 +92,7 @@ class ItemController extends Controller
             'description' => match ($view) {
                 'unread' => 'Links you save appear here and stay until you archive them. Reading a link does not remove it from your Inbox.',
                 'archive' => 'Links you have finished with or moved out of your Inbox. You can move any link back to the Inbox.',
-                'favourites' => 'Links you have marked as favourites. Favourites can be in your Inbox or Archive.',
+                'favourites' => 'Links you have marked as favorites. Favorites can be in your Inbox or Archive.',
                 'search' => 'Search saved links and the text of fetched articles.',
                 default => 'Links carrying this tag. A link can have several tags.',
             },

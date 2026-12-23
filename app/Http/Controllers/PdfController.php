@@ -10,11 +10,13 @@ use App\Services\Pdf\PdfText;
 use App\Services\Pdfs;
 use App\Services\Rules;
 use App\Services\Usage;
+use App\Support\Uploads;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
@@ -26,13 +28,16 @@ class PdfController extends Controller
 {
     /**
      * An uploaded file has no web address, so it gets a reserved one made
-     * from its contents; the same file twice is the same item.
+     * from its contents; the same file twice is the same item, and attaches
+     * itself to one restored from an export without it.
      *
      * @since 0.22.0
      */
     public function store(Request $request, Usage $usage, Pdfs $pdfs, Rules $rules): RedirectResponse
     {
-        $request->validate(['pdf' => ['required', 'file', 'max:'.(int) config('docket.pdf.max_kb')]]);
+        $limit = (int) Uploads::limitKb((int) config('docket.pdf.max_kb'));
+        $tooLarge = __('That file is larger than :size.', ['size' => Uploads::format($limit)]);
+        $request->validate(['pdf' => ['required', 'file', 'max:'.$limit]], ['pdf.uploaded' => $tooLarge, 'pdf.max' => $tooLarge]);
         $file = $request->file('pdf');
         $contents = (string) $file?->get();
 
@@ -43,9 +48,19 @@ class PdfController extends Controller
         $url = 'https://'.Item::PDF_HOST.'/'.hash('sha256', $contents);
         $find = fn (): ?Item => Item::withTrashed()->where('normalized_url', $url)->first();
 
+        $attached = false;
+
         try {
-            $item = $usage->exclusively(function () use ($usage, $pdfs, $file, $url, $contents, $find): Item {
+            $item = $usage->exclusively(function () use ($usage, $pdfs, $file, $url, $contents, $find, &$attached): Item {
                 if (($existing = $find()) !== null) {
+                    if ($existing->isMissingPdf()) {
+                        if (! $this->keep($pdfs, $existing, $contents)) {
+                            throw new UsageLimitReached('The file was not attached: there is not enough storage left for this PDF.');
+                        }
+
+                        $attached = true;
+                    }
+
                     return $existing;
                 }
 
@@ -66,7 +81,7 @@ class PdfController extends Controller
                     return $find() ?? throw $e;
                 }
 
-                if (! $pdfs->store($item, $contents)) {
+                if (! $this->keep($pdfs, $item, $contents)) {
                     $item->forceDelete();
 
                     throw new UsageLimitReached('Nothing was saved: there is not enough storage left for this PDF.');
@@ -84,13 +99,35 @@ class PdfController extends Controller
             $item->restore();
             $item->unarchive();
 
-            return redirect()->route('items.show', $item)->with('status', 'You had already saved that PDF.');
+            if ($attached) {
+                app(PdfText::class)->dispatch($item);
+            }
+
+            return redirect()->route('items.show', $item)->with('status', $attached ? 'PDF attached to your saved item.' : 'You had already saved that PDF.');
         }
 
         $rules->apply($item);
         app(PdfText::class)->dispatch($item);
 
         return redirect()->route('items.show', $item)->with('status', 'PDF saved to your Inbox.');
+    }
+
+    /**
+     * Store the file, leaving no new item behind if it cannot be written.
+     */
+    private function keep(Pdfs $pdfs, Item $item, string $contents): bool
+    {
+        try {
+            return $pdfs->store($item, $contents);
+        } catch (RuntimeException $e) {
+            report($e);
+
+            if ($item->wasRecentlyCreated) {
+                $item->forceDelete();
+            }
+
+            throw ValidationException::withMessages(['pdf' => $e->getMessage()]);
+        }
     }
 
     /**

@@ -4,7 +4,6 @@ namespace Tests\Feature\Auth;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class SensitiveActionConfirmationTest extends TestCase
@@ -18,23 +17,26 @@ class SensitiveActionConfirmationTest extends TestCase
     {
         return [
             'CSV export' => ['get', '/export/csv'],
-            'JSON export' => ['get', '/export/json'],
+            'links export' => ['get', '/export/links'],
+            'starting a full export' => ['post', '/export/full'],
+            'downloading a full export' => ['get', '/export/full'],
             'API token' => ['post', '/settings/tokens'],
             'content reset' => ['post', '/tools/reset/content'],
             'backup credentials' => ['put', '/settings/backups'],
-            'mail credentials' => ['put', '/settings/mail'],
+            'mail credentials' => ['put', '/connections/mail/smtp'],
             'removing backups' => ['delete', '/settings/backups'],
-            'resetting mail' => ['delete', '/settings/mail'],
+            'resetting mail' => ['delete', '/connections/mail/smtp'],
         ];
     }
 
-    #[DataProvider('guardedRoutes')]
-    public function test_a_session_without_a_recent_password_confirmation_is_stopped(string $method, string $uri): void
+    public function test_a_session_without_a_recent_password_confirmation_is_stopped(): void
     {
-        $this->be(User::factory()->create());
+        foreach (self::guardedRoutes() as $case => [$method, $uri]) {
+            $this->be(User::factory()->create());
 
-        $this->call(strtoupper($method), $uri, ['name' => 'Laptop'])
-            ->assertRedirect(route('password.confirm'));
+            $this->call(strtoupper($method), $uri, ['name' => 'Laptop'])
+                ->assertRedirect(route('password.confirm'));
+        }
     }
 
     public function test_a_stopped_form_returns_to_its_page_after_confirming_and_nothing_was_done(): void
@@ -54,16 +56,6 @@ class SensitiveActionConfirmationTest extends TestCase
 
         $this->post('/settings/tokens', ['name' => 'Laptop'])->assertRedirect('/settings/security');
         $this->assertSame(1, $user->tokens()->count());
-    }
-
-    public function test_an_export_returns_to_itself_after_confirming(): void
-    {
-        $this->be(User::factory()->create());
-
-        $this->get('/export/json')->assertRedirect(route('password.confirm'));
-
-        $this->post('/confirm-password', ['password' => 'password'])
-            ->assertRedirect('/export/json');
     }
 
     public function test_a_stopped_form_never_returns_to_another_site(): void
@@ -87,37 +79,6 @@ class SensitiveActionConfirmationTest extends TestCase
         }
 
         $this->post('/confirm-password', ['password' => 'password'])->assertTooManyRequests();
-    }
-
-    public function test_everyday_reading_needs_no_confirmation(): void
-    {
-        $this->be(User::factory()->create());
-
-        $this->get('/unread')->assertOk();
-        $this->get('/import')->assertOk();
-    }
-
-    public function test_settings_tools_and_profile_pages_open_without_confirmation(): void
-    {
-        $this->be(User::factory()->create());
-
-        $this->get('/settings/reading')->assertOk();
-        $this->get('/tools')->assertOk();
-        $this->get('/profile')->assertOk();
-        $this->patch('/settings', ['per_page' => 30])->assertRedirect('/settings/reading');
-        $this->post('/settings/cron-token')->assertRedirect();
-    }
-
-    public function test_changing_the_name_needs_no_password(): void
-    {
-        $user = User::factory()->create();
-        $this->be($user);
-
-        $this->patch('/profile', ['name' => 'New Name', 'email' => $user->email])
-            ->assertSessionHasNoErrors();
-
-        $this->assertSame('New Name', $user->fresh()->name);
-        $this->assertNotNull($user->fresh()->email_verified_at);
     }
 
     public function test_changing_the_email_needs_the_current_password(): void

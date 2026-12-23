@@ -21,6 +21,18 @@ class ThumbnailService
         return $this->previewUrl($item->id, $filename, Storage::disk(Item::disk())->exists($this->pathFor($item, $filename)));
     }
 
+    /**
+     * The picture a list shows for a link: its screenshot or lead image, or a placeholder.
+     *
+     * @since 0.23.0
+     */
+    public function preview(Item $item): string
+    {
+        $path = $item->screenshot_path ?: $item->lead_image_path;
+
+        return $path ? $this->url($item, $path) : asset('images/preview-placeholder.svg');
+    }
+
     public function previewUrl(int $itemId, string $filename, bool $hasThumbnail): string
     {
         return $hasThumbnail

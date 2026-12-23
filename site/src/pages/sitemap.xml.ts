@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { getCollection } from 'astro:content';
+import { sortedDocs } from '../lib/docs';
 
 // Built from the pages themselves and the docs collection, so a new page or
 // doc appears here without anyone remembering to add it.
@@ -8,8 +8,7 @@ const pages = Object.keys(import.meta.glob('./**/*.astro'))
     .map((file) => file.replace(/^\./, '').replace(/(\/index)?\.astro$/, '') + '/');
 
 export const GET: APIRoute = async ({ site }) => {
-    const docs = (await getCollection('docs'))
-        .sort((a, b) => a.data.order - b.data.order)
+    const docs = (await sortedDocs())
         .map((entry) => `/docs/${entry.id}/`);
 
     const urls = [...new Set([...pages.sort(), ...docs])]

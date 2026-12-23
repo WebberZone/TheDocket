@@ -20,7 +20,7 @@ class ImportRows
         'docket_archived_at', 'docket_favourited_at', 'docket_last_read_at', 'docket_highlights', 'docket_email',
     ];
 
-    private const WRITE_FAILED = 'Docket could not prepare the upload: the server may be out of disk space.';
+    private const WRITE_FAILED = ':app could not prepare the upload: the server may be out of disk space.';
 
     /** @var resource */
     private $handle;
@@ -41,7 +41,7 @@ class ImportRows
         $handle = @fopen($path, 'wb');
 
         if ($handle === false) {
-            throw new RuntimeException(self::WRITE_FAILED);
+            throw new RuntimeException(__(self::WRITE_FAILED));
         }
 
         $this->handle = $handle;
@@ -96,7 +96,7 @@ class ImportRows
     public function close(): int
     {
         if (is_resource($this->handle) && ! fclose($this->handle)) {
-            throw new RuntimeException(self::WRITE_FAILED);
+            throw new RuntimeException(__(self::WRITE_FAILED));
         }
 
         return $this->count;
@@ -111,6 +111,10 @@ class ImportRows
     {
         if (is_int($value) || is_float($value) || (is_string($value) && is_numeric($value))) {
             $seconds = (float) $value;
+
+            if (! is_finite($seconds)) {
+                return '';
+            }
 
             // Milliseconds or microseconds.
             while ($seconds > 100_000_000_000) {
@@ -144,7 +148,7 @@ class ImportRows
     private function write(array $fields): void
     {
         if (fputcsv($this->handle, $fields, ',', '"', '') === false) {
-            throw new RuntimeException(self::WRITE_FAILED);
+            throw new RuntimeException(__(self::WRITE_FAILED));
         }
     }
 }

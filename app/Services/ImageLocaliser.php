@@ -22,7 +22,7 @@ use Throwable;
  * Images go through SafeHttpClient like any other fetch. Only raster
  * formats are kept (SVG can carry scripts and would be served from this
  * origin); anything that fails, is too big, or is past the article's
- * budget keeps its remote src. The budget (ImageDownloads) is shared by the
+ * budget loses its src, so no saved article loads from elsewhere. The budget (ImageDownloads) is shared by the
  * inline images and the lead image of one article.
  */
 class ImageLocaliser
@@ -68,12 +68,80 @@ class ImageLocaliser
         return $this->forItem($item)->localise($html);
     }
 
+    /** Where an article keeps the web address of an image it stored, for a restore. */
+    public const ORIGINAL = 'data-docket-original';
+
     /**
      * Rewrite every <img> src that $download stores to the local copy.
      *
      * @param  callable(string): ?string  $download  URL in, stored filename (or null) out
      */
     public function rewrite(Item $item, string $html, callable $download): string
+    {
+        return $this->eachImage($html, function (DOMElement $img) use ($item, $download): void {
+            $src = $img->getAttribute('src');
+            $local = preg_match('#^/items/\d+/images/'.self::FILENAME_PATTERN.'/view$#', $src) === 1;
+
+            // Only Docket says where an image came from, never the page.
+            if (! $local) {
+                $img->removeAttribute(self::ORIGINAL);
+            }
+
+            if (preg_match('#^https?://#i', $src)) {
+                $filename = $download($src);
+
+                if ($filename !== null) {
+                    $img->setAttribute('src', $this->url($item, $filename));
+
+                    if (self::isWebAddress($src)) {
+                        $img->setAttribute(self::ORIGINAL, $src);
+                    }
+                } else {
+                    $img->removeAttribute('src');
+                }
+            } elseif (! $local) {
+                $img->removeAttribute('src');
+            }
+        });
+    }
+
+    /**
+     * Give a restored article's images their pictures back, from the addresses
+     * they kept. One that cannot be stored stays as it is.
+     *
+     * @since 0.23.0
+     *
+     * @param  callable(string): ?string  $download  URL in, stored filename (or null) out
+     */
+    public function restore(Item $item, string $html, callable $download): string
+    {
+        return $this->eachImage($html, function (DOMElement $img) use ($item, $download): void {
+            $original = $img->getAttribute(self::ORIGINAL);
+
+            if ($img->getAttribute('src') === '' && self::isWebAddress($original)) {
+                $filename = $download($original);
+
+                if ($filename !== null) {
+                    $img->setAttribute('src', $this->url($item, $filename));
+                }
+            }
+        });
+    }
+
+    /**
+     * Whether it may be kept as an image's original address.
+     *
+     * @since 0.23.0
+     */
+    public static function isWebAddress(string $address): bool
+    {
+        return strlen($address) <= 2048 && preg_match('~^https?://[^\s"<>]+$~iD', $address) === 1;
+    }
+
+    /**
+     * @param  callable(DOMElement): void  $change
+     */
+    private function eachImage(string $html, callable $change): string
     {
         if (! str_contains($html, '<img')) {
             return $html;
@@ -91,19 +159,7 @@ class ImageLocaliser
         }
 
         foreach (iterator_to_array($root->getElementsByTagName('img')) as $img) {
-            $src = $img->getAttribute('src');
-
-            if (preg_match('#^https?://#i', $src)) {
-                $filename = $download($src);
-
-                if ($filename !== null) {
-                    $img->setAttribute('src', $this->url($item, $filename));
-                } else {
-                    $img->removeAttribute('src');
-                }
-            } elseif (! preg_match('#^/items/\d+/images/[a-f0-9]{40}(?:[a-f0-9]{24})?\.(?:jpg|png|gif|webp|avif)/view$#', $src)) {
-                $img->removeAttribute('src');
-            }
+            $change($img);
         }
 
         return $html5->saveHTML($root->childNodes);

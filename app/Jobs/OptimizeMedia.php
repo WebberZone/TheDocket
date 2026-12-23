@@ -2,6 +2,8 @@
 
 namespace App\Jobs;
 
+use App\Enums\Feature;
+use App\Services\Features;
 use App\Services\MediaOptimizationBatch;
 use App\Services\MediaOptimizer;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -31,6 +33,13 @@ class OptimizeMedia implements ShouldQueue
 
     public function handle(MediaOptimizationBatch $batch, MediaOptimizer $optimizer): void
     {
+        // Ends the run, so it does not show as running for ever; it can be retried.
+        if (! app(Features::class)->enabled(Feature::Media)) {
+            $batch->fail($this->run);
+
+            return;
+        }
+
         if ($batch->process($this->run, $optimizer)) {
             self::enqueue($this->run);
         }

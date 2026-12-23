@@ -69,6 +69,9 @@ export function nextIndex(current, step, count) {
     return current < 0 ? 0 : Math.min(count - 1, Math.max(0, current + step));
 }
 
+/** The tag picker hides the input it replaces, so it is asked to take focus. */
+const focusTags = (field) => (field?.tomselect ?? field)?.focus();
+
 export default function shortcuts(root) {
     const rows = () => [...root.querySelectorAll('[data-shortcut-row]')];
     let cursor = -1;
@@ -127,7 +130,7 @@ export default function shortcuts(root) {
                 if (select) {
                     select.value = 'tag';
                     select.dispatchEvent(new Event('change', { bubbles: true }));
-                    window.setTimeout(() => root.getElementById('bulk-tags')?.focus(), 0);
+                    window.setTimeout(() => focusTags(root.getElementById('bulk-tags')), 0);
                 }
             }, 0);
 
@@ -137,7 +140,7 @@ export default function shortcuts(root) {
         const field = root.querySelector('[data-shortcut-tags]');
         if (field) {
             field.closest('details')?.setAttribute('open', '');
-            field.focus();
+            focusTags(field);
         }
     };
 

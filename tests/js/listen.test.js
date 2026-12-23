@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chunk, localVoices, pickVoice, readPieces, Speaker } from '../../resources/js/listen.js';
+import { chunk, offeredVoices, pickVoice, readPieces, Speaker } from '../../resources/js/listen.js';
 
 const voice = (name, lang, extra = {}) => ({ name, lang, voiceURI: name, localService: true, default: false, ...extra });
 
@@ -27,13 +27,19 @@ test('text is split at sentences and long runs between words', () => {
     assert.deepEqual(chunk('   '), []);
 });
 
-test('only on-device voices are offered, the article language first', () => {
-    const voices = [voice('French', 'fr-FR'), voice('Remote', 'en-GB', { localService: false }), voice('English', 'en-GB')];
+test('device voices come first and only they are chosen unasked', () => {
+    const voices = [voice('French', 'fr-FR'), voice('Remote', 'en-GB', { localService: false, default: true }), voice('English', 'en-GB')];
+    const names = (list) => list.map((v) => v.name);
 
-    assert.deepEqual(localVoices(voices, 'en').map((v) => v.name), ['English', 'French']);
-    assert.equal(pickVoice(localVoices(voices, 'en'), 'en', 'French').name, 'English');
-    assert.equal(pickVoice(localVoices(voices, 'de'), 'de', 'French').name, 'French');
-    assert.equal(pickVoice([], 'en', ''), null);
+    assert.deepEqual(names(offeredVoices(voices, 'en')), ['English', 'French']);
+    const all = offeredVoices(voices, 'en', true);
+    assert.deepEqual(names(all), ['English', 'French', 'Remote']);
+    assert.equal(pickVoice(all, 'en', '').name, 'English');
+    assert.equal(pickVoice(all, 'en', 'Remote').name, 'Remote');
+    // Where online voices are not offered, a saved one falls back.
+    assert.equal(pickVoice(offeredVoices(voices, 'en'), 'en', 'Remote').name, 'English');
+    assert.equal(pickVoice(offeredVoices(voices, 'de'), 'de', 'French').name, 'French');
+    assert.equal(pickVoice([voices[1]], 'en', ''), null);
 });
 
 test('pieces are spoken in order and the place returns to the start', () => {
@@ -47,7 +53,7 @@ test('pieces are spoken in order and the place returns to the start', () => {
     assert.equal(stopped(), 1);
 });
 
-test('pausing keeps the place and a cancelled piece does not advance it', () => {
+test('pausing keeps the place and a canceled piece does not advance it', () => {
     const { speaker, spoken } = fakeSpeaker(['a', 'b', 'c']);
     speaker.play();
     spoken[0].onend();

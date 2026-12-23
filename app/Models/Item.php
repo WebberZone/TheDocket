@@ -64,6 +64,7 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $link_broken_at
  * @property string|null $link_error
  * @property Carbon|null $remind_on
+ * @property Carbon|null $reminder_emailed_at
  * @property string|null $ai_summary
  * @property string|null $ai_summary_hash
  * @property list<string>|null $ai_tags
@@ -129,7 +130,7 @@ class Item extends Model
         'archived_at', 'is_favourite', 'favourited_at', 'read_progress',
         'last_read_at', 'source', 'fetch_status', 'fetch_error',
         'fetch_attempts', 'fetched_at', 'added_at', 'created_at', 'updated_at', 'deleted_at',
-        'link_failures', 'link_broken_at', 'link_error', 'remind_on', 'notion_page_id',
+        'link_failures', 'link_broken_at', 'link_error', 'remind_on', 'reminder_emailed_at', 'notion_page_id',
     ];
 
     protected $fillable = [
@@ -184,6 +185,7 @@ class Item extends Model
             'link_checked_at' => 'datetime',
             'link_broken_at' => 'datetime',
             'remind_on' => 'date',
+            'reminder_emailed_at' => 'datetime',
             'ai_tags' => 'array',
             'status' => ItemStatus::class,
             'source' => ItemSource::class,
@@ -208,6 +210,13 @@ class Item extends Model
     {
         static::creating(function (Item $item): void {
             $item->added_at ??= now();
+        });
+
+        // A reminder moved or removed has not been emailed.
+        static::saving(function (Item $item): void {
+            if ($item->isDirty('remind_on') && ! $item->isDirty('reminder_emailed_at')) {
+                $item->reminder_emailed_at = null;
+            }
         });
 
         // Stored images go when the item is removed for good, not when it is
@@ -346,6 +355,17 @@ class Item extends Model
         return $this->isEmailArticle() || parse_url((string) $this->url, PHP_URL_HOST) === self::PDF_HOST;
     }
 
+    /**
+     * An uploaded PDF restored from an export, which carries no files. Needs
+     * the whole model: list queries leave pdf_bytes out.
+     *
+     * @since 0.23.0
+     */
+    public function isMissingPdf(): bool
+    {
+        return $this->hasNoPage() && ! $this->isEmailArticle() && (int) $this->pdf_bytes === 0;
+    }
+
     public function isArchived(): bool
     {
         return $this->status === ItemStatus::Archived;
@@ -452,21 +472,29 @@ class Item extends Model
     }
 
     /**
-     * Reminders that are due and links found broken, shown beside the menu
-     * entry on every page. Each half is looked up by its own index: with one
-     * OR, SQLite scans the table. The + stops it preferring deleted_at.
+     * Links whose reminder day has come, the Trash excepted. The + stops
+     * SQLite preferring the deleted_at index over the one on the date.
      *
-     * @since 0.22.0
+     * @since 0.23.0
      *
      * @return Builder<Item>
      */
-    public static function needingFollowUp(): Builder
+    public static function dueReminders(): Builder
     {
-        // Written out: the query builder wraps each half of a union in "select *".
-        return static::withTrashed()->whereRaw(
-            'items.id in (select id from items where remind_on < ? union select id from items where link_broken_at is not null) and +items.deleted_at is null',
-            [today()->addDay()->toDateTimeString()]
-        );
+        return static::withTrashed()->whereRaw('items.remind_on < ? and +items.deleted_at is null', [today()->addDay()->toDateTimeString()]);
+    }
+
+    /**
+     * Links found broken, the Trash excepted.
+     *
+     * @since 0.23.0
+     *
+     * @return Builder<Item>
+     */
+    public static function brokenLinks(): Builder
+    {
+        // A range, not "is not null", so SQLite uses the index.
+        return static::withTrashed()->whereRaw('items.link_broken_at > ? and +items.deleted_at is null', ['']);
     }
 
     /**

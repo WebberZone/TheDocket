@@ -2,16 +2,21 @@
     $quickAddLists = \App\Models\ReadingList::query()->orderBy('name')->get();
     $quickAddCurrentList = request()->route('list');
     $quickAddSelectedList = old('list_id', $quickAddCurrentList instanceof \App\Models\ReadingList ? $quickAddCurrentList->id : '');
+    $quickAddCurrentTag = request()->route('tag');
 @endphp
 <div class="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-50">
-    <dialog id="quick-add-dialog" class="docket-dialog" aria-labelledby="quick-add-title" @if ($errors->has('url')) data-open-on-load @endif>
+    <dialog id="quick-add-dialog" class="docket-dialog" aria-labelledby="quick-add-title" @if (old('quick_add') && $errors->hasAny(['url', 'tags'])) data-open-on-load @endif>
         <form method="post" action="{{ route('items.store') }}" class="space-y-3">
             @csrf
+            <input type="hidden" name="quick_add" value="1">
             <input type="hidden" name="return_to" value="{{ request()->getRequestUri() }}">
             <h2 id="quick-add-title" class="text-lg font-semibold text-slate-900">{{ __('Save a link') }}</h2>
             <label for="quick-add-url" class="sr-only">{{ __('Link URL') }}</label>
             <input id="quick-add-url" name="url" type="text" inputmode="url" required value="{{ old('url') }}" placeholder="{{ __('Paste a link') }}" autofocus class="block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
             <x-input-error :messages="$errors->get('url')" />
+            <label for="quick-add-tags" class="sr-only">{{ __('Tags') }}</label>
+            <input id="quick-add-tags" name="tags" type="text" data-tag-input="{{ route('tags.suggest', [], false) }}" value="{{ old('tags', $quickAddCurrentTag instanceof \App\Models\Tag ? $quickAddCurrentTag->name : '') }}" placeholder="{{ __('Tags (comma-separated)') }}" class="block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+            <x-input-error :messages="$errors->get('tags')" />
             @if ($quickAddLists->isNotEmpty())
                 <label for="quick-add-list" class="sr-only">{{ __('Add to list') }}</label>
                 <select id="quick-add-list" name="list_id" class="block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
@@ -28,8 +33,6 @@
         </form>
     </dialog>
     <button type="button" data-dialog-open="quick-add-dialog" aria-label="{{ __('Add a link') }}" aria-haspopup="dialog" aria-controls="quick-add-dialog" class="flex h-14 w-14 items-center justify-center rounded-full bg-teal-700 text-white shadow-lg transition hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2">
-        <svg class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14" />
-        </svg>
+        <x-icon name="plus" class="h-7 w-7 stroke-2" />
     </button>
 </div>

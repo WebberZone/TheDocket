@@ -3,112 +3,62 @@
 namespace App\Services\Sync;
 
 use App\Models\Setting;
-use App\Services\EncryptedSetting;
-use Illuminate\Support\Facades\DB;
+use App\Support\DisplayDate;
 
 /**
- * Where highlights are sent. Everything is off until the owner turns it on.
+ * Which highlight destinations are connected, and how each last run went.
  *
  * @since 0.22.0
  */
 class SyncSettings
 {
-    public const SERVICES = ['readwise' => 'Readwise', 'notion' => 'Notion'];
-
     private const KEY = 'sync';
 
     private const STATUS = 'sync.status';
 
-    public function __construct(private readonly EncryptedSetting $secrets) {}
-
     /**
-     * @since 0.22.0
+     * Whether the owner has connected this destination.
+     *
+     * @since 0.23.0
      */
-    public function wanted(string $service): bool
+    public function on(string $service): bool
     {
         return (bool) ($this->read(self::KEY)[$service] ?? false);
     }
 
     /**
-     * Turned on and given what it needs.
-     *
-     * @since 0.22.0
+     * @since 0.23.0
      */
-    public function enabled(string $service): bool
+    public function turn(string $service, bool $on): void
     {
-        return $this->wanted($service) && $this->token($service) !== null && ($service !== 'notion' || $this->notionParent() !== null);
+        $this->put(self::KEY, [$service => $on] + $this->read(self::KEY));
     }
 
     /**
-     * @since 0.22.0
-     */
-    public function notionParent(): ?string
-    {
-        return ($this->read(self::KEY)['notion_parent'] ?? '') ?: null;
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function token(string $service): ?string
-    {
-        return $this->secrets->get(self::KEY.'.'.$service.'_token');
-    }
-
-    /**
-     * Blank tokens leave the stored ones. A different Readwise account or
-     * Notion parent page has none of the highlights, so they are sent again.
+     * Remember an account or page, past disconnecting, and say whether it is
+     * a different one.
      *
-     * @since 0.22.0
-     *
-     * @param  array{readwise: bool, notion: bool, notion_parent: ?string}  $choices
-     * @param  array<string, ?string>  $tokens
+     * @since 0.23.0
      */
-    public function save(array $choices, #[\SensitiveParameter] array $tokens): void
+    public function changed(string $name, string $value): bool
     {
-        $old = $this->read(self::KEY);
-        // Remembered past removal, to tell a new account from the same one.
-        $account = $old['readwise_account'] ?? null;
-        $parent = $old['last_notion_parent'] ?? null;
+        $state = $this->read(self::KEY);
 
-        if (filled($tokens['readwise'] ?? null)) {
-            $new = hash_hmac('sha256', (string) $tokens['readwise'], (string) config('app.key'));
-
-            if ($new !== $account) {
-                DB::table('highlights')->update(['readwise_hash' => null]);
-                $account = $new;
-            }
+        if (($state[$name] ?? null) === $value) {
+            return false;
         }
 
-        if ($choices['notion_parent'] !== null && $choices['notion_parent'] !== $parent) {
-            DB::table('highlights')->update(['notion_block_id' => null, 'notion_hash' => null]);
-            DB::table('items')->update(['notion_page_id' => null]);
-            $parent = $choices['notion_parent'];
-        }
+        $this->put(self::KEY, [$name => $value] + $state);
 
-        Setting::query()->updateOrCreate(['key' => self::KEY], ['value' => $choices + ['readwise_account' => $account, 'last_notion_parent' => $parent]]);
-
-        foreach (array_filter($tokens, 'filled') as $service => $token) {
-            $this->secrets->set(self::KEY.'.'.$service.'_token', $token);
-        }
-    }
-
-    /**
-     * Delete a stored token, which turns that service off.
-     *
-     * @since 0.22.0
-     */
-    public function forget(string $service): void
-    {
-        $this->secrets->set(self::KEY.'.'.$service.'_token', null);
+        return true;
     }
 
     /**
      * @since 0.22.0
      */
-    public function record(string $service, string $message): void
+    public function record(string $service, string $message, bool $failed = false): void
     {
-        Setting::query()->updateOrCreate(['key' => self::STATUS], ['value' => [$service => now()->format('j F Y H:i').': '.$message] + $this->read(self::STATUS)]);
+        $this->put(self::STATUS, [$service => ['message' => DisplayDate::time(now()).': '.$message, 'failed' => $failed]] + $this->read(self::STATUS));
     }
 
     /**
@@ -116,7 +66,23 @@ class SyncSettings
      */
     public function lastResult(string $service): ?string
     {
-        return $this->read(self::STATUS)[$service] ?? null;
+        return $this->read(self::STATUS)[$service]['message'] ?? null;
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function failed(string $service): bool
+    {
+        return (bool) ($this->read(self::STATUS)[$service]['failed'] ?? false);
+    }
+
+    /**
+     * @param  array<string, mixed>  $value
+     */
+    private function put(string $key, array $value): void
+    {
+        Setting::query()->updateOrCreate(['key' => $key], ['value' => $value]);
     }
 
     /**

@@ -1,8 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h1 class="font-semibold text-xl text-slate-800 leading-tight">
-            {{ __('Profile') }}
-        </h1>
+        <x-page-header :area="\App\Enums\Area::Profile" :title="__('Profile')" />
     </x-slot>
 
     <div class="py-12">

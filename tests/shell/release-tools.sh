@@ -63,6 +63,9 @@ mkdir -p "$root/vendor/aws/aws-sdk-php/src/data/s3/2006-03-01"
 mkdir -p "$root/vendor/aws/aws-sdk-php/src/S3"
 touch "$root/vendor/aws/aws-sdk-php/src/data/s3/2006-03-01/api-2.json.php" \
     "$root/vendor/aws/aws-sdk-php/src/S3/S3Client.php"
+mkdir -p "$root/vendor/aws/aws-sdk-php/src/data/sesv2/2019-09-27" "$root/vendor/aws/aws-sdk-php/src/SesV2"
+touch "$root/vendor/aws/aws-sdk-php/src/data/sesv2/2019-09-27/api-2.json.php" \
+    "$root/vendor/aws/aws-sdk-php/src/SesV2/SesV2Client.php"
 rebuild_release_zip
 (cd "$work" && tools/verify-release.sh 1.2.3 release.zip)
 unzip -p "$work/release.zip" "docket-1.2.3/resources/downloads/Share to Docket.shortcut" \

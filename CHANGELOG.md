@@ -10,14 +10,79 @@ notes: the release workflow extracts a version's section from it
 ### Added
 
 - Add filters and actions (`App\Services\Hooks`) so an add-on package can add menu items, notices above the page, sections on the Profile page and a footer on shared lists. Nothing changes without one.
+- Add the `docket.brand.*` filters, so an add-on can replace Docket's name, logo, icons, colors and help links with its own.
+- Add **Settings → Features**: turn off the parts of Docket you do not use. Nothing is deleted.
+- Add icons and colors to the main menu entries, page headings and Dashboard, and a due-reminders card on the Dashboard.
+- Add a **Remind me** bell to every link and to the reader, with Tomorrow, This weekend, Next week and Pick a date.
+- Add a grid view to Inbox, Archive, Favorites, tags, lists, saved views and search. Each browser remembers its choice.
+- Add a **Views** menu beside search, with **Save this view**. A view can now hold Favorites or a list.
+- Add a **Guide** link to the heading of each screen and Settings tab.
+- Add connection cards for outside services, each showing whether it is connected. A key or token is checked with the service before it is stored.
+- Add limits for feeds: new articles a day, articles saved from feeds that are kept, and feeds followed (**Admin settings → Fetching & images**). The **Feeds** page shows how much of each is used.
+- Choose how many existing entries to save when you follow a feed (none unless you say).
+- Add a **Full library** export: a zip with your links and settings, article text, highlights and AI summaries. It holds no files.
+- Add **Download PDFs** to the Media library: one zip of every PDF kept.
+- Restore either export on **Import & export** or with `php artisan docket:import`. A restore only adds; nothing is overwritten. Article pictures are downloaded again from where they came from; for articles saved earlier, use **Refresh article**. PDFs saved from links are downloaded again too, and a link whose PDF cannot be brought back says why. An uploaded PDF comes back with its text and says its file is missing; upload the same file again to attach it. A hosted Docket names what it does not offer and leaves it out. An entry too large to read is left out and counted, and an export too big to restore says so.
+- Add `php artisan docket:export`.
+- Add one daily email for due reminders (**Email me when reminders are due**, off by default) and the digest links, at an hour you choose.
+- Add tag suggestions to every tag field, and a **Tags** field to the **+** save dialog.
+- Add **Choose your features** to the browser installer, and **Turn all on** and **Turn all off** to **Settings → Features**.
+- Import Linkwarden and Karakeep JSON and Readwise Reader CSV exports, with steps for each app on **Import & export**.
+- Add **Set up Send to Kindle** where the send button would be until an address is saved.
+- Offer the browser’s online voices under **Listen**, marked and with a note of what is sent. Device voices stay the default. Add help for getting more voices.
+- Add a limit of 100 rules.
+- Add named permissions and the `docket.permissions` filter for add-ons.
+- Add **Admin settings**: Fetching & images, Email, Backups and Server move there, and a new **Admin** menu group holds it with Tools and System status.
+- Add Zoho Mail and Zoho CPaaS (formerly ZeptoMail) to the SMTP services, each with what to sign in with.
 
 ### Changed
 
+- Rewrite the documentation: a guide for every screen and Settings tab, grouped by task, with set-up steps for each connection and a comparison with other apps.
+- Group the menu into **Library**, **Add to Docket** and **Manage**, each with an icon. The pages inside an open group sit on a line under it, and rows have more space. Saved views leave the menu for the **Views** menu on each list.
+- Group **Settings** into General, Saving, Connections and Account. Rules, email capture setup and the Kindle address move there.
+- Show only waiting messages on the **Email capture** page.
+- Put Docket updates first on the **Tools** page.
+- Use switches, not checkboxes, for the digest email and keyboard shortcuts.
+- Rename highlight sync to **Send highlights to other apps**, with a card each for Readwise, Notion and Obsidian, marked Beta.
+- The `docket.highlight.destinations` filter lets an add-on add or remove a highlight destination.
+- Redo the **AI** screen: a card for each service, a model list loaded from the chosen one, a **Test** button and a short **What gets sent?** note. An AI service that is not connected is never swapped for another.
+- Add **ChatGPT account** (beta): sign in with ChatGPT and use the plan you already pay for, on a Docket you host yourself.
+- The `docket.ai.providers` filter lets an add-on add or remove an AI service.
+- Redo **Admin settings → Email** as a card for each way of sending: SMTP with presets, server mail, Amazon SES, Brevo, Cloudflare, Mailgun, Postmark and Resend. A test email can go to any address, and the last successful one is shown.
+- The `docket.mail.providers` filter lets an add-on add or remove a way of sending email.
+- Split **Follow-ups** into **Reminders** and **Broken links**.
+- Switch link checks, page copies, screenshots, AI and email capture on and off under **Settings → Features** instead of on their own pages. While link checks or page copies are off, **Check again** and **Keep a copy** are hidden too.
+- The `docket.navigation` filter now receives grouped items, and `icon` is the name of a bundled icon.
+- Show a grid card's actions as one row of icons, and move the reader's less used actions into a **More** menu.
+- Set out email capture as four numbered steps.
+- Ask for your password before a connection key is typed, not after, and no longer for **Settings → Features**.
+- On a phone, save links with the round **+** button instead of the form above the list.
+- Use American English throughout and write dates as December 23, 2026. The Favorites list is now at `/favorites`.
+- Make **Sign out everywhere**, **Empty Trash** and other destructive buttons match the other buttons.
+- Ask for your password before the Kindle address or backup settings are typed, not after.
+- Redo **Import & export**: your own Docket first, then a picker for other apps and the other formats.
+- Replace the JSON export with **Links only**, a zip of your links and settings without article text. It also carries reminders, rules, saved views, feeds, empty lists and tags, and preferences. Neither export holds pictures, screenshots, page copies or PDFs (off-site backups do), and passwords, keys, tokens, backup and mail settings and share links are never exported.
+- Offer feeds on self-hosted Docket only. A hosted Docket offers only the features its operator lists.
+- Start the daily digest switched off.
+- Tidy the Dashboard into two even columns.
+- Group **Admin settings → Email** into SMTP and API key.
+- Convert saved images to WebP by default; a hosted Docket always does.
+- Show the largest file the server really accepts on **Import & export**, and say so when a file is too big.
+- Sort **Settings → Features** by name, and describe page copies and screenshot previews so they are not confused.
+- On a hosted Docket, hide **System status**, **Tools** and **Fetching & images** unless an add-on grants them.
 - Show the site's own name (`APP_NAME`) on the sign-in page and in the menus.
 - Index the stored size of page copies and PDFs, so adding up a large library's storage no longer reads every article.
 
 ### Fixed
 
+- Show the arrows on dropdowns and the marks in ticked boxes, which the content security policy had blocked.
+- Color ticked boxes teal, not the browser's blue.
+- Install and update when saved image folders already exist but the database is new or older than 0.22.0.
+- Keep a chosen file on **Import & export** while an import is running: the page now updates its progress instead of reloading.
+- Ask you to try again, instead of showing an error page, when a feed is added while Docket is busy saving from your feeds.
+- Show feed usage bars as empty when nothing is used, and ask to submit a form again only once on the password page.
+- The spreadsheet CSV shows accents correctly in Excel and has readable dates.
+- The feed address box is no longer squeezed on a phone.
 - Log out straight away in Chrome, which could take 20 seconds to clear its whole cache. Offline copies are still cleared.
 
 ## [0.22.1] - 2026-12-22

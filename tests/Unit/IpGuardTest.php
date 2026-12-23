@@ -3,7 +3,6 @@
 namespace Tests\Unit;
 
 use App\Services\Fetching\IpGuard;
-use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class IpGuardTest extends TestCase
@@ -45,9 +44,10 @@ class IpGuardTest extends TestCase
         ];
     }
 
-    #[DataProvider('addresses')]
-    public function test_only_public_unicast_addresses_pass(string $address, bool $public): void
+    public function test_only_public_unicast_addresses_pass(): void
     {
-        $this->assertSame($public, IpGuard::isPublic($address));
+        foreach (self::addresses() as $case => [$address, $public]) {
+            $this->assertSame($public, IpGuard::isPublic($address));
+        }
     }
 }

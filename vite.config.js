@@ -12,6 +12,8 @@ export default defineConfig(({ mode }) => {
     } catch {}
 
     return {
+        // Small files would become data: URLs, which the CSP blocks.
+        build: { assetsInlineLimit: 0 },
         plugins: [
             laravel({
                 input: ['resources/css/app.css', 'resources/js/app.js'],

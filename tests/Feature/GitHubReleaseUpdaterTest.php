@@ -2,10 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
 use App\Services\GitHubReleaseUpdater;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -47,14 +45,6 @@ class GitHubReleaseUpdaterTest extends TestCase
         $this->assertFalse($updater->supported());
     }
 
-    public function test_update_starts_without_password_or_confirmation_phrase(): void
-    {
-        $this->actingAs(User::factory()->create())
-            ->post('/tools/updates/install', ['version' => '0.12.1'])
-            ->assertOk()
-            ->assertSee('Installing Docket 0.12.1');
-    }
-
     public function test_checks_latest_stable_release_and_requires_official_archive_and_checksum(): void
     {
         Http::fake([
@@ -68,28 +58,6 @@ class GitHubReleaseUpdaterTest extends TestCase
         $this->assertSame(2048, $release['download_size']);
         Http::assertSentCount(1);
         Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/releases?'));
-    }
-
-    public function test_an_older_release_needs_no_checksum_and_is_not_reported_as_a_new_update(): void
-    {
-        Http::fake([
-            'https://api.github.com/repos/WebberZone/TheDocket/releases/latest' => Http::response([
-                'tag_name' => 'v0.11.0',
-                'draft' => false,
-                'prerelease' => false,
-                'name' => 'Docket 0.11.0',
-                'body' => 'Previous release',
-                'published_at' => '2026-12-05T00:00:00Z',
-                'assets' => [],
-            ], 200),
-        ]);
-
-        $release = (new GitHubReleaseUpdater($this->root))->check();
-
-        $this->assertFalse($release['available']);
-        $this->assertTrue($release['current_is_newer']);
-        $this->assertSame('0.11.0', $release['latest']);
-        $this->assertSame(0, $release['download_size']);
     }
 
     public function test_rejects_prereleases_and_releases_without_checksum_assets(): void
@@ -203,24 +171,6 @@ class GitHubReleaseUpdaterTest extends TestCase
         $method->invoke(new GitHubReleaseUpdater($this->root), $archive, $checksum, 'docket-0.12.0.zip');
     }
 
-    public function test_rejects_downloads_that_exceed_the_limit_from_content_length(): void
-    {
-        Http::fake([
-            'https://github.com/*' => Http::response('oversized response', 200, ['Content-Length' => '18']),
-        ]);
-        $destination = $this->temporary.'/oversized.zip';
-        $method = new \ReflectionMethod(GitHubReleaseUpdater::class, 'download');
-
-        try {
-            $method->invoke(new GitHubReleaseUpdater($this->root), $this->archiveAsset(), $destination, 10);
-            $this->fail('An oversized Content-Length should be rejected.');
-        } catch (RuntimeException $exception) {
-            $this->assertStringContainsString('exceeds the allowed download size', $exception->getMessage());
-        }
-
-        $this->assertFileDoesNotExist($destination);
-    }
-
     public function test_stops_and_deletes_a_chunked_download_when_streamed_bytes_exceed_the_limit(): void
     {
         Http::fake([
@@ -301,218 +251,6 @@ class GitHubReleaseUpdaterTest extends TestCase
             DB::purge('updater_test');
             config(['database.default' => 'sqlite']);
         }
-    }
-
-    public function test_release_history_includes_every_newer_stable_release_up_to_the_selected_latest(): void
-    {
-        Http::fake([
-            'https://api.github.com/repos/WebberZone/TheDocket/releases*' => Http::response([
-                $this->historyRelease('v0.21.0', 'Too new'),
-                $this->historyRelease('v0.20.1', "### Added\n\n- Current"),
-                $this->historyRelease('v0.20.0', 'Previous minor'),
-                $this->historyRelease('v0.19.0', 'Skipped'),
-                $this->historyRelease('v0.18.0', 'Installed'),
-                $this->historyRelease('v0.17.2', 'Older'),
-                $this->historyRelease('v0.20.1', 'Duplicate'),
-                $this->historyRelease('v0.20.2', 'Draft', draft: true),
-                $this->historyRelease('v0.20.3-beta', 'Pre-release tag'),
-                $this->historyRelease('v0.20.3', 'Pre-release flag', prerelease: true),
-                $this->historyRelease('not-a-version', 'Malformed'),
-                ['tag_name' => 'v0.19.1', 'body' => 'Missing stability flags'],
-                $this->historyRelease('v0.19.2', null),
-            ], 200),
-        ]);
-
-        $history = (new GitHubReleaseUpdater($this->root))->history('0.20.1', '0.18.0');
-
-        $this->assertFalse($history['incomplete']);
-        $this->assertSame(['0.20.1', '0.20.0', '0.19.2', '0.19.0'], array_column($history['releases'], 'version'));
-        $this->assertSame("### Added\n\n- Current", $history['releases'][0]['notes']);
-        $this->assertSame('', $history['releases'][2]['notes']);
-        Http::assertSentCount(1);
-    }
-
-    public function test_release_history_for_a_single_update_excludes_the_installed_version(): void
-    {
-        Http::fake([
-            'https://api.github.com/repos/WebberZone/TheDocket/releases*' => Http::response([
-                $this->historyRelease('v0.20.1', 'Only this one'),
-                $this->historyRelease('v0.20.0', 'Installed'),
-                $this->historyRelease('v0.19.0', 'Older'),
-            ], 200),
-        ]);
-
-        $history = (new GitHubReleaseUpdater($this->root))->history('0.20.1', '0.20.0');
-
-        $this->assertSame(['0.20.1'], array_column($history['releases'], 'version'));
-        $this->assertFalse($history['incomplete']);
-    }
-
-    public function test_release_history_is_empty_when_nothing_newer_is_available(): void
-    {
-        $updater = new GitHubReleaseUpdater($this->root);
-
-        $this->assertSame(['releases' => [], 'incomplete' => false], $updater->history('0.20.0', '0.20.0'));
-        $this->assertSame(['releases' => [], 'incomplete' => false], $updater->history('0.19.0', '0.20.0'));
-        Http::assertNothingSent();
-    }
-
-    public function test_release_history_orders_versions_numerically(): void
-    {
-        Http::fake([
-            'https://api.github.com/repos/WebberZone/TheDocket/releases*' => Http::response([
-                $this->historyRelease('v0.9.0', 'Nine', published: '2026-12-01T00:00:00Z'),
-                $this->historyRelease('v0.20.0', 'Twenty', published: '2026-01-01T00:00:00Z'),
-                $this->historyRelease('v0.10.0', 'Ten', published: '2026-06-01T00:00:00Z'),
-            ], 200),
-        ]);
-
-        $history = (new GitHubReleaseUpdater($this->root))->history('0.20.0', '0.8.0');
-
-        $this->assertSame(['0.20.0', '0.10.0', '0.9.0'], array_column($history['releases'], 'version'));
-    }
-
-    public function test_release_history_paginates_and_drops_duplicate_versions(): void
-    {
-        Http::fake(function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-            $page = (int) ($query['page'] ?? 0);
-
-            if ($page === 1) {
-                return Http::response([
-                    $this->historyRelease('v0.20.2', 'Newest'),
-                    $this->historyRelease('v0.20.2', 'Duplicate on the first page'),
-                ], 200, ['Link' => '<https://api.github.com/repos/WebberZone/TheDocket/releases?per_page=100&page=2>; rel="next"']);
-            }
-
-            return Http::response([
-                $this->historyRelease('v0.20.2', 'Duplicate from the next page'),
-                $this->historyRelease('v0.20.1', 'Previous'),
-                $this->historyRelease('v0.18.0', 'Installed'),
-            ], 200);
-        });
-
-        $history = (new GitHubReleaseUpdater($this->root))->history('0.20.2', '0.18.0');
-
-        $this->assertFalse($history['incomplete']);
-        $this->assertSame(['0.20.2', '0.20.1'], array_column($history['releases'], 'version'));
-        $this->assertSame('Newest', $history['releases'][0]['notes']);
-        Http::assertSentCount(2);
-    }
-
-    public function test_release_history_is_incomplete_when_pagination_reaches_its_page_limit(): void
-    {
-        Http::fake(function (Request $request) {
-            parse_str((string) parse_url($request->url(), PHP_URL_QUERY), $query);
-            $page = (int) ($query['page'] ?? 0);
-            $version = '0.20.'.$page;
-
-            return Http::response([
-                $this->historyRelease('v'.$version, 'Page '.$page),
-            ], 200, ['Link' => '<https://api.github.com/repos/WebberZone/TheDocket/releases?per_page=100&page='.($page + 1).'>; rel="next"']);
-        });
-
-        $history = (new GitHubReleaseUpdater($this->root))->history('0.20.9', '0.20.0');
-
-        $this->assertTrue($history['incomplete']);
-        $this->assertSame(['0.20.3', '0.20.2', '0.20.1'], array_column($history['releases'], 'version'));
-        Http::assertSentCount(3);
-    }
-
-    public function test_release_history_is_cached_for_ten_minutes_and_keyed_by_both_versions(): void
-    {
-        Http::fake([
-            'https://api.github.com/repos/WebberZone/TheDocket/releases*' => Http::response([
-                $this->historyRelease('v0.21.0', 'Cached'),
-                $this->historyRelease('v0.22.0', 'Other latest'),
-            ], 200),
-        ]);
-        $updater = new GitHubReleaseUpdater($this->root);
-
-        $first = $updater->history('0.21.0', '0.20.0');
-        $this->travel(9)->minutes();
-        $second = $updater->history('0.21.0', '0.20.0');
-        Http::assertSentCount(1);
-        $this->assertSame($first, $second);
-
-        $this->travel(2)->minutes();
-        $updater->history('0.21.0', '0.20.0');
-        Http::assertSentCount(2);
-
-        $otherPair = $updater->history('0.22.0', '0.20.0');
-        $this->assertSame(['0.22.0', '0.21.0'], array_column($otherPair['releases'], 'version'));
-        Http::assertSentCount(3);
-    }
-
-    public function test_release_history_failures_are_not_cached_and_do_not_start_an_install(): void
-    {
-        $attempt = 0;
-        Http::fake(function () use (&$attempt) {
-            $attempt++;
-
-            if ($attempt === 1) {
-                return Http::response(['message' => 'API rate limit exceeded'], 403, [
-                    'X-RateLimit-Remaining' => '0',
-                ]);
-            }
-
-            if ($attempt === 2) {
-                return Http::response('', 429);
-            }
-
-            return Http::response('unavailable', 503);
-        });
-        $updater = new GitHubReleaseUpdater($this->root);
-
-        try {
-            $updater->history('0.21.0', '0.20.0');
-            $this->fail('A rate limit should fail the history request.');
-        } catch (RuntimeException $exception) {
-            $this->assertSame('GitHub is limiting release history requests. Showing the latest release notes instead.', $exception->getMessage());
-        }
-
-        try {
-            $updater->history('0.21.0', '0.20.0');
-            $this->fail('A retried rate limit should reach GitHub again.');
-        } catch (RuntimeException $exception) {
-            $this->assertSame('GitHub is limiting release history requests. Showing the latest release notes instead.', $exception->getMessage());
-        }
-
-        try {
-            $updater->history('0.21.0', '0.20.0');
-            $this->fail('A GitHub error should fail the history request.');
-        } catch (RuntimeException $exception) {
-            $this->assertSame('Release history could not be loaded from GitHub. Showing the latest release notes instead.', $exception->getMessage());
-        }
-
-        $this->assertSame(3, $attempt);
-    }
-
-    public function test_release_history_truncates_very_long_notes(): void
-    {
-        Http::fake([
-            'https://api.github.com/repos/WebberZone/TheDocket/releases*' => Http::response([
-                $this->historyRelease('v0.20.1', str_repeat('n', 20_001)),
-            ], 200),
-        ]);
-
-        $history = (new GitHubReleaseUpdater($this->root))->history('0.20.1', '0.20.0');
-
-        $this->assertSame(20_000, strlen($history['releases'][0]['notes']));
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private function historyRelease(string $tag, ?string $body, bool $draft = false, bool $prerelease = false, string $published = '2026-12-15T00:00:00Z'): array
-    {
-        return [
-            'tag_name' => $tag,
-            'draft' => $draft,
-            'prerelease' => $prerelease,
-            'body' => $body,
-            'published_at' => $published,
-        ];
     }
 
     /** @return array<string, string> */

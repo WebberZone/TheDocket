@@ -11,7 +11,7 @@
 #   --dry-run   Run every check and show what would change; write nothing.
 #   --yes       Skip the confirmation before tagging and pushing.
 #   --no-watch  Do not wait for the GitHub Actions run.
-#   --no-site   Do not deploy the docs site (tools/deploy-site.sh) afterwards.
+#   --no-site   Do not deploy the docs site (tools/deploy-site.sh) afterward.
 #
 set -euo pipefail
 

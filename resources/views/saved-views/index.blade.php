@@ -1,11 +1,9 @@
 <x-app-layout>
     <x-slot name="header">
-        <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Saved views') }}</h1>
-        <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ __('Saved views are reusable filters. Results change as your library changes; they do not move or edit links.') }}</p>
+        <x-page-header :area="\App\Enums\Area::SavedViews" :title="__('Views')" :description="__('A view is a search you use often, saved with a name.')" />
     </x-slot>
 
     @php($formAction = $editing ? route('saved-views.update', $editing) : route('saved-views.store'))
-    @php($filters = $editing?->filters ?? [])
     @php($selectedTags = session()->hasOldInput() ? (array) old('tag_ids', []) : ($filters['tag_ids'] ?? []))
     <div class="py-8">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
@@ -14,7 +12,7 @@
                 @if ($editing)
                     @method('patch')
                 @endif
-                <h2 class="text-lg font-semibold text-slate-900">{{ $editing ? __('Edit saved view') : __('Create a saved view') }}</h2>
+                <h2 class="text-lg font-semibold text-slate-900">{{ $editing ? __('Edit view') : __('Save a view') }}</h2>
                 <div>
                     <label for="view-name" class="block text-sm font-medium text-slate-700">{{ __('Name') }}</label>
                     <input id="view-name" name="name" maxlength="100" required value="{{ old('name', $editing?->name) }}" placeholder="{{ __('Unread under 10 minutes') }}" class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500">
@@ -28,10 +26,23 @@
                     <div>
                         <label for="view-state" class="block text-sm font-medium text-slate-700">{{ __('Reading state') }}</label>
                         <select id="view-state" name="state" class="mt-1 block w-full rounded-md border-slate-300 text-sm shadow-sm">
-                            @foreach (['inbox' => 'Inbox', 'archive' => 'Archive', 'all' => 'Any state'] as $value => $label)
+                            @foreach (['inbox' => 'Inbox', 'archive' => 'Archive', 'favourites' => 'Favorites', 'all' => 'Any state'] as $value => $label)
                                 <option value="{{ $value }}" @selected(old('state', $filters['state'] ?? 'inbox') === $value)>{{ __($label) }}</option>
                             @endforeach
                         </select>
+                    </div>
+                    <div>
+                        <label for="view-list" class="block text-sm font-medium text-slate-700">{{ __('List') }}</label>
+                        <select id="view-list" name="list_id" class="mt-1 block w-full rounded-md border-slate-300 text-sm shadow-sm">
+                            <option value="">{{ __('Any list') }}</option>
+                            @foreach ($lists as $list)
+                                <option value="{{ $list->id }}" @selected((string) old('list_id', $filters['list_id'] ?? '') === (string) $list->id)>{{ $list->name }}</option>
+                            @endforeach
+                        </select>
+                        @if (($filters['list_id'] ?? null) && ! $lists->contains('id', $filters['list_id']))
+                            <p class="mt-1 text-sm text-amber-800">{{ __('The selected list was deleted. Saving removes it from this view.') }}</p>
+                        @endif
+                        <x-input-error :messages="$errors->get('list_id')" />
                     </div>
                     <div>
                         <label for="view-reading-time" class="block text-sm font-medium text-slate-700">{{ __('Maximum reading time') }}</label>
@@ -53,7 +64,7 @@
                         <label for="view-sort" class="block text-sm font-medium text-slate-700">{{ __('Sort order') }}</label>
                         <select id="view-sort" name="sort" class="mt-1 block w-full rounded-md border-slate-300 text-sm shadow-sm">
                             @foreach ($sorts as $value => $label)
-                                <option value="{{ $value }}" @selected(old('sort', $editing?->sort ?? 'newest') === $value)>{{ __($label) }}</option>
+                                <option value="{{ $value }}" @selected(old('sort', $sort) === $value)>{{ __($label) }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -69,7 +80,7 @@
                         <div class="mt-2 flex flex-wrap gap-x-5 gap-y-2">
                             @foreach ($tags as $tag)
                                 <label class="inline-flex items-center gap-2 text-sm text-slate-700">
-                                    <input type="checkbox" name="tag_ids[]" value="{{ $tag->id }}" @checked(in_array($tag->id, $selectedTags)) class="rounded border-slate-300 text-teal-700 focus:ring-teal-500">
+                                    <input type="checkbox" name="tag_ids[]" value="{{ $tag->id }}" @checked(in_array($tag->id, $selectedTags)) class="rounded border-slate-300 focus:ring-teal-500">
                                     {{ $tag->name }}
                                 </label>
                             @endforeach
@@ -86,7 +97,7 @@
                 @endforeach
                 <x-input-error :messages="$errors->get('source')" />
                 <div class="flex gap-3">
-                    <x-primary-button>{{ $editing ? __('Save changes') : __('Create saved view') }}</x-primary-button>
+                    <x-primary-button>{{ $editing ? __('Save changes') : __('Save view') }}</x-primary-button>
                     @if ($editing)
                         <a href="{{ route('saved-views.index') }}" class="rounded-md border border-slate-300 px-4 py-2 text-sm">{{ __('Cancel') }}</a>
                     @endif
@@ -94,16 +105,16 @@
             </form>
 
             <section aria-labelledby="saved-view-list-heading">
-                <h2 id="saved-view-list-heading" class="mb-3 text-lg font-semibold text-slate-900">{{ __('Your saved views') }}</h2>
+                <h2 id="saved-view-list-heading" class="mb-3 text-lg font-semibold text-slate-900">{{ __('Your views') }}</h2>
                 @if ($views->isEmpty())
-                    <p class="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-slate-600">{{ __('Your saved views will appear here.') }}</p>
+                    <p class="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-slate-600">{{ __('No views yet.') }}</p>
                 @else
                     <ul class="divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
                         @foreach ($views as $savedView)
                             <li class="flex flex-wrap items-center gap-3 p-4">
                                 <a href="{{ route('saved-views.show', $savedView) }}" class="min-w-0 flex-1 font-semibold text-teal-800 underline underline-offset-2">{{ $savedView->name }}</a>
                                 <a href="{{ route('saved-views.edit', $savedView) }}" class="text-sm text-slate-700 underline underline-offset-2">{{ __('Edit') }}</a>
-                                <form method="post" action="{{ route('saved-views.destroy', $savedView) }}" data-confirm="{{ __('Delete this saved view? Links will not be changed.') }}">
+                                <form method="post" action="{{ route('saved-views.destroy', $savedView) }}" data-confirm="{{ __('Delete this view? Links will not be changed.') }}">
                                     @csrf
                                     @method('delete')
                                     <button type="submit" class="text-sm text-red-700 underline underline-offset-2">{{ __('Delete') }}</button>

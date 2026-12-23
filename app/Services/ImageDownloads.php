@@ -50,6 +50,14 @@ class ImageDownloads
     }
 
     /**
+     * @since 0.23.0
+     */
+    public function restore(string $html): string
+    {
+        return $this->localiser->restore($this->item, $html, fn (string $url): ?string => $this->download($url));
+    }
+
+    /**
      * The stored filename for the lead image, if it could be stored.
      */
     public function lead(?string $url): ?string
@@ -58,7 +66,7 @@ class ImageDownloads
     }
 
     /**
-     * The job's room for media, to share with thumbnails made afterwards.
+     * The job's room for media, to share with thumbnails made afterward.
      */
     public function budget(): MediaBudget
     {

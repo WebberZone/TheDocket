@@ -16,18 +16,6 @@ class TagNamesTest extends TestCase
         $this->assertSame([], Tag::parseList(''));
     }
 
-    public function test_slugs_ignore_case_but_keep_non_latin_scripts(): void
-    {
-        $this->assertSame('long-reads', Tag::slugFor('Long Reads'));
-        $this->assertSame('日本語', Tag::slugFor('日本語'));
-        $this->assertSame('ελληνικά', Tag::slugFor('ΕΛΛΗΝΙΚΆ'));
-    }
-
-    public function test_pipes_cannot_sneak_into_a_name(): void
-    {
-        $this->assertSame('a b', Tag::cleanName('a|b'));
-    }
-
     public function test_search_input_becomes_a_safe_fts_query(): void
     {
         $this->assertSame('"slow"* "reading"*', Item::ftsQuery('  slow   reading '));

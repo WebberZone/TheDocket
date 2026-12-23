@@ -107,3 +107,34 @@ test('a button without a feedback element shows a short hint on itself', () => {
     assert.equal(button.textContent, 'Press ⌘C');
     assert.equal(feedback.textContent, '');
 });
+
+test('popovers close on an outside click and on Escape', () => {
+    setGlobal('Element', class {});
+    setGlobal('HTMLElement', class {});
+    setGlobal('HTMLInputElement', class {});
+    setGlobal('HTMLTextAreaElement', class {});
+    let focused = false;
+    const inside = {};
+    const popover = {
+        open: true,
+        contains: (target) => target === inside,
+        querySelector: () => ({ focus: () => { focused = true; } }),
+    };
+    const listeners = {};
+    behaviours({
+        addEventListener: (type, listener) => (listeners[type] ??= []).push(listener),
+        querySelectorAll: (selector) => (selector === 'details[data-popover][open]' && popover.open ? [popover] : []),
+        querySelector: () => null,
+    });
+    const click = (target) => listeners.click.forEach((listener) => listener({ target, preventDefault() {} }));
+
+    click(inside);
+    assert.equal(popover.open, true);
+    click({});
+    assert.equal(popover.open, false);
+
+    popover.open = true;
+    listeners.keydown.forEach((listener) => listener({ key: 'Escape' }));
+    assert.equal(popover.open, false);
+    assert.equal(focused, true);
+});

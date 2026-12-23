@@ -2,19 +2,18 @@
 
 namespace Tests\Feature;
 
-use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Rule;
 use App\Models\User;
-use App\Services\Import\ImportRows;
+use App\Services\ImportResult;
 use App\Services\InstallationResetter;
 use App\Services\ItemSaver;
-use App\Services\PocketImporter;
+use App\Services\Restore\SectionRestorer;
 use App\Services\Rules;
+use App\Support\UsageLimits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -60,32 +59,6 @@ class RuleTest extends TestCase
     /**
      * @since 0.22.0
      */
-    public function test_a_rule_applies_to_saved_links_and_to_imports(): void
-    {
-        Queue::fake([FetchItemContent::class]);
-        $item = Item::factory()->create(['url' => 'https://example.com/a']);
-        $trashed = Item::factory()->create(['url' => 'https://example.com/b']);
-        $trashed->delete();
-        $rule = Rule::query()->create(['field' => 'domain', 'value' => 'example.com', 'tag' => 'old']);
-
-        $this->post(route('rules.apply', $rule))->assertSessionHas('status', 'Applied to 1 saved link.');
-        $this->assertSame(['old'], $item->tags()->pluck('name')->all());
-        $this->assertSame([], $trashed->tags()->pluck('name')->all());
-        $this->get('/rules')->assertOk()->assertSee('example.com');
-
-        $path = (string) tempnam(sys_get_temp_dir(), 'rows');
-        $rows = new ImportRows($path);
-        $rows->add(['url' => 'https://example.com/imported']);
-        $rows->close();
-        app(PocketImporter::class)->import($path);
-        unlink($path);
-
-        $this->assertSame(['old'], Item::query()->where('url', 'https://example.com/imported')->firstOrFail()->tags()->pluck('name')->all());
-    }
-
-    /**
-     * @since 0.22.0
-     */
     public function test_a_rule_needs_an_action_and_goes_with_its_list_or_a_reset(): void
     {
         Storage::fake('local');
@@ -107,5 +80,27 @@ class RuleTest extends TestCase
         Rule::query()->create(['field' => 'title', 'value' => 'x', 'tag' => 't']);
         app(InstallationResetter::class)->resetContent();
         $this->assertSame(0, Rule::query()->count());
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_the_stricter_rule_limit_wins_on_the_form_and_on_restore(): void
+    {
+        config(['docket.rules.max' => 1]);
+        $rule = fn (string $value): array => ['field' => 'title', 'value' => $value, 'tag' => 't'];
+
+        $this->post('/rules', $rule('a'))->assertSessionHasNoErrors();
+        $this->post('/rules', $rule('b'))->assertSessionHasErrors('value');
+
+        $result = new ImportResult();
+        app(SectionRestorer::class)->restore(['rules' => [$rule('a'), $rule('c')]], $result);
+        $this->assertSame([1, 1], [Rule::query()->count(), $result->rulesSkipped]);
+
+        // Plan limits apply to hosted libraries only.
+        config(['docket.rules.max' => 100, 'docket.hosted' => true, 'docket.hosted_features' => ['rules']]);
+        $this->app->instance(UsageLimits::class, new UsageLimits(rules: 0));
+        $this->post('/rules', $rule('d'))->assertSessionHasErrors('value');
+        $this->assertSame(1, Rule::query()->count());
     }
 }

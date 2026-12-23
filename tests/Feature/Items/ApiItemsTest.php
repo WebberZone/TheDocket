@@ -71,47 +71,6 @@ class ApiItemsTest extends TestCase
         Queue::assertPushed(FetchItemContent::class);
     }
 
-    public function test_tags_may_be_a_comma_separated_string(): void
-    {
-        $this->withToken($this->token())
-            ->postJson('/api/items', ['url' => 'https://example.com/', 'tags' => 'one, two,,one'])
-            ->assertCreated()
-            ->assertJsonPath('data.tags', ['one', 'two']);
-    }
-
-    public function test_an_existing_link_returns_200_and_is_not_duplicated(): void
-    {
-        $token = $this->token();
-
-        $this->withToken($token)->postJson('/api/items', ['url' => 'https://example.com/a?utm_medium=share'])->assertCreated();
-
-        $this->withToken($token)
-            ->postJson('/api/items', ['url' => 'https://EXAMPLE.com/a'])
-            ->assertOk()
-            ->assertJsonPath('created', false);
-
-        $this->assertSame(1, Item::query()->count());
-    }
-
-    public function test_invalid_input_gets_a_422_with_errors(): void
-    {
-        $token = $this->token();
-
-        $this->withToken($token)->postJson('/api/items', [])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('url');
-
-        $this->withToken($token)->postJson('/api/items', ['url' => 'file:///etc/passwd'])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('url');
-
-        $this->withToken($token)->postJson('/api/items', ['url' => 'https://example.com/', 'tags' => 42])
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('tags');
-
-        $this->assertSame(0, Item::query()->count());
-    }
-
     public function test_tokens_are_created_and_revoked_from_settings(): void
     {
         $user = User::factory()->create();

@@ -41,14 +41,14 @@ class ItemStateController extends Controller
     {
         $item->setFavourite(true);
 
-        return $this->respond($request, $item, 'Added to favourites.');
+        return $this->respond($request, $item, 'Added to favorites.');
     }
 
     public function unfavourite(Request $request, Item $item): JsonResponse|RedirectResponse
     {
         $item->setFavourite(false);
 
-        return $this->respond($request, $item, 'Removed from favourites.');
+        return $this->respond($request, $item, 'Removed from favorites.');
     }
 
     public function keepLink(Request $request, Item $item): JsonResponse|RedirectResponse
@@ -75,7 +75,7 @@ class ItemStateController extends Controller
 
         return $this->respond($request, $item, $item->hasArticle()
             ? 'Refresh started. Your saved copy remains available. Check back in about a minute; some sites take longer.'
-            : 'Your link is saved. Docket is trying to fetch the article again.');
+            : __('Your link is saved. :app is trying to fetch the article again.'));
     }
 
     public function screenshot(Request $request, Item $item, ScreenshotDispatcher $screenshots): JsonResponse|RedirectResponse
@@ -85,8 +85,8 @@ class ItemStateController extends Controller
             'queued' => 'Screenshot capture started. Reload this page in a minute to check for it.',
             'no-page' => 'There is no web page to capture for this item.',
             'cooldown' => 'A screenshot was requested recently. Try again in a few minutes.',
-            'failed' => 'Docket could not start the screenshot capture. Your current preview is unchanged.',
-            default => 'Configure Cloudflare Browser Run in Settings and enable screenshot previews first.',
+            'failed' => __(':app could not start the screenshot capture. Your current preview is unchanged.'),
+            default => 'Add your Cloudflare details under Settings, Screenshots first.',
         };
 
         $item->refresh();

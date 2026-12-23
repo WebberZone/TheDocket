@@ -104,7 +104,7 @@ a[href], button:not(:disabled), summary {
 }
 
 .release-notes a {
-    color: #0f766e;
+    color: var(--color-teal-700);
     text-decoration: underline;
     text-underline-offset: 0.15em;
     overflow-wrap: anywhere;
@@ -138,8 +138,21 @@ button:disabled {
 }
 
 :where(a[href], button:not(:disabled), summary, input:not([type='hidden']), select, textarea):focus-visible {
-    outline: 2px solid #0f766e;
+    outline: 2px solid var(--color-teal-700);
     outline-offset: 2px;
+}
+
+/* A slim bar that suits the dark menu, not the white system one. */
+.docket-menu,
+.docket-menu nav {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(255 255 255 / 0.25) transparent;
+}
+
+/* The dark menu needs a lighter ring, inside the edge so scrolling cannot clip it. */
+.docket-menu :focus-visible {
+    outline: 2px solid #5eead4;
+    outline-offset: -2px;
 }
 
 .reader :where(a[href], button:not(:disabled), summary, input:not([type='hidden']), select, textarea):focus-visible {
@@ -150,9 +163,94 @@ input:not([type='hidden']), select, textarea {
     border-color: #64748b;
 }
 
+/*
+ * The forms plugin draws these as data: images, which the CSP (img-src 'self')
+ * blocks. Serve them as files instead.
+ * In the base layer, so utilities such as the switches' bg-none still win.
+ */
+@layer base {
+    select:not([multiple], [size]) {
+        background-image: url('../images/select-arrow.svg');
+    }
+
+    /* A ticked box is filled with its text color, which the forms plugin makes blue. */
+    input[type='checkbox'],
+    input[type='radio'] {
+        color: var(--color-teal-700);
+    }
+
+    input[type='checkbox']:focus,
+    input[type='radio']:focus {
+        --tw-ring-color: var(--color-teal-600);
+    }
+
+    input[type='checkbox']:checked {
+        background-image: url('../images/checkbox-tick.svg');
+    }
+
+    input[type='checkbox']:indeterminate {
+        background-image: url('../images/checkbox-dash.svg');
+    }
+
+    input[type='radio']:checked {
+        background-image: url('../images/radio-dot.svg');
+    }
+}
+
 @theme {
     --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji';
     --font-serif: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, Georgia, serif;
+}
+
+/*
+ * A page inside an open menu group: its text lines up with the group's label,
+ * and a dot on a line under the group's icon ties it to the group.
+ */
+.docket-menu-branch {
+    position: relative;
+    padding-left: 2rem;
+}
+
+.docket-menu-branch::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: -0.25rem;
+    left: calc(1.375rem - 0.5px);
+    width: 1px;
+    background: rgb(255 255 255 / 0.2);
+}
+
+.docket-menu-branch:first-child::before {
+    top: 50%;
+}
+
+.docket-menu-branch:last-child::before {
+    bottom: 50%;
+}
+
+.docket-menu-branch:only-child::before {
+    display: none;
+}
+
+.docket-menu-branch::after {
+    content: '';
+    position: absolute;
+    top: calc(50% - 0.1875rem);
+    left: 1.1875rem;
+    width: 0.375rem;
+    height: 0.375rem;
+    border-radius: 9999px;
+    background: var(--color-slate-400);
+}
+
+.docket-menu-branch:has([aria-current])::after {
+    background: var(--color-teal-300);
+}
+
+/* A brand's stylesheet can change this and the --color-teal-* shades. */
+:root {
+    --docket-menu: var(--color-slate-900);
 }
 
 /* Alpine: hide x-cloak elements until Alpine boots. */
@@ -175,7 +273,7 @@ input:not([type='hidden']), select, textarea {
     --reader-fg: #1e293b;
     --reader-muted: #64748b;
     --reader-rule: #e2e8f0;
-    --reader-link: #0f766e;
+    --reader-link: var(--color-teal-700);
     --reader-code-bg: #f1f5f9;
     --reader-bar-bg: rgb(255 255 255 / 0.92);
     --reader-size: 20px;
@@ -403,10 +501,135 @@ input:not([type='hidden']), select, textarea {
 /* The row the j and k shortcuts are on. */
 [data-shortcut-row][data-cursor] {
     background-color: #f0fdfa;
-    box-shadow: inset 3px 0 0 #0f766e;
+    box-shadow: inset 3px 0 0 var(--color-teal-700);
 }
 
 /* The passage being read aloud. */
 .reader [data-speaking] {
     background-color: rgb(20 184 166 / 0.18);
+}
+
+/*
+ * Tag picker (Tom Select), drawn to match Docket's inputs. The wrapper takes
+ * the input's classes for its size, so its own box is cleared.
+ */
+.ts-wrapper {
+    position: relative;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.ts-control {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    width: 100%;
+    padding: 0.4375rem 0.75rem;
+    border: 1px solid #64748b;
+    border-radius: 0.375rem;
+    background: #fff;
+    color: #0f172a;
+    font-size: 0.875rem;
+    line-height: 1.5rem;
+    cursor: text;
+}
+
+.ts-control:focus-within {
+    border-color: var(--color-teal-600);
+    box-shadow: 0 0 0 1px var(--color-teal-600);
+}
+
+.ts-control > input {
+    flex: 1 1 5rem;
+    min-width: 5rem;
+    border: 0;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    font: inherit;
+    color: inherit;
+}
+
+.ts-control > input:focus,
+.ts-control > input:focus-visible {
+    outline: 0;
+    box-shadow: none;
+}
+
+.ts-wrapper.single.has-items .ts-control > input {
+    flex-basis: 1px;
+    min-width: 1px;
+}
+
+.ts-control .item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0 0.25rem 0 0.625rem;
+    border-radius: 9999px;
+    background: #f1f5f9;
+    overflow-wrap: anywhere;
+}
+
+.ts-wrapper.single .item {
+    padding-right: 0.625rem;
+}
+
+.ts-control .item.active {
+    background: #ccfbf1;
+}
+
+.ts-control .remove {
+    padding: 0 0.375rem;
+    color: #475569;
+    cursor: pointer;
+}
+
+.ts-dropdown {
+    position: absolute;
+    z-index: 30;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    margin-top: 0.25rem;
+    border: 1px solid #cbd5e1;
+    border-radius: 0.375rem;
+    background: #fff;
+    color: #0f172a;
+    box-shadow: 0 10px 25px rgb(15 23 42 / 0.16);
+    font-size: 0.875rem;
+    text-align: left;
+}
+
+/* A dialog scrolls what overflows it, so there the list takes its own room. */
+dialog .ts-dropdown {
+    position: static;
+}
+
+.ts-dropdown-content {
+    max-height: 12rem;
+    overflow-y: auto;
+}
+
+.ts-dropdown :is(.option, .create, .no-results) {
+    padding: 0.375rem 0.75rem;
+    cursor: pointer;
+}
+
+.ts-dropdown .active {
+    background: #ccfbf1;
+}
+
+.ts-hidden-accessible {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    overflow: hidden !important;
+    clip-path: inset(50%) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+    padding: 0 !important;
 }

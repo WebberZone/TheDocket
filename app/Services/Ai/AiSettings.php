@@ -3,10 +3,10 @@
 namespace App\Services\Ai;
 
 use App\Models\Setting;
-use App\Services\EncryptedSetting;
 
 /**
- * The owner's AI choices. Off until turned on, and the key is kept encrypted.
+ * The owner's AI choices. Nothing is sent unless the chosen provider is
+ * connected: another one is never used in its place.
  *
  * @since 0.22.0
  */
@@ -14,16 +14,12 @@ class AiSettings
 {
     private const KEY = 'ai';
 
-    private const API_KEY = 'ai.api_key';
-
-    public function __construct(private readonly EncryptedSetting $secrets) {}
-
     /**
      * @since 0.22.0
      */
     public function enabled(): bool
     {
-        return $this->wanted() && $this->apiKey() !== null && $this->model() !== '';
+        return $this->wanted() && $this->provider() !== null && $this->model() !== '';
     }
 
     /**
@@ -31,15 +27,19 @@ class AiSettings
      */
     public function wanted(): bool
     {
-        return (bool) ($this->all()['enabled'] ?? false);
+        return (bool) ($this->all()['enabled'] ?? true);
     }
 
     /**
+     * The chosen provider, if it can be used.
+     *
      * @since 0.22.0
      */
-    public function provider(): Provider
+    public function provider(): ?Provider
     {
-        return Provider::tryFrom((string) ($this->all()['provider'] ?? '')) ?? Provider::Anthropic;
+        $provider = app(Providers::class)->find((string) ($this->all()['provider'] ?? 'anthropic'));
+
+        return $provider?->connected() ? $provider : null;
     }
 
     /**
@@ -51,51 +51,30 @@ class AiSettings
     {
         $provider ??= $this->provider();
 
-        return (string) ($this->models()[$provider->value] ?? '') ?: $provider->defaultModel();
+        return $provider === null ? '' : ((string) ($this->models()[$provider->id()] ?? '') ?: $provider->defaultModel());
     }
 
     /**
-     * The key for the given provider, or the chosen one. Each has its own.
+     * A blank model leaves the stored one.
      *
      * @since 0.22.0
      */
-    public function apiKey(?Provider $provider = null): ?string
+    public function choose(string $provider, ?string $model = null): void
     {
-        return $this->secrets->get($this->keyName($provider ?? $this->provider()));
+        $models = array_filter([...$this->models(), $provider => trim((string) $model) ?: ($this->models()[$provider] ?? '')]);
+        Setting::query()->updateOrCreate(['key' => self::KEY], ['value' => ['enabled' => $this->wanted(), 'provider' => $provider, 'models' => $models]]);
     }
 
     /**
-     * A blank key leaves the stored one.
+     * A newly connected provider is chosen when none is in use.
      *
-     * @since 0.22.0
-     *
-     * @param  array<string, string|null>  $models  by provider
-     * @param  array<string, string|null>  $apiKeys  by provider
+     * @since 0.23.0
      */
-    public function save(bool $enabled, Provider $provider, array $models, #[\SensitiveParameter] array $apiKeys = []): void
+    public function connected(string $provider): void
     {
-        $models = array_filter(array_map(fn (?string $model): string => trim((string) $model), [...$this->models(), ...$models]));
-        Setting::query()->updateOrCreate(['key' => self::KEY], ['value' => ['enabled' => $enabled, 'provider' => $provider->value, 'models' => $models]]);
-
-        foreach (Provider::cases() as $case) {
-            if (filled($apiKeys[$case->value] ?? null)) {
-                $this->secrets->set($this->keyName($case), $apiKeys[$case->value]);
-            }
+        if ($this->provider() === null) {
+            $this->choose($provider);
         }
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function removeKey(Provider $provider): void
-    {
-        $this->secrets->set($this->keyName($provider), null);
-    }
-
-    // Anthropic keeps the name its key had when it was the only provider.
-    private function keyName(Provider $provider): string
-    {
-        return $provider === Provider::Anthropic ? self::API_KEY : self::API_KEY.'.'.$provider->value;
     }
 
     /**

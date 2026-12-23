@@ -66,6 +66,18 @@
         <label for="password_confirmation">Confirm password</label>
         <input type="password" id="password_confirmation" name="password_confirmation" required autocomplete="new-password">
 
+        <fieldset class="features">
+            <legend>Choose your features</legend>
+            <p class="hint">Turn off what you will not use. You can change these later.</p>
+            <input type="hidden" name="features_submitted" value="1">
+            @foreach ($choices as ['feature' => $feature, 'on' => $on])
+                <label class="checkbox-row" for="feature-{{ $feature->value }}">
+                    <input type="checkbox" id="feature-{{ $feature->value }}" name="features[{{ $feature->value }}]" value="1" @checked($on) class="toggle" role="switch">
+                    <span><strong>{{ $feature->label() }}</strong>. {{ __($feature->description()) }}</span>
+                </label>
+            @endforeach
+        </fieldset>
+
         <div class="actions">
             <button type="submit" class="button">Install Docket</button>
         </div>

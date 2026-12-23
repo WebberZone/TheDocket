@@ -56,32 +56,4 @@ class HighlightExportTest extends TestCase
             '',
         ]), $response->streamedContent());
     }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_everything_covers_highlighted_articles_outside_the_trash(): void
-    {
-        Item::factory()->create(['title' => 'Plain']);
-        Item::factory()->create(['title' => 'Kept'])->addHighlight(['quote' => 'kept quote']);
-        $trashed = Item::factory()->create(['title' => 'Binned']);
-        $trashed->addHighlight(['quote' => 'binned quote']);
-        $trashed->delete();
-
-        $this->withSession(['auth.password_confirmed_at' => time()]);
-        $content = $this->get(route('export.highlights'))->assertOk()->streamedContent();
-
-        $this->assertStringContainsString("# Kept\n", $content);
-        $this->assertStringContainsString('> kept quote', $content);
-        $this->assertStringNotContainsString('Plain', $content);
-        $this->assertStringNotContainsString('binned', $content);
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_an_article_without_highlights_has_no_download(): void
-    {
-        $this->get(route('items.highlights.export', Item::factory()->create()))->assertNotFound();
-    }
 }

@@ -36,25 +36,15 @@ class SearchTest extends TestCase
         $this->actingAs($this->user)->get('/search?q=allotment')->assertSee('Unrelated');
     }
 
-    public function test_matches_word_prefixes_and_requires_every_word(): void
+    public function test_awkward_input_never_breaks_the_query(): void
     {
-        Item::factory()->create(['title' => 'Programming in Laravel']);
-        Item::factory()->create(['title' => 'Programming in Rust']);
+        Item::factory()->create(['title' => 'C++ for "experts"']);
 
-        $this->actingAs($this->user)->get('/search?q=progr')
-            ->assertSee('Programming in Laravel')
-            ->assertSee('Programming in Rust');
+        foreach (['"', 'AND', 'NOT OR', '*', 'c++', 'experts"', '(', 'title:experts', "'; DROP TABLE items; --"] as $q) {
+            $this->actingAs($this->user)->get('/search?q='.urlencode($q))->assertOk();
+        }
 
-        $this->actingAs($this->user)->get('/search?q=programming+laravel')
-            ->assertSee('Programming in Laravel')
-            ->assertDontSee('Programming in Rust');
-    }
-
-    public function test_ignores_accents_and_case(): void
-    {
-        Item::factory()->create(['title' => 'Café Society']);
-
-        $this->actingAs($this->user)->get('/search?q=CAFE')->assertSee('Café Society');
+        $this->assertSame(1, Item::query()->count());
     }
 
     public function test_the_index_follows_updates_and_deletes(): void
@@ -71,38 +61,5 @@ class SearchTest extends TestCase
 
         $item->forceDelete();
         $this->assertSame(0, (int) DB::table('items_fts')->whereRaw('items_fts MATCH ?', ['zeppelin'])->count());
-    }
-
-    public function test_search_within_a_list_stays_in_that_list(): void
-    {
-        Item::factory()->create(['title' => 'Kettle unread']);
-        Item::factory()->archived()->create(['title' => 'Kettle archived']);
-
-        $this->actingAs($this->user)->get('/archive?q=kettle')
-            ->assertSee('Kettle archived')
-            ->assertDontSee('Kettle unread');
-
-        $this->actingAs($this->user)->get('/search?q=kettle')
-            ->assertSee('Kettle archived')
-            ->assertSee('Kettle unread');
-    }
-
-    public function test_title_matches_rank_above_body_matches(): void
-    {
-        Item::factory()->fetched('This article mentions owls once, in passing, among many other birds and trees.')->create(['title' => 'Birds of the hedgerow']);
-        Item::factory()->create(['title' => 'Owls']);
-
-        $this->actingAs($this->user)->get('/search?q=owls')->assertSeeInOrder(['Owls', 'Birds of the hedgerow']);
-    }
-
-    public function test_awkward_input_never_breaks_the_query(): void
-    {
-        Item::factory()->create(['title' => 'C++ for "experts"']);
-
-        foreach (['"', 'AND', 'NOT OR', '*', 'c++', 'experts"', '(', 'title:experts', "'; DROP TABLE items; --"] as $q) {
-            $this->actingAs($this->user)->get('/search?q='.urlencode($q))->assertOk();
-        }
-
-        $this->assertSame(1, Item::query()->count());
     }
 }

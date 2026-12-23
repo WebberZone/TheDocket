@@ -5,7 +5,7 @@ namespace App\Services\Email;
 /**
  * A reader for the Authentication-Results header (RFC 8601). Quoted strings
  * and comments can hold anything the sender chose, so the header is
- * tokenised rather than split on its punctuation.
+ * tokenized rather than split on its punctuation.
  *
  * @since 0.22.0
  */

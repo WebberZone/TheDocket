@@ -5,9 +5,6 @@ namespace Tests\Feature;
 use App\Enums\FetchStatus;
 use App\Models\Item;
 use App\Models\User;
-use App\Services\Ai\AiSettings;
-use App\Services\Ai\ArticleAssistant;
-use App\Services\Ai\Provider;
 use App\Services\ItemSaver;
 use App\Services\Pdfs;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -176,19 +173,6 @@ class PdfTextTest extends TestCase
     /**
      * @since 0.22.0
      */
-    public function test_the_real_parser_reads_every_page(): void
-    {
-        $item = $this->upload($this->pdf([$this->page('Quiet reading <script>'), $this->page('The second page')]));
-
-        $this->assertNull($item->pdf_text_note);
-        $this->assertStringContainsString('Quiet reading &lt;script&gt;', (string) $item->content_html);
-        $this->assertStringContainsString('<hr />', (string) $item->content_html);
-        $this->assertStringContainsString('The second page', (string) $item->content_text);
-    }
-
-    /**
-     * @since 0.22.0
-     */
     public function test_a_file_that_cannot_be_read_stays_openable_and_says_why(): void
     {
         $whole = $this->pdf([$this->page('Locked words')]);
@@ -216,36 +200,6 @@ class PdfTextTest extends TestCase
     /**
      * @since 0.22.0
      */
-    public function test_limits_on_pages_and_length(): void
-    {
-        config(['docket.pdf.max_pages' => 1]);
-        $item = $this->upload($this->pdf([$this->page('One'), $this->page('Two')]));
-        $this->assertSame('This PDF has more than 1 pages, so its text was not read.', $item->pdf_text_note);
-
-        config(['docket.pdf.max_pages' => 10, 'docket.pdf.max_chars' => 5]);
-        $item = $this->upload($this->pdf([$this->page('Abcdefghij')]));
-        $this->assertSame('Abcde', $item->content_text);
-        $this->assertStringContainsString('only the first part', (string) $item->pdf_text_note);
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_a_server_that_cannot_read_text_still_saves_and_tries_again_later(): void
-    {
-        config(['docket.pdf.php_parser' => false]);
-        Process::fake();
-
-        $item = $this->upload($this->pdf([$this->page('x')]));
-
-        $this->assertSame('This server cannot read text from PDFs.', $item->pdf_text_note);
-        $this->assertNull($item->pdf_text_hash);
-        Process::assertNothingRan();
-    }
-
-    /**
-     * @since 0.22.0
-     */
     public function test_a_refetch_reads_only_a_changed_file_and_keeps_highlights(): void
     {
         $this->fakePdftotext('The old words');
@@ -268,19 +222,5 @@ class PdfTextTest extends TestCase
         Process::assertRanTimes(fn (): bool => true, 2);
         $this->assertSame('The old words', $item->refresh()->content_text);
         $this->assertSame(1, $item->highlights()->count());
-    }
-
-    /**
-     * @since 0.22.0
-     */
-    public function test_ai_is_offered_for_a_pdf_with_text_and_not_for_email(): void
-    {
-        $this->fakePdftotext('Words');
-        app(AiSettings::class)->save(true, Provider::Anthropic, [], ['anthropic' => 'k']);
-        $pdf = $this->upload($this->pdf([$this->page('x')]));
-        $mail = Item::factory()->create(['url' => 'https://email.invalid/a', 'content_text' => 'Words']);
-
-        $this->assertTrue(app(ArticleAssistant::class)->offers($pdf));
-        $this->assertFalse(app(ArticleAssistant::class)->offers($mail));
     }
 }

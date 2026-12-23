@@ -4,7 +4,7 @@ A single-user read-later app you can self-host: a replacement for Pocket,
 which Mozilla shut down in July 2025. Save a link from the browser, the
 Android share sheet, an iOS Shortcut or the API; Docket fetches the
 article, strips it down to the text and images, and keeps its own copy so
-it survives link rot. Open source under the [MIT licence](LICENSE).
+it survives link rot. Open source under the [MIT license](LICENSE).
 
 Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 
@@ -15,8 +15,9 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   bookmarklet and share sheet ask for confirmation. The [browser add-on](docs/browser-add-ons.md)
   saves in one click. Chrome and Firefox builds are available for local
   testing while store listings are pending.
-- **Saved views** keep library filters and sort order together. A view of
-  Inbox articles of ten minutes or less updates automatically.
+- **Saved views** keep a search, its filters and sort order under a name. Open
+  or save one from **Views** beside the search box.
+- **List or grid**: every list of links can be shown either way.
 - **Devices and sessions**: connect the browser add-on by approving it on your
   own site, and end any sign-in or connection from Settings.
 - **Passkeys** (optional): sign in with your fingerprint, face, device PIN or
@@ -28,14 +29,14 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   stores the title, author, site name, excerpt, lead image, clean HTML,
   plain text, word count, reading time, language and published date.
   Inline images are downloaded to private storage and the article's `src`
-  attributes are rewritten to point at them. The HTML is sanitised against
+  attributes are rewritten to point at them. The HTML is sanitized against
   an allow-list before it is stored. Failures are recorded on the item
   with a readable reason. Retry the fetch or choose **Keep as link** to
   save just the URL. If a refresh returns a landing page, Docket keeps
   your existing article.
-- **Organising**: Inbox is the working queue; links stay there until
-  archived, even after you have read them. Favourites, tags (many-to-many,
-  case-insensitive), and named lists help organise links without changing
+- **Organizing**: Inbox is the working queue; links stay there until
+  archived, even after you have read them. Favorites, tags (many-to-many,
+  case-insensitive), and named lists help organize links without changing
   their Inbox or Archive status. A link can belong to several lists;
   deleting a list keeps its links. Lists sort by newest, oldest or longest,
   and every item list has bulk actions.
@@ -47,10 +48,11 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Trash**: deleted links can be undone straight away or restored from the
   Trash. They are removed for good after 30 days, or when you empty it.
 - **Keyboard shortcuts**: `j`/`k` to move through a list, `o` to open, `e`
-  to archive, `f` to favourite, `t` to tag, `#` to delete, `/` to search.
+  to archive, `f` to favorite, `t` to tag, `#` to delete, `/` to search.
   Press `?` for the full list, or to turn them off.
 - **Listen**: the reader reads an article aloud with the voices installed on
-  your device. Nothing is sent to a speech service.
+  your device. Online voices are offered too, clearly marked, and send the
+  text to your browser's maker if you choose one.
 - **Highlights and notes**: keep passages from the reader, with a note on each.
 - **Email capture**: email a link or forward a newsletter, then choose what to
   save. Needs a mail route such as a Cloudflare Email Worker; see
@@ -60,12 +62,17 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   them whenever it is opened online.
 - **Optional screenshot previews**: Cloudflare Browser Run can capture page
   previews. It is off by default; no browser software is installed on your
-  server. Configure an account ID and encrypted API token in Settings. See
+  server. Turn it on under **Settings → Features**, then add an account ID and encrypted
+  API token under **Settings → Screenshots**. See
   the [screenshot setup guide](https://thedocket.uk/docs/screenshot-previews/).
 - **Feeds**: follow RSS and Atom feeds and have new entries saved to your
-  Inbox. Docket checks each about once an hour (up to 100 feeds, 20 new
-  entries per check), and imports and exports OPML. It needs the scheduler.
-- **Rules**: tag or file links automatically by domain, title or address.
+  Inbox, for reading later rather than as a full feed reader. Docket checks
+  each about once an hour (20 new entries per check), and imports and exports
+  OPML. By default you can follow 100 feeds, which save up to 25 articles a day
+  and keep up to 1,000; change these in Settings. It needs the scheduler and a
+  self-hosted Docket.
+- **Rules** (under **Settings → Rules**): tag or file links automatically by
+  domain, title or address.
 - **Page copies** (optional): keep the original page as one file, with its
   styles and images, shown sandboxed so nothing in it can run.
 - **PDFs**: upload one (up to 20 MB, subject to PHP's upload limit) or save a
@@ -79,34 +86,46 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Public lists**: give a list an unlisted read-only page of titles and
   original links. Lists and tags can also have an unlisted RSS feed. Turn
   either off at any time.
-- **Follow-ups**: set reading reminders, and optionally check saved links
-  (off by default) to list the ones that stop answering.
+- **Reminders**: the bell on any link brings it back tomorrow, at the weekend,
+  next week or on a chosen date.
+- **Broken links** (optional): check saved links now and then and list the ones
+  that stop answering.
+- **Features**: turn off any part you do not use under **Settings → Features**.
+  Nothing is deleted. The daily digest, link checks, page copies and screenshots start off.
 - **Daily digest**: a few unread links on the Dashboard, and optionally one
   email a day. Off by default.
 - **AI (optional)**: summaries and suggested tags on request, with your own
   API key for Anthropic, OpenAI, OpenRouter or xAI (Grok). Off by default;
-  suggested tags wait for your approval.
-- **Highlight sync (optional)**: Readwise and Notion from the server, with your
-  own tokens. For Obsidian, create an API token with "Can read highlights", then
+  suggested tags wait for your approval. On a Docket you host yourself you can
+  use your ChatGPT plan instead (beta).
+- **Send highlights to other apps (optional, beta)**: Readwise and Notion from
+  the server, with your own tokens. For Obsidian, create an API token with "Can read highlights", then
   run `clients/obsidian-sync.mjs` on the computer that holds your vault. It writes
   one note per article and rewrites those notes on each run.
 - **Pocket import**: upload Pocket's export ZIP (or a CSV from it), or use
   `php artisan docket:import-pocket`. Dates, tags and Inbox/archive status
   are kept; extraction is queued at a gentle rate. Re-running it is safe.
-- **Docket import**: upload another Docket's JSON export to move a library,
-  with tags, lists, highlights and notes, favourites, archive state, reading
-  position and dates. Articles are fetched again.
-- **Other imports**: bookmarks HTML files (folders become lists), and any CSV
+- **Restore**: upload either Docket export to move or restore a library, or run
+  `php artisan docket:import`. A restore only adds: nothing is overwritten or
+  deleted, and restoring twice changes nothing.
+- **Other imports**: Linkwarden and Karakeep JSON, Readwise Reader CSV,
+  bookmarks HTML files (folders become lists), and any CSV
   with a step to choose its columns. wallabag, Omnivore, Instapaper and
   Raindrop exports keep tags, folders and read state where the file has them,
   and Omnivore's highlights and notes come too.
-- **Export**: CSV in Pocket's shape, and a full JSON export including the
-  article text and HTML and your highlights and notes. Highlights and notes
-  also download as Markdown, for one article or the whole library.
+- **Export**: **Links only** is a zip of your links and settings (tags, lists,
+  reminders, rules, saved views, feeds and preferences). **Full library** adds
+  article text (PDF text included), highlights and notes and AI text; it is
+  built in the background and kept for a day. Neither holds files (pictures,
+  screenshots, page copies or PDFs; off-site backups do), passwords, keys,
+  tokens or share links. A restore downloads article pictures and linked PDFs
+  again. The Media library downloads every PDF kept as one zip. `php artisan docket:export [--links] <path>`
+  does the same from the command line. CSV, Markdown highlights and OPML are
+  there too.
 
 Saving a link that is already there works the way Pocket did: no
 duplicate, the item moves back to the top of the Inbox, and any new
-tags are added. Links are de-duplicated on a normalised form of the URL
+tags are added. Links are de-duplicated on a normalized form of the URL
 (lowercased host, no fragment, no `utm_*`/`fbclid`-style tracking
 parameters, sorted query keys (repeated values keep their original order).
 
@@ -158,7 +177,7 @@ in bulk. Docket indexes existing files during migration and updates each
 article’s entries when its images change. If you restore or change files
 outside Docket, run `php artisan docket:index-media` to rebuild the index.
 
-Use **Optimise selected** or **Optimise all** to convert saved JPEG and PNG images to WebP in the background. Docket keeps the smaller file.
+Use **Optimize selected** or **Optimize all** to convert saved JPEG and PNG images to WebP in the background. Docket keeps the smaller file.
 
 Open **Manage images** in the reader to check storage use or remove images
 without deleting the article. A refresh can download the images again.
@@ -182,7 +201,7 @@ offline reading**, 30 by default; 0 keeps none) and their stored images.
 
 Offline, those articles open as normal from the list on the offline page or
 from any link to them. Your place in an article is remembered and sent when
-the connection comes back. Archiving, favourites, tags and search need a
+the connection comes back. Archiving, favorites, tags and search need a
 connection. Images that cannot be stored on the server (including SVG and
 images over the per-article limits) have their source removed, so they do
 not load in the reader or offline.
@@ -211,11 +230,11 @@ extractor to fill in. Rows that are not http(s) links are skipped and
 counted.
 
 The import is idempotent. Links already in Docket, from an earlier import
-or saved since, are matched on their normalised URL and only gain any tags
+or saved since, are matched on their normalized URL and only gain any tags
 they were missing; nothing is duplicated, re-dated or fetched again.
 
 Extraction for new items is queued with a gap between each job (10 seconds
-by default; **Settings → Fetching & images → Import spacing**), so a few thousand links take a
+by default; **Admin settings → Fetching & images → Import spacing**), so a few thousand links take a
 few hours to fill in rather than hammering every site at once. The
 scheduler cron drains the queue; nothing else needs running. Anything that fails (dead
 links are common in an old Pocket library) is marked on the item with the
@@ -328,7 +347,7 @@ hardened on completion: `APP_ENV=production`, `APP_DEBUG=false`,
 HTTPS — no debug pages or logging on a public server, ever. The console
 installer's `--dev` flag forces the developer defaults
 (`php artisan docket:install --dev`); the web installer decides from the
-URL alone. Either way you can edit `.env` afterwards.
+URL alone. Either way you can edit `.env` afterward.
 
 ### Background tasks (cron)
 
@@ -344,7 +363,7 @@ drive it.
 ```
 
 (Adjust the path and PHP binary — the installer's completion page and
-Settings → Server show the exact line for your server.) It runs
+Admin settings → Server show the exact line for your server.) It runs
 the scheduler every minute, which drains the queue and beats the heartbeat.
 Backups are scheduled only when the off-site bucket and credentials are
 configured. No systemd worker is needed. For instant fetches
@@ -354,7 +373,7 @@ entirely optional.
 
 **Option 2: no cron on your host?**
 
-Settings → Server shows a secret **cron URL**. Point a free
+Admin settings → Server shows a secret **cron URL**. Point a free
 web-cron service (cron-job.org, UptimeRobot, or your host's "URL cron")
 at it once a minute; each hit drains the queue and runs the scheduler.
 Keep the URL secret — anyone who has it can trigger your tasks; the
@@ -371,7 +390,7 @@ cron run finishes, and a pinger with a short timeout may report failures.
 
 If off-site backups are configured and the scheduler stops running, a
 warning banner appears at the top of every page until it runs again;
-Settings → Server always shows the current status.
+Admin settings → Server always shows the current status.
 
 ### First install
 
@@ -403,7 +422,7 @@ migrations** followed by **Clear cache**.
 
 ## Email
 
-Docket sends password resets and backup failure alerts. Configure SMTP, or the server's own mail program where available, in **Settings → Email** (no `.env` editing needed) and use **Send a test email** to confirm. Server `MAIL_*` values remain supported until settings are saved. See `docs/email.md`.
+Docket sends password resets and backup failure alerts. Configure SMTP, or the server's own mail program where available, in **Admin settings → Email** (no `.env` editing needed) and use **Send a test email** to confirm. Server `MAIL_*` values remain supported until settings are saved. See `docs/email.md`.
 
 ## Troubleshooting
 
@@ -411,7 +430,7 @@ Docket sends password resets and backup failure alerts. Configure SMTP, or the s
   configured but the scheduler cron has stopped. Add the cron line or set
   up the cron URL; the warning clears within a minute of it running.
 - **Imports or refetches never start** — background tasks aren't running:
-  Settings → Server has the cron line and the cron URL.
+  Admin settings → Server has the cron line and the cron URL.
 - **500 errors** — read `storage/logs/laravel.log`; wrong file ownership
   is the usual cause (`storage/`, `bootstrap/cache/` and `database/` must
   be writable by the web user).
@@ -490,18 +509,18 @@ hostile:
   client. If the server sends outbound traffic through an HTTP proxy, the
   Docket disables proxy use for these requests so the checked DNS pin is
   applied to the connection.
-- **Stored HTML** is sanitised with an allow-list
+- **Stored HTML** is sanitized with an allow-list
   (symfony/html-sanitizer): no scripts, styles, frames, forms, embeds,
   inline SVG, event handlers or `javascript:` links. Downloaded images are
   checked by content, not by the server's `Content-Type`, and only raster
   formats are stored; SVG stays remote. Images are served only to the
   logged-in owner, with `nosniff`.
 - **Content-Security-Policy** on every page, as a second lock behind the
-  sanitiser: scripts only from this origin or carrying the per-request
+  sanitizer: scripts only from this origin or carrying the per-request
   nonce, no `unsafe-inline` or `unsafe-eval`, no inline event handlers or
   style attributes, nothing framing the app, forms posting only here.
   Alpine is its CSP build, so components live in `resources/js` rather
-  than inline in the markup; add behaviour there (or as a `data-*` hook in
+  than inline in the markup; add behavior there (or as a `data-*` hook in
   `resources/js/behaviours.js`), never as an `onclick` attribute. Images
   use only the app's origin; failed or unsafe remote images are removed.
   `pnpm run dev` is allowed automatically while it runs.
@@ -535,10 +554,26 @@ register callbacks in `register()` or `boot()`.
 
 | Hook | Kind | Arguments | Where |
 | --- | --- | --- | --- |
-| `docket.navigation` | filter | the navigation array | Sidebar and mobile menu, after hosted-mode filtering. Each item is `['route', 'pattern', 'label', 'icon']`, plus an optional `count`; `route` must be a named route. |
+| `docket.navigation` | filter | the menu groups (below) | Sidebar and mobile menu, after hosted-mode and feature filtering. |
+| `docket.brand.*` | filters | see [Your own branding](#your-own-branding) | Name, logo, icons and colors. |
+| `docket.permissions` | filter | permission names, the `User` | [Permissions](#permissions). |
+| `docket.ai.providers` | filter | AI providers keyed by ID | Settings → AI. Implement `App\Services\Ai\Provider` (extend `BaseProvider`). |
+| `docket.mail.providers` | filter | ways of sending email keyed by ID | Admin settings → Email. Implement `App\Services\Mail\MailProvider` (extend `BaseMailProvider`). |
+| `docket.highlight.destinations` | filter | destinations keyed by ID | Settings → Highlights to apps. Implement `App\Services\Sync\HighlightDestination` (extend `BaseDestination`). |
 | `docket.layout.notices` | action | none | Top of `<main>`, above the status and error messages. Echo your own escaped HTML. |
 | `docket.profile.sections` | action | the signed-in `User` | Profile page, after the password card. Echo your own escaped HTML. |
 | `docket.public.footer` | action | the shared `ReadingList` | Public shared-list page, at the end of `<main>`. Echo your own escaped HTML. |
+
+The menu is an array of groups keyed `main` (always shown, no label),
+`library`, `add`, `manage` (Settings and Import & export) and `admin` (Admin
+settings, Tools and System status, each only when permitted). Each group is `['label' => ..., 'icon' => ...,
+'accent' => ..., 'items' => [...]]`, with items keyed by name. An item has a
+`label`, a named `route` and a `pattern` (route names that mark it current),
+and optionally `parameters` and `count`. `icon` is a file name in
+`resources/icons` and `accent` a text color class that Docket already uses:
+groups and the items in `main` show them, items inside a group do not. Add to
+`main` for a top-level item, or to another group. A group with no items is not
+drawn.
 
 ```php
 use App\Models\User;
@@ -547,8 +582,8 @@ use App\Services\Hooks;
 public function boot(Hooks $hooks): void
 {
     $hooks->addFilter('docket.navigation', function (array $navigation): array {
-        $navigation[] = ['route' => 'billing.index', 'pattern' => ['billing.*'], 'label' => 'Billing',
-            'icon' => 'M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z'];
+        $navigation['manage']['items']['billing'] = ['label' => 'Billing', 'route' => 'billing.index',
+            'pattern' => ['billing.*'], 'icon' => 'adjustments-horizontal'];
 
         return $navigation;
     });
@@ -558,6 +593,85 @@ public function boot(Hooks $hooks): void
     });
 }
 ```
+
+### Permissions
+
+Screens that belong to whoever runs the server are guarded by named
+permissions. A self-hosted owner holds all of them; a hosted customer
+(`DOCKET_HOSTED=true`) holds none.
+
+| Permission | Covers |
+| --- | --- |
+| `view-status` | System status and its Dashboard card. |
+| `run-tools` | The Tools page. |
+| `install-updates` | Checking for and installing releases. |
+| `manage-server` | Email, Backups and Server settings, the cron address and the installation reset. |
+| `manage-fetching` | The whole Fetching & images tab, feed limits included. |
+
+The `docket.permissions` filter receives the list of names and the `User`, and
+returns the list to use, so an add-on can grant, remove or add names. An
+unknown name, or no user, is denied. Console and queue code act as the
+library's owner. Check them with `$user->can()` or `@can`, and guard routes
+with `permission:<name>` (denied is a 404).
+
+Decide by something the account cannot change, such as its library's key. Never
+use the email address or name: people edit those themselves on their profile.
+
+Permissions decide who sees what works. They do not reach what cannot work on
+a shared server: the installer, updater, mail, backups, cron address and
+installation reset stay off on hosted even when granted.
+
+```php
+use App\Services\Hooks;
+use App\Services\Libraries;
+
+public function boot(Hooks $hooks): void
+{
+    // The operator's own library sees System status, Tools and Fetching settings.
+    $hooks->addFilter('docket.permissions', function (array $permissions): array {
+        $library = app(Libraries::class)->current();
+
+        return $library !== null && $library->key === config('services.operator.library')
+            ? [...$permissions, 'view-status', 'run-tools', 'manage-fetching']
+            : $permissions;
+    });
+
+    // A permission of the add-on's own: $user->can('view-billing').
+    $hooks->addFilter('docket.permissions', fn (array $permissions): array => [...$permissions, 'view-billing']);
+}
+```
+
+### Your own branding
+
+An add-on can put another brand on Docket with these filters. Each receives
+the current value and returns the new one; `App\Support\Branding` reads them.
+
+| Filter | Value | Changes |
+| --- | --- | --- |
+| `docket.brand.name` | text | The product name in the menu, page titles, messages, emails, two-factor codes and the installed app. Starts as `APP_NAME`. |
+| `docket.brand.tagline` | text or null | The line under the sign-in form. |
+| `docket.brand.logo` | address or null | The square logo. Also receives the place: `menu` (dark background), `login` or `page` (light). |
+| `docket.brand.wordmark` | address or null | A wide logo shown instead of the square one and the name. Also receives the place: `menu` or `login`. |
+| `docket.brand.icons` | addresses keyed `icon`, `icon_dark`, `touch`, `app` (512 px) and `maskable` (512 px) | Browser tab and home screen icons. If `icon` changes, any other left alone uses it too. |
+| `docket.brand.theme_color` | a color such as `#0f3d3e` | The browser's own bars and the installed app's window. |
+| `docket.brand.stylesheets` | list of addresses | Stylesheets loaded after Docket's. Set `--docket-menu` for the menu background and `--color-teal-50` to `--color-teal-950` for buttons, links and highlights. |
+| `docket.brand.guide_url` | address or null | The **Guide** links. Also receives the page's slug. Null hides them. |
+| `docket.brand.support_url` | address or null | **Report a problem**. Null hides it. |
+
+Images and stylesheets must be served from the same site: the content
+security policy blocks any other address, and inline styles.
+
+```php
+$hooks->addFilter('docket.brand.name', fn (): string => 'Reading Room');
+$hooks->addFilter('docket.brand.logo', fn (?string $logo, string $place): string => $place === 'menu'
+    ? '/vendor/reading-room/logo-light.svg'
+    : '/vendor/reading-room/logo.svg');
+$hooks->addFilter('docket.brand.stylesheets', fn (array $sheets): array => [...$sheets, '/vendor/reading-room/brand.css']);
+```
+
+In interface text, write `:app` inside `__()` for the product name. The name
+stays Docket where it is the software itself: updates, the installer, commands
+and logs, and the names of the browser add-ons and the iPhone Shortcut.
 
 ## Not in version 1
 

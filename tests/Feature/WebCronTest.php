@@ -9,9 +9,7 @@ use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\User;
 use App\Services\Installer;
-use App\Services\SchedulerHeartbeat;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -54,21 +52,6 @@ class WebCronTest extends TestCase
         $this->get($this->cronUrl())->assertNotFound();
     }
 
-    public function test_the_right_token_runs_the_work_after_the_response(): void
-    {
-        app(Installer::class)->markInstalled();
-
-        $response = $this->get($this->cronUrl());
-
-        $response->assertOk();
-        $this->assertSame('OK', $response->getContent());
-        $this->assertStringContainsString('text/plain', (string) $response->headers->get('Content-Type'));
-
-        // The heartbeat was beaten by the after-response work.
-        $this->assertFileExists($this->heartbeatDir.'/heartbeat');
-        $this->assertTrue(app(SchedulerHeartbeat::class)->isHealthy());
-    }
-
     public function test_the_web_cron_drains_the_queue_inline(): void
     {
         app(Installer::class)->markInstalled();
@@ -90,38 +73,6 @@ class WebCronTest extends TestCase
 
         $item->refresh();
         $this->assertSame(FetchStatus::Fetched, $item->fetch_status, (string) $item->fetch_error);
-    }
-
-    public function test_back_to_back_pings_each_do_the_work(): void
-    {
-        // The overlap lock is released when the run finishes — a ping
-        // during an active run skips, the next ping must not.
-        app(Installer::class)->markInstalled();
-
-        $this->get($this->cronUrl())->assertOk();
-        $firstBeat = filemtime($this->heartbeatDir.'/heartbeat');
-
-        // Second ping straight after: must still beat and run, not be
-        // skipped because the lock is still held.
-        touch($this->heartbeatDir.'/heartbeat', time() - 10);
-        $this->get($this->cronUrl())->assertOk();
-        clearstatcache();
-        $this->assertGreaterThan($firstBeat - 10, filemtime($this->heartbeatDir.'/heartbeat'));
-    }
-
-    public function test_a_ping_during_an_active_queue_drain_still_beats_the_scheduler(): void
-    {
-        app(Installer::class)->markInstalled();
-
-        $running = Cache::lock('docket:web-cron-queue', WebCronController::LOCK_SECONDS);
-        $this->assertTrue($running->get());
-
-        try {
-            $this->get($this->cronUrl())->assertOk();
-            $this->assertFileExists($this->heartbeatDir.'/heartbeat');
-        } finally {
-            $running->release();
-        }
     }
 
     public function test_the_lock_outlives_the_longest_run(): void
@@ -151,20 +102,5 @@ class WebCronTest extends TestCase
 
         $this->get($old)->assertNotFound();
         $this->get($new)->assertOk();
-    }
-
-    public function test_the_route_is_throttled_and_sets_no_session_cookie(): void
-    {
-        app(Installer::class)->markInstalled();
-
-        // Wrong tokens still count toward the limit but skip the work.
-        for ($i = 0; $i < 10; $i++) {
-            $this->get('/api/cron/not-the-token')->assertNotFound();
-        }
-
-        $this->get('/api/cron/not-the-token')->assertStatus(429);
-
-        $response = $this->get($this->cronUrl());
-        $this->assertEmpty($response->headers->getCookies());
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Feature;
 use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Rule;
@@ -38,10 +39,14 @@ class Rules
             }
         }
 
+        if (($tags === [] && $lists === []) || ! app(Features::class)->enabled(Feature::Rules)) {
+            return false;
+        }
+
         $item->attachTagNames($tags);
         $item->readingLists()->syncWithoutDetaching($lists);
 
-        return $tags !== [] || $lists !== [];
+        return true;
     }
 
     /**

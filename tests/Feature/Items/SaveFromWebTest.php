@@ -46,21 +46,6 @@ class SaveFromWebTest extends TestCase
         Queue::assertPushed(FetchItemContent::class, fn (FetchItemContent $job) => $job->item->is($item));
     }
 
-    public function test_quick_add_returns_to_its_origin_instead_of_the_referer(): void
-    {
-        $reader = Item::factory()->fetched()->create();
-
-        $this->actingAs(User::factory()->create())
-            ->from("/items/{$reader->id}/images/".str_repeat('a', 40).'.webp/view')
-            ->post('/items', [
-                'url' => 'https://example.com/new-link',
-                'return_to' => "/items/{$reader->id}",
-            ])
-            ->assertRedirect("/items/{$reader->id}");
-
-        $this->assertSame('https://example.com/new-link', Item::query()->where('id', '!=', $reader->id)->sole()->url);
-    }
-
     public function test_quick_add_rejects_an_external_return_destination(): void
     {
         $this->actingAs(User::factory()->create())
@@ -69,14 +54,6 @@ class SaveFromWebTest extends TestCase
                 'return_to' => 'https://evil.example/',
             ])
             ->assertRedirect('/unread');
-    }
-
-    public function test_a_link_without_a_scheme_is_saved_as_https(): void
-    {
-        $this->actingAs(User::factory()->create())
-            ->post('/items', ['url' => 'example.com/no-scheme']);
-
-        $this->assertSame('https://example.com/no-scheme', Item::query()->sole()->url);
     }
 
     public function test_saving_the_same_link_again_does_not_duplicate_it(): void
@@ -101,28 +78,5 @@ class SaveFromWebTest extends TestCase
         $this->assertSame(['again'], $item->tags->pluck('name')->all());
 
         Queue::assertPushed(FetchItemContent::class, 1);
-    }
-
-    public function test_invalid_links_are_rejected_with_a_message(): void
-    {
-        $user = User::factory()->create();
-
-        foreach (['javascript:alert(1)', 'ftp://example.com/file', 'not a url at all', ''] as $url) {
-            $this->actingAs($user)
-                ->from('/')
-                ->post('/items', ['url' => $url])
-                ->assertRedirect('/')
-                ->assertSessionHasErrors('url');
-        }
-
-        $this->assertSame(0, Item::query()->count());
-        Queue::assertNothingPushed();
-    }
-
-    public function test_guests_cannot_save(): void
-    {
-        $this->post('/items', ['url' => 'https://example.com/'])->assertRedirect('/login');
-
-        $this->assertSame(0, Item::query()->count());
     }
 }

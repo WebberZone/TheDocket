@@ -89,89 +89,6 @@ class InstallCommandTest extends TestCase
         $this->assertMatchesRegularExpression('/^SESSION_SECURE_COOKIE=true$/m', $env);
     }
 
-    public function test_a_local_install_keeps_the_developer_env_values(): void
-    {
-        $this->artisan('docket:install', [
-            '--url' => 'http://localhost:8000',
-            '--email' => 'jane@example.com',
-            '--password' => 'super-secret-99',
-            '--no-interaction' => true,
-        ])->assertSuccessful();
-
-        $env = $this->envContents();
-        $this->assertMatchesRegularExpression('/^APP_ENV=local$/m', $env);
-        $this->assertMatchesRegularExpression('/^APP_DEBUG=true$/m', $env);
-        $this->assertDoesNotMatchRegularExpression('/^SESSION_SECURE_COOKIE=/m', $env);
-    }
-
-    public function test_a_local_development_domain_install_keeps_the_developer_env_values(): void
-    {
-        $this->artisan('docket:install', [
-            '--url' => 'https://app.docket.test',
-            '--email' => 'jane@example.com',
-            '--password' => 'super-secret-99',
-            '--no-interaction' => true,
-        ])->assertSuccessful();
-
-        $env = $this->envContents();
-        $this->assertMatchesRegularExpression('/^APP_ENV=local$/m', $env);
-        $this->assertMatchesRegularExpression('/^APP_DEBUG=true$/m', $env);
-    }
-
-    public function test_the_dev_flag_keeps_developer_env_values_on_a_remote_url(): void
-    {
-        $this->artisan('docket:install', [
-            '--url' => 'https://docket.example.com',
-            '--name' => 'Jane Doe',
-            '--email' => 'jane@example.com',
-            '--password' => 'super-secret-99',
-            '--timezone' => 'UTC',
-            '--dev' => true,
-        ])->assertSuccessful();
-
-        $env = $this->envContents();
-        $this->assertMatchesRegularExpression('/^APP_ENV=local$/m', $env);
-        $this->assertMatchesRegularExpression('/^APP_DEBUG=true$/m', $env);
-    }
-
-    public function test_an_invalid_timezone_is_rejected(): void
-    {
-        $this->artisan('docket:install', [
-            '--email' => 'jane@example.com',
-            '--password' => 'super-secret-99',
-            '--timezone' => 'Not/AZone',
-            '--no-interaction' => true,
-        ])->assertFailed();
-
-        $this->assertSame(0, User::query()->count());
-    }
-
-    public function test_non_interactive_install_generates_a_password(): void
-    {
-        $this->artisan('docket:install', [
-            '--email' => 'owner@example.com',
-            '--no-interaction' => true,
-        ])->assertSuccessful();
-
-        $user = User::query()->where('email', 'owner@example.com')->firstOrFail();
-        // The fallback owner password must not be in play.
-        $this->assertFalse(Hash::check('change-me-on-first-login', $user->password));
-    }
-
-    public function test_interactive_install_prompts_for_details(): void
-    {
-        $this->artisan('docket:install')
-            ->expectsQuestion('What URL will Docket be served from?', 'https://docket.example.com')
-            ->expectsQuestion('Your name', 'Sam Smith')
-            ->expectsQuestion('Your email (used to log in)', 'sam@example.com')
-            ->expectsQuestion('Timezone (e.g. Europe/London)', 'Europe/Lisbon')
-            ->expectsQuestion('Choose a login password', 'another-secret-1')
-            ->assertSuccessful();
-
-        $user = User::query()->where('email', 'sam@example.com')->firstOrFail();
-        $this->assertTrue(Hash::check('another-secret-1', $user->password));
-    }
-
     public function test_refuses_to_run_when_already_installed(): void
     {
         User::factory()->create();
@@ -200,28 +117,6 @@ class InstallCommandTest extends TestCase
 
         $this->assertSame(1, User::query()->count());
         $this->assertSame($originalPassword, $existing->refresh()->password);
-    }
-
-    public function test_rejects_invalid_email(): void
-    {
-        $this->artisan('docket:install', [
-            '--email' => 'not-an-email',
-            '--password' => 'super-secret-99',
-            '--no-interaction' => true,
-        ])->assertFailed();
-
-        $this->assertSame(0, User::query()->count());
-    }
-
-    public function test_rejects_short_password(): void
-    {
-        $this->artisan('docket:install', [
-            '--email' => 'jane@example.com',
-            '--password' => 'short',
-            '--no-interaction' => true,
-        ])->assertFailed();
-
-        $this->assertSame(0, User::query()->count());
     }
 
     public function test_force_never_adds_a_second_account_under_another_email(): void

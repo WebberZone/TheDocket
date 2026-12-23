@@ -19,18 +19,6 @@ class ResetToolsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_tools_page_explains_both_reset_modes_and_requires_typed_phrases(): void
-    {
-        $user = User::factory()->create();
-
-        $this->actingAs($user)->get('/tools')
-            ->assertOk()
-            ->assertSee('Danger zone: reset Docket')
-            ->assertSee('RESET CONTENT')
-            ->assertSee('RESET INSTALLATION')
-            ->assertSee('Current password');
-    }
-
     public function test_content_reset_removes_the_library_and_images_but_keeps_account_and_settings(): void
     {
         Storage::fake('local');

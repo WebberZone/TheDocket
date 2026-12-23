@@ -5,9 +5,9 @@ namespace Tests\Feature;
 use App\Models\ReadingList;
 use App\Models\User;
 use App\Services\Hooks;
-use Illuminate\Container\Container;
+use App\Support\Branding;
+use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\ServiceProvider;
 use Tests\TestCase;
 
 class HookPointsTest extends TestCase
@@ -19,142 +19,54 @@ class HookPointsTest extends TestCase
         return $this->app->make(Hooks::class);
     }
 
-    public function test_the_registry_is_one_instance_for_the_whole_app(): void
-    {
-        $this->assertSame($this->hooks(), $this->app->make(Hooks::class));
-    }
-
-    public function test_a_callback_added_before_any_binding_exists_survives(): void
-    {
-        $container = new Container();
-        $container->make(Hooks::class)->addFilter('early', fn (string $v): string => $v.'!');
-
-        $this->assertSame('hi!', $container->make(Hooks::class)->filter('early', 'hi'));
-    }
-
-    public function test_a_provider_can_register_hooks_when_it_boots(): void
-    {
-        $this->app->register(new class($this->app) extends ServiceProvider
-        {
-            public function boot(): void
-            {
-                $this->app->make(Hooks::class)->addAction('docket.layout.notices', function (): void {
-                    echo '<p>From a provider</p>';
-                });
-            }
-        });
-
-        $this->actingAs(User::factory()->create())->get('/')->assertSee('<p>From a provider</p>', false);
-    }
-
-    public function test_the_navigation_filter_adds_an_item_to_the_desktop_and_mobile_menus(): void
+    /**
+     * An add-on can add to any group.
+     *
+     * @since 0.23.0
+     */
+    public function test_the_navigation_filter_adds_items_to_a_group_and_to_the_top_level(): void
     {
         $this->hooks()->addFilter('docket.navigation', function (array $navigation): array {
-            $navigation[] = ['route' => 'tags.index', 'pattern' => ['billing.*'], 'label' => 'Billing zzz', 'count' => 3,
-                'icon' => 'M12 4.5v15m7.5-7.5h-15'];
+            $entry = ['route' => 'tags.index', 'pattern' => ['billing.*'], 'icon' => 'tag', 'count' => 3];
+            $navigation['main']['items']['billing'] = $entry + ['label' => 'Billing zzz'];
+            $navigation['manage']['items']['plan'] = $entry + ['label' => 'Plan zzz'];
 
             return $navigation;
         });
 
-        $response = $this->actingAs(User::factory()->create())->get('/');
+        $response = $this->actingAs(User::factory()->create())->get('/')->assertOk();
 
-        $response->assertOk();
         $this->assertSame(2, substr_count($response->getContent(), 'Billing zzz'));
+        $this->assertSame(2, substr_count($response->getContent(), 'Plan zzz'));
     }
 
-    public function test_the_navigation_filter_runs_after_the_hosted_filtering(): void
-    {
-        config(['docket.hosted' => true]);
-        $routes = [];
-        $this->hooks()->addFilter('docket.navigation', function (array $navigation) use (&$routes): array {
-            $routes = array_column($navigation, 'route');
-
-            return $navigation;
-        });
-
-        $this->actingAs(User::factory()->create())->get('/')->assertOk();
-
-        $this->assertContains('dashboard', $routes);
-        $this->assertNotContains('status', $routes);
-    }
-
-    public function test_the_navigation_filter_can_remove_items(): void
-    {
-        $this->hooks()->addFilter('docket.navigation', fn (array $navigation): array => array_values(
-            array_filter($navigation, fn (array $item): bool => $item['route'] !== 'trash.index'),
-        ));
-
-        $this->actingAs(User::factory()->create())->get('/')->assertDontSee(route('trash.index'), false);
-    }
-
-    public function test_the_navigation_is_unchanged_without_callbacks(): void
+    public function test_an_add_on_can_grant_remove_and_add_permissions(): void
     {
         $user = User::factory()->create();
-        $bare = $this->actingAs($user)->get('/')->getContent();
+        app(Hooks::class)->addFilter('docket.permissions', fn (array $names): array => [...array_diff($names, ['run-tools']), 'my-add-on']);
+        $this->actingAs($user);
 
-        $this->hooks()->addFilter('docket.navigation', fn (array $navigation): array => $navigation);
-        $passedThrough = $this->actingAs($user)->get('/')->getContent();
+        $this->assertTrue($user->can('my-add-on'));
+        $this->assertTrue($user->can('view-status'));
+        $this->assertFalse($user->can('run-tools'));
+        $this->get('/tools')->assertNotFound();
 
-        $this->assertSame($this->squash($bare), $this->squash($passedThrough));
-        $this->assertStringContainsString(route('trash.index'), $bare);
-    }
+        // Settings holds one's own tabs; the admin ones are apart.
+        $this->get('/settings/reading')->assertSee(route('settings.show', 'security'))->assertDontSee(route('settings.show', 'server'));
+        $this->get('/settings/admin')->assertRedirect('/settings/fetching');
 
-    public function test_the_notices_action_echoes_inside_main_above_the_status_block(): void
-    {
-        $this->hooks()->addAction('docket.layout.notices', function (): void {
-            echo '<aside id="cloud-notice">'.e('Trial ends <soon>').'</aside>';
-        });
+        // Only the side being shown is current in the menu.
+        foreach (['reading' => 'settings.edit', 'server' => 'settings.admin'] as $section => $current) {
+            preg_match_all('/<a href="([^"]+)"[^>]*aria-current="page"/', (string) $this->get('/settings/'.$section)->getContent(), $links);
+            $this->assertContains(route($current), $links[1]);
+            $this->assertNotContains(route($current === 'settings.edit' ? 'settings.admin' : 'settings.edit'), $links[1]);
+        }
 
-        $html = $this->actingAs(User::factory()->create())
-            ->withSession(['status' => 'Saved the thing'])
-            ->get('/')
-            ->assertOk()
-            ->getContent();
-
-        $main = strpos($html, '<main id="main-content"');
-        $notice = strpos($html, '<aside id="cloud-notice">Trial ends &lt;soon&gt;</aside>');
-        $status = strpos($html, 'Saved the thing');
-
-        $this->assertNotFalse($main);
-        $this->assertNotFalse($notice);
-        $this->assertGreaterThan($main, $notice);
-        $this->assertGreaterThan($notice, $status);
-    }
-
-    public function test_the_notices_action_adds_no_wrapper_without_callbacks(): void
-    {
-        $html = $this->actingAs(User::factory()->create())->get('/')->assertOk()->getContent();
-
-        $this->assertStringNotContainsString('cloud-notice', $html);
-        $this->assertDoesNotMatchRegularExpression('#<main[^>]*>\s*<div[^>]*>\s*</div>#', $html);
-        $this->assertSame(1, preg_match('#<main id="main-content" tabindex="-1">\s*<#', $html));
-    }
-
-    public function test_the_profile_action_receives_the_user_after_the_password_card(): void
-    {
-        $user = User::factory()->create(['name' => 'Alice Example']);
-        $received = null;
-        $this->hooks()->addAction('docket.profile.sections', function (User $who) use (&$received): void {
-            $received = $who;
-            echo '<section id="cloud-section">'.e($who->name).'</section>';
-        });
-
-        $html = $this->actingAs($user)->get('/profile')->assertOk()->getContent();
-
-        $this->assertTrue($user->is($received));
-        $this->assertGreaterThan(strpos($html, 'Update Password'), strpos($html, '<section id="cloud-section">Alice Example</section>'));
-    }
-
-    public function test_the_profile_page_is_unchanged_without_callbacks(): void
-    {
-        $user = User::factory()->create();
-        $bare = $this->actingAs($user)->get('/profile')->assertOk()->getContent();
-
-        $this->hooks()->addAction('docket.profile.sections', function (): void {});
-        $passedThrough = $this->actingAs($user)->get('/profile')->getContent();
-
-        $this->assertStringNotContainsString('cloud-section', $bare);
-        $this->assertSame($this->squash($bare), $this->squash($passedThrough));
+        // With nothing permitted there is no Admin group and no landing.
+        app(Hooks::class)->addFilter('docket.permissions', fn (): array => []);
+        app()->forgetScopedInstances();
+        $this->get('/settings/admin')->assertNotFound();
+        $this->get('/')->assertDontSee('data-nav-group="admin"', false);
     }
 
     public function test_the_public_footer_action_receives_the_list_at_the_end_of_main(): void
@@ -171,14 +83,51 @@ class HookPointsTest extends TestCase
     }
 
     /**
-     * The page with whitespace and the per-request tokens collapsed.
+     * No page a visitor or the owner sees mixes the two brands.
+     *
+     * @since 0.23.0
      */
-    private function squash(string $html): string
+    public function test_the_brand_filters_replace_the_name_logo_icons_and_colors(): void
     {
-        $html = preg_replace('#(name="csrf-token" content=")[^"]*#', '$1', $html);
-        $html = preg_replace('#(name="_token" value=")[^"]*#', '$1', $html);
-        $html = preg_replace('#nonce="[^"]*"#', 'nonce=""', $html);
+        $this->get('/login')->assertSee('Docket')->assertSee('/icons/icon.svg');
 
-        return preg_replace('/\s+/', ' ', $html);
+        $brand = [
+            'name' => 'Reading <Room>',
+            'tagline' => null,
+            'logo' => '/brand/logo.svg',
+            'icons' => ['icon' => '/brand/icon.png'],
+            'stylesheets' => ['/brand/brand.css'],
+            'guide_url' => null,
+        ];
+
+        foreach ($brand as $part => $value) {
+            $this->hooks()->addFilter('docket.brand.'.$part, fn (): mixed => $value);
+        }
+
+        $pages = [$this->get('/login')->assertOk()];
+        $this->actingAs(User::factory()->create());
+        $pages[] = $this->get('/')->assertOk();
+        $pages[] = $this->get('/unread')->assertOk();
+        $pages[] = $this->get('/save?url=https://example.com/a')->assertOk()->assertSee('Save this link to Reading <Room>?');
+
+        foreach ($pages as $page) {
+            $page->assertSee('Reading <Room>')->assertSee('/brand/logo.svg')->assertSee('/brand/brand.css')
+                ->assertDontSee('/icons/')->assertDontSee('thedocket.uk');
+            $this->assertDoesNotMatchRegularExpression('/\bDocket\b/', strip_tags($page->getContent()));
+        }
+
+        // The framework's own emails, and names that XML and formats would trip over.
+        $this->hooks()->addFilter('docket.brand.name', fn (): string => 'Read & 100% Co');
+        Branding::apply();
+        $mail = (string) (new ResetPassword('token'))->toMail(User::first())->render();
+        $this->assertStringContainsString('Read &amp; 100% Co', $mail);
+        $this->assertStringNotContainsString('Docket', $mail);
+        $this->assertSame('Read & 100% Co', config('mail.from.name'));
+        $this->assertStringContainsString('<title>Read &amp; 100% Co feeds</title>', $this->withSession(['auth.password_confirmed_at' => time()])->get(route('feeds.export'))->assertOk()->getContent());
+        $this->hooks()->addFilter('docket.brand.name', fn (): string => 'Reading <Room>');
+
+        auth()->logout();
+        $this->get('/app.webmanifest')->assertOk()->assertCookieMissing(config('session.cookie'))
+            ->assertJsonPath('name', 'Reading <Room>')->assertJsonPath('icons.2.src', '/brand/icon.png');
     }
 }

@@ -1,7 +1,8 @@
 ---
-title: Share to Docket on iPhone and iPad
-description: Add Share to Docket, set your site address once and preview pages before saving them.
-order: 7
+title: Share from your phone
+description: Save from the share sheet on iPhone, iPad and Android, with a preview before anything is saved.
+section: Saving
+order: 3
 ---
 
 ## Before you start
@@ -10,12 +11,14 @@ Your Docket site must use HTTPS and be reachable from your iPhone or iPad. The S
 
 ## Install the Shortcut
 
-1. Open Docket’s **Save to Docket** page on your iPhone or iPad.
+1. In Docket on your iPhone or iPad, open **Browser and phone**.
 2. Tap **Share to Docket** and choose **Shortcuts** in the share sheet. If Shortcuts is not offered, [download Share to Docket](https://thedocket.uk/downloads/Share%20to%20Docket.shortcut) and open the file in Shortcuts.
 3. Add the Shortcut. The first time you run it, enter your Docket site’s HTTPS address, such as `https://read.example.com`. Include any subdirectory your Docket uses, but do not add `/share`, a query string or a fragment.
 4. In the Shortcuts app, open the Shortcut’s details and make sure **Show in Share Sheet** is enabled.
 
 The shared file contains no personal Docket address or credentials. The first-run prompt stores the address as `docket_url` in the Shortcut’s Storage. With Shortcuts iCloud sync enabled, stored values can sync across your Apple devices. If you share several links at once, the first link is opened for review.
+
+![The iPhone and iPad section of Browser and phone, on a phone](images/ios-shortcut-install.png)
 
 ## Save a page
 

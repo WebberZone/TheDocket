@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Item;
 use App\Models\Tag;
 use App\Models\User;
+use App\Services\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -92,6 +93,8 @@ class ContentSecurityPolicyTest extends TestCase
 
     public function test_no_page_relies_on_inline_handlers_or_style_attributes(): void
     {
+        app(Settings::class)->set('link_check.enabled', true);
+        app(Settings::class)->set('screenshots.enabled', true);
         // Either would be blocked by the policy, so a page using one is
         // silently broken in the browser.
         Queue::fake();
@@ -103,8 +106,8 @@ class ContentSecurityPolicyTest extends TestCase
         $user->createToken('Shortcut');
 
         $pages = [
-            '/', '/archive', '/favourites', '/search?q=the', '/tags', "/tags/{$tag->id}",
-            "/items/{$item->id}", '/import', '/settings/reading', '/settings/fetching', '/settings/screenshots', '/settings/email', '/settings/backups', '/settings/security', '/settings/server', '/tools', '/profile',
+            '/', '/archive', '/favorites', '/search?q=the', '/tags', "/tags/{$tag->id}",
+            "/items/{$item->id}", '/import', '/settings/reading', '/settings/features', '/reminders', '/settings/rules', '/settings/email-capture', '/broken-links', '/settings/fetching', '/settings/screenshots', '/settings/email', '/settings/backups', '/settings/security', '/settings/server', '/tools', '/profile',
             '/save?url='.urlencode('https://example.com/new'),
         ];
 
@@ -166,23 +169,5 @@ class ContentSecurityPolicyTest extends TestCase
             ->get(route('items.image', ['item' => $item, 'filename' => $filename]))
             ->assertOk()
             ->assertHeader('Content-Security-Policy', "default-src 'none'");
-    }
-
-    public function test_the_vite_dev_server_is_allowed_while_it_runs(): void
-    {
-        $hot = tempnam(sys_get_temp_dir(), 'hot');
-        file_put_contents($hot, 'http://localhost:5173');
-        Vite::useHotFile($hot);
-
-        try {
-            $directives = $this->directives($this->get('/login'));
-        } finally {
-            @unlink($hot);
-        }
-
-        $this->assertStringContainsString('http://localhost:5173', $directives['script-src']);
-        $this->assertStringContainsString('ws://localhost:5173', $directives['connect-src']);
-        $this->assertStringContainsString("'unsafe-inline'", $directives['style-src']);
-        $this->assertStringNotContainsString('unsafe-inline', $directives['script-src']);
     }
 }

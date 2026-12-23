@@ -1,4 +1,4 @@
-@php($version = config('docket.hosted') ? null : app(\App\Services\GitHubReleaseUpdater::class)->availableVersion())
+@php($version = config('docket.hosted') || ! auth()->user()?->can('install-updates') || ! auth()->user()->can('run-tools') ? null : app(\App\Services\GitHubReleaseUpdater::class)->availableVersion())
 
 {{-- Shown when the daily check, or Check for updates on Tools, found a newer stable release. --}}
 @if ($version !== null)

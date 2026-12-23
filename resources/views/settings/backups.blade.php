@@ -4,15 +4,18 @@
             <section aria-labelledby="backups-heading">
                 <header>
                     <h2 id="backups-heading" class="text-lg font-medium text-slate-900">{{ __('Off-site backups') }}</h2>
-                    <p class="mt-1 text-sm text-slate-600">{{ __('Store verified backups in an S3-compatible bucket, such as Cloudflare R2 or Backblaze B2. Docket includes the SQLite database and saved article images.') }}</p>
+                    <p class="mt-1 text-sm text-slate-600">{{ __('Store verified backups in an S3-compatible bucket, such as Cloudflare R2 or Backblaze B2. :app includes the SQLite database and saved article images.') }}</p>
                 </header>
 
                 @if ($backupSettings['configured'])
                     <p class="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{{ __('Backup destination is configured. Save settings, then run a backup from Tools to verify the connection.') }}</p>
                 @else
-                    <p class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ __('Off-site backups are not configured. Add your bucket details below to enable scheduled backups.') }}</p>
+                    <p class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ __('Off-site backups are not configured. Add your bucket details to enable scheduled backups.') }}</p>
                 @endif
 
+                @if (! \App\Http\Middleware\RequirePassword::recentlyConfirmed())
+                    <x-password-first :section="$section" class="mt-4" />
+                @else
                 <form method="post" action="{{ route('settings.backups.update') }}" class="mt-6 space-y-5">
                     @csrf
                     @method('put')
@@ -53,7 +56,7 @@
                         <p class="mt-1 text-sm text-slate-500">{{ __('Encrypts the backup archive itself. Keep this password separately; you need it to restore the archive.') }}</p>
                         @if ($backupSettings['archive_password_configured'])
                             <label class="mt-2 flex items-center gap-2 text-sm text-slate-600">
-                                <input type="checkbox" name="remove_archive_password" value="1" class="rounded border-slate-300 text-teal-700 shadow-sm focus:ring-teal-500">
+                                <input type="checkbox" name="remove_archive_password" value="1" class="rounded border-slate-300 shadow-sm focus:ring-teal-500">
                                 {{ __('Remove the saved archive password') }}
                             </label>
                         @endif
@@ -71,6 +74,7 @@
                         @method('delete')
                         <button type="submit" class="cursor-pointer text-sm font-medium text-red-700 underline">{{ __('Remove saved backup credentials') }}</button>
                     </form>
+                @endif
                 @endif
             </section>
         </div>

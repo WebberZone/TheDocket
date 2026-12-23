@@ -1,0 +1,1 @@
+data-tag-add="{{ __('Add') }}" data-tag-none="{{ __('No matching tags') }}" data-tag-remove="{{ __('Remove :name', ['name' => ':name']) }}"
