@@ -123,4 +123,27 @@ class SettingsTest extends TestCase
         $this->assertNotSame($token, $stored['encrypted']);
         $this->assertSame($token, app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token'));
     }
+
+    public function test_backup_settings_keep_saved_credentials_when_secret_fields_are_blank(): void
+    {
+        $user = User::factory()->create();
+        app(EncryptedSetting::class)->set('backup.access_key_id', 'existing-access-key');
+        app(EncryptedSetting::class)->set('backup.secret_access_key', 'existing-secret-key');
+        app(BackupSettings::class)->apply();
+
+        $this->actingAs($user)
+            ->put('/settings/backups', [
+                'bucket' => 'new-bucket',
+                'endpoint' => 'https://account.r2.cloudflarestorage.com',
+                'region' => 'auto',
+                'access_key_id' => '',
+                'secret_access_key' => '',
+            ])
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/settings/backups');
+
+        $this->assertSame('existing-access-key', app(EncryptedSetting::class)->get('backup.access_key_id'));
+        $this->assertSame('existing-secret-key', app(EncryptedSetting::class)->get('backup.secret_access_key'));
+        $this->assertSame('new-bucket', app(EncryptedSetting::class)->get('backup.bucket'));
+    }
 }

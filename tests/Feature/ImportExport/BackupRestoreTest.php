@@ -36,7 +36,6 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
-use RuntimeException;
 use Tests\TestCase;
 use ZipArchive;
 
@@ -604,5 +603,19 @@ class BackupRestoreTest extends TestCase
 
         $this->assertSame(['running', 'exports/new'], [$exports->current()['state'], $exports->current()['folder']]);
         $this->assertFalse(Storage::disk('local')->exists('exports/old'));
+    }
+
+    public function test_a_refresh_while_pictures_download_wins(): void
+    {
+        $item = Item::factory()->create(['content_html' => '<img data-docket-original="https://img.example.com/one.png" />', 'content_text' => '']);
+        Http::fake(function () use ($item) {
+            Item::query()->whereKey($item->id)->update(['content_html' => '<p>Newer</p>']);
+
+            return Http::response($this->image(), 200, ['Content-Type' => 'image/png']);
+        });
+
+        app()->call([new RestoreItemImages($item), 'handle']);
+
+        $this->assertSame('<p>Newer</p>', $item->refresh()->content_html);
     }
 }

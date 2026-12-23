@@ -76,4 +76,32 @@ class SaveFromBookmarkletAndShareTest extends TestCase
         $this->assertSame(ItemSource::Share, $item->source);
         $this->assertSame('Great read', $item->title);
     }
+
+    public function test_iphone_share_preview_encodes_url_query_values_and_saves_only_after_confirmation(): void
+    {
+        $user = User::factory()->create();
+        $url = 'https://example.com/story?one=first&two=second';
+        $previewPath = '/share?url='.urlencode($url);
+
+        $this->actingAs($user)
+            ->get($previewPath)
+            ->assertOk()
+            ->assertSee('Save link')
+            ->assertSee(e($url), false)
+            ->assertSee('Cancel');
+
+        $this->assertSame(0, Item::query()->count());
+
+        $this->actingAs($user)
+            ->post('/share', ['url' => $url])
+            ->assertRedirect('/unread');
+
+        $this->assertSame(1, Item::query()->count());
+
+        $this->actingAs($user)
+            ->post('/share', ['url' => $url])
+            ->assertRedirect('/unread');
+
+        $this->assertSame(1, Item::query()->count());
+    }
 }

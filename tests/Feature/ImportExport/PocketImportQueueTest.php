@@ -15,6 +15,7 @@ use App\Services\SchedulerHeartbeat;
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -324,5 +325,35 @@ class PocketImportQueueTest extends TestCase
         $this->beforeApplicationDestroyed(fn () => @unlink($path));
 
         return $path;
+    }
+
+    public function test_an_overtaken_slice_does_nothing(): void
+    {
+        Storage::disk('local')->put('imports/big.csv', 'unused');
+        app(ImportStatus::class)->start([$this->checkpointFile('imports/big.csv')]);
+        app(ImportStatus::class)->advance(5, ['file' => $this->checkpointFile('imports/big.csv'), 'remaining' => []], new ImportResult());
+
+        $importer = Mockery::mock(PocketImporter::class);
+        $importer->shouldNotReceive('importRows');
+
+        (new ImportPocketCsv(4, afterResponse: true))->handle($importer, app(ImportStatus::class));
+
+        $this->assertSame(5, app(ImportStatus::class)->current()['sequence']);
+    }
+
+    public function test_a_slice_waits_while_another_holds_the_lock(): void
+    {
+        Storage::disk('local')->put('imports/big.csv', 'unused');
+        app(ImportStatus::class)->start([$this->checkpointFile('imports/big.csv')]);
+        $held = Cache::lock(ImportPocketCsv::LOCK, 60);
+        $this->assertTrue($held->get());
+
+        $importer = Mockery::mock(PocketImporter::class);
+        $importer->shouldNotReceive('importRows');
+
+        (new ImportPocketCsv(1, afterResponse: true))->handle($importer, app(ImportStatus::class));
+
+        $this->assertSame(1, app(ImportStatus::class)->current()['sequence']);
+        $held->release();
     }
 }

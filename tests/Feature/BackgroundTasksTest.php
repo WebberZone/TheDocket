@@ -88,4 +88,19 @@ class BackgroundTasksTest extends TestCase
         );
         $this->assertTrue($events->contains(fn ($event): bool => $event->description === 'docket:empty-trash'));
     }
+
+    public function test_the_scheduler_runs_queue_work_and_the_heartbeat_when_via_scheduler(): void
+    {
+        $events = collect($this->scheduledEvents(true));
+
+        $this->assertTrue(
+            $events->contains(fn ($event): bool => is_string($event->command) && str_contains($event->command, 'queue:work')),
+            'No scheduled queue:work event found.'
+        );
+
+        $this->assertTrue(
+            $events->contains(fn ($event): bool => $event instanceof CallbackEvent),
+            'No scheduled heartbeat callback found.'
+        );
+    }
 }

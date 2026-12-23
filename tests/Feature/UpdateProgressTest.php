@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\User;
 use App\Services\GitHubReleaseUpdater;
 use App\Services\UpdateProgress;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -91,5 +92,20 @@ class UpdateProgressTest extends TestCase
         $this->postJson('/tools/updates/run/'.$token.'/start')->assertStatus(409);
         $this->postJson('/tools/updates/run/'.$token.'/finish')->assertOk()->assertJsonPath('state', 'succeeded');
         $this->postJson('/tools/updates/run/'.$token.'/finish')->assertStatus(409);
+    }
+
+    public function test_a_second_install_while_one_is_running_opens_its_progress_screen(): void
+    {
+        $progress = new UpdateProgress();
+        $progress->claim($progress->begin('0.20.2'));
+
+        $updater = Mockery::mock(GitHubReleaseUpdater::class);
+        $updater->shouldNotReceive('install');
+        $this->app->instance(GitHubReleaseUpdater::class, $updater);
+
+        $this->actingAs(User::factory()->create())
+            ->post('/tools/updates/install', ['version' => '0.20.2'])
+            ->assertOk()
+            ->assertSee('Installing Docket 0.20.2');
     }
 }

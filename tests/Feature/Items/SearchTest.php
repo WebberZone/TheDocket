@@ -5,6 +5,7 @@ namespace Tests\Feature\Items;
 use App\Models\Item;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -44,5 +45,21 @@ class SearchTest extends TestCase
         }
 
         $this->assertSame(1, Item::query()->count());
+    }
+
+    public function test_the_index_follows_updates_and_deletes(): void
+    {
+        $item = Item::factory()->create(['title' => 'Before the edit']);
+
+        $item->update(['title' => 'After the edit']);
+        $this->actingAs($this->user)->get('/search?q=before')->assertDontSee('After the edit');
+        $this->actingAs($this->user)->get('/search?q=after')->assertSee('After the edit');
+
+        // A bulk query-builder write skips model events; the triggers still see it.
+        DB::table('items')->where('id', $item->id)->update(['content_text' => 'zeppelin']);
+        $this->actingAs($this->user)->get('/search?q=zeppelin')->assertSee('After the edit');
+
+        $item->forceDelete();
+        $this->assertSame(0, (int) DB::table('items_fts')->whereRaw('items_fts MATCH ?', ['zeppelin'])->count());
     }
 }

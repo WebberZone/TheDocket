@@ -8,6 +8,7 @@ use App\Models\Item;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\Sync\Destinations;
+use App\Services\Sync\SyncSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -146,5 +147,22 @@ class HighlightSyncTest extends TestCase
             ->assertJsonCount(1, 'notes')
             ->assertJsonPath('notes.0.file', "A B testing (docket-{$kept->item_id}).md")
             ->assertJsonPath('next', null);
+    }
+
+    /**
+     * @since 0.22.0
+     */
+    public function test_a_refusal_is_recorded_and_retried_next_time(): void
+    {
+        Http::fake(['readwise.io/*' => Http::sequence()->push([], 401)->push([])]);
+        $this->highlight();
+        $this->turnOn('readwise');
+
+        SyncHighlights::dispatchSync();
+        $this->assertStringContainsString('rejected the token', (string) app(SyncSettings::class)->lastResult('readwise'));
+        SyncHighlights::dispatchSync();
+
+        $this->assertStringContainsString('1 sent.', (string) app(SyncSettings::class)->lastResult('readwise'));
+        $this->get(route('settings.show', 'sync'))->assertOk()->assertDontSee('secret-readwise');
     }
 }
