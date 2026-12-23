@@ -1,17 +1,39 @@
 ---
 title: Dashboard and system status
-description: Use the dashboard to see your reading queue and the private status page to check this Docket installation.
-order: 6
+description: See your reading queue at a glance and check that this installation is healthy.
+section: Getting started
+order: 3
 ---
 
 ## Dashboard
 
-The dashboard is the home page after you sign in. It summarises Inbox links, articles waiting to be fetched, recently opened articles, tags and lists. Genuine fetch errors appear in a quieter section below your reading and organisation lists. Link-only pages are not counted as fetch errors. Choose a section to open the related links or manage its tags and lists. Use the **+** button to save a link from any page.
+The **Dashboard** is the first page you see after signing in. The cards at the top show how many links are in your Inbox and how many are waiting to be fetched. **Reminders due** appears when a reminder has come round.
 
-The dashboard does not display saved article text. Its lists show a small number of recent items so the page stays quick to load.
+![The Dashboard with its cards, daily digest and recent links](images/dashboard-and-status-dashboard.png)
+
+Below the cards:
+
+- **Inbox** lists your newest unread links.
+- **Recently opened** lists the articles you last read.
+- **Your tags** and **Your lists** link to each tag and list.
+- **Fetch errors** lists pages Docket could not download, each with **Retry fetch**. Links kept as links only are not errors.
+
+If the [daily digest](/docs/digest/) is on, it appears here too. Use the **+** button on any page to [save a link](/docs/saving-links/).
 
 ## System status
 
-**System status** is a private page available only after sign-in. It checks the database, full-text search, article storage, GD WebP support, queue configuration, scheduler heartbeat, PHP version and (when configured) the last recorded off-site backup. For external queue backends, it reports that a worker check was not performed. It does not expose server paths, credentials, saved article content or raw error messages, and it does not contact external services when opened.
+Open **System status** in the menu, or choose **View status** on the Dashboard. It says **Operational** or **Needs attention**, then shows:
 
-The scheduler heartbeat is refreshed by `schedule:run`. If it is stale, check that the server cron is running; the **Tools** page can show the scheduled tasks and run a backup manually. Backup status is recorded when Spatie's backup events report success or failure. A backup destination must be configured before an off-site backup can run.
+- **Installation details**, such as the Docket and PHP versions, the time zone and the upload limit.
+- **Service checks**: database, full-text search, article storage, WebP conversion, fetch queue, scheduler, off-site backup and screenshot previews.
+- **Runtime requirements**: the PHP extensions Docket uses.
+
+![The System status page with its service checks](images/dashboard-and-status-status.png)
+
+The page is private. It shows no saved content, passwords or server paths, and it contacts no outside service.
+
+## If something needs attention
+
+- **Scheduler**: check the cron line. See [Backups and the scheduler](/docs/backups-and-scheduler/).
+- **Fetch queue**: an external queue needs its own worker, which this page cannot check.
+- **Off-site backup**: run one from [Tools](/docs/tools/) and read the result.

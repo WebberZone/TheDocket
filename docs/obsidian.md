@@ -1,16 +1,19 @@
 ---
 title: Send highlights to Obsidian
 description: Copy your Docket highlights and notes into an Obsidian vault, one note per article, with a small script that runs on your computer.
-order: 30
+section: Connections
+order: 5
 ---
 
-Obsidian keeps its notes on your computer, which your Docket server cannot reach. A small script on that computer fetches your highlights instead. It is in beta.
+Obsidian keeps its notes on your computer, which your Docket server cannot reach. A small script on that computer fetches your highlights instead. It is in beta and has not been tested with a real vault. The **Obsidian** card under **Settings → Highlights to apps** explains the same steps.
 
 ## What you need
 
 - Node 18 or later on the computer that holds your vault.
 - The `clients/obsidian-sync.mjs` file from the [Docket repository](https://github.com/WebberZone/TheDocket).
 - An API token from **Settings → Security** with **Can read highlights** ticked.
+
+![Creating an API token that can read highlights](images/obsidian-token.png)
 
 ## Run it
 

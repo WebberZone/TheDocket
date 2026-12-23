@@ -1,20 +1,28 @@
 ---
-import { getCollection } from 'astro:content';
 import DocsShell from '../../components/DocsShell.astro';
+import { sections, sortedDocs } from '../../lib/docs';
 
-const docs = (await getCollection('docs')).sort((a, b) => a.data.order - b.data.order);
+const docs = await sortedDocs();
 ---
 
-<DocsShell title="Documentation" description="Installation, saving, reading, backups and troubleshooting for Docket." docs={docs}>
+<DocsShell title="Documentation" description="Set up Docket, save and read articles, connect other services and look after your library." docs={docs}>
     <p class="docs-eyebrow">Help and reference</p>
     <h1>Docket documentation</h1>
-    <p class="docs-intro">Set up your own Docket, bring your Pocket links with you, and keep your saved articles available.</p>
-    <div class="docs-index">
-        {docs.map((doc) => (
-            <a href={`/docs/${doc.id}/`}>
-                <h2>{doc.data.title}</h2>
-                <p>{doc.data.description}</p>
-            </a>
-        ))}
-    </div>
+    <p class="docs-intro">Set up your own Docket, save what you want to read and keep it.</p>
+    {sections.map((section) => {
+        const pages = docs.filter((doc) => doc.data.section === section);
+        return pages.length > 0 && (
+            <section>
+                <h2>{section}</h2>
+                <div class="docs-index">
+                    {pages.map((doc) => (
+                        <a href={`/docs/${doc.id}/`}>
+                            <h3>{doc.data.title}</h3>
+                            <p>{doc.data.description}</p>
+                        </a>
+                    ))}
+                </div>
+            </section>
+        );
+    })}
 </DocsShell>

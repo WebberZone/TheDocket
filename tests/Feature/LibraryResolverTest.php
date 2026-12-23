@@ -164,7 +164,7 @@ class LibraryResolverTest extends TestCase
             ->map(fn (string $payload): string => json_decode($payload, true)[Libraries::PAYLOAD_KEY])->all());
 
         // The daemon loop, so it switches back between jobs.
-        Artisan::call('queue:work', ['--stop-when-empty' => true, '--sleep' => 0]);
+        Artisan::call('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024]);
 
         $this->assertSame(0, DB::connection('sqlite')->table('jobs')->count());
         $this->assertSame(0, DB::connection('sqlite')->table('failed_jobs')->count());
@@ -235,7 +235,7 @@ class LibraryResolverTest extends TestCase
         ExtractPdfText::dispatch($item);
         $this->libraries()->use(null);
 
-        Artisan::call('queue:work', ['--stop-when-empty' => true, '--sleep' => 0]);
+        Artisan::call('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024]);
 
         $this->assertSame(0, DB::connection('sqlite')->table('failed_jobs')->count());
         $this->libraries()->use($this->beta);
@@ -254,7 +254,7 @@ class LibraryResolverTest extends TestCase
         unset($this->resolver->libraries['beta']);
         $this->libraries()->use(null);
 
-        Artisan::call('queue:work', ['--stop-when-empty' => true, '--sleep' => 0]);
+        Artisan::call('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024]);
 
         $this->assertSame(0, DB::table('jobs')->count());
         Http::assertNothingSent();

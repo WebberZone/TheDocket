@@ -1,10 +1,11 @@
 ---
-title: Email and SMTP
-description: Set up outgoing email in Settings so Docket can send password resets and backup alerts, through SMTP or a provider's API, with pointers for Brevo, Mailgun, Postmark, Amazon SES, Gmail and Fastmail.
-order: 9
+title: Email
+description: Set up outgoing email so Docket can send password resets, backup alerts, the digest and books for Kindle.
+section: Connections
+order: 6
 ---
 
-Docket sends email for password resets and backup failure alerts. A fresh install only writes messages to a log file, so nothing is delivered until you choose how to send. You do not need to edit `.env`.
+Docket sends email for password resets, backup failure alerts, the [daily digest](/docs/digest/) and [Send to Kindle](/docs/kindle-and-epub/). A fresh install only writes messages to a log file, so nothing is delivered until you choose how to send. You do not need to edit `.env`. Hosted Docket has no **Email** tab.
 
 ## Choose how to send
 
@@ -19,9 +20,13 @@ Open **Settings → Email**. Each way of sending is a card: open one, fill in it
 | **Mailgun** | Sending domain, region and account API key | Your host blocks SMTP. |
 | **Cloudflare** | Account ID and API token | Your domain is on Cloudflare. |
 
-Amazon SES, Brevo, Cloudflare, Mailgun, Postmark and Resend are in beta. Brevo, Mailgun, Postmark and Resend keys are checked before they are stored. The other cards show **Needs attention** until a test email is accepted.
+Amazon SES, Brevo, Cloudflare, Mailgun, Postmark and Resend are in beta and have not been tested with real accounts: please [report problems](https://github.com/WebberZone/TheDocket/issues). Brevo, Mailgun, Postmark and Resend keys are checked before they are stored. The other cards show **Needs attention** until a test email is accepted.
 
 **Server mail** hands messages to the mail program installed on your server (`sendmail`). The card is missing where there is none, which is common on containers and minimal VPS images. Messages sent this way usually fail SPF and DKIM checks, so use a provider for anything you care about, such as password resets.
+
+![The Email settings tab with the ways of sending](images/email-settings.png)
+
+For any card, confirm your password if asked, fill in the fields, choose **Connect**, then send a test.
 
 ## Set up SMTP
 
@@ -38,16 +43,59 @@ Every provider calls these something slightly different. Look for "SMTP", "SMTP 
 
 | Provider | Host | Port | Encryption | Where to get the login and password |
 | --- | --- | --- | --- | --- |
-| [Brevo](https://developers.brevo.com/docs/smtp-integration) | `smtp-relay.brevo.com` | 587 | TLS | Brevo dashboard → SMTP & API → SMTP. The login is shown there; create an SMTP key and use it as the password. |
-| [Mailgun](https://documentation.mailgun.com/docs/mailgun/user-manual/sending-messages/send-smtp) | `smtp.mailgun.org` (`smtp.eu.mailgun.org` for EU accounts) | 587 | TLS | Sending → Domains → your domain → SMTP credentials. Add a new SMTP user such as `docket@your-domain` and set its password. |
-| [Postmark](https://postmarkapp.com/developer/user-guide/send-email-with-smtp) | `smtp.postmarkapp.com` | 587 | TLS | Servers → your server → API Tokens. Use the Server API token as both username and password. |
+| [Brevo](https://developers.brevo.com/docs/smtp-integration) | `smtp-relay.brevo.com` | 587 | TLS | [SMTP and API settings](https://app.brevo.com/settings/keys/smtp), **SMTP** tab. Create an SMTP key, not an API key, for the password. |
+| [Mailgun](https://documentation.mailgun.com/docs/mailgun/user-manual/sending-messages/send-smtp) | `smtp.mailgun.org` (`smtp.eu.mailgun.org` for EU accounts) | 587 | TLS | **Sending → Domain Settings**, your domain, **SMTP Credentials**. |
+| [Postmark](https://postmarkapp.com/developer/user-guide/send-email-with-smtp) | `smtp.postmarkapp.com` | 587 | TLS | Your server, its message stream, **Settings**. Use the server API token as both username and password. |
 | [Amazon SES](https://docs.aws.amazon.com/ses/latest/dg/send-email-smtp.html) | `email-smtp.<region>.amazonaws.com` | 587 | TLS | SES console → SMTP settings → Create SMTP credentials. The username and password are not your AWS login. |
-| [Gmail or Google Workspace](https://support.google.com/accounts/answer/185833) | `smtp.gmail.com` | 587 | TLS | Turn on 2-step verification, then create an app password. Use your address and the app password. |
-| [Fastmail](https://www.fastmail.help/hc/en-us/articles/360058752854) | `smtp.fastmail.com` | 587 | TLS | Settings → Privacy & Security → Integrations → New app password with SMTP access. |
+| [Gmail](https://support.google.com/accounts/answer/185833) | `smtp.gmail.com` | 587 | TLS | Turn on 2-Step Verification, then create an [app password](https://myaccount.google.com/apppasswords). Work and school accounts may not offer one. |
+| [Fastmail](https://www.fastmail.com/help/articles/360058752854) | `smtp.fastmail.com` | 587 | TLS | **Settings → Privacy & Security → Manage app passwords and access → New app password**. |
 
 Use port 465 with **SSL** if your provider only offers implicit TLS. Choose **None** only for a trusted local mail relay.
 
 Your hosting company's own mail server also works. Use the SMTP details from your host's email section.
+
+## Set up a provider with its API
+
+In each case, verify your sending domain or address with the provider first.
+
+### Amazon SES
+
+1. In the AWS console, create an access key for an IAM user that may send with SES: choose your user name, **Security credentials**, then **Create access key**. [AWS explains access keys](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-key-self-managed.html).
+2. In Docket, open the **Amazon SES** card. Enter the **Region** (such as `eu-west-1`), **Access key ID** and **Secret access key**.
+
+### Brevo
+
+1. In your Brevo account, create an API key in the SMTP and API settings.
+2. Paste it into **API key** on the **Brevo** card.
+
+### Cloudflare
+
+1. In Cloudflare, go to **Compute → Email Service → Email Sending** and choose **Onboard Domain**.
+2. [Create an API token](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/) with the **Email Sending: Edit** permission.
+3. On the **Cloudflare** card enter the **Account ID** ([where to find it](https://developers.cloudflare.com/fundamentals/account/find-account-and-zone-ids/)) and the **API token**.
+
+[Cloudflare explains sending](https://developers.cloudflare.com/email-service/get-started/send-emails/).
+
+### Mailgun
+
+1. In Mailgun, open **Account Settings**, then **API keys**, and choose **Create key**. Use an account key: a domain sending key cannot be checked.
+2. On the **Mailgun** card enter the **Sending domain**, **Region** and **API key**.
+
+[Mailgun explains its keys](https://documentation.mailgun.com/docs/mailgun/user-manual/api-key-mgmt/rbac-mgmt).
+
+### Postmark
+
+1. In Postmark, open your server, then **API Tokens**.
+2. Paste the server token into **Server token** on the **Postmark** card.
+
+[Postmark explains its tokens](https://postmarkapp.com/support/article/1008-what-are-the-account-and-server-api-tokens).
+
+### Resend
+
+1. In Resend, open **API keys** and choose **Create API Key**. **Sending access** is enough.
+2. Paste it into **API key** on the **Resend** card.
+
+[Resend explains API keys](https://resend.com/docs/create-an-api-key).
 
 ## From address and your sending domain
 
@@ -63,7 +111,7 @@ Servers that already use `MAIL_*` values in `.env` keep working until you connec
 
 ## If the test email fails
 
-- **Authentication failed**: check the username and password. Many providers need an app password or SMTP key, not your normal login.
-- **Connection timed out**: check the port and encryption pair (587 with TLS, 465 with SSL). Some hosts block outgoing SMTP ports. Ask your host, or try port 2525 if your provider offers it.
-- **Sender not allowed**: the From address is not verified with your provider.
-- **Sent but not received**: check your spam folder, then your provider's sending log.
+- A sign-in error: check the username and password. Many providers need an app password or SMTP key, not your normal login.
+- A timeout: check the port and encryption pair (587 with TLS, 465 with SSL). Some hosts block outgoing SMTP ports. Ask your host, or try port 2525 if your provider offers it.
+- A refused sender: the From address is not verified with your provider.
+- The test is sent but does not arrive: check your spam folder, then your provider's sending log.

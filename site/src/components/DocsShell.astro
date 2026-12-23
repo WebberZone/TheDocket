@@ -1,10 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
+import { sections } from '../lib/docs';
 import SiteHeader from './SiteHeader.astro';
 
 interface DocLink {
     id: string;
-    data: { title: string };
+    data: { title: string; section: string };
 }
 
 interface Props {
@@ -24,11 +25,19 @@ const { title, description, docs, current } = Astro.props;
         <aside class="docs-sidebar" aria-label="Documentation">
             <a class="docs-home" href="/docs/">Docket documentation</a>
             <nav aria-label="Articles">
-                {docs.map((doc) => (
-                    <a href={`/docs/${doc.id}/`} aria-current={doc.id === current ? 'page' : undefined}>
-                        {doc.data.title}
-                    </a>
-                ))}
+                {sections.map((section) => {
+                    const pages = docs.filter((doc) => doc.data.section === section);
+                    return pages.length > 0 && (
+                        <details open={!current || pages.some((doc) => doc.id === current)}>
+                            <summary>{section}</summary>
+                            {pages.map((doc) => (
+                                <a href={`/docs/${doc.id}/`} aria-current={doc.id === current ? 'page' : undefined}>
+                                    {doc.data.title}
+                                </a>
+                            ))}
+                        </details>
+                    );
+                })}
             </nav>
         </aside>
         <article class="docs-article">

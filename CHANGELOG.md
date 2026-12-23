@@ -25,6 +25,7 @@ notes: the release workflow extracts a version's section from it
 
 ### Changed
 
+- Rewrite the documentation: a guide for every screen and Settings tab, grouped by task, with set-up steps for each connection and a comparison with other apps.
 - Group the menu into **Library**, **Add to Docket** and **Manage**. Saved views leave the menu for the **Views** menu on each list.
 - Group **Settings** into Reading, Saving, Connections and System. Rules, email capture setup and the Kindle address move there.
 - Show only waiting messages on the **Email capture** page.

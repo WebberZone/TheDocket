@@ -1005,7 +1005,15 @@ mark::before {
     gap: var(--s1);
 }
 
+.docs-sidebar summary {
+    padding: 0.45rem 0.65rem;
+    font-size: var(--text-sm);
+    font-weight: 700;
+    cursor: pointer;
+}
+
 .docs-sidebar nav a {
+    display: block;
     padding: 0.45rem 0.65rem;
     border-radius: var(--r-control);
     color: var(--ink-soft);
@@ -1086,6 +1094,70 @@ mark::before {
     overflow-wrap: normal;
 }
 
+.docs-contents {
+    margin-bottom: var(--s9);
+    padding: var(--s3) var(--s4);
+    border-left: 3px solid var(--line);
+    font-size: var(--text-sm);
+}
+
+.docs-contents p {
+    margin: 0;
+    font-weight: 650;
+}
+
+.docs-article img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin-block: var(--s4);
+    border: 1px solid var(--line);
+    border-radius: var(--r-window);
+}
+
+.docs-article table {
+    display: block;
+    overflow-x: auto;
+    margin-block: var(--s4);
+    border-collapse: collapse;
+    font-size: var(--text-sm);
+}
+
+.docs-article th,
+.docs-article td {
+    min-width: 8rem;
+    padding: var(--s2) var(--s3);
+    border: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+}
+
+.docs-pager {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s3);
+    margin-top: var(--s12);
+}
+
+.docs-pager a {
+    display: grid;
+    padding: var(--s3) var(--s4);
+    border: 1px solid var(--line);
+    border-radius: var(--r-window);
+    text-decoration: none;
+}
+
+.docs-pager span {
+    color: var(--ink-soft);
+    font-size: var(--text-sm);
+}
+
+.docs-next {
+    margin-left: auto;
+    text-align: right;
+}
+
 .docs-index {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1104,7 +1176,7 @@ mark::before {
     border-color: var(--teal);
 }
 
-.docs-index h2 {
+.docs-index h3 {
     margin: 0 0 var(--s2);
     font-size: var(--text-lg);
 }
@@ -1122,10 +1194,6 @@ mark::before {
 
     .docs-sidebar {
         position: static;
-    }
-
-    .docs-sidebar nav {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .docs-index {
