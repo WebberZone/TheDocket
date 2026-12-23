@@ -150,7 +150,7 @@
                 </fieldset>
 
                 @foreach ($apps as $key => $app)
-                    @php($limit = in_array($key, ['instapaper', 'reader', 'csv'], true) ? $maxKb : $maxLargeKb)
+                    @php($limit = in_array($key, ['pocket', 'instapaper', 'reader', 'csv'], true) ? $maxKb : $maxLargeKb)
                     <div class="mt-5 hidden space-y-4 text-sm {{ $app['show'] }}">
                         <ol class="list-decimal space-y-1 pl-5 text-slate-700">
                             @foreach ($app['steps'] as $step)

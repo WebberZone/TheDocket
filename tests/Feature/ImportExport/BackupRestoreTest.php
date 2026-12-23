@@ -97,7 +97,7 @@ class BackupRestoreTest extends TestCase
         $html = '<h2>Heading</h2><p>Words &amp; <a href="https://example.com/x" rel="noopener noreferrer nofollow" target="_blank">a link</a>.</p><img src="/items/'.$article->id.'/images/'.$name.'/view" alt="kept" data-docket-original="https://img.example.com/inline.png" loading="lazy" />';
         $article->forceFill([
             'content_html' => app(HtmlSanitiser::class)->sanitise($html), 'content_text' => "Heading\nWords & a link.", 'word_count' => 4, 'reading_time' => 1,
-            'lead_image_path' => $name, 'lead_image_url' => 'https://img.example.com/lead.png', 'remind_on' => '2027-01-05', 'page_copy_at' => '2026-01-02 10:00:00', 'page_copy_bytes' => strlen((string) gzencode('<p>Page</p>')),
+            'lead_image_path' => $name, 'lead_image_url' => 'https://img.example.com/lead.png', 'remind_on' => '2027-01-05', 'reminder_emailed_at' => '2026-01-05 07:00:00', 'page_copy_at' => '2026-01-02 10:00:00', 'page_copy_bytes' => strlen((string) gzencode('<p>Page</p>')),
         ])->save();
         $disk->put($article->storageDirectory().'/'.$name, $this->image());
         $disk->put($article->storageDirectory().'/page.html.gz', (string) gzencode('<p>Page</p>'));

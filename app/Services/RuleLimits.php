@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Rule;
+use Closure;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * How many rules may be kept: the stricter of docket.rules.max and the plan's
@@ -43,6 +45,21 @@ class RuleLimits
         $limit = $this->limit();
 
         return $limit === null || Rule::query()->count() < $limit;
+    }
+
+    /**
+     * Run the callback with no other rule being added to this library.
+     *
+     * @since 0.23.0
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    public function exclusively(Closure $callback): mixed
+    {
+        return Cache::lock('docket:rules:'.(app(Libraries::class)->current()->key ?? 'default'), 30)->block(10, $callback);
     }
 
     /**

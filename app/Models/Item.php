@@ -64,6 +64,7 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $link_broken_at
  * @property string|null $link_error
  * @property Carbon|null $remind_on
+ * @property Carbon|null $reminder_emailed_at
  * @property string|null $ai_summary
  * @property string|null $ai_summary_hash
  * @property list<string>|null $ai_tags
@@ -213,7 +214,7 @@ class Item extends Model
 
         // A reminder moved or removed has not been emailed.
         static::saving(function (Item $item): void {
-            if ($item->isDirty('remind_on')) {
+            if ($item->isDirty('remind_on') && ! $item->isDirty('reminder_emailed_at')) {
                 $item->reminder_emailed_at = null;
             }
         });

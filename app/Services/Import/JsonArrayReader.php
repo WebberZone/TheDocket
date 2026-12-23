@@ -151,6 +151,10 @@ class JsonArrayReader
             for ($at = 0; $at < $length;) {
                 $taken = $capture !== null && $skip === null;
 
+                if (strlen($object) > $this->maxObjectBytes) {
+                    throw new RuntimeException('One entry in that JSON file is too large to import.');
+                }
+
                 if ($escaped) {
                     $object .= $taken ? $buffer[$at] : '';
                     $escaped = false;
@@ -170,10 +174,6 @@ class JsonArrayReader
                     }
 
                     $at += $run;
-
-                    if (strlen($object) > $this->maxObjectBytes) {
-                        throw new RuntimeException('One entry in that JSON file is too large to import.');
-                    }
 
                     continue;
                 }

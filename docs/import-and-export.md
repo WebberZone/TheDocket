@@ -45,7 +45,7 @@ If a whole export is bigger than a restore accepts, Docket says so beside the do
 
 ## Large libraries
 
-The page shows the largest file your server accepts: the smaller of PHP's `upload_max_filesize` and `post_max_size`. To raise it, increase both. A CSV file may be at most 20 MB. Hosted Docket has its own limit. For a bigger file on your own server, run these from Docket's folder:
+The page shows the largest file your server accepts: the smaller of PHP's `upload_max_filesize` and `post_max_size`. To raise it, increase both. A CSV file or a Pocket ZIP may be at most 20 MB. Hosted Docket has its own limit. For a bigger file on your own server, run these from Docket's folder:
 
 ```bash
 php artisan docket:export /path/to/docket.zip

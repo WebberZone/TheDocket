@@ -613,19 +613,24 @@ unknown name, or no user, is denied. Console and queue code act as the
 library's owner. Check them with `$user->can()` or `@can`, and guard routes
 with `permission:<name>` (denied is a 404).
 
+Decide by something the account cannot change, such as its library's key. Never
+use the email address or name: people edit those themselves on their profile.
+
 Permissions decide who sees what works. They do not reach what cannot work on
 a shared server: the installer, updater, mail, backups, cron address and
 installation reset stay off on hosted even when granted.
 
 ```php
-use App\Models\User;
 use App\Services\Hooks;
+use App\Services\Libraries;
 
 public function boot(Hooks $hooks): void
 {
-    // An operator sees System status, Tools and Fetching settings.
-    $hooks->addFilter('docket.permissions', function (array $permissions, User $user): array {
-        return $user->email === config('services.operator.email')
+    // The operator's own library sees System status, Tools and Fetching settings.
+    $hooks->addFilter('docket.permissions', function (array $permissions): array {
+        $library = app(Libraries::class)->current();
+
+        return $library !== null && $library->key === config('services.operator.library')
             ? [...$permissions, 'view-status', 'run-tools', 'manage-fetching']
             : $permissions;
     });

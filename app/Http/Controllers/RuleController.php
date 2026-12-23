@@ -48,11 +48,13 @@ class RuleController extends Controller
             throw ValidationException::withMessages(['value' => 'Give something to match.']);
         }
 
-        if (! $limits->hasRoom()) {
-            throw ValidationException::withMessages(['value' => $limits->refusal()]);
-        }
+        $limits->exclusively(function () use ($limits, $data, $value, $tag, $list): void {
+            if (! $limits->hasRoom()) {
+                throw ValidationException::withMessages(['value' => $limits->refusal()]);
+            }
 
-        Rule::query()->create(['field' => $data['field'], 'value' => $value, 'tag' => $tag, 'reading_list_id' => $list]);
+            Rule::query()->create(['field' => $data['field'], 'value' => $value, 'tag' => $tag, 'reading_list_id' => $list]);
+        });
 
         return redirect()->route('settings.show', 'rules')->with('status', 'Rule added. It applies to links saved from now on.');
     }

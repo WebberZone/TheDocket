@@ -5,9 +5,10 @@
     $quickAddCurrentTag = request()->route('tag');
 @endphp
 <div class="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-50">
-    <dialog id="quick-add-dialog" class="docket-dialog" aria-labelledby="quick-add-title" @if ($errors->hasAny(['url', 'tags'])) data-open-on-load @endif>
+    <dialog id="quick-add-dialog" class="docket-dialog" aria-labelledby="quick-add-title" @if (old('quick_add') && $errors->hasAny(['url', 'tags'])) data-open-on-load @endif>
         <form method="post" action="{{ route('items.store') }}" class="space-y-3">
             @csrf
+            <input type="hidden" name="quick_add" value="1">
             <input type="hidden" name="return_to" value="{{ request()->getRequestUri() }}">
             <h2 id="quick-add-title" class="text-lg font-semibold text-slate-900">{{ __('Save a link') }}</h2>
             <label for="quick-add-url" class="sr-only">{{ __('Link URL') }}</label>

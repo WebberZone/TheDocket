@@ -11,7 +11,7 @@ class Uploads
 {
     /**
      * The smaller of upload_max_filesize and post_max_size in kilobytes, or
-     * null when PHP sets no limit (0).
+     * null when PHP sets no limit (0 or less).
      *
      * @since 0.23.0
      */
@@ -20,7 +20,7 @@ class Uploads
         $limits = array_filter([
             self::bytes($upload ?? (string) ini_get('upload_max_filesize')),
             self::bytes($post ?? (string) ini_get('post_max_size')),
-        ]);
+        ], fn (int $bytes): bool => $bytes > 0);
 
         return $limits === [] ? null : intdiv(min($limits), 1024);
     }

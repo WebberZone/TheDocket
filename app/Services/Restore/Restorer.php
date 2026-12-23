@@ -225,7 +225,7 @@ class Restorer
     {
         $features = app(Features::class);
         $owned = [
-            [Feature::Reminders, ['remind_on']],
+            [Feature::Reminders, ['remind_on', 'reminder_emailed_at']],
             [Feature::Ai, ['ai_summary', 'ai_summary_hash', 'ai_tags', 'ai_tags_hash']],
         ];
 
@@ -330,6 +330,7 @@ class Restorer
             'source' => ($backup ? ItemSource::tryFrom((string) $this->string($data, 'source')) : null) ?? ItemSource::Import,
             'added_at' => $added,
             'remind_on' => $remind !== null && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $remind) === 1 ? $this->date($remind) : null,
+            'reminder_emailed_at' => $remind !== null ? $this->date($data['reminder_emailed_at'] ?? null) : null,
         ] + ($backup ? [
             'ai_summary' => $this->string($data, 'ai_summary', 20000),
             'ai_summary_hash' => $this->string($data, 'ai_summary_hash', 64),

@@ -164,6 +164,7 @@ class Exporter
             'favourited_at' => $date($item->favourited_at),
             'last_read_at' => $date($item->last_read_at),
             'remind_on' => $item->remind_on?->toDateString(),
+            'reminder_emailed_at' => $date($item->reminder_emailed_at),
         ];
     }
 
@@ -213,6 +214,7 @@ class Exporter
             'last_read_at' => $date($item->last_read_at),
             'fetched_at' => $date($item->fetched_at),
             'remind_on' => $item->remind_on?->toDateString(),
+            'reminder_emailed_at' => $date($item->reminder_emailed_at),
             // Exports pack no files: a restore fetches a linked PDF again.
             'pdf_linked' => ! $placeholder && $item->pdf_bytes > 0,
             'pdf_hash' => $item->pdf_hash,

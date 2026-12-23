@@ -5,6 +5,8 @@ namespace Tests\Feature\ImportExport;
 use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\User;
+use App\Services\Import\ImportRows;
+use App\Services\Import\JsonArrayReader;
 use App\Services\ImportStatus;
 use App\Support\Uploads;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -147,9 +149,25 @@ class GenericImportTest extends TestCase
         $this->assertSame(2048, Uploads::phpLimitKb('2M', '8M'));
         $this->assertSame(1048576, Uploads::phpLimitKb('1G', '0'));
         $this->assertNull(Uploads::phpLimitKb('0', '0'));
+        $this->assertSame(2048, Uploads::phpLimitKb('2M', '-1'));
 
         $this->actingAs(User::factory()->create())
             ->call('POST', '/import', server: ['CONTENT_LENGTH' => (string) PHP_INT_MAX])
             ->assertStatus(303)->assertRedirect('/import?too_large=1');
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_a_hostile_date_or_entry_cannot_run_away(): void
+    {
+        $this->assertSame('', ImportRows::timestamp(INF));
+        $this->assertSame('', ImportRows::timestamp('1e999'));
+
+        $handle = tmpfile();
+        fwrite($handle, '{"bookmarks":[{"":['.str_repeat('"",', 5000).'""]}]}');
+        rewind($handle);
+        $this->expectExceptionMessage('too large to import');
+        iterator_to_array((new JsonArrayReader(2000))->walk($handle, ['bookmarks', '*']));
     }
 }

@@ -112,6 +112,10 @@ class ImportRows
         if (is_int($value) || is_float($value) || (is_string($value) && is_numeric($value))) {
             $seconds = (float) $value;
 
+            if (! is_finite($seconds)) {
+                return '';
+            }
+
             // Milliseconds or microseconds.
             while ($seconds > 100_000_000_000) {
                 $seconds /= 1000;
