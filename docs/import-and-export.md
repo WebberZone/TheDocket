@@ -35,7 +35,7 @@ A link you already have is not duplicated. Restoring fills gaps: missing tags, l
 
 Your preferences come back first, so reading times and feed limits follow them. A setting you have already changed stays as it is. An entry too large to read is left out and counted in the result.
 
-If an export is bigger than a restore accepts, Docket says so beside the download.
+If a whole export is bigger than a restore accepts, Docket says so beside the download. A single article too large to restore is skipped, and the restore tells you how many were.
 
 ## Large libraries
 

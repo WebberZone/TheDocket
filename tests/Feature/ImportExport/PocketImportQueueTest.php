@@ -455,11 +455,15 @@ class PocketImportQueueTest extends TestCase
         $disk->put('imports/orphan/part-0000.csv', 'left by a killed upload');
         $disk->put('imports/old.csv', 'left by a killed upload');
         $disk->put('imports/cli-abc/part-0000.csv', 'a command-line import running now');
+        $disk->put('imports/cli-killed/part-0000.csv', 'left by a killed command');
+        touch($disk->path('imports/cli-killed/part-0000.csv'), time() - 3 * 86400);
+        touch($disk->path('imports/cli-killed'), time() - 3 * 86400);
         $disk->put('imports/new/part-0000.csv', 'this upload');
 
         app(ImportStatus::class)->start([$this->checkpointFile('imports/new/part-0000.csv')]);
 
         $this->assertFalse($disk->exists('imports/orphan'));
+        $this->assertFalse($disk->exists('imports/cli-killed'));
         $disk->assertMissing('imports/old.csv');
         $disk->assertExists('imports/cli-abc/part-0000.csv');
         $disk->assertExists('imports/new/part-0000.csv');

@@ -152,6 +152,21 @@ class TrashTest extends TestCase
     }
 
     /**
+     * @since 0.23.0
+     */
+    public function test_the_media_table_is_built_before_the_trash_exists(): void
+    {
+        $item = $this->item();
+        (require database_path('migrations/2026_12_22_000001_add_deleted_at_to_items_table.php'))->down();
+        Schema::drop('media_images');
+
+        (require database_path('migrations/2026_12_13_000001_create_media_images_table.php'))->up();
+
+        $this->assertSame([$item->id], DB::table('items')->pluck('id')->all());
+        $this->assertTrue(Schema::hasTable('media_images'));
+    }
+
+    /**
      * Each permanent delete has its own limit.
      *
      * @since 0.22.0

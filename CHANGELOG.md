@@ -55,6 +55,7 @@ notes: the release workflow extracts a version's section from it
 
 - Show the arrows on dropdowns and the marks in ticked boxes, which the content security policy had blocked.
 - Color ticked boxes teal, not the browser's blue.
+- Install and update when saved image folders already exist but the database is new or older than 0.22.0.
 - Keep a chosen file on **Import & export** while an import is running: the page now updates its progress instead of reloading.
 - Ask you to try again, instead of showing an error page, when a feed is added while Docket is busy saving from your feeds.
 - Show feed usage bars as empty when nothing is used, and ask to submit a form again only once on the password page.

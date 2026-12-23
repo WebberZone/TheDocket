@@ -5,6 +5,8 @@ import importProgress from '../../resources/js/import-progress.js';
 const region = (name, text) => ({
     dataset: { progress: name },
     className: 'box',
+    contains(element) { return element === this.focused; },
+    focused: {},
     childNodes: [text],
     replaceChildren(...nodes) { this.childNodes = nodes; },
 });
@@ -50,5 +52,17 @@ test('a page without the progress boxes stops the polling', async () => {
     const timers = run(page([status], true), page([], false));
     await timers.shift()();
     assert.deepEqual(status.childNodes, ['Importing: 1']);
+    assert.equal(timers.length, 0);
+});
+
+test('a box with the keyboard focus waits for the next update', async () => {
+    const status = region('import', 'Importing: 1');
+    const current = Object.assign(page([status], true), { activeElement: status.focused });
+    const timers = run(current, page([region('import', 'Finished')], false));
+    await timers.shift()();
+    assert.deepEqual(status.childNodes, ['Importing: 1']);
+    current.activeElement = null;
+    await timers.shift()();
+    assert.deepEqual(status.childNodes, ['Finished']);
     assert.equal(timers.length, 0);
 });

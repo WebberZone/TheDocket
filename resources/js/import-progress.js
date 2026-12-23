@@ -18,12 +18,15 @@ export default function importProgress(root, win = globalThis.window, parse = (h
                 // A page without them is not this one any more: signed out, say.
                 if (pairs.some(([, next]) => !next)) return;
 
-                pairs.forEach(([region, next]) => {
+                // Swapping a box that holds the keyboard focus would lose it.
+                const held = pairs.filter(([region]) => region.contains(root.activeElement));
+
+                pairs.filter((pair) => !held.includes(pair)).forEach(([region, next]) => {
                     region.className = next.className;
                     region.replaceChildren(...next.childNodes);
                 });
 
-                if (!fresh.querySelector('[data-progress-poll]')) return;
+                if (!held.length && !fresh.querySelector('[data-progress-poll]')) return;
             }
         } catch {
             // Offline or a hiccup: try again.

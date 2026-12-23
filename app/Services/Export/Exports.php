@@ -160,7 +160,7 @@ class Exports
         }
 
         foreach (Storage::disk('local')->directories(self::ROOT) as $folder) {
-            if ($folder !== ($export['folder'] ?? null) && (! str_starts_with(basename($folder), 'cli-') || $this->abandoned($folder))) {
+            if ($folder !== ($export['folder'] ?? null) && (! str_starts_with(basename($folder), 'cli-') || self::abandoned($folder))) {
                 Storage::disk('local')->deleteDirectory($folder);
             }
         }
@@ -171,7 +171,7 @@ class Exports
      *
      * @since 0.23.0
      */
-    private function abandoned(string $folder): bool
+    public static function abandoned(string $folder): bool
     {
         $disk = Storage::disk('local');
         clearstatcache();
