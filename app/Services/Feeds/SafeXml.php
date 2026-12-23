@@ -22,7 +22,7 @@ final class SafeXml
     {
         $xml = ltrim($xml, "\xEF\xBB\xBF \t\r\n");
 
-        // Refused before parsing; the check afterwards catches other encodings.
+        // Refused before parsing; the check afterward catches other encodings.
         if ($xml === '' || preg_match('/^(?:\s++|<\?.*?\?>|<!--.*?-->)*+<!DOCTYPE/is', $xml) === 1) {
             throw new FeedException($message);
         }

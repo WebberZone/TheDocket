@@ -5,7 +5,7 @@
             'j / k' => __('Next or previous link in a list'),
             'o / Enter' => __('Open the link'),
             'e' => __('Archive, or move back to the Inbox'),
-            'f' => __('Add to or remove from favourites'),
+            'f' => __('Add to or remove from favorites'),
             't' => __('Add tags'),
             'h' => __('Highlight the selected text in the reader'),
             '# / Delete' => __('Delete'),

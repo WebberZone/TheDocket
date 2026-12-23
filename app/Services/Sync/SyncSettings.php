@@ -3,6 +3,7 @@
 namespace App\Services\Sync;
 
 use App\Models\Setting;
+use App\Support\DisplayDate;
 
 /**
  * Which highlight destinations are connected, and how each last run went.
@@ -57,7 +58,7 @@ class SyncSettings
      */
     public function record(string $service, string $message, bool $failed = false): void
     {
-        $this->put(self::STATUS, [$service => ['message' => now()->format('j F Y H:i').': '.$message, 'failed' => $failed]] + $this->read(self::STATUS));
+        $this->put(self::STATUS, [$service => ['message' => DisplayDate::time(now()).': '.$message, 'failed' => $failed]] + $this->read(self::STATUS));
     }
 
     /**

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Setting;
 use App\Services\Connections\Field;
 use App\Services\Mail\MailProviders;
+use App\Support\DisplayDate;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Mail;
 
@@ -122,7 +123,7 @@ class MailSettings
     public function markTested(string $to): void
     {
         if ($this->hasSaved()) {
-            Setting::query()->updateOrCreate(['key' => 'mail.tested'], ['value' => ['at' => now()->format('j F Y H:i'), 'to' => $to]]);
+            Setting::query()->updateOrCreate(['key' => 'mail.tested'], ['value' => ['at' => DisplayDate::time(now()), 'to' => $to]]);
         }
     }
 

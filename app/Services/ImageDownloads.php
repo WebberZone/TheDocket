@@ -58,7 +58,7 @@ class ImageDownloads
     }
 
     /**
-     * The job's room for media, to share with thumbnails made afterwards.
+     * The job's room for media, to share with thumbnails made afterward.
      */
     public function budget(): MediaBudget
     {

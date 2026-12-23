@@ -21,7 +21,7 @@
             @endif
             @if ($copies)
                 @if ($item->page_copy_at)
-                    <a href="{{ route('items.page', $item) }}" target="_blank" rel="noopener" class="{{ $row }}">{{ __('Original page copy, :date', ['date' => \Illuminate\Support\Carbon::parse($item->page_copy_at)->format('j F Y')]) }}</a>
+                    <a href="{{ route('items.page', $item) }}" target="_blank" rel="noopener" class="{{ $row }}">{{ __('Original page copy, :date', ['date' => \App\Support\DisplayDate::long(\Illuminate\Support\Carbon::parse($item->page_copy_at))]) }}</a>
                 @endif
                 <form method="post" action="{{ route('items.page.store', $item) }}" class="m-0">
                     @csrf

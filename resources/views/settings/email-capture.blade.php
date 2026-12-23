@@ -59,7 +59,7 @@
                                 <x-guide-link :slug="\App\Support\Guide::PAGES['settings.email-capture']">{{ __('Follow the guide') }}</x-guide-link></p>
                             <p class="break-all"><span class="font-medium">{{ __('Intake address:') }}</span> <span class="font-mono">{{ route('email.inbound') }}</span></p>
                             @if ($inbox->last())
-                                <p class="text-slate-600" role="status">{{ __('Latest message (:date): :outcome', ['date' => \Illuminate\Support\Carbon::parse($inbox->last()['at'])->format('j F Y H:i'), 'outcome' => $inbox->last()['outcome']]) }}</p>
+                                <p class="text-slate-600" role="status">{{ __('Latest message (:date): :outcome', ['date' => \App\Support\DisplayDate::time(\Illuminate\Support\Carbon::parse($inbox->last()['at'])), 'outcome' => $inbox->last()['outcome']]) }}</p>
                             @endif
                         @else
                             <p class="text-slate-600">{{ __('Add your address, then send a message from it to the capture address with its code in the subject.') }}</p>

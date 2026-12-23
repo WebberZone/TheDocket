@@ -57,7 +57,7 @@
                                 <div>
                                     <span class="font-medium text-slate-900">{{ $passkey->name }}</span>
                                     <span class="ml-2 text-slate-500">
-                                        {{ __('added :date', ['date' => $passkey->created_at?->format('j M Y')]) }},
+                                        {{ __('added :date', ['date' => \App\Support\DisplayDate::short($passkey->created_at)]) }},
                                         {{ $passkey->last_used_at ? __('last used :when', ['when' => $passkey->last_used_at->diffForHumans()]) : __('never used') }}
                                     </span>
                                 </div>
@@ -211,7 +211,7 @@
                                 <div>
                                     <span class="font-medium text-slate-900">{{ $token->name }}</span>
                                     <span class="ml-2 text-slate-500">
-                                        {{ __('created :date', ['date' => $token->created_at?->format('j M Y')]) }},
+                                        {{ __('created :date', ['date' => \App\Support\DisplayDate::short($token->created_at)]) }},
                                         {{ $token->last_used_at ? __('last used :when', ['when' => $token->last_used_at->diffForHumans()]) : __('never used') }}@if (in_array('highlights:read', $token->abilities ?? [], true)), {{ __('can read highlights') }}@endif
                                     </span>
                                 </div>

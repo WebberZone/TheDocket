@@ -98,7 +98,7 @@ class Usage
     }
 
     /**
-     * Count a new link towards the hourly limit.
+     * Count a new link toward the hourly limit.
      *
      * @since 0.22.0
      */

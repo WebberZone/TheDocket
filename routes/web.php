@@ -50,10 +50,10 @@ Route::middleware('auth')->group(
     function () {
         Route::get('/', DashboardController::class)->name('dashboard');
         Route::get('media', MediaController::class)->name('media.index')->middleware('feature:media');
-        Route::get('media/optimise/status', [MediaOptimizationController::class, 'status'])->name('media.optimize.status')->middleware('feature:media');
-        Route::post('media/optimise', [MediaOptimizationController::class, 'store'])->name('media.optimize')->middleware('feature:media');
-        Route::post('media/optimise/all', [MediaOptimizationController::class, 'store'])->name('media.optimize.all')->middleware('feature:media');
-        Route::post('media/optimise/retry', [MediaOptimizationController::class, 'store'])->name('media.optimize.retry')->middleware('feature:media');
+        Route::get('media/optimize/status', [MediaOptimizationController::class, 'status'])->name('media.optimize.status')->middleware('feature:media');
+        Route::post('media/optimize', [MediaOptimizationController::class, 'store'])->name('media.optimize')->middleware('feature:media');
+        Route::post('media/optimize/all', [MediaOptimizationController::class, 'store'])->name('media.optimize.all')->middleware('feature:media');
+        Route::post('media/optimize/retry', [MediaOptimizationController::class, 'store'])->name('media.optimize.retry')->middleware('feature:media');
         Route::post('media/remove', MediaDeletionController::class)->name('media.destroy')->middleware('feature:media');
         Route::post('layout', LayoutController::class)->name('layout.update');
         Route::get('capture', CaptureController::class)->name('capture.index');
@@ -63,7 +63,7 @@ Route::middleware('auth')->group(
         // its own action), and ?sort= / ?q= refine it.
         Route::get('unread', [ItemController::class, 'index'])->defaults('view', 'unread')->name('items.index');
         Route::get('archive', [ItemController::class, 'index'])->defaults('view', 'archive')->name('items.archive');
-        Route::get('favourites', [ItemController::class, 'index'])->defaults('view', 'favourites')->name('items.favourites');
+        Route::get('favorites', [ItemController::class, 'index'])->defaults('view', 'favourites')->name('items.favourites');
         Route::get('search', [ItemController::class, 'index'])->defaults('view', 'search')->name('items.search');
         Route::get('tags/{tag}', [ItemController::class, 'tagged'])->whereNumber('tag')->name('items.tagged');
 
@@ -104,8 +104,8 @@ Route::middleware('auth')->group(
 
         Route::post('items/{item}/archive', [ItemStateController::class, 'archive'])->name('items.archive.store');
         Route::delete('items/{item}/archive', [ItemStateController::class, 'unarchive'])->name('items.archive.destroy');
-        Route::post('items/{item}/favourite', [ItemStateController::class, 'favourite'])->name('items.favourite.store');
-        Route::delete('items/{item}/favourite', [ItemStateController::class, 'unfavourite'])->name('items.favourite.destroy');
+        Route::post('items/{item}/favorite', [ItemStateController::class, 'favourite'])->name('items.favourite.store');
+        Route::delete('items/{item}/favorite', [ItemStateController::class, 'unfavourite'])->name('items.favourite.destroy');
         Route::post('items/{item}/keep-link', [ItemStateController::class, 'keepLink'])->name('items.keep-link');
         Route::post('items/{item}/retry', [ItemStateController::class, 'retry'])->name('items.retry');
         Route::post('items/{item}/screenshot', [ItemStateController::class, 'screenshot'])
@@ -269,6 +269,7 @@ Route::middleware('auth')->group(
             Route::get('connections/{kind}/{connection}/unlock', [ConnectionController::class, 'unlock'])
                 ->whereIn('kind', ['ai', 'highlights', 'mail'])
                 ->name('connections.unlock');
+            Route::get('settings/{section}/unlock', [SettingsController::class, 'unlock'])->name('settings.unlock');
             Route::put('kindle', [EpubController::class, 'configure'])->name('kindle.update')->middleware('feature:epub');
             Route::get('export/opml', [FeedController::class, 'export'])->name('feeds.export')->middleware('feature:feeds');
             Route::get('export/highlights', [HighlightExportController::class, 'all'])->name('export.highlights');

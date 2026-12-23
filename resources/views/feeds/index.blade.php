@@ -12,7 +12,7 @@
                     <div class="text-sm">
                         <p class="flex justify-between gap-2"><span class="font-medium text-slate-900">{{ __($label) }}</span><span class="text-slate-600">{{ $limit === null ? $used : __(':used of :limit', ['used' => $used, 'limit' => $limit]) }}</span></p>
                         @if ($limit !== null)
-                            <progress class="mt-1 h-2 w-full accent-teal-700" max="{{ max(1, $limit) }}" value="{{ min($used, max(1, $limit)) }}" aria-label="{{ __($label) }}"></progress>
+                            <progress class="mt-1 block h-2 w-full appearance-none overflow-hidden rounded-full border-0 bg-slate-200 [&::-moz-progress-bar]:bg-teal-700 [&::-webkit-progress-bar]:bg-slate-200 [&::-webkit-progress-value]:bg-teal-700" max="{{ max(1, $limit) }}" value="{{ min($used, max(1, $limit)) }}" aria-label="{{ __($label) }}"></progress>
                             @if ($used >= $limit)
                                 <p class="text-amber-800">{{ __('Limit reached.') }}</p>
                             @elseif ($used >= $limit * 0.8)
@@ -72,7 +72,7 @@
                     @csrf
                     <div>
                         <x-input-label for="opml" :value="__('OPML file')" />
-                        <input id="opml" name="opml" type="file" accept=".opml,.xml,text/xml,text/x-opml" required class="mt-1 block text-sm">
+                        <input id="opml" name="opml" type="file" accept=".opml,.xml,text/xml,text/x-opml" required class="mt-1 block w-full text-sm text-slate-700 file:mr-4 file:rounded-md file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-medium hover:file:bg-slate-200">
                     </div>
                     <x-primary-button>{{ __('Import') }}</x-primary-button>
                 </form>

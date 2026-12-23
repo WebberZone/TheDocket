@@ -17,7 +17,7 @@
         <span>{{ trans_choice(':count min|:count min', $item->reading_time) }}</span>
     @endif
     <span aria-hidden="true">·</span>
-    <time datetime="{{ $item->added_at?->toIso8601String() }}" title="{{ $item->added_at?->format('j F Y, H:i') }}">
+    <time datetime="{{ $item->added_at?->toIso8601String() }}" title="{{ \App\Support\DisplayDate::time($item->added_at) }}">
         {{ $item->added_at?->diffForHumans() }}
     </time>
     @if ($item->read_progress > 0.02 && $item->read_progress < 0.98)
@@ -108,7 +108,7 @@
             @if ($grid)
                 <x-icon name="star" @class(['h-5 w-5', 'fill-current' => $item->is_favourite]) /><span class="sr-only">{{ __('Favorite') }}</span>
             @else
-                {{ $item->is_favourite ? __('★ Favourite') : __('☆ Favourite') }}
+                {{ $item->is_favourite ? __('★ Favorite') : __('☆ Favorite') }}
             @endif
         </button>
     </form>

@@ -8,7 +8,7 @@
 // list. Offline, a reader page in the list is served from that copy and any
 // other page falls back to /offline.html, which lists what is available.
 //
-// Pages are always fetched from the network first, so online behaviour is
+// Pages are always fetched from the network first, so online behavior is
 // unchanged. Nothing is kept while logged out: a sync that finds the session
 // gone deletes the copies, and logging out clears them as well.
 const SHELL = 'docket-shell-v3';
@@ -121,10 +121,10 @@ async function get(path) {
     }
 }
 
-let cancelled = false;
+let canceled = false;
 
 async function clear() {
-    cancelled = true;
+    canceled = true;
     await caches.delete(ARTICLES);
     await caches.delete(ASSETS);
 }
@@ -134,10 +134,10 @@ let finishedAt = 0;
 
 function sync() {
     if (!running && Date.now() - finishedAt >= MIN_INTERVAL) {
-        cancelled = false;
+        canceled = false;
         running = runSync().finally(() => {
             // A cache write already in flight can finish after logout.
-            if (cancelled) {
+            if (canceled) {
                 return clear();
             }
         }).finally(() => {
@@ -180,7 +180,7 @@ async function runSync() {
     const imageUrls = new Set();
 
     for (const item of items) {
-        if (cancelled) {
+        if (canceled) {
             return;
         }
 
@@ -192,14 +192,14 @@ async function runSync() {
         if (version !== item.version) {
             const page = await get(item.fetch_url);
 
-            if (cancelled) {
+            if (canceled) {
                 return;
             }
 
             if (page) {
                 assets = [...new Set((await page.clone().text()).match(ASSET) || [])];
 
-                if (cancelled) {
+                if (canceled) {
                     return;
                 }
 
@@ -222,19 +222,19 @@ async function runSync() {
 
     await downloadImages(cache, imageUrls);
 
-    if (cancelled) {
+    if (canceled) {
         return;
     }
 
     await storeAssets(kept);
 
-    if (cancelled) {
+    if (canceled) {
         return;
     }
 
     await prune(cache, kept);
 
-    if (cancelled) {
+    if (canceled) {
         return;
     }
 
@@ -248,7 +248,7 @@ async function downloadImages(cache, urls) {
     const iterator = urls.values();
     const workers = Array.from({ length: Math.min(IMAGE_CONCURRENCY, urls.size) }, async () => {
         for (const src of iterator) {
-            if (cancelled) {
+            if (canceled) {
                 return;
             }
 
@@ -259,7 +259,7 @@ async function downloadImages(cache, urls) {
 
                 const image = await get(src);
 
-                if (image && !cancelled) {
+                if (image && !canceled) {
                     await cache.put(src, image);
                 }
             } catch (error) {
@@ -296,20 +296,20 @@ async function storeAssets(kept) {
     const cache = await caches.open(ASSETS);
 
     for (const path of wanted) {
-        if (cancelled) {
+        if (canceled) {
             return;
         }
 
         if (!(await cache.match(path))) {
             const asset = await get(path);
 
-            if (asset && !cancelled) {
+            if (asset && !canceled) {
                 await cache.put(path, asset);
             }
         }
     }
 
-    if (cancelled) {
+    if (canceled) {
         return;
     }
 

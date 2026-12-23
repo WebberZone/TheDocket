@@ -81,7 +81,7 @@ class Navigation
         $main = [
             'dashboard' => $this->item(Area::Dashboard, 'Dashboard', 'dashboard', ['dashboard']),
             'inbox' => $this->item(Area::Inbox, 'Inbox', 'items.index', ['items.index'], Item::query()->unread()->count()),
-            'favourites' => $this->item(Area::Favourites, 'Favourites', 'items.favourites', ['items.favourites']),
+            'favourites' => $this->item(Area::Favourites, 'Favorites', 'items.favourites', ['items.favourites']),
             'archive' => $this->item(Area::Archive, 'Archive', 'items.archive', ['items.archive']),
         ];
 

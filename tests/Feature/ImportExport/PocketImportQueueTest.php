@@ -415,12 +415,12 @@ class PocketImportQueueTest extends TestCase
     public function test_on_the_database_queue_a_link_is_never_saved_without_its_fetch(): void
     {
         config(['queue.default' => 'database']);
-        // Queueing fails, as a process killed after saving would leave it.
+        // Queuing fails, as a process killed after saving would leave it.
         Schema::drop('jobs');
 
         try {
             app(PocketImporter::class)->import($this->csvFile(3));
-            $this->fail('Queueing the fetch should have failed.');
+            $this->fail('Queuing the fetch should have failed.');
         } catch (QueryException) {
         }
 

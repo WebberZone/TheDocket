@@ -74,8 +74,8 @@
                     @endif
                     <button type="submit" class="cursor-pointer rounded-md px-2.5 py-1.5 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-600"
                         aria-pressed="{{ $item->is_favourite ? 'true' : 'false' }}"
-                        title="{{ $item->is_favourite ? __('Remove from favourites') : __('Add to favourites') }}">
-                        {{ $item->is_favourite ? '★' : '☆' }}<span class="sr-only">{{ __('Favourite') }}</span>
+                        title="{{ $item->is_favourite ? __('Remove from favorites') : __('Add to favorites') }}">
+                        {{ $item->is_favourite ? '★' : '☆' }}<span class="sr-only">{{ __('Favorite') }}</span>
                     </button>
                 </form>
 
@@ -140,7 +140,7 @@
         @endif
 
         <p x-show="offline" x-cloak class="reader-panel reader-muted mb-6 rounded-lg border p-4 font-sans text-sm" role="status">
-            {{ __("You're offline, reading the copy saved on this device. Your place is kept and sent when you're back online; archiving, favourites and editing need a connection.") }}
+            {{ __("You're offline, reading the copy saved on this device. Your place is kept and sent when you're back online; archiving, favorites and editing need a connection.") }}
         </p>
 
         <article>
@@ -160,7 +160,7 @@
                     @endif
                     @if ($item->published_at)
                         <span aria-hidden="true">·</span>
-                        <time datetime="{{ $item->published_at->toIso8601String() }}">{{ $item->published_at->format('j F Y') }}</time>
+                        <time datetime="{{ $item->published_at->toIso8601String() }}">{{ \App\Support\DisplayDate::long($item->published_at) }}</time>
                     @endif
                     @if ($item->reading_time > 0)
                         <span aria-hidden="true">·</span><span>{{ trans_choice(':count min read|:count min read', $item->reading_time) }}</span>
@@ -247,7 +247,7 @@
                     <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status">
                         {{ __('Could not refresh this article: :error You are reading the copy saved on :date.', [
                             'error' => rtrim((string) $item->fetch_error, '.').'.',
-                            'date' => $item->fetched_at?->format('j F Y') ?? __('an earlier visit'),
+                            'date' => \App\Support\DisplayDate::long($item->fetched_at) ?? __('an earlier visit'),
                         ]) }}
                     </p>
                 @endif
@@ -286,7 +286,7 @@
 
             <footer class="reader-border mt-16 border-t pt-6 font-sans text-sm">
                 <p class="reader-muted">
-                    {{ __('Saved :date.', ['date' => $item->added_at?->format('j F Y')]) }}
+                    {{ __('Saved :date.', ['date' => \App\Support\DisplayDate::long($item->added_at)]) }}
                     @if ($item->hasNoPage())
                         {{ $item->isEmailArticle() ? __('Received by email.') : __('Uploaded by you.') }}
                     @else

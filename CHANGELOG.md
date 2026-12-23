@@ -11,7 +11,7 @@ notes: the release workflow extracts a version's section from it
 
 - Add filters and actions (`App\Services\Hooks`) so an add-on package can add menu items, notices above the page and sections on the Profile page. Nothing changes without one.
 - Add **Settings → Features**: turn off the parts of Docket you do not use. Nothing is deleted.
-- Add icons and colours to the menu, page headings and Dashboard, and a due-reminders card on the Dashboard.
+- Add icons and colors to the menu, page headings and Dashboard, and a due-reminders card on the Dashboard.
 - Add a **Remind me** bell to every link and to the reader, with Tomorrow, This weekend, Next week and Pick a date.
 - Add a grid view to Inbox, Archive, Favorites, tags, lists, saved views and search. Each browser remembers its choice.
 - Add a **Views** menu beside search, with **Save this view**. A view can now hold Favorites or a list.
@@ -44,12 +44,15 @@ notes: the release workflow extracts a version's section from it
 - Set out email capture as four numbered steps.
 - Ask for your password before a connection key is typed, not after, and no longer for **Settings → Features**.
 - On a phone, save links with the round **+** button instead of the form above the list.
+- Use American English throughout and write dates as December 23, 2026. The Favorites list is now at `/favorites`.
+- Ask for your password before the Kindle address or backup settings are typed, not after.
 - Redo **Import & export**: your own Docket first, then a picker for other apps and the other formats.
 - The JSON export is now **Links only**, without article text, and also carries reminders, rules, saved views, feeds, empty lists and tags, and preferences. Passwords, keys, tokens, backup and mail settings and share links are never exported.
 
 ### Fixed
 
 - Show the arrows on dropdowns and the marks in ticked boxes, which the content security policy had blocked.
+- Show feed usage bars as empty when nothing is used, and ask to submit a form again only once on the password page.
 
 ## [0.22.1] - 2026-12-22
 

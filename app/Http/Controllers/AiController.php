@@ -33,7 +33,7 @@ class AiController extends Controller
         ]);
         $provider = $providers->all()[$data['provider']];
 
-        // Choosing a card sends no model: it is picked afterwards.
+        // Choosing a card sends no model: it is picked afterward.
         if ($request->has('model') && $provider->defaultModel() === '' && blank($data['model'] ?? null)) {
             throw ValidationException::withMessages(['model' => __('Name the model to use with :provider.', ['provider' => $provider->name()])]);
         }

@@ -1,4 +1,4 @@
-// "Connect to Docket": an authorisation code with PKCE. Docket only ever
+// "Connect to Docket": an authorization code with PKCE. Docket only ever
 // redirects to its own /extensions/connected page, and puts the code after
 // the "#" so it is not sent to the server or written to its logs.
 
@@ -43,7 +43,7 @@ export function codeFromUrl(value, docketUrl, state) {
     }
 
     if (answer.get('error') || !answer.get('code')) {
-        throw new Error('The connection was cancelled.');
+        throw new Error('The connection was canceled.');
     }
 
     return answer.get('code');

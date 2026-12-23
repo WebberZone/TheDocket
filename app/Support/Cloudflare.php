@@ -5,7 +5,7 @@ namespace App\Support;
 use Symfony\Component\HttpFoundation\IpUtils;
 
 /**
- * Cloudflare's published edge address ranges, used to recognise requests
+ * Cloudflare's published edge address ranges, used to recognize requests
  * that reach Docket through Cloudflare's proxy.
  */
 final class Cloudflare

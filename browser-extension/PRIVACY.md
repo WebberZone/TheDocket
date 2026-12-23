@@ -1,6 +1,6 @@
 # Docket browser add-on privacy
 
-The add-on stores the Docket site URL, its access token (issued by your Docket site when you choose Allow, or one you paste in) and your data-use acknowledgement in the browser's local extension storage. It does not use browser sync, analytics, advertising, or a WebberZone-operated relay.
+The add-on stores the Docket site URL, its access token (issued by your Docket site when you choose Allow, or one you paste in) and your data-use acknowledgment in the browser's local extension storage. It does not use browser sync, analytics, advertising, or a WebberZone-operated relay.
 
 When you click the add-on on a web page, it reads that tab's URL and title and sends them with your API token to the `/api/items` endpoint on the Docket site URL you configured. The request uses HTTPS except for the permitted localhost development sites. Your configured Docket server receives the request and processes it according to its own privacy practices. The add-on does not inspect the page body, read cookies, or collect browsing history, and, apart from connecting and disconnecting, transmits nothing until you click its button.
 

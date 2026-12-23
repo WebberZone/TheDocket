@@ -41,14 +41,14 @@ class ItemStateController extends Controller
     {
         $item->setFavourite(true);
 
-        return $this->respond($request, $item, 'Added to favourites.');
+        return $this->respond($request, $item, 'Added to favorites.');
     }
 
     public function unfavourite(Request $request, Item $item): JsonResponse|RedirectResponse
     {
         $item->setFavourite(false);
 
-        return $this->respond($request, $item, 'Removed from favourites.');
+        return $this->respond($request, $item, 'Removed from favorites.');
     }
 
     public function keepLink(Request $request, Item $item): JsonResponse|RedirectResponse

@@ -11,7 +11,7 @@ Save the current page to a self-hosted Docket site from Chrome, Firefox or Safar
 
 Or choose **Use an API token instead** and paste a token created under Docket's **Settings → Security**.
 
-The connection is an authorisation code with PKCE (S256). Docket redirects only to its own `/extensions/connected` page, with the single-use code after the `#`; the settings page reads it from that tab and exchanges it at `/api/extensions/token`.
+The connection is an authorization code with PKCE (S256). Docket redirects only to its own `/extensions/connected` page, with the single-use code after the `#`; the settings page reads it from that tab and exchanges it at `/api/extensions/token`.
 
 Use HTTPS for your Docket site. HTTP is supported only for `localhost` and `127.0.0.1` development sites. Disconnecting removes the local token and site permission, and ends the connection in Docket; revoke a pasted token in Docket yourself.
 

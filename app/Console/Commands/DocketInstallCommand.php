@@ -122,7 +122,7 @@ class DocketInstallCommand extends Command
             return SymfonyCommand::FAILURE;
         }
 
-        // Serialised with the web installer, so the two can't race each
+        // Serialized with the web installer, so the two can't race each
         // other into creating two accounts.
         $lock = $installer->acquireLock();
 

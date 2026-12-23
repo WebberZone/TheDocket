@@ -26,15 +26,15 @@ The add-on asks for access only to your configured Docket site. HTTPS is require
 
 **Single purpose:** Save the current browser page to the user's own Docket installation.
 
-**Privacy form:** The add-on handles the active page URL and title and a user-provided API token. These are sent only to the Docket site configured by the user, for the single purpose of saving that page. The site URL, token and consent acknowledgement stay in local extension storage. No analytics or data transfer to WebberZone.
+**Privacy form:** The add-on handles the active page URL and title and a user-provided API token. These are sent only to the Docket site configured by the user, for the single purpose of saving that page. The site URL, token and consent acknowledgment stay in local extension storage. No analytics or data transfer to WebberZone.
 
 **Permission justifications:**
 
 - `activeTab`: Read the current tab's URL and title only after the user clicks the toolbar button.
-- `storage`: Store the user's Docket site URL, dedicated token and consent acknowledgement locally in that browser.
+- `storage`: Store the user's Docket site URL, dedicated token and consent acknowledgment locally in that browser.
 - Optional host access: Connect to the Docket server hostname that the user enters and explicitly approves. The hostname is not known in advance because Docket is self-hosted.
 
-**Chrome Web Store privacy declaration:** The extension does not sell user data, use it for advertising, or transfer it to WebberZone. The user-initiated save request sends the page URL and title and API token to the user's configured Docket server. The site URL, token and consent acknowledgement are stored locally in the browser.
+**Chrome Web Store privacy declaration:** The extension does not sell user data, use it for advertising, or transfer it to WebberZone. The user-initiated save request sends the page URL and title and API token to the user's configured Docket server. The site URL, token and consent acknowledgment are stored locally in the browser.
 
 ## Firefox Add-ons
 

@@ -10,9 +10,12 @@
                 @if ($backupSettings['configured'])
                     <p class="mt-4 rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{{ __('Backup destination is configured. Save settings, then run a backup from Tools to verify the connection.') }}</p>
                 @else
-                    <p class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ __('Off-site backups are not configured. Add your bucket details below to enable scheduled backups.') }}</p>
+                    <p class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ __('Off-site backups are not configured. Add your bucket details to enable scheduled backups.') }}</p>
                 @endif
 
+                @if (! \App\Http\Middleware\RequirePassword::recentlyConfirmed())
+                    <x-password-first :section="$section" class="mt-4" />
+                @else
                 <form method="post" action="{{ route('settings.backups.update') }}" class="mt-6 space-y-5">
                     @csrf
                     @method('put')
@@ -71,6 +74,7 @@
                         @method('delete')
                         <button type="submit" class="cursor-pointer text-sm font-medium text-red-700 underline">{{ __('Remove saved backup credentials') }}</button>
                     </form>
+                @endif
                 @endif
             </section>
         </div>

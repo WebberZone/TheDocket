@@ -93,7 +93,7 @@ class LinkChecker
         $this->record($item, $error);
     }
 
-    // Nothing learnt: soon again while a failure is in doubt, otherwise in a week.
+    // Nothing learned: soon again while a failure is in doubt, otherwise in a week.
     private function skip(Item $item): void
     {
         $item->forceFill(['link_next_check_at' => now()->addDays($item->link_failures > 0 ? 1 : 7)])->saveQuietly();

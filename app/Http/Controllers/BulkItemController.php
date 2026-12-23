@@ -20,8 +20,8 @@ class BulkItemController extends Controller
     public const ACTIONS = [
         'archive' => 'Archive',
         'unarchive' => 'Move to Inbox',
-        'favourite' => 'Favourite',
-        'unfavourite' => 'Unfavourite',
+        'favourite' => 'Favorite',
+        'unfavourite' => 'Unfavorite',
         'tag' => 'Add tags',
         'retry' => 'Fetch again',
         'delete' => 'Delete',

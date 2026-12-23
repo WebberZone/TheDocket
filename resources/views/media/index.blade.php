@@ -114,8 +114,8 @@
                             <button type="button" x-show="count" x-cloak @click="clear()" class="text-sm font-medium text-slate-600 underline underline-offset-2">{{ __('Clear selection') }}</button>
                             @if ($canOptimize && ! $optimizing)
                                 <button type="submit" formaction="{{ route('media.optimize') }}" disabled x-bind:disabled="!count"
-                                    data-confirm="{{ __('Optimise selected article images? Smaller WebP files will permanently replace eligible originals.') }}"
-                                    class="rounded-md bg-teal-700 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-40">{{ __('Optimise selected') }}</button>
+                                    data-confirm="{{ __('Optimize selected article images? Smaller WebP files will permanently replace eligible originals.') }}"
+                                    class="rounded-md bg-teal-700 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-40">{{ __('Optimize selected') }}</button>
                             @endif
                             <button type="submit" disabled x-bind:disabled="!count" class="rounded-md bg-red-700 px-3 py-2 text-sm font-semibold text-white hover:bg-red-800 disabled:cursor-not-allowed disabled:opacity-40">{{ __('Remove selected') }}</button>
                         </div>
@@ -154,7 +154,7 @@
                                     @endunless
                                     <p class="mt-1 text-xs text-slate-600">
                                         {{ strtoupper(pathinfo($image->filename, PATHINFO_EXTENSION)) }} · {{ $formatBytes($image->bytes) }} ·
-                                        <time datetime="{{ $date->toDateString() }}">{{ $date->format('j M Y') }}</time>
+                                        <time datetime="{{ $date->toDateString() }}">{{ \App\Support\DisplayDate::short($date) }}</time>
                                     </p>
                                 </div>
                                 <div class="flex flex-wrap items-center text-sm {{ $grid ? 'gap-4 px-4 pb-2' : 'w-full justify-between gap-2 sm:w-auto' }}">
@@ -162,10 +162,10 @@
                                         <a class="text-teal-800 underline underline-offset-2" href="{{ route('items.images', $image->item_id) }}">{{ __('Manage images') }}</a>
                                     @endunless
                                     @if ($canOptimize && ! $optimizing && ! $image->is_screenshot && ($image->is_featured || $image->is_inline) && in_array(pathinfo($image->filename, PATHINFO_EXTENSION), ['jpg', 'png'], true))
-                                        <form method="post" action="{{ route('media.optimize') }}" data-confirm="{{ __('Optimise this image? A smaller WebP file will permanently replace the original.') }}">
+                                        <form method="post" action="{{ route('media.optimize') }}" data-confirm="{{ __('Optimize this image? A smaller WebP file will permanently replace the original.') }}">
                                             @csrf
                                             <input type="hidden" name="ids[]" value="{{ $image->id }}">
-                                            <button type="submit" aria-label="{{ __('Optimise image :number', ['number' => $number]) }}" class="{{ $grid ? 'py-2' : 'py-1' }} font-medium text-teal-800 underline underline-offset-2">{{ __('Optimise') }}</button>
+                                            <button type="submit" aria-label="{{ __('Optimize image :number', ['number' => $number]) }}" class="{{ $grid ? 'py-2' : 'py-1' }} font-medium text-teal-800 underline underline-offset-2">{{ __('Optimize') }}</button>
                                         </form>
                                     @endif
                                     <form method="post" action="{{ route('media.destroy') }}" data-confirm="{{ __('Remove this image and its thumbnail from the saved article? The article text will stay.') }}">

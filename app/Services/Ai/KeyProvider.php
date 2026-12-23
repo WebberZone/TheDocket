@@ -103,7 +103,7 @@ abstract class KeyProvider extends BaseProvider
 
     /**
      * The package's provider is built from the stored key for this one call
-     * and forgotten afterwards. Redirects are not followed, so the key and the
+     * and forgotten afterward. Redirects are not followed, so the key and the
      * article only ever go to the fixed address.
      *
      * @since 0.23.0

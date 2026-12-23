@@ -6,7 +6,7 @@
     <div class="py-8">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
             <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-                <p class="text-sm text-slate-600">{{ __('Say which column of your file holds what. Only the link is required. A folder becomes a reading list, except these: Archive or Archived archives the link, Starred makes it a favourite, and Unread, Inbox and Unsorted are left out.') }}</p>
+                <p class="text-sm text-slate-600">{{ __('Say which column of your file holds what. Only the link is required. A folder becomes a reading list, except these: Archive or Archived archives the link, Starred makes it a favorite, and Unread, Inbox and Unsorted are left out.') }}</p>
 
                 <form method="post" action="{{ route('import.columns.store') }}" class="mt-5 space-y-4">
                     @csrf
@@ -17,7 +17,7 @@
                         'folder' => __('Folder'),
                         'date' => __('Saved date'),
                         'status' => __('Read or archived'),
-                        'favourite' => __('Favourite'),
+                        'favourite' => __('Favorite'),
                     ] as $field => $label)
                         <div class="flex flex-col gap-1 sm:flex-row sm:items-center">
                             <label for="column-{{ $field }}" class="text-sm font-medium text-slate-700 sm:w-48">{{ $label }}</label>

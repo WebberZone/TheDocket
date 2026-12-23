@@ -462,7 +462,7 @@ class Restorer
     }
 
     /**
-     * The article, sanitised again, with its images pointed at this item and
+     * The article, sanitized again, with its images pointed at this item and
      * any other address inside Docket removed.
      *
      * @param  array<array-key, mixed>  $data

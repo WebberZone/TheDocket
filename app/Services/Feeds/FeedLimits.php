@@ -104,7 +104,7 @@ class FeedLimits
     }
 
     /**
-     * Count an article towards today. Kept apart from the items, so deleting
+     * Count an article toward today. Kept apart from the items, so deleting
      * one does not make room for another the same day.
      *
      * @since 0.23.0

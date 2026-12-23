@@ -125,7 +125,7 @@
                     @elseif ($view === 'archive')
                         {{ __('Nothing archived yet.') }}
                     @elseif ($view === 'favourites')
-                        {{ __('No favourites yet.') }}
+                        {{ __('No favorites yet.') }}
                     @else
                         {{ __('Nothing here.') }}
                     @endif

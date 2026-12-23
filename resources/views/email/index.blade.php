@@ -12,7 +12,7 @@
             @forelse ($captures as $capture)
                 <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                     <h2 class="text-lg font-medium text-slate-900">{{ $capture->subject !== '' ? $capture->subject : __('(no subject)') }}</h2>
-                    <p class="mt-1 text-sm text-slate-500">{{ $capture->author ? $capture->author.' · ' : '' }}{{ $capture->sender }} · {{ $capture->created_at?->format('j F Y') }}</p>
+                    <p class="mt-1 text-sm text-slate-500">{{ $capture->author ? $capture->author.' · ' : '' }}{{ $capture->sender }} · {{ \App\Support\DisplayDate::long($capture->created_at) }}</p>
 
                     <form id="capture-{{ $capture->id }}" method="post" action="{{ route('email.save', $capture) }}" class="mt-4 space-y-2 text-sm">
                         @csrf

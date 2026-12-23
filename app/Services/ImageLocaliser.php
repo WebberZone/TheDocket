@@ -22,7 +22,7 @@ use Throwable;
  * Images go through SafeHttpClient like any other fetch. Only raster
  * formats are kept (SVG can carry scripts and would be served from this
  * origin); anything that fails, is too big, or is past the article's
- * budget keeps its remote src. The budget (ImageDownloads) is shared by the
+ * budget loses its src, so no saved article loads from elsewhere. The budget (ImageDownloads) is shared by the
  * inline images and the lead image of one article.
  */
 class ImageLocaliser

@@ -139,7 +139,7 @@ class InstallationResetter
             ]);
 
             if ($exitCode !== 0) {
-                throw new \RuntimeException('Docket could not clear the configured queue, so the reset was cancelled.');
+                throw new \RuntimeException('Docket could not clear the configured queue, so the reset was canceled.');
             }
         }
 

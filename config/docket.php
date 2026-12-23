@@ -49,7 +49,7 @@ return [
     /*
     | Installer state: the "installed" marker that keeps /install closed even
     | if the database is briefly unreadable, the one-time setup code the web
-    | installer asks for, and the lock that serialises installations. Outside
+    | installer asks for, and the lock that serializes installations. Outside
     | public/, and readable only from the server.
     */
     'install' => [

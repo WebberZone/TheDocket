@@ -104,14 +104,14 @@ enum Feature: string
             self::HighlightSync => 'Keep your highlights in Readwise, Notion or Obsidian.',
             self::Digest => 'A few unread links to read next.',
             self::Epub => 'Download books or send them to a Kindle.',
-            self::Sharing => 'Public list pages and feeds.',
+            self::Sharing => 'Public list pages and feeds. Turning it back on reopens links you shared before.',
             self::Listen => 'Have articles read aloud by your browser.',
             self::Media => 'Browse the images saved with your articles.',
         };
     }
 
     /**
-     * Where its icon and colour come from.
+     * Where its icon and color come from.
      *
      * @since 0.23.0
      */

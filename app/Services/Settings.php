@@ -146,7 +146,7 @@ class Settings
             'network.behind_cloudflare' => [
                 'section' => SettingsSection::Server,
                 'label' => 'Docket is behind Cloudflare',
-                'help' => 'Turn on when visitors reach Docket through Cloudflare’s proxy (the orange cloud in Cloudflare DNS). Docket then sees each visitor’s real address, so sign-in limits apply per visitor, and recognises HTTPS that ends at Cloudflare.',
+                'help' => 'Turn on when visitors reach Docket through Cloudflare’s proxy (the orange cloud in Cloudflare DNS). Docket then sees each visitor’s real address, so sign-in limits apply per visitor, and recognizes HTTPS that ends at Cloudflare.',
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
             ],

@@ -69,7 +69,7 @@ class ImportController extends Controller
      *
      * Pocket's ZIP is accepted as it downloaded: its CSV files are
      * unpacked and checked here, then imported one after another. Other
-     * exports are recognised here and converted in the background.
+     * exports are recognized here and converted in the background.
      */
     public function store(Request $request, PocketImporter $importer, PocketExportArchive $archive, ImportStatus $status): RedirectResponse
     {

@@ -94,7 +94,7 @@ export class Speaker {
         this.rate = 1;
         this.voice = null;
         this.playing = false;
-        // Cancelled utterances still report in; only the latest counts.
+        // Canceled utterances still report in; only the latest counts.
         this.run = 0;
         this.utterance = null;
     }

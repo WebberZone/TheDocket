@@ -22,7 +22,7 @@ use RuntimeException;
  *
  * The original added date, tags and unread/archive status are kept.
  * Re-running the same file is safe: links already in Docket are matched on
- * their normalised URL and only gain any missing tags; nothing is
+ * their normalized URL and only gain any missing tags; nothing is
  * duplicated, re-dated or re-queued. New items are queued for extraction
  * spaced apart (config docket.import.spacing_seconds) so a few thousand
  * links are fetched gently.
@@ -285,7 +285,7 @@ class PocketImporter
     }
 
     /**
-     * The columns of an article that came by email, sanitised again. Only the
+     * The columns of an article that came by email, sanitized again. Only the
      * reserved email address gets them: any other link is fetched.
      *
      * @since 0.22.0

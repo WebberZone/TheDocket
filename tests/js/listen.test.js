@@ -47,7 +47,7 @@ test('pieces are spoken in order and the place returns to the start', () => {
     assert.equal(stopped(), 1);
 });
 
-test('pausing keeps the place and a cancelled piece does not advance it', () => {
+test('pausing keeps the place and a canceled piece does not advance it', () => {
     const { speaker, spoken } = fakeSpeaker(['a', 'b', 'c']);
     speaker.play();
     spoken[0].onend();

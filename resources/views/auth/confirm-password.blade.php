@@ -4,10 +4,6 @@
         {{ __('This part of Docket can create access tokens, change credentials or replace the application, so it asks for your password again. You will not be asked again for a few hours.') }}
     </div>
 
-    @if (session('status'))
-        <div class="mb-4 text-sm font-medium text-slate-900" role="status">{{ session('status') }}</div>
-    @endif
-
     <form method="POST" action="{{ route('password.confirm') }}">
         @csrf
 

@@ -64,7 +64,7 @@ class Exporter
     }
 
     /**
-     * Neutralise a cell a spreadsheet would treat as a formula: one starting
+     * Neutralize a cell a spreadsheet would treat as a formula: one starting
      * with = + - or @, including after leading whitespace or control
      * characters, or starting with a tab or carriage return.
      */

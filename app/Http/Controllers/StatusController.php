@@ -79,12 +79,12 @@ class StatusController extends Controller
 
         return view('status', [
             'overallHealthy' => $overallHealthy,
-            'lastChecked' => now()->format('j F Y H:i:s T'),
+            'lastChecked' => now()->format('F j, Y H:i:s T'),
             'details' => [
                 ['label' => 'Docket version', 'value' => Docket::VERSION],
                 ['label' => 'Laravel version', 'value' => app()->version()],
                 ['label' => 'Environment', 'value' => app()->environment()],
-                ['label' => 'Date and time', 'value' => now()->format('j F Y H:i:s')],
+                ['label' => 'Date and time', 'value' => now()->format('F j, Y H:i:s')],
                 ['label' => 'Timezone', 'value' => config('app.timezone')],
                 ['label' => 'Protocol', 'value' => request()->isSecure() ? 'HTTPS' : 'HTTP'],
                 ['label' => 'Database engine', 'value' => $databaseDetail],

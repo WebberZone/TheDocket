@@ -6,13 +6,13 @@ order: 3
 
 ## Open the reader
 
-Choose a link in Inbox, Archive, Favourites, a tag or a list to open its saved article. Docket keeps the original address available near the article title. Use **Open the original** when you need the live page or when an article could not be fetched.
+Choose a link in Inbox, Archive, Favorites, a tag or a list to open its saved article. Docket keeps the original address available near the article title. Use **Open the original** when you need the live page or when an article could not be fetched.
 
 ## Reader controls
 
 - **Back** returns to the list you came from.
 - **Archive this** moves a link out of the Inbox. On an archived article, **Move to Inbox** puts it back in the queue.
-- **Favourite** marks a link you want to find again. A favourite can be in the Inbox or Archive.
+- **Favorite** marks a link you want to find again. A favourite can be in the Inbox or Archive.
 - **Appearance** changes text size, typeface and reading theme. The light, sepia and dark themes affect the article reader only; they do not change the library pages. Docket remembers these choices in that browser.
 - **Refresh article** fetches the article and its images again. The current saved copy remains available while it works; reload the reader after about a minute to check for the result.
 - **Edit title, tags and lists** lets you organise the current link. A link can have several tags and belong to several lists.
@@ -21,7 +21,7 @@ Choose a link in Inbox, Archive, Favourites, a tag or a list to open its saved a
 
 Choose **Media library** in the sidebar to see images across the whole library, including archived articles. Switch between the grid and list, search by article title, filter by image type or sort by size to find the largest files.
 
-Choose **Optimise** on one image or select several and choose **Optimise selected**. **Optimise all** covers the entire library, even when filters are active. You can leave the page and return to check progress, bytes saved and any failures.
+Choose **Optimize** on one image or select several and choose **Optimize selected**. **Optimize all** covers the entire library, even when filters are active. You can leave the page and return to check progress, bytes saved and any failures.
 
 Docket uses the WebP quality in Settings even when automatic conversion is off. It replaces eligible JPEG and PNG files only when the result is smaller. Screenshots, animations and unused files are skipped.
 

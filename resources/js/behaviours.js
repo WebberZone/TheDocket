@@ -1,5 +1,5 @@
 /**
- * Small page behaviours that used to be inline onclick/onsubmit/onchange
+ * Small page behaviors that used to be inline onclick/onsubmit/onchange
  * attributes, which the Content-Security-Policy blocks. Each is opted into
  * with a data attribute and handled by one delegated listener.
  *

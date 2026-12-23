@@ -177,7 +177,7 @@ class SavedViewsTest extends TestCase
         $listed->readingLists()->attach($list);
         Item::factory()->create(['title' => 'Loose favorite', 'is_favourite' => true]);
 
-        $this->get('/favourites')->assertSee(e(route('saved-views.index', ['sort' => 'newest', 'state' => 'favourites'])), false);
+        $this->get('/favorites')->assertSee(e(route('saved-views.index', ['sort' => 'newest', 'state' => 'favourites'])), false);
         $this->get(route('lists.show', $list))->assertSee(e(route('saved-views.index', ['sort' => 'newest', 'state' => 'all', 'list_id' => $list->id])), false);
         $this->get(route('saved-views.index', ['state' => 'all', 'list_id' => $list->id]))
             ->assertViewHas('filters', ['state' => 'all', 'list_id' => $list->id]);

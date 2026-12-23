@@ -4,7 +4,7 @@ A single-user read-later app you can self-host: a replacement for Pocket,
 which Mozilla shut down in July 2025. Save a link from the browser, the
 Android share sheet, an iOS Shortcut or the API; Docket fetches the
 article, strips it down to the text and images, and keeps its own copy so
-it survives link rot. Open source under the [MIT licence](LICENSE).
+it survives link rot. Open source under the [MIT license](LICENSE).
 
 Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 
@@ -29,14 +29,14 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   stores the title, author, site name, excerpt, lead image, clean HTML,
   plain text, word count, reading time, language and published date.
   Inline images are downloaded to private storage and the article's `src`
-  attributes are rewritten to point at them. The HTML is sanitised against
+  attributes are rewritten to point at them. The HTML is sanitized against
   an allow-list before it is stored. Failures are recorded on the item
   with a readable reason. Retry the fetch or choose **Keep as link** to
   save just the URL. If a refresh returns a landing page, Docket keeps
   your existing article.
-- **Organising**: Inbox is the working queue; links stay there until
-  archived, even after you have read them. Favourites, tags (many-to-many,
-  case-insensitive), and named lists help organise links without changing
+- **Organizing**: Inbox is the working queue; links stay there until
+  archived, even after you have read them. Favorites, tags (many-to-many,
+  case-insensitive), and named lists help organize links without changing
   their Inbox or Archive status. A link can belong to several lists;
   deleting a list keeps its links. Lists sort by newest, oldest or longest,
   and every item list has bulk actions.
@@ -48,7 +48,7 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Trash**: deleted links can be undone straight away or restored from the
   Trash. They are removed for good after 30 days, or when you empty it.
 - **Keyboard shortcuts**: `j`/`k` to move through a list, `o` to open, `e`
-  to archive, `f` to favourite, `t` to tag, `#` to delete, `/` to search.
+  to archive, `f` to favorite, `t` to tag, `#` to delete, `/` to search.
   Press `?` for the full list, or to turn them off.
 - **Listen**: the reader reads an article aloud with the voices installed on
   your device. Nothing is sent to a speech service.
@@ -120,7 +120,7 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 
 Saving a link that is already there works the way Pocket did: no
 duplicate, the item moves back to the top of the Inbox, and any new
-tags are added. Links are de-duplicated on a normalised form of the URL
+tags are added. Links are de-duplicated on a normalized form of the URL
 (lowercased host, no fragment, no `utm_*`/`fbclid`-style tracking
 parameters, sorted query keys (repeated values keep their original order).
 
@@ -172,7 +172,7 @@ in bulk. Docket indexes existing files during migration and updates each
 article’s entries when its images change. If you restore or change files
 outside Docket, run `php artisan docket:index-media` to rebuild the index.
 
-Use **Optimise selected** or **Optimise all** to convert saved JPEG and PNG images to WebP in the background. Docket keeps the smaller file.
+Use **Optimize selected** or **Optimize all** to convert saved JPEG and PNG images to WebP in the background. Docket keeps the smaller file.
 
 Open **Manage images** in the reader to check storage use or remove images
 without deleting the article. A refresh can download the images again.
@@ -196,7 +196,7 @@ offline reading**, 30 by default; 0 keeps none) and their stored images.
 
 Offline, those articles open as normal from the list on the offline page or
 from any link to them. Your place in an article is remembered and sent when
-the connection comes back. Archiving, favourites, tags and search need a
+the connection comes back. Archiving, favorites, tags and search need a
 connection. Images that cannot be stored on the server (including SVG and
 images over the per-article limits) have their source removed, so they do
 not load in the reader or offline.
@@ -225,7 +225,7 @@ extractor to fill in. Rows that are not http(s) links are skipped and
 counted.
 
 The import is idempotent. Links already in Docket, from an earlier import
-or saved since, are matched on their normalised URL and only gain any tags
+or saved since, are matched on their normalized URL and only gain any tags
 they were missing; nothing is duplicated, re-dated or fetched again.
 
 Extraction for new items is queued with a gap between each job (10 seconds
@@ -342,7 +342,7 @@ hardened on completion: `APP_ENV=production`, `APP_DEBUG=false`,
 HTTPS — no debug pages or logging on a public server, ever. The console
 installer's `--dev` flag forces the developer defaults
 (`php artisan docket:install --dev`); the web installer decides from the
-URL alone. Either way you can edit `.env` afterwards.
+URL alone. Either way you can edit `.env` afterward.
 
 ### Background tasks (cron)
 
@@ -504,18 +504,18 @@ hostile:
   client. If the server sends outbound traffic through an HTTP proxy, the
   Docket disables proxy use for these requests so the checked DNS pin is
   applied to the connection.
-- **Stored HTML** is sanitised with an allow-list
+- **Stored HTML** is sanitized with an allow-list
   (symfony/html-sanitizer): no scripts, styles, frames, forms, embeds,
   inline SVG, event handlers or `javascript:` links. Downloaded images are
   checked by content, not by the server's `Content-Type`, and only raster
   formats are stored; SVG stays remote. Images are served only to the
   logged-in owner, with `nosniff`.
 - **Content-Security-Policy** on every page, as a second lock behind the
-  sanitiser: scripts only from this origin or carrying the per-request
+  sanitizer: scripts only from this origin or carrying the per-request
   nonce, no `unsafe-inline` or `unsafe-eval`, no inline event handlers or
   style attributes, nothing framing the app, forms posting only here.
   Alpine is its CSP build, so components live in `resources/js` rather
-  than inline in the markup; add behaviour there (or as a `data-*` hook in
+  than inline in the markup; add behavior there (or as a `data-*` hook in
   `resources/js/behaviours.js`), never as an `onclick` attribute. Images
   use only the app's origin; failed or unsafe remote images are removed.
   `pnpm run dev` is allowed automatically while it runs.
@@ -560,7 +560,7 @@ The menu is an array of groups keyed `main` (always shown, no label),
 `library`, `add` and `manage`. Each group is `['label' => ..., 'items' => [...]]`,
 with items keyed by name. An item has a `label`, a named `route`, a `pattern`
 (route names that mark it current) and an `icon` (a file name in
-`resources/icons`), and optionally `parameters`, `accent` (a text colour class
+`resources/icons`), and optionally `parameters`, `accent` (a text color class
 that Docket already uses), `count` and `children` (`label`, `route`,
 `parameters`, `active`). Add to `main` for a top-level item, or to another
 group. A group with no items is not drawn.

@@ -68,6 +68,26 @@ class ConnectionTest extends TestCase
         $this->get($unlock)->assertRedirect(route('settings.show', 'sync').'#connection-readwise')->assertSessionHas('connection', 'readwise');
         $this->get(route('settings.show', 'sync'))->assertSee('name="secret[token]"', false)->assertDontSee($unlock);
     }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_backup_and_kindle_forms_wait_for_the_password(): void
+    {
+        foreach (['backups' => 'name="bucket"', 'kindle' => 'name="kindle_email"'] as $section => $field) {
+            $this->withSession(['auth.password_confirmed_at' => 0]);
+            $unlock = route('settings.unlock', $section);
+
+            $this->get(route('settings.show', $section))->assertOk()->assertSee($unlock)->assertDontSee($field, false);
+            $this->get($unlock)->assertRedirect(route('password.confirm'));
+            // Said once, by the layout.
+            $page = $this->followingRedirects()->put(route($section === 'kindle' ? 'kindle.update' : 'settings.backups.update'))->getContent();
+            $this->assertSame(1, substr_count((string) $page, 'then submit the form again'));
+            $this->post(route('password.confirm'), ['password' => 'password']);
+            $this->get($unlock)->assertRedirect(route('settings.show', $section));
+            $this->get(route('settings.show', $section))->assertSee($field, false);
+        }
+    }
 }
 
 class FakeDestination extends BaseDestination implements HighlightDestination

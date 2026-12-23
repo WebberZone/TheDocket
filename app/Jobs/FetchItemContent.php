@@ -33,7 +33,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Fetch a saved page, extract the article, sanitise it, download its
+ * Fetch a saved page, extract the article, sanitize it, download its
  * images and store the lot on the item.
  *
  * Failures the reader can act on (blocked address, not a web page, HTTP
@@ -324,7 +324,7 @@ class FetchItemContent implements ShouldQueue
     }
 
     /**
-     * The link is a PDF: keep the file, and read its text afterwards.
+     * The link is a PDF: keep the file, and read its text afterward.
      *
      * @since 0.22.0
      */

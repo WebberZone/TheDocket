@@ -15,9 +15,9 @@ use Illuminate\Database\UniqueConstraintViolationException;
  * share target and API. Pocket imports use PocketImporter instead, because
  * they must keep the original dates and status.
  *
- * De-duplication is on the normalised URL. Saving a link that is already
+ * De-duplication is on the normalized URL. Saving a link that is already
  * there works the way Pocket did: the item moves back to the top of the
- * unread list (keeping its tags, article and favourite) and any new tags
+ * unread list (keeping its tags, article and favorite) and any new tags
  * are added. A link in the Trash is restored the same way.
  */
 class ItemSaver

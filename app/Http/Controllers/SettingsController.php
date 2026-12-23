@@ -106,6 +106,16 @@ class SettingsController extends Controller
     }
 
     /**
+     * Back to a tab, once the password has been confirmed.
+     *
+     * @since 0.23.0
+     */
+    public function unlock(SettingsSection $section): RedirectResponse
+    {
+        return Redirect::route('settings.show', $section);
+    }
+
+    /**
      * Persist the editable overrides, then return to the tab they belong to.
      */
     public function update(SettingsRequest $request): RedirectResponse

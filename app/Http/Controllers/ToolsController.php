@@ -6,6 +6,7 @@ use App\Services\GitHubReleaseUpdater;
 use App\Services\InstallationResetter;
 use App\Services\Installer;
 use App\Services\UpdateProgress;
+use App\Support\DisplayDate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -185,7 +186,7 @@ class ToolsController extends Controller
         }
 
         try {
-            return Carbon::parse($publishedAt)->timezone((string) config('app.timezone'))->format('j F Y');
+            return DisplayDate::long(Carbon::parse($publishedAt)->timezone((string) config('app.timezone')));
         } catch (Throwable) {
             return '';
         }

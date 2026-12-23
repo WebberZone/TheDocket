@@ -3,7 +3,7 @@
 namespace App\Enums;
 
 /**
- * The one icon and accent colour of each part of Docket, used wherever that
+ * The one icon and accent color of each part of Docket, used wherever that
  * part appears. Class names are written out so Tailwind can find them.
  *
  * @since 0.23.0
@@ -113,7 +113,7 @@ enum Area: string
     }
 
     /**
-     * The icon colour on the dark menu.
+     * The icon color on the dark menu.
      *
      * @since 0.23.0
      */

@@ -6,7 +6,7 @@ use Carbon\CarbonImmutable;
 
 /**
  * What ArticleExtractor found on a page. $html is the raw readability
- * output (not yet sanitised) and is null when no article could be found.
+ * output (not yet sanitized) and is null when no article could be found.
  */
 final class ExtractedArticle
 {

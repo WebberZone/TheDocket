@@ -17,7 +17,7 @@ test('only the exact redirect address with this state gives a code', () => {
     assert.equal(codeFromUrl(`${site}/extensions/connected-x#code=abc&state=s`, site, 's'), null);
     assert.equal(codeFromUrl('https://evil.example/extensions/connected#code=abc&state=s', site, 's'), null);
     assert.equal(codeFromUrl(undefined, site, 's'), null);
-    assert.throws(() => codeFromUrl(`${site}/extensions/connected#error=access_denied&state=s`, site, 's'), /cancelled/);
+    assert.throws(() => codeFromUrl(`${site}/extensions/connected#error=access_denied&state=s`, site, 's'), /canceled/);
 });
 
 test('connecting stores the token, and disconnecting revokes it', async () => {
@@ -73,7 +73,7 @@ test('connecting stores the token, and disconnecting revokes it', async () => {
 
     approve = 'error=access_denied';
     await connect();
-    assert.equal(element('#status').textContent, 'The connection was cancelled.');
+    assert.equal(element('#status').textContent, 'The connection was canceled.');
     assert.deepEqual([storage.token, requests.length], [undefined, 0]);
     assert.deepEqual(released.splice(0), ['https://docket.example/*']);
 

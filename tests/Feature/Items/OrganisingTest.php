@@ -48,16 +48,16 @@ class OrganisingTest extends TestCase
     {
         Item::factory()->create(['title' => 'Unread one']);
         Item::factory()->archived()->create(['title' => 'Archived one']);
-        Item::factory()->archived()->favourite()->create(['title' => 'Archived favourite']);
+        Item::factory()->archived()->favourite()->create(['title' => 'Archived favorite']);
 
         $this->actingAs($this->user)->get('/archive')
             ->assertSee('Move to Inbox')
             ->assertSee('Archived one')
-            ->assertSee('Archived favourite')
+            ->assertSee('Archived favorite')
             ->assertDontSee('Unread one');
 
-        $this->actingAs($this->user)->get('/favourites')
-            ->assertSee('Archived favourite')
+        $this->actingAs($this->user)->get('/favorites')
+            ->assertSee('Archived favorite')
             ->assertDontSee('Archived one')
             ->assertDontSee('Unread one');
     }
@@ -88,12 +88,12 @@ class OrganisingTest extends TestCase
         $this->assertSame(ItemStatus::Unread, $item->refresh()->status);
         $this->assertNull($item->archived_at);
 
-        $this->actingAs($this->user)->postJson("/items/{$item->id}/favourite")
+        $this->actingAs($this->user)->postJson("/items/{$item->id}/favorite")
             ->assertOk()
             ->assertJsonPath('is_favourite', true);
         $this->assertTrue($item->refresh()->is_favourite);
 
-        $this->actingAs($this->user)->deleteJson("/items/{$item->id}/favourite")->assertJsonPath('is_favourite', false);
+        $this->actingAs($this->user)->deleteJson("/items/{$item->id}/favorite")->assertJsonPath('is_favourite', false);
         $this->assertFalse($item->refresh()->is_favourite);
         $this->assertNull($item->favourited_at);
     }

@@ -18,7 +18,7 @@ test('scroll control appears after the reading threshold and tracks scrolling', 
     assert.equal(component.visible, true);
 });
 
-test('scroll control focuses the reading landmark and honours reduced motion', () => {
+test('scroll control focuses the reading landmark and honors reduced motion', () => {
     let focused = false;
     let scroll;
     globalThis.document = { getElementById: () => ({ focus: ({ preventScroll }) => { focused = preventScroll; } }) };

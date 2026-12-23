@@ -14,7 +14,7 @@ class ExportController extends Controller
 {
     /**
      * Pocket-shaped CSV: title, url, time_added, tags, status. ?for=spreadsheet
-     * neutralises cells a spreadsheet would run as formulas.
+     * neutralizes cells a spreadsheet would run as formulas.
      */
     public function csv(Request $request, Exporter $exporter): StreamedResponse
     {

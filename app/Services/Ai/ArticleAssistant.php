@@ -44,7 +44,7 @@ class ArticleAssistant
             return false;
         }
 
-        $summary = trim($this->about($item, 'Summarise the article in three to five plain sentences, in its own language. No headings, lists or preamble. '.self::DATA_RULE)->text);
+        $summary = trim($this->about($item, 'Summarize the article in three to five plain sentences, in its own language. No headings, lists or preamble. '.self::DATA_RULE)->text);
 
         if ($summary === '') {
             throw new AiException('The AI service did not give a complete answer.');
@@ -113,7 +113,7 @@ class ArticleAssistant
     }
 
     /**
-     * Every request counts towards the day's limit.
+     * Every request counts toward the day's limit.
      *
      * @throws AiException
      */

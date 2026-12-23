@@ -226,7 +226,7 @@ class BackupRestoreTest extends TestCase
         Queue::assertPushed(FetchItemContent::class, 1);
         $this->assertFalse(Item::query()->sole()->hasArticle());
 
-        // Everything afterwards fills in the text and files that are missing.
+        // Everything afterward fills in the text and files that are missing.
         $this->emptyLibrary();
         $this->fillLibrary();
         $zip = $this->everything();

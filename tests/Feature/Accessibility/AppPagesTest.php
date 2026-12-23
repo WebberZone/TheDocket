@@ -21,7 +21,7 @@ class AppPagesTest extends TestCase
         $paths = [
             '/',
             '/archive',
-            '/favourites',
+            '/favorites',
             '/tags',
             '/lists',
             '/import',

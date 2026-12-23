@@ -15,7 +15,7 @@
                                 <a href="{{ route('items.show', $item) }}" class="font-medium text-teal-800 underline underline-offset-2">{{ $item->displayTitle() }}</a>
                                 <p class="text-slate-500">{{ $item->site_name ?: $item->host() }}</p>
                                 <p class="{{ $item->remind_on?->lte(today()) ? 'font-semibold text-slate-900' : 'text-slate-500' }}">
-                                    {{ $item->remind_on?->lte(today()) ? __('Due') : __('Due on') }} {{ $item->remind_on?->format('j F Y') }}
+                                    {{ $item->remind_on?->lte(today()) ? __('Due') : __('Due on') }} {{ \App\Support\DisplayDate::long($item->remind_on) }}
                                 </p>
                             </div>
                             <form method="post" action="{{ route('items.unremind', $item) }}">

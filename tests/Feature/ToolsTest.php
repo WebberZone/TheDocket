@@ -102,7 +102,7 @@ class ToolsTest extends TestCase
             ->assertJsonPath('incomplete', false)
             ->assertJsonPath('releases.0.version', '99.0.1')
             ->assertJsonPath('releases.0.latest', true)
-            ->assertJsonPath('releases.0.published_label', '15 December 2026')
+            ->assertJsonPath('releases.0.published_label', 'December 15, 2026')
             ->assertJsonPath('releases.0.html', '<p>This release has no notes.</p>')
             ->assertJsonPath('releases.1.version', '99.0.0')
             ->assertJsonPath('releases.1.latest', false);
