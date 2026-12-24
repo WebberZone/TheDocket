@@ -52,7 +52,7 @@ export function initCaptureShare(root, browser = globalThis) {
                 })
                 .catch((error) => {
                     status.textContent = error.name === 'AbortError'
-                        ? 'Sharing was cancelled. You can use the separate download button instead.'
+                        ? 'Sharing was canceled. You can use the separate download button instead.'
                         : 'Could not open sharing. Use the separate download button instead.';
                 });
         } catch {

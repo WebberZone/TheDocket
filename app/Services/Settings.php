@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Feature;
 use App\Enums\SettingsSection;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Cache;
@@ -20,7 +21,24 @@ use Illuminate\Support\Facades\Cache;
  */
 class Settings
 {
-    public const CACHE_KEY = 'docket.settings.all';
+    public const CACHE_KEY = 'docket.settings.v3';
+
+    /** Image settings a hosted Docket decides for itself. */
+    private const HOSTED_FIXED = ['images.convert_to_webp', 'images.webp_quality'];
+
+    /**
+     * Whether this install shows and accepts a field.
+     *
+     * @since 0.23.0
+     */
+    public static function isOffered(string $key): bool
+    {
+        if (config('docket.hosted') && in_array($key, self::HOSTED_FIXED, true)) {
+            return false;
+        }
+
+        return ! str_starts_with($key, 'feeds.') || app(Features::class)->available(Feature::Feeds);
+    }
 
     /**
      * The editable fields, keyed by their dotted config path.
@@ -35,8 +53,9 @@ class Settings
      *      - boolean  -> true/false
      *      - list_int -> array of positive integers (retry backoff seconds)
      *  - rules:  Laravel validation rules for the form input
+     *  - feature: set for an on/off switch that only the Features tab shows
      *
-     * @return array<string, array{section: SettingsSection, label: string, help: string, type: string, rules: list<mixed>}>
+     * @return array<string, array{section: SettingsSection, label: string, help: string, type: string, rules: list<mixed>, feature?: bool}>
      */
     public static function fields(): array
     {
@@ -107,7 +126,8 @@ class Settings
             'page_copy.enabled' => [
                 'section' => SettingsSection::Fetching,
                 'label' => 'Keep a copy of each original page',
-                'help' => 'Store every newly fetched page as one file, with its styles and images, so it can be seen as it was if it changes or disappears. Uses more storage.',
+                'help' => 'Save the whole original page of every newly fetched link, with its styles and images, so it can still be opened if the site changes or goes. Uses more storage.',
+                'feature' => true,
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
             ],
@@ -115,20 +135,43 @@ class Settings
                 'section' => SettingsSection::Fetching,
                 'label' => 'Check saved links',
                 'help' => 'Ask each saved site now and then whether the page is still there, and list the links that stop answering.',
+                'feature' => true,
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
             ],
+            'feeds.max' => [
+                'section' => SettingsSection::Fetching,
+                'label' => 'Feeds you can follow',
+                'help' => 'Set to 0 for no limit.',
+                'type' => 'int',
+                'rules' => ['required', 'integer', 'min:0', 'max:10000'],
+            ],
+            'feeds.items_per_day' => [
+                'section' => SettingsSection::Fetching,
+                'label' => 'New articles from feeds a day',
+                'help' => 'All feeds together. Set to 0 for no limit.',
+                'type' => 'int',
+                'rules' => ['required', 'integer', 'min:0', 'max:100000'],
+            ],
+            'feeds.max_items' => [
+                'section' => SettingsSection::Fetching,
+                'label' => 'Articles from feeds kept',
+                'help' => 'The Trash counts too. Nothing is deleted. Set to 0 for no limit.',
+                'type' => 'int',
+                'rules' => ['required', 'integer', 'min:0', 'max:1000000'],
+            ],
             'network.behind_cloudflare' => [
                 'section' => SettingsSection::Server,
-                'label' => 'Docket is behind Cloudflare',
-                'help' => 'Turn on when visitors reach Docket through Cloudflare’s proxy (the orange cloud in Cloudflare DNS). Docket then sees each visitor’s real address, so sign-in limits apply per visitor, and recognises HTTPS that ends at Cloudflare.',
+                'label' => __(':app is behind Cloudflare'),
+                'help' => __('Turn on when visitors reach :app through Cloudflare’s proxy (the orange cloud in Cloudflare DNS). :app then sees each visitor’s real address, so sign-in limits apply per visitor, and recognizes HTTPS that ends at Cloudflare.'),
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
             ],
             'screenshots.enabled' => [
                 'section' => SettingsSection::Screenshots,
                 'label' => 'Capture browser screenshot previews',
-                'help' => 'Optional. When configured, Docket sends saved page URLs to Cloudflare Browser Run and stores the returned screenshot privately. Otherwise, featured images and the placeholder remain in use.',
+                'help' => __('Optional. When configured, :app sends saved page URLs to Cloudflare Browser Run and stores the returned screenshot privately. Otherwise, featured images and the placeholder remain in use.'),
+                'feature' => true,
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
             ],
@@ -166,11 +209,12 @@ class Settings
     /**
      * The editable fields shown on one settings tab, in display order.
      *
-     * @return array<string, array{section: SettingsSection, label: string, help: string, type: string, rules: list<mixed>}>
+     * @return array<string, array{section: SettingsSection, label: string, help: string, type: string, rules: list<mixed>, feature?: bool}>
      */
     public static function fieldsFor(SettingsSection $section): array
     {
-        return array_filter(self::fields(), static fn (array $field): bool => $field['section'] === $section);
+        return array_filter(self::fields(), static fn (array $field, string $key): bool => $field['section'] === $section && ! ($field['feature'] ?? false)
+            && self::isOffered($key), ARRAY_FILTER_USE_BOTH);
     }
 
     /**
@@ -212,6 +256,22 @@ class Settings
      */
     public function all(): array
     {
+        $stored = $this->stored();
+
+        // Applied on every read: the operator decides, whatever a library stored.
+        if (config('docket.hosted')) {
+            $stored['images.convert_to_webp'] = true;
+            $stored['images.webp_quality'] = config('docket.images.webp_quality');
+        }
+
+        return $stored;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function stored(): array
+    {
         return Cache::rememberForever(
             self::CACHE_KEY,
             function () {
@@ -224,6 +284,15 @@ class Settings
                     }
 
                     $merged[$key] = $rows[$key] ?? config("docket.$key");
+                }
+
+                // Feature switches without a field of their own are on until turned off, unless docket.features says otherwise.
+                foreach (Feature::cases() as $feature) {
+                    if (! isset($merged[$feature->key()])) {
+                        $merged[$feature->key()] = (bool) ($feature->row()
+                            ? $rows[$feature->row()]['enabled'] ?? true
+                            : $rows[$feature->key()] ?? config('docket.'.$feature->key(), true));
+                    }
                 }
 
                 return $merged;

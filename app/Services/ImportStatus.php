@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Setting;
+use App\Services\Export\Exports;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 
@@ -25,7 +26,7 @@ use Illuminate\Support\Facades\Storage;
  * Another service's export names the upload and its format under "convert"
  * until a slice has turned it into the rows file at "path".
  *
- * @phpstan-type FileToImport array{path: string, offset: int, columns: array<string, int>, zip?: string, entry?: string, convert?: array{source: string, format: string, options?: array<string, mixed>, attempts?: int}}
+ * @phpstan-type FileToImport array{path: string, offset: int, columns: array<string, int>, zip?: string, entry?: string, restore?: bool, convert?: array{source: string, format: string, options?: array<string, mixed>, attempts?: int}}
  * @phpstan-type Checkpoint array{file: FileToImport, remaining: list<FileToImport>, unpacked?: int}
  */
 class ImportStatus
@@ -144,7 +145,8 @@ class ImportStatus
 
     /**
      * Delete uploads still waiting for their columns, or left behind. The
-     * files of a running import and the command line's folders stay.
+     * files of a running import stay, and so do the command line's folders
+     * unless they were abandoned.
      *
      * @since 0.22.0
      *
@@ -168,7 +170,7 @@ class ImportStatus
         }
 
         foreach ($disk->directories('imports') as $folder) {
-            if (! in_array($folder, $keepFolders, true) && ! str_starts_with(basename($folder), 'cli-') && $old($disk->allFiles($folder))) {
+            if (! in_array($folder, $keepFolders, true) && (str_starts_with(basename($folder), 'cli-') ? Exports::abandoned($folder) : $old($disk->allFiles($folder)))) {
                 $disk->deleteDirectory($folder);
             }
         }
@@ -178,7 +180,8 @@ class ImportStatus
      * One browser import runs at a time, so anything else in imports/ is
      * left over from one that was abandoned or killed before it started
      * (a ZIP unpacked, then the request cut off). The command line
-     * unpacks into imports/cli-* folders of its own and cleans up itself.
+     * unpacks into imports/cli-* folders of its own, which go only once
+     * abandoned.
      *
      * @param  list<string>  $keep
      */
@@ -194,7 +197,7 @@ class ImportStatus
         }
 
         foreach ($disk->directories('imports') as $folder) {
-            if (! in_array($folder, $keepFolders, true) && ! str_starts_with(basename($folder), 'cli-')) {
+            if (! in_array($folder, $keepFolders, true) && (! str_starts_with(basename($folder), 'cli-') || Exports::abandoned($folder))) {
                 $disk->deleteDirectory($folder);
             }
         }

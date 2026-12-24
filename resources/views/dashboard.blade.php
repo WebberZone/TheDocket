@@ -1,50 +1,62 @@
 <x-app-layout>
     <x-slot name="header">
-        <h1 class="text-2xl font-semibold text-slate-900">Dashboard</h1>
-        <p class="mt-1 text-sm text-slate-600">A quick look at your Inbox and saved links.</p>
+        <x-page-header :area="\App\Enums\Area::Dashboard" :title="__('Dashboard')" :description="__('A quick look at your Inbox and saved links.')" />
     </x-slot>
 
-    <div class="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-7xl space-y-4 px-4 py-8 sm:px-6 lg:px-8">
         <x-update-notice />
-        <section aria-label="Reading overview" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <a href="{{ route('items.index') }}" class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:ring-teal-500">
-                <p class="text-sm font-medium text-slate-600">Inbox</p><p class="mt-2 text-3xl font-semibold">{{ $unreadCount }}</p>
-            </a>
-            <a href="{{ route('items.index', ['fetch' => 'pending']) }}" class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:ring-teal-500">
-                <p class="text-sm font-medium text-slate-600">Waiting to fetch</p><p class="mt-2 text-3xl font-semibold">{{ $pendingCount }}</p>
-            </a>
-            @unless (config('docket.hosted'))
-            <a href="{{ route('status') }}" class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 hover:ring-teal-500">
-                <p class="text-sm font-medium text-slate-600">System health</p><p class="mt-2 text-base font-semibold text-teal-800">View status</p>
-            </a>
-            @endunless
+        @php($cards = 2 + ($dueCount > 0 ? 1 : 0) + (auth()->user()->can('view-status') ? 1 : 0))
+        <section aria-label="{{ __('Reading overview') }}" @class(['grid gap-4 sm:grid-cols-2', 'lg:grid-cols-4' => $cards === 4, 'lg:grid-cols-3' => $cards === 3, 'lg:grid-cols-2' => $cards === 2])>
+            <x-dashboard-card :area="\App\Enums\Area::Inbox" :href="route('items.index')" :label="__('Inbox')" :value="$unreadCount" />
+            @if ($dueCount > 0)
+                <x-dashboard-card :area="\App\Enums\Area::Reminders" :href="route('reminders.index')" :label="__('Reminders due')" :value="$dueCount" />
+            @endif
+            <x-dashboard-card :area="\App\Enums\Area::Fetching" :href="route('items.index', ['fetch' => 'pending'])" :label="__('Waiting to fetch')" :value="$pendingCount" />
+            @can('view-status')
+                <x-dashboard-card :area="\App\Enums\Area::Status" :href="route('status')" :label="__('System health')" :value="__('View status')" />
+            @endcan
         </section>
 
-        @include('dashboard.digest')
+        {{-- Two equal columns; the cells of a row share its height. --}}
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            @if ($digest !== null)
+                @include('dashboard.digest')
+            @endif
 
-        <section class="grid grid-cols-1 gap-8 wrap-anywhere lg:grid-cols-3">
-            <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200 lg:col-span-2">
-                <div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-semibold">Inbox</h2><a class="text-sm font-medium text-teal-800 underline" href="{{ route('items.index') }}">View all</a></div>
+            <x-dashboard-panel :area="\App\Enums\Area::Inbox" heading-id="inbox-title" :title="__('Inbox')" :href="route('items.index')" :link="__('View all')">
                 @forelse ($newestUnread as $item)
-                    <a class="block border-t border-slate-100 py-3 hover:bg-slate-50" href="{{ route('items.show', $item) }}"><span class="font-medium">{{ $item->displayTitle() }}</span><span class="mt-1 block truncate text-sm text-slate-600">{{ $item->site_name ?: ($item->hasNoPage() ? $item->host() : $item->url) }}</span></a>
-                @empty <p class="text-sm text-slate-600">Your Inbox is empty.</p> @endforelse
-            </div>
-            <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200">
-                <h2 class="mb-4 text-lg font-semibold">Recently opened</h2>
-                @forelse ($recentlyRead as $item)
-                    <a class="block border-t border-slate-100 py-3 hover:bg-slate-50" href="{{ route('items.show', $item) }}"><span class="font-medium">{{ $item->displayTitle() }}</span><span class="mt-1 block text-sm text-slate-600">Opened {{ $item->last_read_at?->diffForHumans() }}</span></a>
-                @empty <p class="text-sm text-slate-600">Articles you open will appear here.</p> @endforelse
-            </div>
-        </section>
+                    <x-dashboard-row :href="route('items.show', $item)" :title="$item->displayTitle()">{{ $item->site_name ?: ($item->hasNoPage() ? $item->host() : $item->url) }}</x-dashboard-row>
+                @empty
+                    <x-empty-state :area="\App\Enums\Area::Inbox" :message="__('All caught up. Save a link to read it here.')" />
+                @endforelse
+            </x-dashboard-panel>
 
-        <section class="grid grid-cols-1 gap-8 wrap-anywhere lg:grid-cols-2">
-            <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200"><div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-semibold">Your tags</h2><a class="text-sm font-medium text-teal-800 underline" href="{{ route('tags.index') }}">Manage tags</a></div>
-                @forelse ($tags as $tag)<a class="mr-2 mb-2 inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 text-sm hover:bg-teal-50" href="{{ route('items.tagged', $tag) }}">{{ $tag->name }} <span class="text-slate-500">{{ $tag->items_count }}</span></a>@empty <p class="text-sm text-slate-600">Tags you add will appear here.</p> @endforelse
+            <x-dashboard-panel :area="\App\Enums\Area::RecentlyOpened" heading-id="recent-title" :title="__('Recently opened')">
+                @forelse ($recentlyRead as $item)
+                    <x-dashboard-row :href="route('items.show', $item)" :title="$item->displayTitle()">{{ __('Opened :when', ['when' => $item->last_read_at?->diffForHumans()]) }}</x-dashboard-row>
+                @empty
+                    <x-empty-state :area="\App\Enums\Area::RecentlyOpened" :message="__('Articles you open will appear here.')" />
+                @endforelse
+            </x-dashboard-panel>
+
+            {{-- With the digest these two share one cell; without it each takes its own. --}}
+            <div @class(['contents' => $digest === null, 'flex min-w-0 flex-col gap-4' => $digest !== null])>
+                <x-dashboard-panel :area="\App\Enums\Area::Tags" class="flex-1" heading-id="tags-title" :title="__('Your tags')" :href="route('tags.index')" :link="__('Manage tags')">
+                    @forelse ($tags as $tag)
+                        <a class="mb-2 mr-2 inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 text-sm hover:bg-teal-50" href="{{ route('items.tagged', $tag) }}">{{ $tag->name }} <span class="text-slate-500">{{ $tag->items_count }}</span></a>
+                    @empty
+                        <x-empty-state :area="\App\Enums\Area::Tags" :message="__('Tag a link and it shows up here.')" />
+                    @endforelse
+                </x-dashboard-panel>
+                <x-dashboard-panel :area="\App\Enums\Area::Lists" class="flex-1" heading-id="lists-title" :title="__('Your lists')" :href="route('lists.index')" :link="__('Manage lists')">
+                    @forelse ($lists as $list)
+                        <a class="mb-2 mr-2 inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 text-sm hover:bg-teal-50" href="{{ route('lists.show', $list) }}">{{ $list->name }} <span class="text-slate-500">{{ $list->items_count }}</span></a>
+                    @empty
+                        <x-empty-state :area="\App\Enums\Area::Lists" :message="__('Create a list to group related links.')" />
+                    @endforelse
+                </x-dashboard-panel>
             </div>
-            <div class="rounded-lg bg-white p-5 shadow-sm ring-1 ring-slate-200"><div class="mb-4 flex items-center justify-between"><h2 class="text-lg font-semibold">Your lists</h2><a class="text-sm font-medium text-teal-800 underline" href="{{ route('lists.index') }}">Manage lists</a></div>
-                @forelse ($lists as $list)<a class="mr-2 mb-2 inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1.5 text-sm hover:bg-teal-50" href="{{ route('lists.show', $list) }}">{{ $list->name }} <span class="text-slate-500">{{ $list->items_count }}</span></a>@empty <p class="text-sm text-slate-600">Create a list to group related links.</p> @endforelse
-            </div>
-        </section>
+        </div>
 
         @if ($failedCount > 0)
             <section aria-labelledby="fetch-failures-heading" class="rounded-lg border border-amber-200 bg-amber-50/50 p-5">

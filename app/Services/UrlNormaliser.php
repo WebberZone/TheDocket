@@ -9,7 +9,7 @@ use App\Exceptions\InvalidUrlException;
  * de-duplication, so "HTTPS://Example.com:443/a?utm_source=x&b=2&a=1#top"
  * and "https://example.com/a?a=1&b=2" count as the same link.
  *
- * Normalising: lowercase scheme and host (IDN hosts to punycode), drop the
+ * Normalizing: lowercase scheme and host (IDN hosts to punycode), drop the
  * default port, user info and fragment, strip known tracking parameters,
  * sort what remains of the query, and give an empty path a "/".
  */

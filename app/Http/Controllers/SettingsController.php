@@ -6,17 +6,26 @@ use App\Enums\SettingsSection;
 use App\Http\Requests\BackupSettingsRequest;
 use App\Http\Requests\MailSettingsRequest;
 use App\Http\Requests\SettingsRequest;
+use App\Models\Item;
+use App\Models\ReadingList;
+use App\Models\Rule;
 use App\Notifications\BackupNotifiable;
 use App\Services\Ai\AiSettings;
+use App\Services\Ai\Providers;
 use App\Services\BackupSettings;
 use App\Services\CloudflareBrowserRun;
 use App\Services\DeviceSessions;
+use App\Services\Email\EmailInbox;
 use App\Services\EncryptedSetting;
+use App\Services\Epub\Kindle;
+use App\Services\Features;
 use App\Services\Installer;
+use App\Services\Mail\MailProviders;
 use App\Services\MailSettings;
+use App\Services\RuleLimits;
 use App\Services\SchedulerHeartbeat;
 use App\Services\Settings;
-use App\Services\Sync\SyncSettings;
+use App\Services\Sync\Destinations;
 use App\Support\Cloudflare;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,6 +49,19 @@ class SettingsController extends Controller
     }
 
     /**
+     * /settings/admin opens the first admin tab this account may see.
+     *
+     * @since 0.23.0
+     */
+    public function admin(): RedirectResponse
+    {
+        $section = collect(SettingsSection::available())->first(fn (SettingsSection $tab): bool => $tab->isAdmin());
+        abort_if($section === null, 404);
+
+        return Redirect::route('settings.show', $section);
+    }
+
+    /**
      * One Settings tab. Each tab loads only the data it displays.
      */
     public function show(Request $request, SettingsSection $section): View
@@ -51,19 +73,37 @@ class SettingsController extends Controller
                 'fields' => Settings::fieldsFor($section),
                 'settings' => $this->settings,
             ],
+            SettingsSection::Features => [
+                'features' => app(Features::class),
+            ],
             SettingsSection::Screenshots => [
                 'settings' => $this->settings,
                 'cloudflareTokenConfigured' => app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token') !== null,
             ],
+            SettingsSection::Rules => [
+                'rules' => Rule::query()->with('readingList')->orderBy('id')->get(),
+                'lists' => ReadingList::query()->orderBy('name')->get(['id', 'name']),
+                'limit' => app(RuleLimits::class)->limit(),
+                'prefill' => array_map(fn (string $key): string => is_string($request->query($key)) ? $request->query($key) : '', ['field' => 'field', 'value' => 'value', 'tag' => 'tag']),
+            ],
+            SettingsSection::EmailCapture => [
+                'inbox' => app(EmailInbox::class),
+            ],
+            SettingsSection::Kindle => [
+                'kindle' => app(Kindle::class),
+            ],
             SettingsSection::Ai => [
                 'ai' => app(AiSettings::class),
+                'providers' => app(Providers::class)->all(),
             ],
             SettingsSection::Sync => [
-                'sync' => app(SyncSettings::class),
+                'destinations' => app(Destinations::class)->all(),
+                'hasHighlights' => Item::query()->annotated()->exists(),
             ],
             SettingsSection::Email => [
-                'mailSettings' => app(MailSettings::class)->form(),
-                'sendmailAvailable' => app(MailSettings::class)->sendmailBinary() !== null,
+                'providers' => app(MailProviders::class)->all(),
+                'mail' => app(MailSettings::class),
+                'preset' => is_string($request->query('preset')) ? $request->query('preset') : null,
             ],
             SettingsSection::Backups => [
                 'backupSettings' => app(BackupSettings::class)->status(),
@@ -81,6 +121,16 @@ class SettingsController extends Controller
     }
 
     /**
+     * Back to a tab, once the password has been confirmed.
+     *
+     * @since 0.23.0
+     */
+    public function unlock(SettingsSection $section): RedirectResponse
+    {
+        return Redirect::route('settings.show', $section);
+    }
+
+    /**
      * Persist the editable overrides, then return to the tab they belong to.
      */
     public function update(SettingsRequest $request): RedirectResponse
@@ -89,7 +139,8 @@ class SettingsController extends Controller
 
         // Refused before anything is written.
         foreach (array_keys(Settings::fields()) as $key) {
-            abort_if($request->exists(Settings::formKey($key)) && Settings::sectionFor($key)?->isAvailable() === false, 404);
+            $offered = Settings::sectionFor($key)?->isAvailable() !== false && Settings::isOffered($key);
+            abort_if($request->exists(Settings::formKey($key)) && ! $offered, 404);
         }
 
         foreach (array_keys(Settings::fields()) as $key) {
@@ -135,41 +186,30 @@ class SettingsController extends Controller
         return Redirect::route('settings.show', SettingsSection::Backups)->with('status', 'Saved backup credentials were removed. Server environment settings, if present, still apply.');
     }
 
-    public function updateMail(MailSettingsRequest $request, MailSettings $mail): RedirectResponse
-    {
-        $mail->save($request->validated());
-
-        return Redirect::route('settings.show', SettingsSection::Email)->with('status', 'Email settings saved. Send a test email to confirm they work.');
-    }
-
-    public function resetMail(MailSettings $mail): RedirectResponse
-    {
-        $mail->reset();
-
-        return Redirect::route('settings.show', SettingsSection::Email)->with('status', 'Saved email settings were removed. Server environment settings, if present, now apply.');
-    }
-
-    public function testMail(Request $request, MailSettings $mail): RedirectResponse
+    /**
+     * Send a test email now, to the owner or the address they give.
+     */
+    public function testMail(MailSettingsRequest $request, MailSettings $mail): RedirectResponse
     {
         $mail->apply();
-        $to = $request->user()->email;
+        $to = (string) ($request->validated('to') ?? $request->user()->email);
+        $back = Redirect::route('settings.show', SettingsSection::Email);
 
         if (config('mail.default') === 'log') {
-            return Redirect::route('settings.show', SettingsSection::Email)
-                ->with('mail_test_error', 'Email is set to "Log only" (or the server mail program is missing), so nothing is sent. Choose SMTP or Server mail, save, then try again.');
+            return $back->with('mail_test_error', 'Email is not set up, so nothing is sent. Connect a way to send it, then try again.');
         }
 
         try {
-            Mail::raw('This is a test email from Docket. If you can read it, your email settings work.', function ($message) use ($to): void {
-                $message->to($to)->subject('Docket test email');
+            Mail::raw(__('This is a test email from :app. If you can read it, your email settings work.'), function ($message) use ($to): void {
+                $message->to($to)->subject(__(':app test email'));
             });
         } catch (Throwable $e) {
-            return Redirect::route('settings.show', SettingsSection::Email)
-                ->with('mail_test_error', 'The test email could not be sent: '.str($e->getMessage())->limit(300));
+            return $back->with('mail_test_error', 'The test email could not be sent: '.$mail->scrub($e->getMessage()));
         }
 
-        return Redirect::route('settings.show', SettingsSection::Email)
-            ->with('mail_test_status', 'Test email sent to '.$to.'. Check your inbox (and spam folder).');
+        $mail->markTested($to);
+
+        return $back->with('mail_test_status', 'Test email sent to '.$to.'. Check your inbox (and spam folder).');
     }
 
     /**

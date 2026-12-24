@@ -76,3 +76,7 @@ footer a { color: inherit; }
     padding: 0.5rem 0.8rem;
 }
 .copy-button:hover { background: #cbd5e1; }
+.features { margin: 1.75rem 0 0; padding: 0; border: 0; min-width: 0; }
+.features legend { padding: 0; font-weight: 600; }
+.features .checkbox-row { margin-top: 0.75rem; }
+.features .checkbox-row span { font-weight: 400; }

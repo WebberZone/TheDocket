@@ -20,7 +20,7 @@ class EmailArticle
     public function __construct(private readonly HtmlSanitiser $sanitiser) {}
 
     /**
-     * Sanitised like any article, then without images (none may be loaded)
+     * Sanitized like any article, then without images (none may be loaded)
      * and without links that would point back into Docket.
      *
      * @since 0.22.0

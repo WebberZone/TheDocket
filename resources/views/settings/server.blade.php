@@ -10,7 +10,7 @@
                 @if ($cloudflareUnconfigured)
                     <div class="mt-4 rounded-md border border-amber-200 bg-amber-50 p-3">
                         <p class="text-sm text-amber-800">
-                            {{ __('Docket is being reached through Cloudflare. Turn on “Docket is behind Cloudflare” below and save, so Docket sees each visitor’s real address.') }}
+                            {{ __(':app is being reached through Cloudflare. Turn on “:app is behind Cloudflare” below and save, so :app sees each visitor’s real address.') }}
                         </p>
                     </div>
                 @endif
@@ -27,7 +27,7 @@
                 <header>
                     <h2 class="text-lg font-medium text-slate-900">{{ __('Background tasks') }}</h2>
                     <p class="mt-1 text-sm text-slate-600">
-                        {{ __('Docket works without any of this: articles are fetched when you save them. The scheduler additionally runs backups, Pocket imports and bulk refetches.') }}
+                        {{ __(':app works without any of this: articles are fetched when you save them. The scheduler additionally runs backups, Pocket imports and bulk refetches.') }}
                     </p>
                 </header>
 

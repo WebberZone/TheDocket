@@ -1,6 +1,5 @@
-@php($assistant = app(\App\Services\Ai\ArticleAssistant::class))
-@php($offered = $assistant->offers($item))
-@if ($offered || $item->ai_summary !== null || ($item->ai_tags ?? []) !== [])
+{{-- What the AI service has written; the buttons that ask it are with Listen. --}}
+@if ($item->ai_summary !== null || ($item->ai_tags ?? []) !== [])
     <section aria-label="{{ __('AI') }}" class="reader-panel mb-6 space-y-3 rounded-lg border p-4 font-sans text-sm wrap-anywhere">
         @if ($item->ai_summary !== null)
             <div>
@@ -18,30 +17,16 @@
                 <button type="submit" class="reader-action rounded-md border px-3 py-1 font-medium">{{ __('Add chosen tags') }}</button>
             </form>
         @endif
-        <div class="flex flex-wrap items-center gap-3">
-            @if ($offered)
-                <form method="post" action="{{ route('items.ai.summary', $item) }}" class="m-0">
-                    @csrf
-                    @if ($item->ai_summary !== null)
-                        <input type="hidden" name="again" value="1">
-                    @endif
-                    <button type="submit" class="reader-action rounded-md border px-3 py-2 font-medium">{{ $item->ai_summary === null ? __('Generate summary') : __('Generate summary again') }}</button>
-                </form>
-                <form method="post" action="{{ route('items.ai.tags', $item) }}" class="m-0">
-                    @csrf
-                    @if ($item->ai_tags !== null)
-                        <input type="hidden" name="again" value="1">
-                    @endif
-                    <button type="submit" class="reader-action rounded-md border px-3 py-2 font-medium">{{ __('Suggest tags') }}</button>
-                </form>
-            @endif
-            @if ($item->ai_summary !== null || $item->ai_tags !== null)
-                <form method="post" action="{{ route('items.ai.destroy', $item) }}" class="m-0">
-                    @csrf
-                    @method('delete')
-                    <button type="submit" class="underline underline-offset-2">{{ __('Remove generated text') }}</button>
-                </form>
-            @endif
-        </div>
+        <form method="post" action="{{ route('items.ai.destroy', $item) }}" class="m-0">
+            @csrf
+            @method('delete')
+            <button type="submit" class="underline underline-offset-2">{{ __('Remove generated text') }}</button>
+        </form>
     </section>
+@elseif ($item->ai_tags !== null)
+    <form method="post" action="{{ route('items.ai.destroy', $item) }}" class="mb-6 font-sans text-sm">
+        @csrf
+        @method('delete')
+        <button type="submit" class="underline underline-offset-2">{{ __('Remove generated text') }}</button>
+    </form>
 @endif

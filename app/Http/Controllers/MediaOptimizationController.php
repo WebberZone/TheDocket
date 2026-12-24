@@ -13,7 +13,7 @@ class MediaOptimizationController extends Controller
     public function store(Request $request, MediaOptimizationBatch $batch, WebpEncoder $encoder): RedirectResponse
     {
         if (! $encoder->available()) {
-            return back()->with('error', __('WebP optimisation needs GD with WebP support.'));
+            return back()->with('error', __('WebP optimization needs GD with WebP support.'));
         }
 
         $started = match ($request->route()->getName()) {
@@ -25,7 +25,7 @@ class MediaOptimizationController extends Controller
             ])['ids']),
         };
 
-        return $started ? back() : back()->with('error', __('Could not start optimisation. Check the current batch and try again.'));
+        return $started ? back() : back()->with('error', __('Could not start optimization. Check the current batch and try again.'));
     }
 
     public function status(MediaOptimizationBatch $batch): JsonResponse

@@ -22,6 +22,8 @@ class CsvConverter implements ImportConverter
         'date' => ['time_added', 'timestamp', 'created', 'created_at', 'saved date', 'saved_at', 'date added', 'added', 'date'],
         'status' => ['status', 'archived', 'is_archived', 'read', 'state'],
         'favourite' => ['favourite', 'favorite', 'starred', 'is_starred', 'liked'],
+        // Not "description", which is often the publisher's.
+        'note' => ['note', 'notes'],
     ];
 
     private const MAX_HEADER_BYTES = 8192;
@@ -93,8 +95,9 @@ class CsvConverter implements ImportConverter
         $handle = $this->open($source);
 
         try {
-            [, $delimiter, $guess] = $this->header($handle);
+            [$header, $delimiter, $guess] = $this->header($handle);
             $columns = (array) ($options['columns'] ?? $guess);
+            $reader = count(array_intersect(array_map('mb_strtolower', $header), ['document tags', 'location'])) === 2;
 
             if (! isset($columns['url'])) {
                 throw new RuntimeException('Choose which column holds the link.');
@@ -107,11 +110,13 @@ class CsvConverter implements ImportConverter
                 $place = mb_strtolower($folder);
 
                 // Instapaper and Readwise keep read and starred state as folder names.
-                $lists = in_array($place, ['', 'unread', 'inbox', 'unsorted', 'archive', 'archived', 'starred'], true) ? [] : [$folder];
+                $states = ['', 'unread', 'inbox', 'unsorted', 'archive', 'archived', 'starred', ...($reader ? ['new', 'later'] : [])];
+                $lists = in_array($place, $states, true) ? [] : [$reader ? mb_ucfirst($folder) : $folder];
 
                 $rows->add([
                     'url' => $value('url'),
                     'title' => $value('title'),
+                    'note' => $value('note'),
                     'added_at' => $value('date'),
                     'tags' => $this->tags($value('tags')),
                     'lists' => $lists,
@@ -127,7 +132,8 @@ class CsvConverter implements ImportConverter
     }
 
     /**
-     * Comma or pipe separated, or a bracketed list as some exports write it.
+     * Comma or pipe separated, or a bracketed list as some exports write it:
+     * JSON, or Python's form with either kind of quote (Readwise Reader).
      *
      * @return list<string>
      */
@@ -138,6 +144,14 @@ class CsvConverter implements ImportConverter
 
             if (is_array($decoded)) {
                 return array_values(array_filter($decoded, 'is_string'));
+            }
+
+            $quoted = '\'((?:\\\\.|[^\'\\\\])*)\'|"((?:\\\\.|[^"\\\\])*)"';
+
+            if (preg_match('/^\[\s*(?:(?:'.$quoted.')\s*(?:,\s*|(?=\])))+\]$/s', $value) === 1) {
+                preg_match_all('/'.$quoted.'/s', $value, $matches, PREG_SET_ORDER);
+
+                return array_values(array_filter(array_map(fn (array $match): string => trim(stripslashes($match[2] ?? $match[1])), $matches)));
             }
 
             $value = trim($value, '[]');

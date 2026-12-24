@@ -18,6 +18,8 @@ use Illuminate\Support\Carbon;
  * @property string|null $last_modified
  * @property list<string>|null $seen
  * @property int $backlog
+ * @property int $saved
+ * @property int $skipped
  * @property int $failures
  * @property string|null $last_error
  * @property Carbon|null $last_checked_at
@@ -26,7 +28,7 @@ use Illuminate\Support\Carbon;
 class Feed extends Model
 {
     protected $fillable = [
-        'url', 'title', 'site_url', 'etag', 'last_modified', 'seen', 'backlog',
+        'url', 'title', 'site_url', 'etag', 'last_modified', 'seen', 'backlog', 'saved', 'skipped',
         'failures', 'last_error', 'last_checked_at', 'next_check_at',
     ];
 
@@ -35,6 +37,8 @@ class Feed extends Model
         return [
             'seen' => 'array',
             'backlog' => 'integer',
+            'saved' => 'integer',
+            'skipped' => 'integer',
             'failures' => 'integer',
             'last_checked_at' => 'datetime',
             'next_check_at' => 'datetime',

@@ -2,8 +2,10 @@
 
 namespace App\Jobs;
 
+use App\Enums\Feature;
 use App\Models\Item;
 use App\Services\CloudflareBrowserRun;
+use App\Services\Features;
 use App\Services\MediaIndex;
 use App\Services\ThumbnailService;
 use App\Services\Usage;
@@ -52,7 +54,7 @@ class CaptureItemScreenshot implements ShouldQueue
     public function handle(CloudflareBrowserRun $browserRun): void
     {
         $thumbnails = app(ThumbnailService::class);
-        if (! settings('screenshots.enabled') || ! $browserRun->configured()) {
+        if (! app(Features::class)->enabled(Feature::Screenshots) || ! $browserRun->configured()) {
             $this->item->forceFill(['screenshot_status' => 'failed'])->saveQuietly();
 
             return;

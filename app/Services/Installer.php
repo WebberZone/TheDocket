@@ -22,7 +22,7 @@ use Throwable;
  *
  * Docket has exactly one account, and the web installer is reachable by
  * anyone who finds a fresh deployment, so installation is guarded three
- * ways: installations are serialised by a lock and re-check ownership
+ * ways: installations are serialized by a lock and re-check ownership
  * inside it, createOwner() refuses outright once any account exists, and
  * a marker file keeps the installer closed even when the database can't be
  * read. The first visitor to a fresh public install can claim its account.
@@ -76,7 +76,7 @@ class Installer
         $written = file_put_contents($this->statePath('reset-access'), hash('sha256', $token)."\n");
 
         if ($written === false) {
-            throw new RuntimeException('Could not prepare secure access to the installer. The reset was cancelled.');
+            throw new RuntimeException('Could not prepare secure access to the installer. The reset was canceled.');
         }
 
         @chmod($this->statePath('reset-access'), 0600);
@@ -112,7 +112,7 @@ class Installer
     }
 
     /**
-     * The token that authorises the web cron URL (GET /api/cron/{token})
+     * The token that authorizes the web cron URL (GET /api/cron/{token})
      * for hosts that cannot run cron at all. Created lazily; markInstalled()
      * leaves this file alone — the
      * URL keeps working after installation.
@@ -275,7 +275,7 @@ class Installer
         ];
 
         $checks[] = [
-            'label' => 'PHP extension: intl (used to normalise international domain names)',
+            'label' => 'PHP extension: intl (used to normalize international domain names)',
             'ok' => extension_loaded('intl'),
             'blocking' => false,
             'hint' => 'Install the intl PHP extension; without it, non-ASCII domains are compared as typed.',

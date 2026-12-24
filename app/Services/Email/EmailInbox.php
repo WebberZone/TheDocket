@@ -2,8 +2,10 @@
 
 namespace App\Services\Email;
 
+use App\Enums\Feature;
 use App\Models\EmailCapture;
 use App\Models\Setting;
+use App\Services\Features;
 use Illuminate\Support\Str;
 
 /**
@@ -35,7 +37,7 @@ class EmailInbox
      */
     public function enabled(): bool
     {
-        return $this->available() && (bool) ($this->all()['enabled'] ?? false);
+        return app(Features::class)->enabled(Feature::EmailCapture);
     }
 
     /**
@@ -57,11 +59,13 @@ class EmailInbox
     }
 
     /**
+     * A null switch leaves the switch as it is.
+     *
      * @since 0.22.0
      */
-    public function configure(bool $enabled, string $address, string $authserv): void
+    public function configure(?bool $enabled, string $address, string $authserv): void
     {
-        $this->put(['enabled' => $enabled, 'address' => Str::lower(trim($address)), 'authserv' => Str::lower(trim($authserv))]);
+        $this->put(($enabled === null ? [] : ['enabled' => $enabled]) + ['address' => Str::lower(trim($address)), 'authserv' => Str::lower(trim($authserv))]);
     }
 
     /**

@@ -6,9 +6,12 @@ use App\Exceptions\FetchFailedException;
 use App\Exceptions\InvalidUrlException;
 use App\Models\Feed;
 use App\Services\Feeds\FeedException;
+use App\Services\Feeds\FeedLimits;
 use App\Services\Feeds\FeedPoller;
 use App\Services\Feeds\Opml;
 use App\Services\UrlNormaliser;
+use Closure;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -22,17 +25,24 @@ use Illuminate\View\View;
  */
 class FeedController extends Controller
 {
-    /** Entries saved when a feed is added by hand. */
-    public const BACKLOG = 5;
-
-    public function __construct(private readonly UrlNormaliser $normaliser) {}
+    public function __construct(private readonly UrlNormaliser $normaliser, private readonly FeedLimits $limits) {}
 
     /**
      * @since 0.22.0
      */
     public function index(): View
     {
-        return view('feeds.index', ['feeds' => Feed::query()->orderBy('title')->orderBy('id')->get()]);
+        $feeds = Feed::query()->orderBy('title')->orderBy('id')->get();
+
+        return view('feeds.index', [
+            'feeds' => $feeds,
+            'maxBacklog' => (int) config('docket.feeds.per_poll'),
+            'usage' => [
+                'Today' => [$this->limits->savedToday(), $this->limits->perDay()],
+                'Articles kept' => [$this->limits->heldCount(), $this->limits->held()],
+                'Feeds' => [$feeds->count(), $this->limits->subscriptions()],
+            ],
+        ]);
     }
 
     /**
@@ -42,7 +52,10 @@ class FeedController extends Controller
      */
     public function store(Request $request, FeedPoller $poller): RedirectResponse
     {
-        $data = $request->validate(['url' => ['required', 'string', 'max:2048']]);
+        $data = $request->validate([
+            'url' => ['required', 'string', 'max:2048'],
+            'backlog' => ['nullable', 'integer', 'min:0', 'max:'.(int) config('docket.feeds.per_poll')],
+        ]);
 
         try {
             $url = $this->normaliser->clean($data['url']);
@@ -50,15 +63,17 @@ class FeedController extends Controller
             throw ValidationException::withMessages(['url' => $e->getMessage()]);
         }
 
-        if (Feed::query()->where('url', $url)->exists()) {
-            throw ValidationException::withMessages(['url' => 'You already follow that feed.']);
-        }
+        $feed = $this->unlessBusy('url', fn (): Feed => $this->limits->exclusively(function () use ($url, $data): Feed {
+            if (Feed::query()->where('url', $url)->exists()) {
+                throw ValidationException::withMessages(['url' => 'You already follow that feed.']);
+            }
 
-        if ($this->room() === 0) {
-            throw ValidationException::withMessages(['url' => 'You follow as many feeds as Docket allows. Remove one first.']);
-        }
+            if ($this->limits->subscriptionRoom() === 0) {
+                throw ValidationException::withMessages(['url' => $this->limits->refusal()]);
+            }
 
-        $feed = Feed::query()->create(['url' => $url, 'backlog' => self::BACKLOG]);
+            return Feed::query()->create(['url' => $url, 'backlog' => (int) ($data['backlog'] ?? 0)]);
+        }));
 
         try {
             $saved = $poller->poll($feed);
@@ -98,27 +113,35 @@ class FeedController extends Controller
             throw ValidationException::withMessages(['opml' => $e->getMessage()]);
         }
 
-        $room = $this->room();
-        $added = $skipped = 0;
-
-        foreach ($listed as $entry) {
-            try {
-                $url = $this->normaliser->clean($entry['url']);
-            } catch (InvalidUrlException) {
-                $skipped++;
-
-                continue;
-            }
-
-            if (strlen($url) > 2048 || $added >= $room || Feed::query()->where('url', $url)->exists()) {
-                $skipped++;
-
-                continue;
-            }
-
-            Feed::query()->create(['url' => $url, 'title' => $entry['title']]);
-            $added++;
+        if ($this->limits->subscriptions() === 0) {
+            throw ValidationException::withMessages(['opml' => $this->limits->refusal()]);
         }
+
+        [$added, $skipped] = $this->unlessBusy('opml', fn (): array => $this->limits->exclusively(function () use ($listed): array {
+            $room = $this->limits->subscriptionRoom();
+            $added = $skipped = 0;
+
+            foreach ($listed as $entry) {
+                try {
+                    $url = $this->normaliser->clean($entry['url']);
+                } catch (InvalidUrlException) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                if (strlen($url) > 2048 || ($room !== null && $added >= $room) || Feed::query()->where('url', $url)->exists()) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                Feed::query()->create(['url' => $url, 'title' => $entry['title']]);
+                $added++;
+            }
+
+            return [$added, $skipped];
+        }));
 
         return redirect()->route('feeds.index')->with('status', "Added {$added} ".($added === 1 ? 'feed' : 'feeds').", skipped {$skipped}. New entries appear after the next check.");
     }
@@ -134,8 +157,22 @@ class FeedController extends Controller
         ]);
     }
 
-    private function room(): int
+    /**
+     * Turns a wait for the feed lock that ran out into a message on the form.
+     *
+     * @since 0.23.0
+     *
+     * @template T
+     *
+     * @param  Closure(): T  $callback
+     * @return T
+     */
+    private function unlessBusy(string $field, Closure $callback): mixed
     {
-        return max(0, (int) config('docket.feeds.max') - Feed::query()->count());
+        try {
+            return $callback();
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages([$field => __(':app is busy saving from your feeds. Try again in a minute.')]);
+        }
     }
 }

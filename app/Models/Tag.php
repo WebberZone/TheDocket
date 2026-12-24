@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Database\Factories\TagFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -33,6 +34,21 @@ class Tag extends Model
     public function items(): BelongsToMany
     {
         return $this->belongsToMany(Item::class);
+    }
+
+    /**
+     * Add items_count, the links outside the Trash that carry the tag.
+     *
+     * @since 0.23.0
+     *
+     * @param  Builder<Tag>  $query
+     */
+    public function scopeWithItemsCount(Builder $query): void
+    {
+        // withCount('items') looks up every tagged link, which reads past its article; the Trash is small.
+        $query->select('tags.*')->selectRaw('(select count(*) from item_tag where item_tag.tag_id = tags.id)
+            - (select count(*) from items cross join item_tag on item_tag.item_id = items.id and item_tag.tag_id = tags.id
+                where items.deleted_at is not null) as items_count');
     }
 
     /**

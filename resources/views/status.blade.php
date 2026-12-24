@@ -1,7 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h1 class="text-2xl font-semibold text-slate-900">System status</h1>
-        <p class="mt-1 text-sm text-slate-600">Private checks for this Docket installation. No saved page content is shown.</p>
+        <x-page-header :area="\App\Enums\Area::Status" :title="__('System status')" :description="__('Private checks for this :app installation. No saved page content is shown.')" />
     </x-slot>
 
     <div class="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6 lg:px-8">
@@ -74,6 +73,8 @@
             </div>
         </section>
 
-        <p class="text-sm text-slate-600">{{ __('For maintenance actions and backup listings, visit') }} <a class="font-medium text-teal-800 underline" href="{{ route('tools.index') }}">{{ __('Tools') }}</a>.</p>
+        @can('run-tools')
+            <p class="text-sm text-slate-600">{{ __('For maintenance actions, visit') }} <a class="font-medium text-teal-800 underline" href="{{ route('tools.index') }}">{{ __('Tools') }}</a>.</p>
+        @endcan
     </div>
 </x-app-layout>

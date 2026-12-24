@@ -98,7 +98,8 @@ class MediaIndex
         $indexed = 0;
 
         foreach (array_chunk($ids, max(1, $chunkSize)) as $batch) {
-            foreach (Item::query()
+            // Trashed links keep their images, and an older database has no Trash yet.
+            foreach (Item::withTrashed()
                 ->select(['id', 'content_html', 'lead_image_path', 'screenshot_path'])
                 ->whereIn('id', $batch)
                 ->orderBy('id')

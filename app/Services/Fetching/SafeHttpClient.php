@@ -151,11 +151,28 @@ class SafeHttpClient
      */
     public function post(string $url, string $body, #[\SensitiveParameter] array $headers, int $maxBytes, int $timeout, string $method = 'POST'): FetchedResponse
     {
-        [$host, $port, $address] = $this->vet($url);
-        $response = $this->send($url, $host, $port, $address, 'application/json', $maxBytes, $timeout, $headers, $method, $body);
-        [$contentType, $charset] = $this->parseContentType($response->header('Content-Type'));
+        return $this->api($method, $url, $headers, $body, maxBytes: $maxBytes, timeout: $timeout);
+    }
 
-        return new FetchedResponse(url: $url, status: $response->status(), contentType: $contentType, charset: $charset, body: $this->body($response, $maxBytes));
+    /**
+     * One request to an API, with or without a body, vetted like get().
+     * A redirect is never followed, so credentials go nowhere else; its
+     * status, like an error status, is returned for the caller to refuse.
+     *
+     * @since 0.23.0
+     *
+     * @param  array<string, string>  $headers  which may hold credentials
+     * @param  ?string  $body  already encoded as $contentType
+     *
+     * @throws FetchFailedException
+     */
+    public function api(string $method, string $url, #[\SensitiveParameter] array $headers = [], #[\SensitiveParameter] ?string $body = null, string $contentType = 'application/json', string $accept = 'application/json', int $maxBytes = 5242880, int $timeout = 30): FetchedResponse
+    {
+        [$host, $port, $address] = $this->vet($url);
+        $response = $this->send($url, $host, $port, $address, $accept, $maxBytes, $timeout, $headers, $method, $body, $contentType);
+        [$type, $charset] = $this->parseContentType($response->header('Content-Type'));
+
+        return new FetchedResponse(url: $url, status: $response->status(), contentType: $type, charset: $charset, body: $this->body($response, $maxBytes));
     }
 
     /**
@@ -197,7 +214,7 @@ class SafeHttpClient
      *
      * @throws FetchFailedException
      */
-    protected function send(string $url, string $host, int $port, string $address, string $accept, int $maxBytes, int $timeout, #[\SensitiveParameter] array $headers = [], string $method = 'GET', ?string $body = null): Response
+    protected function send(string $url, string $host, int $port, string $address, string $accept, int $maxBytes, int $timeout, #[\SensitiveParameter] array $headers = [], string $method = 'GET', #[\SensitiveParameter] ?string $body = null, string $contentType = 'application/json'): Response
     {
         $pinned = str_contains($address, ':') ? "[{$address}]" : $address;
 
@@ -241,7 +258,7 @@ class SafeHttpClient
                     },
                 ]);
 
-            return ($body === null ? $request : $request->withBody($body, 'application/json'))->send($method, $url);
+            return ($body === null ? $request : $request->withBody($body, $contentType))->send($method, $url);
         } catch (ConnectionException|TransferException $e) {
             if ($tooLarge) {
                 throw new ResponseTooLargeException($this->tooLargeMessage($maxBytes), $maxBytes);

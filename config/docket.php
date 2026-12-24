@@ -24,6 +24,18 @@ return [
     'hosted' => (bool) env('DOCKET_HOSTED', false),
 
     /*
+    | What a hosted Docket offers, by App\Enums\Feature value: the operator's
+    | switch, which a hosted add-on may set at runtime. A feature not listed
+    | here, including a new one, is unavailable. Self-hosted ignores it.
+    */
+    'hosted_features' => ['reminders', 'listen'],
+
+    /*
+    | Features that start off. The rest are on until turned off.
+    */
+    'features' => ['digest' => false],
+
+    /*
     | The filesystem disk for article images. A library can point this at
     | another disk, such as an S3 prefix.
     */
@@ -49,7 +61,7 @@ return [
     /*
     | Installer state: the "installed" marker that keeps /install closed even
     | if the database is briefly unreadable, the one-time setup code the web
-    | installer asks for, and the lock that serialises installations. Outside
+    | installer asks for, and the lock that serializes installations. Outside
     | public/, and readable only from the server.
     */
     'install' => [
@@ -83,12 +95,21 @@ return [
     | reading once a body passes the size cap.
     */
     'feeds' => [
-        // Subscriptions, and new entries saved from one at each check.
+        // Subscriptions, new articles a day from all feeds together, and
+        // articles saved by feeds the library may hold. 0 means no limit.
         'max' => 100,
+        'items_per_day' => 25,
+        'max_items' => 1000,
+        // New entries saved from one feed at each check.
         'per_poll' => 20,
         'interval_minutes' => 60,
         // Largest feed read, in kilobytes (2 MB).
         'max_kb' => 2048,
+    ],
+
+    'rules' => [
+        // Rules that may be kept. 0 means no limit.
+        'max' => 100,
     ],
 
     'ai' => [
@@ -169,7 +190,7 @@ return [
     */
     'images' => [
         'enabled' => true,
-        'convert_to_webp' => false,
+        'convert_to_webp' => true,
         'webp_quality' => 80,
         // Per image, in kilobytes (5 MB).
         'max_kb' => 5120,
@@ -210,6 +231,12 @@ return [
     */
 
     /*
+    | When off-site backups run, in APP_TIMEZONE: a day of the week (0 is Sunday)
+    | or null for every day, and the hour. Set under Admin settings → Backups.
+    */
+    'backup' => ['day' => null, 'hour' => 2],
+
+    /*
     | Full path to the PHP command-line binary, for the few jobs that start
     | a subprocess. Leave empty to detect it.
     */
@@ -247,6 +274,17 @@ return [
     // Largest message the email capture intake accepts.
     'email' => [
         'max_kb' => 2048,
+    ],
+
+    /*
+    | Restoring an export zip: the largest links.json and settings.json in
+    | it, what it may unpack to in all, and how far one file may expand.
+    */
+    'restore' => [
+        'max_json_kb' => 2097152,
+        'max_settings_kb' => 102400,
+        'max_total_kb' => 52428800,
+        'max_ratio' => 200,
     ],
 
     'import' => [

@@ -1,7 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Lists') }}</h1>
-        <p class="mt-1 max-w-2xl text-sm text-slate-600">{{ __('Lists collect links around a topic or project. A link can be in several lists; tags are lighter labels you can use across your library.') }}</p>
+        <x-page-header :area="\App\Enums\Area::Lists" :title="__('Lists')" :description="__('Lists collect links around a topic or project. A link can be in several lists; tags are lighter labels you can use across your library.')" />
     </x-slot>
 
     <div class="py-8">
@@ -26,7 +25,7 @@
                     <form id="bulk" method="post" action="{{ route('lists.bulk-destroy') }}" @submit="submit($event)" class="mb-3 flex flex-wrap items-center gap-3 text-sm">
                         @csrf
                         <label class="flex items-center gap-2 text-slate-600">
-                            <input type="checkbox" class="rounded border-slate-300 text-teal-700 focus:ring-teal-500" :checked="all" @change="toggleAll()">
+                            <input type="checkbox" class="rounded border-slate-300 focus:ring-teal-500" :checked="all" @change="toggleAll()">
                             {{ __('Select all') }}
                         </label>
                         <template x-if="count > 0">
@@ -42,7 +41,7 @@
                     @foreach ($lists as $list)
                         <li class="flex items-center gap-4 p-4">
                             <input type="checkbox" name="ids[]" value="{{ $list->id }}" form="bulk" x-model="selected" aria-label="{{ __('Select :name', ['name' => $list->name]) }}"
-                                class="rounded border-slate-300 text-teal-700 focus:ring-teal-500">
+                                class="rounded border-slate-300 focus:ring-teal-500">
                             <a href="{{ route('lists.show', $list) }}" class="min-w-0 flex-1 font-semibold text-teal-800 underline underline-offset-2">{{ $list->name }}</a>
                             <span class="text-sm text-slate-500">{{ trans_choice(':count link|:count links', $list->items_count) }}</span>
                             <form method="post" action="{{ route('lists.destroy', $list) }}" data-confirm="{{ __('Delete this list? The saved links will stay in your library.') }}">

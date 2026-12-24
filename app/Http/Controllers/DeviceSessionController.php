@@ -74,6 +74,6 @@ class DeviceSessionController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('login')->with('status', 'You have been signed out.')->header('Clear-Site-Data', '"cache", "storage"');
+        return redirect()->route('login')->with('status', 'You have been signed out.')->header('Clear-Site-Data', '"storage"');
     }
 }

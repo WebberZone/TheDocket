@@ -17,10 +17,10 @@ class ImportRows
     public const COLUMNS = [
         'url', 'title', 'time_added', 'tags', 'status',
         'docket_format', 'docket_favourite', 'docket_lists', 'docket_progress',
-        'docket_archived_at', 'docket_favourited_at', 'docket_last_read_at', 'docket_highlights', 'docket_email',
+        'docket_archived_at', 'docket_favourited_at', 'docket_last_read_at', 'docket_highlights', 'docket_email', 'docket_note',
     ];
 
-    private const WRITE_FAILED = 'Docket could not prepare the upload: the server may be out of disk space.';
+    private const WRITE_FAILED = ':app could not prepare the upload: the server may be out of disk space.';
 
     /** @var resource */
     private $handle;
@@ -41,7 +41,7 @@ class ImportRows
         $handle = @fopen($path, 'wb');
 
         if ($handle === false) {
-            throw new RuntimeException(self::WRITE_FAILED);
+            throw new RuntimeException(__(self::WRITE_FAILED));
         }
 
         $this->handle = $handle;
@@ -53,7 +53,7 @@ class ImportRows
      *
      * @since 0.22.0
      *
-     * @param  array{url?: mixed, title?: mixed, added_at?: mixed, tags?: list<string>, archived?: bool, favourite?: bool, lists?: list<string>, progress?: mixed, archived_at?: mixed, favourited_at?: mixed, last_read_at?: mixed, highlights?: list<array<array-key, mixed>>, email?: array{html: string, site_name: string}|null}  $link
+     * @param  array{url?: mixed, title?: mixed, added_at?: mixed, tags?: list<string>, archived?: bool, favourite?: bool, lists?: list<string>, progress?: mixed, archived_at?: mixed, favourited_at?: mixed, last_read_at?: mixed, highlights?: list<array<array-key, mixed>>, email?: array{html: string, site_name: string}|null, note?: mixed}  $link
      */
     public function add(array $link): void
     {
@@ -81,6 +81,7 @@ class ImportRows
             self::timestamp($link['last_read_at'] ?? null),
             ($link['highlights'] ?? []) === [] ? '' : (string) json_encode($link['highlights'], JSON_INVALID_UTF8_SUBSTITUTE),
             ($link['email'] ?? null) === null ? '' : (string) json_encode($link['email'], JSON_INVALID_UTF8_SUBSTITUTE),
+            $this->text($link['note'] ?? ''),
         ]);
 
         $this->count++;
@@ -96,7 +97,7 @@ class ImportRows
     public function close(): int
     {
         if (is_resource($this->handle) && ! fclose($this->handle)) {
-            throw new RuntimeException(self::WRITE_FAILED);
+            throw new RuntimeException(__(self::WRITE_FAILED));
         }
 
         return $this->count;
@@ -111,6 +112,10 @@ class ImportRows
     {
         if (is_int($value) || is_float($value) || (is_string($value) && is_numeric($value))) {
             $seconds = (float) $value;
+
+            if (! is_finite($seconds)) {
+                return '';
+            }
 
             // Milliseconds or microseconds.
             while ($seconds > 100_000_000_000) {
@@ -144,7 +149,7 @@ class ImportRows
     private function write(array $fields): void
     {
         if (fputcsv($this->handle, $fields, ',', '"', '') === false) {
-            throw new RuntimeException(self::WRITE_FAILED);
+            throw new RuntimeException(__(self::WRITE_FAILED));
         }
     }
 }

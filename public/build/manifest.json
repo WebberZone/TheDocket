@@ -8,7 +8,7 @@
     "src": "node_modules/.pnpm/@fontsource-variable+figtree@5.3.1/node_modules/@fontsource-variable/figtree/files/figtree-latin-wght-normal.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-xyQXIdqQ.css",
+    "file": "assets/app-BGloROgT.css",
     "name": "app",
     "names": [
       "app.css"
@@ -16,14 +16,43 @@
     "src": "resources/css/app.css",
     "isEntry": true,
     "assets": [
+      "assets/select-arrow-rPi5cSvp.svg",
+      "assets/checkbox-tick-HTqFSkUb.svg",
+      "assets/checkbox-dash-DjcxOf3r.svg",
+      "assets/radio-dot-CK2ldEPB.svg",
       "assets/figtree-latin-ext-wght-normal-DCwSJGxG.woff2",
       "assets/figtree-latin-wght-normal-D_ZTVpCC.woff2"
     ]
   },
+  "resources/images/checkbox-dash.svg": {
+    "file": "assets/checkbox-dash-DjcxOf3r.svg",
+    "src": "resources/images/checkbox-dash.svg"
+  },
+  "resources/images/checkbox-tick.svg": {
+    "file": "assets/checkbox-tick-HTqFSkUb.svg",
+    "src": "resources/images/checkbox-tick.svg"
+  },
+  "resources/images/radio-dot.svg": {
+    "file": "assets/radio-dot-CK2ldEPB.svg",
+    "src": "resources/images/radio-dot.svg"
+  },
+  "resources/images/select-arrow.svg": {
+    "file": "assets/select-arrow-rPi5cSvp.svg",
+    "src": "resources/images/select-arrow.svg"
+  },
   "resources/js/app.js": {
-    "file": "assets/app-BVbELIaz.js",
+    "file": "assets/app-DpP451Gh.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "dynamicImports": [
+      "resources/js/tag-select.js"
+    ]
+  },
+  "resources/js/tag-select.js": {
+    "file": "assets/tag-select-C4EzZdKE.js",
+    "name": "tag-select",
+    "src": "resources/js/tag-select.js",
+    "isDynamicEntry": true
   }
 }

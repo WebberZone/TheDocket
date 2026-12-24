@@ -70,7 +70,7 @@ class BookmarksConverter implements ImportConverter
                 }
 
                 if (preg_last_error() !== PREG_NO_ERROR) {
-                    throw new RuntimeException('Docket could not read that bookmarks file.');
+                    throw new RuntimeException(__(':app could not read that bookmarks file.'));
                 }
 
                 // Keep only what may be the start of an unfinished entry.

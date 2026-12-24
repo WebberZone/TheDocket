@@ -2,12 +2,13 @@
 
 namespace App\Services;
 
+use App\Support\OriginalImageAddress;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerAction;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
 
 /**
- * Allow-list sanitiser for stored article HTML. Article markup comes from
+ * Allow-list sanitizer for stored article HTML. Article markup comes from
  * arbitrary third-party pages and is rendered unescaped in the reader, so
  * everything not listed here goes: scripts, styles, event handlers, forms,
  * frames, embeds, inline SVG and every attribute that isn't named below.
@@ -46,7 +47,7 @@ class HtmlSanitiser
         'h6' => [],
         'hr' => [],
         'i' => [],
-        'img' => ['src', 'alt', 'title', 'width', 'height'],
+        'img' => ['src', 'alt', 'title', 'width', 'height', ImageLocaliser::ORIGINAL],
         'ins' => [],
         'kbd' => [],
         'li' => [],
@@ -130,17 +131,19 @@ class HtmlSanitiser
         $config = (new HtmlSanitizerConfig())
             // Unknown elements are unwrapped, keeping their text.
             ->defaultAction(HtmlSanitizerAction::Block)
-            // The page was already capped at download; the sanitiser's own
+            // The page was already capped at download; the sanitizer's own
             // 20 KB default would truncate most articles.
             ->withMaxInputLength(-1)
             ->allowLinkSchemes(['http', 'https', 'mailto'])
             ->allowMediaSchemes(['http', 'https'])
             ->allowRelativeLinks()
-            // Localised images point at this app's own image route.
+            // Localized images point at this app's own image route.
             ->allowRelativeMedias()
             ->forceAttribute('a', 'rel', 'noopener noreferrer nofollow')
             ->forceAttribute('a', 'target', '_blank')
-            ->forceAttribute('img', 'loading', 'lazy');
+            ->forceAttribute('img', 'loading', 'lazy')
+            // The sanitizer checks addresses only in the attributes it knows.
+            ->withAttributeSanitizer(new OriginalImageAddress());
 
         foreach (self::ALLOWED as $element => $attributes) {
             $config = $config->allowElement($element, $attributes);

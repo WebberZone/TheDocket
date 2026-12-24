@@ -22,7 +22,7 @@ class PocketExportArchive
      */
     public const MAX_ENTRIES = 2000;
 
-    protected const WRITE_FAILED = 'Docket could not unpack the whole upload: the server may be out of disk space. Free some space, then upload it again.';
+    protected const WRITE_FAILED = ':app could not unpack the whole upload: the server may be out of disk space. Free some space, then upload it again.';
 
     public static function supported(): bool
     {
@@ -78,7 +78,7 @@ class PocketExportArchive
                 $stream = $zip->getStreamIndex($index);
 
                 if ($stream === false) {
-                    throw new RuntimeException(sprintf('Docket could not read %s in that zip.', basename($name)));
+                    throw new RuntimeException(__(':app could not read :file in that zip.', ['file' => basename($name)]));
                 }
 
                 try {
@@ -109,13 +109,13 @@ class PocketExportArchive
             $index = $zip->locateName($entry);
 
             if ($index === false) {
-                throw new RuntimeException(sprintf('Docket could not find %s in the uploaded zip.', basename($entry)));
+                throw new RuntimeException(__(':app could not find :file in the uploaded zip.', ['file' => basename($entry)]));
             }
 
             $directory = dirname($target);
 
             if (! is_dir($directory) && ! mkdir($directory, 0755, true) && ! is_dir($directory)) {
-                throw new RuntimeException(self::WRITE_FAILED);
+                throw new RuntimeException(__(self::WRITE_FAILED));
             }
 
             return $this->copyEntry($zip, $index, $target, $budget);
@@ -168,7 +168,7 @@ class PocketExportArchive
         $zip = new ZipArchive();
 
         if ($zip->open($zipPath, ZipArchive::RDONLY) !== true) {
-            throw new RuntimeException('Docket could not open that zip file. Upload the zip from Pocket\'s export, or the CSV inside it.');
+            throw new RuntimeException(__(':app could not open that zip file. Upload the zip from Pocket\'s export, or the CSV inside it.'));
         }
 
         try {
@@ -239,7 +239,7 @@ class PocketExportArchive
         $output = $this->openTarget($target);
 
         if ($source === false || $output === false) {
-            throw new RuntimeException('Docket could not unpack the upload. Check that storage/app is writable.');
+            throw new RuntimeException(__(':app could not unpack the upload. Check that storage/app is writable.'));
         }
 
         $written = 0;
@@ -256,12 +256,12 @@ class PocketExportArchive
                 // A full disk or quota would otherwise leave a cut-off CSV
                 // that imports as if it were the whole export.
                 if ($chunk !== '' && @fwrite($output, $chunk) !== strlen($chunk)) {
-                    throw new RuntimeException(self::WRITE_FAILED);
+                    throw new RuntimeException(__(self::WRITE_FAILED));
                 }
             }
 
             if (! @fflush($output)) {
-                throw new RuntimeException(self::WRITE_FAILED);
+                throw new RuntimeException(__(self::WRITE_FAILED));
             }
         } finally {
             fclose($source);

@@ -6,6 +6,7 @@ use App\Services\GitHubReleaseUpdater;
 use App\Services\InstallationResetter;
 use App\Services\Installer;
 use App\Services\UpdateProgress;
+use App\Support\DisplayDate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -84,7 +85,7 @@ class ToolsController extends Controller
             ],
             'backup-run' => [
                 'label' => 'Run backup now',
-                'description' => 'Take an off-site backup immediately (backup:run) instead of waiting for the nightly scheduled one. Can take a minute — the saved images are zipped and uploaded.',
+                'description' => 'Take an off-site backup immediately (backup:run) instead of waiting for the next scheduled one. Can take a minute — the saved images are zipped and uploaded.',
                 'command' => 'backup:run',
                 'params' => [],
             ],
@@ -96,7 +97,7 @@ class ToolsController extends Controller
             ],
             'schedule-list' => [
                 'label' => 'List scheduled tasks',
-                'description' => 'Show everything on the scheduler and when it next runs (schedule:list) — the nightly backup, cleanup and monitor.',
+                'description' => 'Show everything on the scheduler and when it next runs (schedule:list) — backups, cleanup and the check on them included.',
                 'command' => 'schedule:list',
                 'params' => [],
             ],
@@ -185,7 +186,7 @@ class ToolsController extends Controller
         }
 
         try {
-            return Carbon::parse($publishedAt)->timezone((string) config('app.timezone'))->format('j F Y');
+            return DisplayDate::long(Carbon::parse($publishedAt)->timezone((string) config('app.timezone')));
         } catch (Throwable) {
             return '';
         }
@@ -284,7 +285,7 @@ class ToolsController extends Controller
     public function reset(Request $request, string $mode, InstallationResetter $resetter): RedirectResponse
     {
         abort_unless(in_array($mode, ['content', 'installation'], true), 404);
-        abort_if($mode === 'installation' && config('docket.hosted'), 404);
+        abort_if($mode === 'installation' && (config('docket.hosted') || ! $request->user()->can('manage-server')), 404);
 
         $phrase = $mode === 'content' ? 'RESET CONTENT' : 'RESET INSTALLATION';
 

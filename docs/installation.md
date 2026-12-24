@@ -1,6 +1,7 @@
 ---
 title: Install Docket
 description: Requirements and steps for installing Docket from an official release ZIP.
+section: Getting started
 order: 1
 ---
 
@@ -21,30 +22,30 @@ Docket runs on your own PHP server and stores its library in SQLite. The easiest
 3. Set the site's document root to the app's `public/` directory. Do not point the domain at the app root.
 4. Open `https://your-domain.example/install` in a browser.
 5. Follow the requirements and setup screens. Set the site URL and timezone, then create the owner account.
-6. Add the cron line shown by the installer, or configure the web-cron URL if your host does not provide cron.
+
+![The installer's requirements check with every item passing](images/installation-requirements.png)
+
+6. Add the cron line shown by the installer, or set up the web-cron URL if your host has no cron. See [Backups and the scheduler](/docs/backups-and-scheduler/).
 
 Docket's release ZIP includes the public front controller and the required image route. Its image URLs end in `/view` so hosts that treat `.webp`, `.png` and similar paths as static files still pass private article images through Laravel authentication. You should not need to add a host-specific Nginx rule for images.
 
 The browser installer creates the database and runs the migrations on a fresh installation. **Tools → Run migrations** is only needed when updating an existing installation; it is not part of the first-install steps.
 
+The setup form also has **Choose your features**: switch off what you will not use. You can change these later under **Settings → Features**.
+
 The first person to finish setup on a fresh, public installation becomes its sole owner. Do not leave a new installation publicly reachable before you are ready to claim it.
 
 ## Updating
 
-For a release ZIP installation, open **Tools → Docket updates** and check for a stable release. The card shows the installed version, the latest version and the download size. Choose **View update details** to read what changed in each stable release since the version you have installed. **Install update** is on the card and in that window, and both run the same update. A progress screen lists each step as it happens: checking the release, downloading, verifying, unpacking, backing up, installing, updating the database and checking the new version. Keep the page open; Docket is briefly unavailable in the middle of the update and returns by itself. If a step fails, the screen names it and says whether the previous version was restored. Docket verifies the published SHA-256 checksum, backs up the application and SQLite database, applies the update and runs database migrations. Your configuration file, links and private images are kept. If the full history cannot be loaded, Docket shows the latest release notes instead and the update can still be installed.
-
-Keep a separate backup before updating. The in-app updater requires a writable application directory, SQLite and enough free disk space for the staged release and rollback copy. It is not available for Git checkouts, read-only hosts or non-SQLite databases.
-
-If the updater is unavailable, or you prefer to update manually:
-
-1. Read the release notes and make a backup before changing files.
-2. Download and extract the new release ZIP, then upload its files over the existing application.
-3. Keep your existing `.env`, `database/database.sqlite` (or your configured database file), and `storage/` directory. They contain configuration, your saved links, and stored article images.
-4. Sign in, open **Tools**, run **Run migrations**, then **Clear cache**.
-5. Check that you can sign in and open a saved article.
-
-Git checkouts can use the tools/update.sh script; it is not included in the release ZIP.
+Open **Tools → Docket updates**. The [Tools guide](/docs/tools/#update-docket) covers the in-app updater and the manual steps.
 
 ## Source installation
 
 For development, clone the repository, install PHP dependencies with Composer and JavaScript dependencies with pnpm, copy `.env.example` to `.env`, generate an app key, and build the assets with `pnpm run build`. See the repository README for development commands.
+
+## What to do next
+
+- [Save your first link](/docs/saving-links/).
+- [Turn off the features you do not use](/docs/features/).
+- [Set up email](/docs/email/), so Docket can send a password reset.
+- [Bring your library from another app](/docs/import-and-export/).

@@ -4,21 +4,7 @@ namespace App\Services\Ai;
 
 use App\Models\Item;
 use App\Models\Tag;
-use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\RequestException;
-use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
-use Laravel\Ai\AiManager;
-use Laravel\Ai\Exceptions\InsufficientCreditsException;
-use Laravel\Ai\Exceptions\InvalidApiKeyException;
-use Laravel\Ai\Exceptions\ProviderConnectionException;
-use Laravel\Ai\Exceptions\ProviderOverloadedException;
-use Laravel\Ai\Exceptions\RateLimitedException;
-use Laravel\Ai\Responses\AgentResponse;
-use Laravel\Ai\Responses\Data\FinishReason;
-use Laravel\Ai\Responses\StructuredAgentResponse;
-use Throwable;
 
 /**
  * Summaries and tag suggestions for one article, only when the owner asks.
@@ -58,8 +44,7 @@ class ArticleAssistant
             return false;
         }
 
-        $agent = new ArticleAgent('Summarise the article in three to five plain sentences, in its own language. No headings, lists or preamble. '.self::DATA_RULE, $this->settings->model());
-        $summary = trim($this->ask($item, $agent)->text);
+        $summary = trim($this->about($item, 'Summarize the article in three to five plain sentences, in its own language. No headings, lists or preamble. '.self::DATA_RULE)->text);
 
         if ($summary === '') {
             throw new AiException('The AI service did not give a complete answer.');
@@ -83,12 +68,9 @@ class ArticleAssistant
             return false;
         }
 
-        $existing = Tag::query()->withCount('items')->orderByDesc('items_count')->limit(200)->pluck('name')->implode(', ');
-        $reply = $this->ask($item, new TagAgent(
-            'Suggest up to five short tags for the article. Use an existing tag when one fits. '.self::DATA_RULE."\nExisting tags: ".($existing ?: 'none'),
-            $this->settings->model(),
-        ));
-        $tags = $reply instanceof StructuredAgentResponse ? ($reply->structured['tags'] ?? null) : null;
+        $existing = Tag::query()->withItemsCount()->orderByDesc('items_count')->limit(200)->pluck('name')->implode(', ');
+        $reply = $this->about($item, 'Suggest up to five short tags for the article. Use an existing tag when one fits. '.self::DATA_RULE."\nExisting tags: ".($existing ?: 'none'), tags: true);
+        $tags = $reply->structured['tags'] ?? null;
 
         if (! is_array($tags) || $tags !== array_filter($tags, is_string(...))) {
             throw new AiException('The AI service did not give a list of tags.');
@@ -105,12 +87,42 @@ class ArticleAssistant
     }
 
     /**
+     * One tiny request, to check that the chosen provider and model answer.
+     *
+     * @since 0.23.0
+     *
      * @throws AiException
      */
-    private function ask(Item $item, ArticleAgent $agent): AgentResponse
+    public function test(): void
+    {
+        $this->ask(new Question('Reply with the single word OK.', 'Are you there?', $this->settings->model()));
+    }
+
+    /**
+     * @throws AiException
+     */
+    private function about(Item $item, string $task, bool $tags = false): Answer
     {
         if (! $this->offers($item)) {
             throw new AiException('AI is off, or there is no article here.');
+        }
+
+        $text = mb_substr(mb_scrub($item->displayTitle()."\n\n".$item->content_text), 0, (int) config('docket.ai.max_input_chars'));
+
+        return $this->ask(new Question($task, "<article>\n".str_replace('</article>', '', $text)."\n</article>", $this->settings->model(), $tags));
+    }
+
+    /**
+     * Every request counts toward the day's limit.
+     *
+     * @throws AiException
+     */
+    private function ask(Question $question): Answer
+    {
+        $provider = $this->settings->provider();
+
+        if ($provider === null || $question->model === '') {
+            throw new AiException('Connect an AI service and choose a model first.');
         }
 
         if (RateLimiter::tooManyAttempts(self::DAY_KEY, (int) config('docket.ai.per_day'))) {
@@ -119,70 +131,16 @@ class ArticleAssistant
 
         RateLimiter::hit(self::DAY_KEY, 86400);
         @set_time_limit(2 * (int) config('docket.ai.timeout') + 30);
+        $answer = $provider->ask($question);
 
-        $text = mb_substr(mb_scrub($item->displayTitle()."\n\n".$item->content_text), 0, (int) config('docket.ai.max_input_chars'));
-        $response = $this->send($agent, "<article>\n".str_replace('</article>', '', $text)."\n</article>");
-        $stop = $response->steps->last()?->finishReason;
-
-        if ($stop === FinishReason::ContentFilter) {
+        if ($answer->stopped === Answer::DECLINED) {
             throw new AiException('The AI service declined to work on this article.');
         }
 
-        if ($stop === FinishReason::Length) {
+        if ($answer->stopped === Answer::INCOMPLETE) {
             throw new AiException('The AI service did not give a complete answer.');
         }
 
-        return $response;
-    }
-
-    /**
-     * The provider is built from the stored key for this one call and
-     * forgotten afterwards. Redirects are not followed, so the key and the
-     * article only ever go to the fixed address.
-     *
-     * @throws AiException
-     */
-    private function send(ArticleAgent $agent, string $input): AgentResponse
-    {
-        $provider = $this->settings->provider();
-
-        // Resolved here only, so a fault in the package cannot stop an article being read.
-        $ai = app(AiManager::class);
-
-        try {
-            $built = $ai->build([
-                'driver' => $provider->value,
-                'key' => $this->settings->apiKey(),
-                'url' => $provider->url(),
-                // OpenAI is asked not to store the request; other drivers do not read this.
-                'store' => false,
-            ]);
-
-            return Http::withoutGlobalConfiguration(function () use ($agent, $input, $built): AgentResponse {
-                Http::globalOptions(['allow_redirects' => false]);
-
-                return $agent->prompt($input, provider: $built->name(), model: $this->settings->model(), timeout: (int) config('docket.ai.timeout'));
-            });
-        } catch (Throwable $e) {
-            throw $this->explain($e);
-        } finally {
-            $ai->flushState();
-        }
-    }
-
-    // The original exception is not chained: its message can quote the request.
-    private function explain(Throwable $e): AiException
-    {
-        $status = $e instanceof RequestException ? $e->response->status() : (int) $e->getCode();
-        Log::warning('An AI request failed.', ['status' => $status, 'exception' => $e::class]);
-
-        return new AiException(match (true) {
-            $e instanceof InvalidApiKeyException, $status === 401, $status === 403 => 'The AI service rejected the API key.',
-            $e instanceof InsufficientCreditsException, $status === 402 => 'Your account with the AI service is out of credit.',
-            $e instanceof RateLimitedException, $e instanceof ProviderOverloadedException, $status === 429, $status >= 500 => 'The AI service is busy. Try again later.',
-            $e instanceof ProviderConnectionException, $e instanceof ConnectionException => 'The AI service could not be reached. Try again later.',
-            $status >= 400 => "The AI service could not do that (HTTP {$status}). Check the model name.",
-            default => 'The AI service did not give a usable answer.',
-        });
+        return $answer;
     }
 }

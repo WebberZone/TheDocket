@@ -2,15 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Export\ExportBuilder;
+use App\Services\Export\Exports;
 use App\Services\Exporter;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class ExportController extends Controller
 {
     /**
      * Pocket-shaped CSV: title, url, time_added, tags, status. ?for=spreadsheet
-     * neutralises cells a spreadsheet would run as formulas.
+     * neutralizes cells a spreadsheet would run as formulas.
      */
     public function csv(Request $request, Exporter $exporter): StreamedResponse
     {
@@ -31,21 +38,66 @@ class ExportController extends Controller
     }
 
     /**
-     * Everything, including the extracted articles.
+     * Links only: small enough to build while the browser waits.
+     *
+     * @since 0.23.0
      */
-    public function json(Exporter $exporter): StreamedResponse
+    public function links(ExportBuilder $builder): StreamedResponse|RedirectResponse
     {
-        return response()->streamDownload(
-            function () use ($exporter): void {
-                $handle = fopen('php://output', 'w');
+        // A cancelled download must still reach the cleanup below.
+        ignore_user_abort(true);
 
-                if ($handle !== false) {
-                    $exporter->writeJson($handle);
-                    fclose($handle);
+        // Named as a command line export, so the purge of old folders leaves it be.
+        $folder = Storage::disk('local')->path(Exports::ROOT.'/cli-'.Str::random(12));
+        $mask = umask(0077);
+
+        try {
+            $builder->build($folder, ExportBuilder::start(full: false));
+        } catch (RuntimeException $e) {
+            File::deleteDirectory($folder);
+
+            return redirect()->route('import.index')->withErrors(['export' => $e->getMessage()]);
+        } finally {
+            umask($mask);
+        }
+
+        return response()->streamDownload(
+            function () use ($folder): void {
+                try {
+                    readfile($folder.'/'.ExportBuilder::ZIP);
+                } finally {
+                    File::deleteDirectory($folder);
                 }
             },
-            'docket-export-'.now()->format('Y-m-d').'.json',
-            ['Content-Type' => 'application/json; charset=UTF-8']
+            'docket-links-'.now()->format('Y-m-d').'.zip',
+            ['Content-Type' => 'application/zip']
         );
+    }
+
+    /**
+     * Start building the full library zip.
+     *
+     * @since 0.23.0
+     */
+    public function start(Exports $exports): RedirectResponse
+    {
+        try {
+            $exports->start();
+        } catch (RuntimeException $e) {
+            return redirect()->route('import.index')->withErrors(['export' => $e->getMessage()]);
+        }
+
+        return redirect()->route('import.index')->with('status', 'Your export has started. The download appears on this page when it is ready.');
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function download(Exports $exports): StreamedResponse
+    {
+        $path = $exports->file();
+        abort_if($path === null, 404);
+
+        return Storage::disk('local')->download($path, 'docket-full-'.now()->format('Y-m-d').'.zip', ['Content-Type' => 'application/zip']);
     }
 }

@@ -21,7 +21,7 @@
         <div class="card">
             @yield('content')
         </div>
-        <footer>Open source under the MIT licence</footer>
+        <footer>Open source under the MIT license</footer>
     </main>
     {{-- Relative path again, like the wizard's links. Served by 'self'
          under the CSP, so no nonce is needed. --}}

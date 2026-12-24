@@ -65,7 +65,7 @@ class Usage
         try {
             return Cache::lock(self::LOCK_KEY.(app(Libraries::class)->current()->key ?? 'default'), 10)->block(5, $callback);
         } catch (LockTimeoutException) {
-            throw new UsageLimitReached('Nothing was saved: Docket is busy with other saves. Try again in a moment.', 429, 5);
+            throw new UsageLimitReached(__('Nothing was saved: :app is busy with other saves. Try again in a moment.'), 429, 5);
         }
     }
 
@@ -98,7 +98,7 @@ class Usage
     }
 
     /**
-     * Count a new link towards the hourly limit.
+     * Count a new link toward the hourly limit.
      *
      * @since 0.22.0
      */

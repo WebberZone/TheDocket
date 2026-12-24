@@ -37,7 +37,8 @@ return [
                  *
                  * Directories used by the backup process will automatically be excluded.
                  */
-                'exclude' => [],
+                // Working files: an export is a copy of what is already here.
+                'exclude' => [storage_path('app/private/exports'), storage_path('app/private/imports')],
 
                 /*
                  * Determines if symlinks should be followed.

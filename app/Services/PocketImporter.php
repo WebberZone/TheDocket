@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Feature;
 use App\Enums\ItemSource;
 use App\Enums\ItemStatus;
 use App\Exceptions\InvalidUrlException;
@@ -22,7 +23,7 @@ use RuntimeException;
  *
  * The original added date, tags and unread/archive status are kept.
  * Re-running the same file is safe: links already in Docket are matched on
- * their normalised URL and only gain any missing tags; nothing is
+ * their normalized URL and only gain any missing tags; nothing is
  * duplicated, re-dated or re-queued. New items are queued for extraction
  * spaced apart (config docket.import.spacing_seconds) so a few thousand
  * links are fetched gently.
@@ -222,6 +223,7 @@ class PocketImporter
                     $existing->attachTagNames($tags);
                     $existing->readingLists()->syncWithoutDetaching($this->listIds($value('docket_lists')));
                     $this->addHighlights($existing, $value('docket_highlights'), $result);
+                    $this->addNote($existing, $value('docket_note'), $result);
                     $seen[$normalised] = $existing->id;
                     $result->existing++;
 
@@ -260,6 +262,7 @@ class PocketImporter
                 $item->attachTagNames($tags);
                 $item->readingLists()->syncWithoutDetaching($this->listIds($value('docket_lists')));
                 $this->addHighlights($item, $value('docket_highlights'), $result);
+                $this->addNote($item, $value('docket_note'), $result);
                 app(Rules::class)->apply($item, Rule::FIELDS, $rules);
                 $seen[$normalised] = $item->id;
                 $result->created++;
@@ -285,7 +288,7 @@ class PocketImporter
     }
 
     /**
-     * The columns of an article that came by email, sanitised again. Only the
+     * The columns of an article that came by email, sanitized again. Only the
      * reserved email address gets them: any other link is fetched.
      *
      * @since 0.22.0
@@ -304,6 +307,28 @@ class PocketImporter
         $siteName = is_string($data['site_name'] ?? null) ? $data['site_name'] : '';
 
         return $article->fields($article->clean($data['html'])) + ['site_name' => mb_substr($siteName, 0, 200) ?: null];
+    }
+
+    /**
+     * The note carried in a converted row; a link's own note is never replaced.
+     *
+     * @since 0.23.0
+     */
+    protected function addNote(Item $item, string $note, ImportResult $result): void
+    {
+        $note = Item::cleanNote($note);
+
+        if ($note === null || $item->note !== null) {
+            return;
+        }
+
+        if (! app(Features::class)->available(Feature::Notes)) {
+            $result->leaveOut(Feature::Notes);
+
+            return;
+        }
+
+        $item->forceFill(['note' => $note])->save();
     }
 
     /**
@@ -367,7 +392,7 @@ class PocketImporter
         return $ids;
     }
 
-    protected function queueFetch(Item $item, ImportResult $result, int $spacing, string $connection): void
+    public function queueFetch(Item $item, ImportResult $result, int $spacing, string $connection): void
     {
         FetchItemContent::dispatch($item)
             ->onConnection($connection)
@@ -378,7 +403,7 @@ class PocketImporter
     /**
      * Whether queued jobs are rows in the application's own database.
      */
-    protected function queueSharesDatabase(string $connection): bool
+    public function queueSharesDatabase(string $connection): bool
     {
         return config("queue.connections.{$connection}.driver") === 'database'
             && (config("queue.connections.{$connection}.connection") ?? config('database.default')) === config('database.default');

@@ -8,15 +8,18 @@ import bulkSelection from './bulk-selection';
 import { initCaptureShare } from './capture-share';
 import dialogs from './dialogs';
 import highlights from './highlights';
+import importProgress from './import-progress';
 import listen from './listen';
 import mediaProgress from './media-progress';
 import navigation from './navigation';
+import navGroups from './nav-groups';
 import { initPasskeys } from './passkeys';
 import offline from './offline';
 import reader from './reader';
 import releaseDetails from './release-details';
 import scrollToTop from './scroll-to-top';
 import shortcuts from './shortcuts';
+import tagInputs from './tag-inputs';
 import updateProgress from './update-progress';
 
 window.Alpine = Alpine;
@@ -28,6 +31,7 @@ Alpine.data('reader', reader);
 Alpine.data('scrollToTop', scrollToTop);
 
 behaviours(document);
+importProgress(document);
 dialogs(document);
 releaseDetails(document);
 offline(document);
@@ -37,5 +41,7 @@ updateProgress(document);
 initCaptureShare(document, window);
 initPasskeys(document, window);
 shortcuts(document);
+tagInputs(document);
+navGroups(document, () => window.localStorage);
 
 Alpine.start();

@@ -15,6 +15,11 @@ use App\Models\Item;
 class HighlightsMarkdown
 {
     /**
+     * @since 0.23.0
+     */
+    public function __construct(private readonly Features $features) {}
+
+    /**
      * Write one article's section.
      *
      * @since 0.22.0
@@ -36,6 +41,16 @@ class HighlightsMarkdown
             array_splice($lines, 2, 0, ['- URL: <'.strtr($url, [' ' => '%20', '<' => '%3C', '>' => '%3E', "\r" => '', "\n" => '']).'>']);
         }
 
+        $note = $item->currentNote($this->features);
+
+        if ($note !== null) {
+            array_push($lines, '## Note', '', ...$this->text($note));
+
+            if ($item->highlights->isNotEmpty()) {
+                array_push($lines, '## Highlights', '');
+            }
+        }
+
         foreach ($item->highlights as $highlight) {
             array_push($lines, ...$this->highlight($highlight));
         }
@@ -44,7 +59,7 @@ class HighlightsMarkdown
     }
 
     /**
-     * Write every article that has highlights, leaving out the Trash.
+     * Write every article that has highlights or a note, leaving out the Trash.
      *
      * @since 0.22.0
      *
@@ -52,7 +67,7 @@ class HighlightsMarkdown
      */
     public function writeAll($handle): void
     {
-        $items = Item::query()->withoutBodies()->has('highlights')->with('highlights')->lazyById(100, 'items.id', 'id');
+        $items = Item::query()->withoutBodies()->annotated()->with('highlights')->lazyById(100, 'items.id', 'id');
 
         foreach ($items as $item) {
             $this->writeItem($handle, $item);
@@ -68,13 +83,22 @@ class HighlightsMarkdown
         $lines[] = '';
 
         if ($highlight->note !== null) {
-            foreach ($this->lines($highlight->note) as $line) {
-                $lines[] = $this->escape($line);
-            }
-            $lines[] = '';
+            array_push($lines, ...$this->text($highlight->note));
         }
 
         return $lines;
+    }
+
+    /**
+     * Typed text, escaped, and the blank line after it.
+     *
+     * @since 0.23.0
+     *
+     * @return list<string>
+     */
+    private function text(string $text): array
+    {
+        return [...array_map($this->escape(...), $this->lines($text)), ''];
     }
 
     /**

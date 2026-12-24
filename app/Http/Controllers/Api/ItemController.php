@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\Feature;
 use App\Enums\ItemSource;
 use App\Exceptions\InvalidUrlException;
 use App\Exceptions\UsageLimitReached;
 use App\Http\Controllers\Controller;
 use App\Models\Item;
 use App\Models\Tag;
+use App\Services\Features;
 use App\Services\ItemSaver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,9 +18,11 @@ use Illuminate\Validation\ValidationException;
 class ItemController extends Controller
 {
     /**
-     * POST /api/items {url, title?, tags?}. tags may be an array or a
+     * POST /api/items {url, title?, tags?, note?}. tags may be an array or a
      * comma-separated string. 201 for a new item, 200 when the link was
-     * already saved (it moves back to the top of the unread list).
+     * already saved (it moves back to the top of the unread list). The reply
+     * never carries the note: a save token may not read notes. "notes" says
+     * whether this library takes them.
      */
     public function store(Request $request, ItemSaver $saver): JsonResponse
     {
@@ -27,6 +31,7 @@ class ItemController extends Controller
             'title' => ['nullable', 'string', 'max:1000'],
             'tags' => ['nullable'],
             'tags.*' => ['string', 'max:100'],
+            'note' => Item::noteRules(),
         ]);
 
         $tags = $data['tags'] ?? null;
@@ -36,7 +41,7 @@ class ItemController extends Controller
         }
 
         try {
-            $result = $saver->save($data['url'], $data['title'] ?? null, $tags, ItemSource::Api);
+            $result = $saver->save($data['url'], $data['title'] ?? null, $tags, ItemSource::Api, $data['note'] ?? null);
         } catch (InvalidUrlException $e) {
             throw ValidationException::withMessages(['url' => $e->getMessage()]);
         } catch (UsageLimitReached $e) {
@@ -44,7 +49,7 @@ class ItemController extends Controller
         }
 
         return response()->json(
-            ['data' => $this->present($result->item->load('tags')), 'created' => $result->created],
+            ['data' => $this->present($result->item->load('tags')), 'created' => $result->created, 'notes' => app(Features::class)->enabled(Feature::Notes)],
             $result->created ? 201 : 200
         );
     }

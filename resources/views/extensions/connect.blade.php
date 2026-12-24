@@ -1,6 +1,6 @@
 <x-guest-layout>
     <h1 class="text-xl font-semibold text-slate-900">{{ __('Connect a browser extension') }}</h1>
-    <p class="mt-3 text-sm text-slate-600">{{ __('WebberZone Docket – Save to Docket for :browser is asking to use your Docket library.', ['browser' => $browser]) }}</p>
+    <p class="mt-3 text-sm text-slate-600">{{ __('WebberZone Docket – Save to Docket for :browser is asking to use your :app library.', ['browser' => $browser]) }}</p>
     <p class="mt-3 text-sm font-medium text-slate-800">{{ __('It will be able to:') }}</p>
     <ul class="mt-1 list-disc pl-5 text-sm text-slate-600">
         <li>{{ __('Save the pages you choose to your library.') }}</li>

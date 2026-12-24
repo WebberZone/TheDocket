@@ -1,9 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <div>
-            <h1 class="text-xl font-semibold leading-tight text-slate-800">{{ __('Save to Docket') }}</h1>
-            <p class="mt-1 text-sm text-slate-600">{{ __('Review a link before saving it with the bookmarklet, phone share sheets or iPhone Shortcut.') }}</p>
-        </div>
+        <x-page-header :area="\App\Enums\Area::Capture" :title="__('Browser and phone')" :description="__('Review a link before saving it with the bookmarklet, phone share sheets or iPhone Shortcut.')" />
     </x-slot>
 
     <div class="py-8">
@@ -14,22 +11,29 @@
                 <div class="mt-5">
                     <a href="{{ $bookmarklet }}" draggable="true"
                         class="inline-flex items-center gap-2 rounded-md bg-teal-800 px-4 py-3 text-sm font-semibold text-white shadow-sm hover:bg-teal-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800">
-                        <x-application-logo class="h-5 w-5" /> {{ __('Save to Docket') }}
+                        <x-application-logo class="h-5 w-5" /> {{ __('Save to :app') }}
                     </a>
                 </div>
                 <p class="mt-3 text-xs text-slate-500">{{ __('If your bookmarks bar is hidden, turn it on in your browser settings first.') }}</p>
             </section>
 
+            @if (app(\App\Services\Features::class)->enabled(\App\Enums\Feature::Pdfs))
             <section aria-labelledby="pdf-heading" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 id="pdf-heading" class="text-lg font-semibold text-slate-900">{{ __('Upload a PDF') }}</h2>
                 <p class="mt-2 text-sm text-slate-600">{{ __('Keep a PDF from your device. A link to a PDF can be saved like any other link. Where the server can read a PDF\'s text, you can search and highlight it.') }}</p>
                 <form method="post" action="{{ route('pdfs.store') }}" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-center gap-3">
                     @csrf
-                    <input name="pdf" type="file" accept="application/pdf,.pdf" required aria-label="{{ __('PDF file') }}" class="text-sm">
+                    @php($pdfLimit = (int) \App\Support\Uploads::limitKb((int) config('docket.pdf.max_kb')))
+                    <input name="pdf" type="file" accept="application/pdf,.pdf" required aria-label="{{ __('PDF file') }}" class="text-sm"
+                        data-max-bytes="{{ $pdfLimit * 1024 }}" data-too-large="{{ __('That file is larger than :size.', ['size' => \App\Support\Uploads::format($pdfLimit)]) }}">
                     <x-primary-button>{{ __('Upload') }}</x-primary-button>
                 </form>
                 <x-input-error class="mt-2" :messages="$errors->get('pdf')" />
+                @if (request()->boolean('too_large'))
+                    <p class="mt-2 text-sm text-red-600" role="alert">{{ __('That file is larger than :size.', ['size' => \App\Support\Uploads::format($pdfLimit)]) }}</p>
+                @endif
             </section>
+            @endif
 
             <section aria-labelledby="extensions-heading" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 id="extensions-heading" class="text-lg font-semibold text-slate-900">{{ __('Browser extensions') }}</h2>
@@ -44,10 +48,10 @@
 
             <section aria-labelledby="ios-heading" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 id="ios-heading" class="text-lg font-semibold text-slate-900">{{ __('iPhone and iPad: Shortcut') }}</h2>
-                <p class="mt-2 text-sm text-slate-600">{{ __('Add Share to Docket, then share a page from Safari. The first time it asks for your Docket HTTPS address (iOS 27 or iPadOS 27 and later). It opens a confirmation page; nothing is saved until you press Save link.') }}</p>
+                <p class="mt-2 text-sm text-slate-600">{{ __('Add Share to Docket, then share a page from Safari. The first time it asks for your :app HTTPS address (iOS 27 or iPadOS 27 and later). It opens a confirmation page; nothing is saved until you press Save link.') }}</p>
                 <ol class="mt-4 list-decimal space-y-2 pl-5 text-sm text-slate-700">
                     <li>{{ __('Tap Share to Docket and choose Shortcuts in the share sheet. If Shortcuts is not offered, use Download Share to Docket instead and open the file in Shortcuts.') }}</li>
-                    <li>{{ __('The first time you run it, enter your Docket HTTPS address. It is saved in the Shortcut’s storage; no API token is used.') }}</li>
+                    <li>{{ __('The first time you run it, enter your :app HTTPS address. It is saved in the Shortcut’s storage; no API token is used.') }}</li>
                     <li>{{ __('In Safari, tap Share and choose Share to Docket. Review the page, then choose Save link or Cancel.') }}</li>
                 </ol>
                 <button type="button" data-shortcut-share data-shortcut-url="{{ route('capture.shortcut.download') }}" disabled hidden
@@ -64,19 +68,19 @@
                     <ol class="mt-2 list-decimal space-y-1 pl-5">
                         <li>{{ __('In Shortcuts, open the Share Sheet collection, then … beside Share to Docket → Details → Storage → docket_url.') }}</li>
                         <li>{{ __('Replace only the URL value, for example https://read.example.com. Or open docket_url and tap its red Delete button to be asked again. Keep the name docket_url unchanged; do not change the blue key in Get Stored Content; do not reinstall.') }}</li>
-                        <li>{{ __('Return to Safari and tap Share → Share to Docket. This Safari share sheet runs the Shortcut. The preview uses your Docket sign-in and returns to the preview after login.') }}</li>
+                        <li>{{ __('Return to Safari and tap Share → Share to Docket. This Safari share sheet runs the Shortcut. The preview uses your :app sign-in and returns to the preview after login.') }}</li>
                     </ol>
                 </div>
             </section>
 
             <section aria-labelledby="android-heading" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 id="android-heading" class="text-lg font-semibold text-slate-900">{{ __('Android: installed Docket app') }}</h2>
+                <h2 id="android-heading" class="text-lg font-semibold text-slate-900">{{ __('Android: installed :app app') }}</h2>
                 <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700">
-                    <li>{{ __('Open your Docket site in Chrome and choose Install app or Add to Home screen.') }}</li>
-                    <li>{{ __('From another app, tap Share and choose Docket.') }}</li>
-                    <li>{{ __('Review the preview in Docket, then choose Save link. Cancel returns without saving.') }}</li>
+                    <li>{{ __('Open your :app site in Chrome and choose Install app or Add to Home screen.') }}</li>
+                    <li>{{ __('From another app, tap Share and choose :app.') }}</li>
+                    <li>{{ __('Review the preview in :app, then choose Save link. Cancel returns without saving.') }}</li>
                 </ol>
-                <p class="mt-3 text-xs text-slate-500">{{ __('Android uses your signed-in Docket session. It does not need an API token or a separate Shortcut.') }}</p>
+                <p class="mt-3 text-xs text-slate-500">{{ __('Android uses your signed-in :app session. It does not need an API token or a separate Shortcut.') }}</p>
             </section>
         </div>
     </div>

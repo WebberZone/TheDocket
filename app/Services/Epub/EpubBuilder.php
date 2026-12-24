@@ -5,6 +5,7 @@ namespace App\Services\Epub;
 use App\Models\Item;
 use App\Services\ImageLocaliser;
 use App\Services\ImageOptimizer;
+use App\Support\Branding;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
@@ -60,7 +61,7 @@ class EpubBuilder
 
             @unlink($path);
 
-            throw new EpubException('Docket could not make the book.', 0, $e);
+            throw new EpubException(__(':app could not make the book.'), 0, $e);
         }
 
         return $path;
@@ -72,7 +73,7 @@ class EpubBuilder
     private function write(ZipArchive $zip, string $path, string $title, Collection $items): void
     {
         if (! self::supported() || $zip->open($path, ZipArchive::OVERWRITE) !== true) {
-            throw new RuntimeException('Docket could not make the book.');
+            throw new RuntimeException(__(':app could not make the book.'));
         }
 
         $this->imageBytes = 0;
@@ -104,11 +105,11 @@ class EpubBuilder
         $zip->addFromString('OEBPS/nav.xhtml', $this->page($book, '<nav xmlns:epub="http://www.idpf.org/2007/ops" epub:type="toc"><h1>Contents</h1><ol>'.implode('', $links).'</ol></nav>'));
         $zip->addFromString('OEBPS/toc.ncx', "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ncx xmlns=\"http://www.daisy.org/z3986/2005/ncx/\" version=\"2005-1\"><head><meta name=\"dtb:uid\" content=\"{$id}\"/></head><docTitle><text>{$book}</text></docTitle><navMap>".implode('', $points).'</navMap></ncx>');
         $zip->addFromString('OEBPS/content.opf', '<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">'
-            ."<dc:identifier id=\"id\">{$id}</dc:identifier><dc:title>{$book}</dc:title><dc:language>en</dc:language><dc:creator>Docket</dc:creator>"
+            ."<dc:identifier id=\"id\">{$id}</dc:identifier><dc:title>{$book}</dc:title><dc:language>en</dc:language><dc:creator>{$this->xml(Branding::name())}</dc:creator>"
             .'<meta property="dcterms:modified">'.now()->utc()->format('Y-m-d\TH:i:s\Z').'</meta></metadata><manifest>'.implode('', $manifest).'</manifest><spine toc="ncx">'.implode('', $spine).'</spine></package>');
 
         if (! $zip->close()) {
-            throw new RuntimeException('Docket could not make the book: the server may be out of disk space.');
+            throw new RuntimeException(__(':app could not make the book: the server may be out of disk space.'));
         }
     }
 
@@ -142,7 +143,7 @@ class EpubBuilder
             $image->setAttribute('src', $name);
             $image->setAttribute('alt', $image->getAttribute('alt'));
 
-            foreach (['srcset', 'sizes', 'loading', 'decoding'] as $attribute) {
+            foreach (['srcset', 'sizes', 'loading', 'decoding', ImageLocaliser::ORIGINAL] as $attribute) {
                 $image->removeAttribute($attribute);
             }
         }

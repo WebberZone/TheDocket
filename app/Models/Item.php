@@ -2,9 +2,12 @@
 
 namespace App\Models;
 
+use App\Enums\Feature;
 use App\Enums\FetchStatus;
 use App\Enums\ItemSource;
 use App\Enums\ItemStatus;
+use App\Services\Features;
+use Closure;
 use Database\Factories\ItemFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -64,10 +67,16 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $link_broken_at
  * @property string|null $link_error
  * @property Carbon|null $remind_on
+ * @property Carbon|null $reminder_emailed_at
  * @property string|null $ai_summary
  * @property string|null $ai_summary_hash
  * @property list<string>|null $ai_tags
  * @property string|null $ai_tags_hash
+ * @property string|null $note
+ * @property-read string|null $highlight_notes kept by triggers, for search only
+ * @property string|null $readwise_note_hash
+ * @property string|null $notion_note_hash
+ * @property string|null $notion_note_block_id
  * @property-read Collection<int, Tag> $tags
  * @property-read Collection<int, ReadingList> $readingLists
  */
@@ -86,6 +95,13 @@ class Item extends Model
      * @since 0.22.0
      */
     public const PDF_HOST = 'pdf.invalid';
+
+    /**
+     * The longest note a link holds, in characters.
+     *
+     * @since 0.23.0
+     */
+    public const MAX_NOTE = 10000;
 
     /** @use HasFactory<ItemFactory> */
     use HasFactory;
@@ -129,7 +145,8 @@ class Item extends Model
         'archived_at', 'is_favourite', 'favourited_at', 'read_progress',
         'last_read_at', 'source', 'fetch_status', 'fetch_error',
         'fetch_attempts', 'fetched_at', 'added_at', 'created_at', 'updated_at', 'deleted_at',
-        'link_failures', 'link_broken_at', 'link_error', 'remind_on', 'notion_page_id',
+        'link_failures', 'link_broken_at', 'link_error', 'remind_on', 'reminder_emailed_at', 'notion_page_id',
+        'note', 'readwise_note_hash', 'notion_note_hash', 'notion_note_block_id',
     ];
 
     protected $fillable = [
@@ -164,6 +181,7 @@ class Item extends Model
         'fetch_attempts',
         'fetched_at',
         'added_at',
+        'note',
     ];
 
     protected $attributes = [
@@ -184,6 +202,7 @@ class Item extends Model
             'link_checked_at' => 'datetime',
             'link_broken_at' => 'datetime',
             'remind_on' => 'date',
+            'reminder_emailed_at' => 'datetime',
             'ai_tags' => 'array',
             'status' => ItemStatus::class,
             'source' => ItemSource::class,
@@ -208,6 +227,13 @@ class Item extends Model
     {
         static::creating(function (Item $item): void {
             $item->added_at ??= now();
+        });
+
+        // A reminder moved or removed has not been emailed.
+        static::saving(function (Item $item): void {
+            if ($item->isDirty('remind_on') && ! $item->isDirty('reminder_emailed_at')) {
+                $item->reminder_emailed_at = null;
+            }
         });
 
         // Stored images go when the item is removed for good, not when it is
@@ -285,6 +311,67 @@ class Item extends Model
     }
 
     /**
+     * A note with plain line endings and no surrounding space, at full length.
+     *
+     * @since 0.23.0
+     */
+    public static function noteText(?string $note): string
+    {
+        return trim(str_replace("\r\n", "\n", (string) $note));
+    }
+
+    /**
+     * A note as it is stored: cut to MAX_NOTE, and null when empty. Check
+     * typed text with noteRules() first, so none of it is cut.
+     *
+     * @since 0.23.0
+     */
+    public static function cleanNote(?string $note): ?string
+    {
+        $note = rtrim(mb_substr(self::noteText($note), 0, self::MAX_NOTE));
+
+        return $note === '' ? null : $note;
+    }
+
+    /**
+     * Validation for a typed note. Browsers send each line break as two
+     * characters, so the length is counted after noteText().
+     *
+     * @since 0.23.0
+     *
+     * @return list<mixed>
+     */
+    public static function noteRules(): array
+    {
+        return ['nullable', 'string', function (string $attribute, mixed $value, Closure $fail): void {
+            if (is_string($value) && mb_strlen(self::noteText($value)) > self::MAX_NOTE) {
+                $fail(__('A note can be at most :max characters.', ['max' => number_format(self::MAX_NOTE)]));
+            }
+        }];
+    }
+
+    /**
+     * Stands for the note a form was opened on, to notice a change since.
+     *
+     * @since 0.23.0
+     */
+    public function noteHash(): string
+    {
+        return hash('sha256', (string) $this->note);
+    }
+
+    /**
+     * The note while Notes is on: what may be downloaded or sent elsewhere.
+     * A loop passes its own Features, which reads the switches once.
+     *
+     * @since 0.23.0
+     */
+    public function currentNote(?Features $features = null): ?string
+    {
+        return ($features ?? app(Features::class))->enabled(Feature::Notes) ? $this->note : null;
+    }
+
+    /**
      * Where this item's downloaded images live on the private disk.
      */
     public function storageDirectory(): string
@@ -344,6 +431,17 @@ class Item extends Model
     public function hasNoPage(): bool
     {
         return $this->isEmailArticle() || parse_url((string) $this->url, PHP_URL_HOST) === self::PDF_HOST;
+    }
+
+    /**
+     * An uploaded PDF restored from an export, which carries no files. Needs
+     * the whole model: list queries leave pdf_bytes out.
+     *
+     * @since 0.23.0
+     */
+    public function isMissingPdf(): bool
+    {
+        return $this->hasNoPage() && ! $this->isEmailArticle() && (int) $this->pdf_bytes === 0;
     }
 
     public function isArchived(): bool
@@ -452,21 +550,47 @@ class Item extends Model
     }
 
     /**
-     * Reminders that are due and links found broken, shown beside the menu
-     * entry on every page. Each half is looked up by its own index: with one
-     * OR, SQLite scans the table. The + stops it preferring deleted_at.
+     * Items with highlights or, while Notes is on, a note.
      *
-     * @since 0.22.0
+     * @since 0.23.0
+     *
+     * @param  Builder<Item>  $query
+     */
+    public function scopeAnnotated(Builder $query): void
+    {
+        $query->where(function (Builder $query): void {
+            $query->has('highlights');
+
+            if (app(Features::class)->enabled(Feature::Notes)) {
+                $query->orWhereNotNull('items.note');
+            }
+        });
+    }
+
+    /**
+     * Links whose reminder day has come, the Trash excepted. The + stops
+     * SQLite preferring the deleted_at index over the one on the date.
+     *
+     * @since 0.23.0
      *
      * @return Builder<Item>
      */
-    public static function needingFollowUp(): Builder
+    public static function dueReminders(): Builder
     {
-        // Written out: the query builder wraps each half of a union in "select *".
-        return static::withTrashed()->whereRaw(
-            'items.id in (select id from items where remind_on < ? union select id from items where link_broken_at is not null) and +items.deleted_at is null',
-            [today()->addDay()->toDateTimeString()]
-        );
+        return static::withTrashed()->whereRaw('items.remind_on < ? and +items.deleted_at is null', [today()->addDay()->toDateTimeString()]);
+    }
+
+    /**
+     * Links found broken, the Trash excepted.
+     *
+     * @since 0.23.0
+     *
+     * @return Builder<Item>
+     */
+    public static function brokenLinks(): Builder
+    {
+        // A range, not "is not null", so SQLite uses the index.
+        return static::withTrashed()->whereRaw('items.link_broken_at > ? and +items.deleted_at is null', ['']);
     }
 
     /**
@@ -493,7 +617,8 @@ class Item extends Model
 
     /**
      * Restrict to items matching a full-text search, ranked by relevance
-     * (title hits count most, then the site name, then the body).
+     * (title hits count most, then the site name and notes, then the body).
+     * The link's note is not searched while Notes is off; highlight notes are.
      *
      * @param  Builder<Item>  $query
      */
@@ -507,8 +632,12 @@ class Item extends Model
             return;
         }
 
+        if (! app(Features::class)->enabled(Feature::Notes)) {
+            $match = '{title site_name content_text highlight_notes} : ( '.$match.' )';
+        }
+
         $matches = DB::table('items_fts')
-            ->selectRaw('rowid AS fts_rowid, bm25(items_fts, 10.0, 5.0, 1.0) AS fts_rank')
+            ->selectRaw('rowid AS fts_rowid, bm25(items_fts, 10.0, 5.0, 1.0, 5.0, 5.0) AS fts_rank')
             ->whereRaw('items_fts MATCH ?', [$match]);
 
         // Keep any column list the caller chose (withoutBodies()); otherwise

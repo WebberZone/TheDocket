@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
     Route::post('items', [ItemController::class, 'store'])->name('api.items.store');
-    Route::get('highlights/notes', HighlightNotesController::class)->name('api.highlights.notes');
+    Route::get('highlights/notes', HighlightNotesController::class)->name('api.highlights.notes')->middleware('feature:highlight-sync');
     Route::delete('extensions/token', [ExtensionTokenController::class, 'destroy'])->name('api.extensions.disconnect');
 });
 
@@ -33,7 +33,7 @@ Route::post('extensions/token', [ExtensionTokenController::class, 'store'])
 // Email capture: the mail route's intake token is the only credential.
 Route::post('email', EmailInboundController::class)
     ->middleware('throttle:30,1,email-inbound')
-    ->name('email.inbound');
+    ->name('email.inbound')->middleware('feature:email');
 
 // Web cron for hosts without a crontab: a pinger hits this every minute.
 // Unauthenticated by design — the URL's token is the secret — and it runs

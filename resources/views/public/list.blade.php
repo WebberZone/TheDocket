@@ -7,6 +7,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{{ $list->name }}</title>
     @vite(['resources/css/app.css'])
+    @include('partials.brand-styles')
 </head>
 
 <body class="bg-slate-50 font-sans text-slate-800 antialiased">
@@ -27,6 +28,7 @@
             </ul>
             <div class="mt-6">{{ $items->links() }}</div>
         @endif
+        @php(app(\App\Services\Hooks::class)->action('docket.public.footer', $list))
     </main>
 </body>
 

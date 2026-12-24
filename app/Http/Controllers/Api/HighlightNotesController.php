@@ -31,9 +31,9 @@ class HighlightNotesController extends Controller
     {
         // The ability must be named: '*', which older tokens hold, is not enough.
         $token = $request->user()?->currentAccessToken();
-        abort_unless($token instanceof PersonalAccessToken && in_array(self::ABILITY, $token->abilities ?? [], true), 403, 'This token may not read highlights.');
+        abort_unless($token instanceof PersonalAccessToken && in_array(self::ABILITY, $token->abilities ?? [], true), 403, 'This token may not read highlights or notes.');
 
-        $items = Item::query()->withoutBodies()->has('highlights')->with('highlights')
+        $items = Item::query()->withoutBodies()->annotated()->with('highlights')
             ->where('items.id', '>', $request->integer('after'))->orderBy('items.id')->limit(self::PAGE)->get();
         $notes = [];
 

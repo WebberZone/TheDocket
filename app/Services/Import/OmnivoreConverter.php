@@ -87,7 +87,7 @@ class OmnivoreConverter implements ImportConverter
         $zip = new ZipArchive();
 
         if ($zip->open($source, ZipArchive::RDONLY) !== true) {
-            throw new RuntimeException('Docket could not open that zip file.');
+            throw new RuntimeException(__(':app could not open that zip file.'));
         }
 
         try {
@@ -174,7 +174,7 @@ class OmnivoreConverter implements ImportConverter
         $copy = fopen('php://temp', 'w+b');
 
         if ($entry === false || $copy === false) {
-            throw new RuntimeException('Docket could not read that zip file.');
+            throw new RuntimeException(__(':app could not read that zip file.'));
         }
 
         $bytes = (int) stream_copy_to_stream($entry, $copy, $limit + 1);

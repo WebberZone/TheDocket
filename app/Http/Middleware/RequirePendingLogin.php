@@ -27,7 +27,7 @@ class RequirePendingLogin
             return $next($request);
         }
 
-        // Serialise challenges so concurrent requests cannot redeem the same recovery code.
+        // Serialize challenges so concurrent requests cannot redeem the same recovery code.
         return Cache::lock('two-factor-login:'.$id, 10)->block(5, function () use ($request, $next, $session) {
             $response = $next($request);
             if ($request->user()) {

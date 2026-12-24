@@ -2,16 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Feature;
 use App\Enums\ImportFormat;
 use App\Jobs\ImportPocketCsv;
 use App\Models\Item;
+use App\Services\Export\Exports;
+use App\Services\Features;
 use App\Services\Import\CsvConverter;
+use App\Services\Import\DocketJsonConverter;
 use App\Services\Import\FormatDetector;
 use App\Services\ImportResult;
 use App\Services\ImportStatus;
 use App\Services\PocketExportArchive;
 use App\Services\PocketImporter;
+use App\Services\Restore\DocketZip;
 use App\Services\SchedulerHeartbeat;
+use App\Support\Uploads;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -32,22 +38,42 @@ class ImportController extends Controller
 
     protected const ALREADY_RUNNING = 'An import is already running. Wait for it to finish, then upload the next file.';
 
-    public function index(ImportStatus $status): View
+    public function index(ImportStatus $status, Exports $exports): View
     {
+        $exports->purge();
+        $exports->resume();
         $this->resumeStalledImport($status);
         $status->discardPending(ImportStatus::PENDING_HOURS);
         $import = $status->current();
 
         return view('import.index', [
             'itemCount' => Item::query()->count(),
-            'maxKb' => (int) config('docket.import.max_kb'),
-            'maxLargeKb' => (int) config('docket.import.max_large_kb'),
+            'maxKb' => Uploads::limitKb((int) config('docket.import.max_kb')),
+            'maxLargeKb' => Uploads::largeImportKb(),
             'schedulerHealthy' => app(SchedulerHeartbeat::class)->isHealthy(),
             'importNeedsPage' => ! self::hasQueueWorker(),
             'syncQueue' => config('queue.default') === 'sync',
             'import' => $import,
             'importSummary' => $import !== null ? ImportResult::fromArray($import['counts'])->summary() : null,
+            'export' => $exports->current(),
+            'exportReady' => $exports->file() !== null,
+            'exportNeedsPage' => ! $exports->hasWorker(),
+            'exportProgress' => $exports->progress(),
+            'feedsOn' => app(Features::class)->enabled(Feature::Feeds),
         ]);
+    }
+
+    /**
+     * What to say when a file is too large for this server.
+     *
+     * @since 0.23.0
+     */
+    public static function tooLargeMessage(): string
+    {
+        $limit = Uploads::largeImportKb();
+
+        return ($limit === null ? __('The upload failed. Try the file again.') : __('That file is too large. The most this server accepts is :size.', ['size' => Uploads::format($limit)]))
+            .(config('docket.hosted') ? '' : ' '.__('To raise it, increase upload_max_filesize and post_max_size in PHP.'));
     }
 
     /**
@@ -57,14 +83,17 @@ class ImportController extends Controller
      *
      * Pocket's ZIP is accepted as it downloaded: its CSV files are
      * unpacked and checked here, then imported one after another. Other
-     * exports are recognised here and converted in the background.
+     * exports are recognized here and converted in the background.
      */
     public function store(Request $request, PocketImporter $importer, PocketExportArchive $archive, ImportStatus $status): RedirectResponse
     {
+        $largest = Uploads::largeImportKb();
         $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt,zip,json,html,htm', 'max:'.(int) max(config('docket.import.max_kb'), config('docket.import.max_large_kb'))],
+            'file' => ['required', 'file', 'mimes:csv,txt,zip,json,html,htm', ...($largest === null ? [] : ['max:'.$largest])],
         ], [
-            'file.mimes' => 'Upload a zip, CSV, JSON or bookmarks HTML export.',
+            'file.mimes' => 'Upload a zip, CSV, JSON or bookmarks HTML file.',
+            'file.uploaded' => self::tooLargeMessage(),
+            'file.max' => self::tooLargeMessage(),
         ]);
 
         $file = $request->file('file');
@@ -101,11 +130,20 @@ class ImportController extends Controller
         $upload = (string) $file->getRealPath();
 
         try {
-            $format = app(FormatDetector::class)->detect($upload);
-            $limit = (int) config($format?->large() ? 'docket.import.max_large_kb' : 'docket.import.max_kb');
+            $backup = DocketZip::recognises($upload);
+            $format = $backup ? ImportFormat::DocketJson : app(FormatDetector::class)->detect($upload);
+            $limit = $format?->large() ? Uploads::largeImportKb() : Uploads::limitKb((int) config('docket.import.max_kb'));
 
-            if ($file->getSize() > $limit * 1024) {
-                throw new RuntimeException(sprintf('That file is larger than %d MB.', intdiv($limit, 1024)));
+            if ($limit !== null && $file->getSize() > $limit * 1024) {
+                throw new RuntimeException(__('That file is larger than :size.', ['size' => Uploads::format($limit)]).match (true) {
+                    ! $backup => '',
+                    (bool) config('docket.hosted') => ' Contact support to restore it.',
+                    default => ' Restore it with php artisan docket:import.',
+                });
+            }
+
+            if ($backup) {
+                app(DocketZip::class)->check($upload, app(Exports::class)->freeSpace($disk->path('')));
             }
 
             if ($format !== null) {
@@ -113,7 +151,7 @@ class ImportController extends Controller
                 $source = $file->storeAs($folder, 'source', 'local');
 
                 if ($source === false || ! $disk->exists($source)) {
-                    throw new RuntimeException('Docket could not store the upload. Check that storage/app is writable.');
+                    throw new RuntimeException(__(':app could not store the upload. Check that storage/app is writable.'));
                 }
 
                 // A CSV waits for its columns to be chosen before anything starts.
@@ -124,7 +162,8 @@ class ImportController extends Controller
                     return redirect()->route('import.columns');
                 }
 
-                $files = [['path' => $folder.'/rows.csv', 'offset' => 0, 'columns' => [], 'convert' => ['source' => $source, 'format' => $format->value]]];
+                $target = $folder.'/'.($format === ImportFormat::DocketJson ? DocketJsonConverter::ITEMS : 'rows.csv');
+                $files = [['path' => $target, 'offset' => 0, 'columns' => [], 'convert' => ['source' => $source, 'format' => $format->value]]];
             } elseif (PocketExportArchive::isZip($upload)) {
                 // Only checked here (cheap: each CSV's first line). The
                 // CSV files are unpacked by the import's background slices,
@@ -134,7 +173,7 @@ class ImportController extends Controller
                 $zip = $file->storeAs($folder, 'export.zip', 'local');
 
                 if ($zip === false || ! $disk->exists($zip)) {
-                    throw new RuntimeException('Docket could not store the upload. Check that storage/app is writable.');
+                    throw new RuntimeException(__(':app could not store the upload. Check that storage/app is writable.'));
                 }
 
                 $files = [];
@@ -153,7 +192,7 @@ class ImportController extends Controller
                 $path = $file->storeAs('imports', Str::uuid().'.csv', 'local');
 
                 if ($path === false || ! $disk->exists($path)) {
-                    return back()->withErrors(['file' => 'Docket could not store the upload. Check that storage/app is writable.']);
+                    return back()->withErrors(['file' => __(':app could not store the upload. Check that storage/app is writable.')]);
                 }
 
                 $files = [['path' => $path, 'offset' => $offset, 'columns' => $columns]];

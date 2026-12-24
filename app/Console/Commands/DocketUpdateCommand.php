@@ -44,7 +44,7 @@ class DocketUpdateCommand extends Command
         }
 
         if (! $progress->claim($token)) {
-            $this->components->error('This update was withdrawn or has already started.');
+            $this->components->error('This update has already started.');
 
             return SymfonyCommand::FAILURE;
         }

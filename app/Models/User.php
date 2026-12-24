@@ -4,12 +4,15 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Services\Libraries;
+use App\Support\Branding;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Fortify\Contracts\TwoFactorAuthenticationProvider;
+use Laravel\Fortify\Fortify;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 use Laravel\Passkeys\Contracts\PasskeyUser;
 use Laravel\Passkeys\PasskeyAuthenticatable;
@@ -38,6 +41,20 @@ class User extends Authenticatable implements PasskeyUser
         return $library === null
             ? $this->defaultPasskeyUserHandle()
             : hash_hmac('sha256', $library->key.'|'.$this->defaultPasskeyUserHandle(), (string) config('passkeys.user_handle_secret'));
+    }
+
+    /**
+     * The address in the two-factor QR code, naming this install's brand.
+     *
+     * @since 0.23.0
+     */
+    public function twoFactorQrCodeUrl(): string
+    {
+        return app(TwoFactorAuthenticationProvider::class)->qrCodeUrl(
+            Branding::name(),
+            $this->email,
+            Fortify::currentEncrypter()->decrypt($this->two_factor_secret),
+        );
     }
 
     public function challengeSignature(): string

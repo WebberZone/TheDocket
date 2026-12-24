@@ -38,7 +38,7 @@ class PublicFeedController extends Controller
         $channel = $this->add($rss, 'channel');
         $this->add($channel, 'title', $source->name);
         $this->add($channel, 'link', route('public.feed', $token));
-        $this->add($channel, 'description', 'Links saved in Docket.');
+        $this->add($channel, 'description', __('Links saved in :app.'));
 
         foreach ($items as $item) {
             $url = (string) $item->originalUrl();
