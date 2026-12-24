@@ -2,9 +2,12 @@
 
 namespace App\Models;
 
+use App\Enums\Feature;
 use App\Enums\FetchStatus;
 use App\Enums\ItemSource;
 use App\Enums\ItemStatus;
+use App\Services\Features;
+use Closure;
 use Database\Factories\ItemFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -69,6 +72,10 @@ use Illuminate\Support\Facades\Storage;
  * @property string|null $ai_summary_hash
  * @property list<string>|null $ai_tags
  * @property string|null $ai_tags_hash
+ * @property string|null $note
+ * @property string|null $readwise_note_hash
+ * @property string|null $notion_note_hash
+ * @property string|null $notion_note_block_id
  * @property-read Collection<int, Tag> $tags
  * @property-read Collection<int, ReadingList> $readingLists
  */
@@ -87,6 +94,13 @@ class Item extends Model
      * @since 0.22.0
      */
     public const PDF_HOST = 'pdf.invalid';
+
+    /**
+     * The longest note a link holds, in characters.
+     *
+     * @since 0.23.0
+     */
+    public const MAX_NOTE = 10000;
 
     /** @use HasFactory<ItemFactory> */
     use HasFactory;
@@ -131,6 +145,7 @@ class Item extends Model
         'last_read_at', 'source', 'fetch_status', 'fetch_error',
         'fetch_attempts', 'fetched_at', 'added_at', 'created_at', 'updated_at', 'deleted_at',
         'link_failures', 'link_broken_at', 'link_error', 'remind_on', 'reminder_emailed_at', 'notion_page_id',
+        'note', 'readwise_note_hash', 'notion_note_hash', 'notion_note_block_id',
     ];
 
     protected $fillable = [
@@ -165,6 +180,7 @@ class Item extends Model
         'fetch_attempts',
         'fetched_at',
         'added_at',
+        'note',
     ];
 
     protected $attributes = [
@@ -291,6 +307,46 @@ class Item extends Model
             'note' => $note === '' ? null : $note,
             'created_at' => $data['created_at'] ?? now(),
         ]);
+    }
+
+    /**
+     * A note with plain line endings and no surrounding space, at full length.
+     *
+     * @since 0.23.0
+     */
+    public static function noteText(?string $note): string
+    {
+        return trim(str_replace("\r\n", "\n", (string) $note));
+    }
+
+    /**
+     * A note as it is stored: cut to MAX_NOTE, and null when empty. Check
+     * typed text with noteRules() first, so none of it is cut.
+     *
+     * @since 0.23.0
+     */
+    public static function cleanNote(?string $note): ?string
+    {
+        $note = rtrim(mb_substr(self::noteText($note), 0, self::MAX_NOTE));
+
+        return $note === '' ? null : $note;
+    }
+
+    /**
+     * Validation for a typed note. Browsers send each line break as two
+     * characters, so the length is counted after noteText().
+     *
+     * @since 0.23.0
+     *
+     * @return list<mixed>
+     */
+    public static function noteRules(): array
+    {
+        return ['nullable', 'string', function (string $attribute, mixed $value, Closure $fail): void {
+            if (is_string($value) && mb_strlen(self::noteText($value)) > self::MAX_NOTE) {
+                $fail(__('A note can be at most :max characters.', ['max' => number_format(self::MAX_NOTE)]));
+            }
+        }];
     }
 
     /**
@@ -521,7 +577,8 @@ class Item extends Model
 
     /**
      * Restrict to items matching a full-text search, ranked by relevance
-     * (title hits count most, then the site name, then the body).
+     * (title hits count most, then the site name and the note, then the body).
+     * The note is not searched while Notes is off.
      *
      * @param  Builder<Item>  $query
      */
@@ -535,8 +592,12 @@ class Item extends Model
             return;
         }
 
+        if (! app(Features::class)->enabled(Feature::Notes)) {
+            $match = '{title site_name content_text} : ( '.$match.' )';
+        }
+
         $matches = DB::table('items_fts')
-            ->selectRaw('rowid AS fts_rowid, bm25(items_fts, 10.0, 5.0, 1.0) AS fts_rank')
+            ->selectRaw('rowid AS fts_rowid, bm25(items_fts, 10.0, 5.0, 1.0, 5.0) AS fts_rank')
             ->whereRaw('items_fts MATCH ?', [$match]);
 
         // Keep any column list the caller chose (withoutBodies()); otherwise

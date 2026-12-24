@@ -79,6 +79,7 @@ class FeatureManagerTest extends TestCase
             [Feature::Sharing, ['lists.share', 'lists.unshare', 'lists.feed', 'lists.unfeed', 'tags.feed', 'tags.unfeed', 'public.list', 'public.feed'], null, ['tag', ':tags.feed']],
             [Feature::Listen, [], null, ['article', 'x-data="listen"']],
             [Feature::Media, ['media.index', 'media.optimize.status', 'media.optimize', 'media.optimize.all', 'media.optimize.retry', 'media.destroy', 'media.pdfs.start', 'media.pdfs.download'], 'media.index', null],
+            [Feature::Notes, ['items.note.update'], null, ['article', 'id="note"']],
         ];
 
         return array_combine(array_map(fn (array $case): string => $case[0]->value, $cases), $cases);

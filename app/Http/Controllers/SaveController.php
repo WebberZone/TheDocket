@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\ItemSource;
 use App\Exceptions\InvalidUrlException;
 use App\Exceptions\UsageLimitReached;
+use App\Models\Item;
 use App\Services\ItemSaver;
 use App\Services\UrlNormaliser;
 use Illuminate\Http\RedirectResponse;
@@ -40,10 +41,11 @@ class SaveController extends Controller
         $data = $request->validate([
             'url' => ['required', 'string', 'max:2048'],
             'title' => ['nullable', 'string', 'max:1000'],
+            'note' => Item::noteRules(),
         ]);
 
         try {
-            $result = $saver->save($data['url'], $data['title'] ?? null, null, ItemSource::Bookmarklet);
+            $result = $saver->save($data['url'], $data['title'] ?? null, null, ItemSource::Bookmarklet, $data['note'] ?? null);
         } catch (InvalidUrlException $e) {
             return response()->view('save.done', ['result' => null, 'error' => $e->getMessage()], 422);
         } catch (UsageLimitReached $e) {
@@ -87,10 +89,11 @@ class SaveController extends Controller
         $data = $request->validate([
             'url' => ['required', 'string', 'max:2048'],
             'title' => ['nullable', 'string', 'max:1000'],
+            'note' => Item::noteRules(),
         ]);
 
         try {
-            $result = $saver->save($data['url'], $data['title'] ?? null, null, ItemSource::Share);
+            $result = $saver->save($data['url'], $data['title'] ?? null, null, ItemSource::Share, $data['note'] ?? null);
         } catch (InvalidUrlException|UsageLimitReached $e) {
             return redirect()->route('items.index')->with('error', $e->getMessage());
         }

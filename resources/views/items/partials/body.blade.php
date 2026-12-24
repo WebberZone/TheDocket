@@ -36,6 +36,12 @@
     @if ($item->isArchived())
         <span class="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600">{{ __('Archived') }}</span>
     @endif
+    @if ($notesOn && $item->note !== null)
+        <span class="inline-flex items-center gap-1 rounded bg-yellow-50 px-1.5 py-0.5 font-medium text-yellow-800">
+            <x-icon :name="\App\Enums\Area::Notes->icon()" class="h-3.5 w-3.5" />
+            {{ __('Note') }}
+        </span>
+    @endif
     @if ($remindersOn && $item->remind_on !== null)
         <span class="inline-flex items-center gap-1 rounded bg-orange-50 px-1.5 py-0.5 font-medium text-orange-800">
             <x-icon name="bell" class="h-3.5 w-3.5" />

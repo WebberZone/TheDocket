@@ -2,16 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Feature;
 use App\Enums\ItemSource;
 use App\Exceptions\InvalidUrlException;
 use App\Exceptions\UsageLimitReached;
 use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Tag;
+use App\Services\Features;
 use App\Services\ItemSaver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ItemController extends Controller
@@ -93,7 +96,9 @@ class ItemController extends Controller
                 'unread' => 'Links you save appear here and stay until you archive them. Reading a link does not remove it from your Inbox.',
                 'archive' => 'Links you have finished with or moved out of your Inbox. You can move any link back to the Inbox.',
                 'favourites' => 'Links you have marked as favorites. Favorites can be in your Inbox or Archive.',
-                'search' => 'Search saved links and the text of fetched articles.',
+                'search' => app(Features::class)->enabled(Feature::Notes)
+                    ? 'Search saved links, your notes and the text of fetched articles.'
+                    : 'Search saved links and the text of fetched articles.',
                 default => 'Links carrying this tag. A link can have several tags.',
             },
         ]);
@@ -110,6 +115,7 @@ class ItemController extends Controller
             'tags' => ['nullable', 'string', 'max:1000'],
             'list_id' => ['nullable', 'integer', 'exists:reading_lists,id'],
             'return_to' => ['nullable', 'string', 'max:4096'],
+            'note' => Item::noteRules(),
         ]);
 
         if ($validator->fails()) {
@@ -119,12 +125,14 @@ class ItemController extends Controller
         $data = $validator->validated();
 
         try {
-            $result = $saver->save($data['url'], $data['title'] ?? null, $data['tags'] ?? null, ItemSource::Web);
+            $result = $saver->save($data['url'], $data['title'] ?? null, $data['tags'] ?? null, ItemSource::Web, $data['note'] ?? null);
             if (filled($data['list_id'] ?? null)) {
                 $result->item->readingLists()->syncWithoutDetaching([(int) $data['list_id']]);
             }
         } catch (InvalidUrlException|UsageLimitReached $e) {
             return $this->saveRedirect($request)->withErrors(['url' => $e->getMessage()])->withInput();
+        } catch (ValidationException $e) {
+            return $this->saveRedirect($request)->withErrors($e->errors())->withInput();
         }
 
         return $this->saveRedirect($request)->with('status', $result->message());
@@ -203,6 +211,27 @@ class ItemController extends Controller
         }
 
         return back()->with('status', 'Saved your changes.');
+    }
+
+    /**
+     * Replace the note; saving it empty clears it. Errors have a bag of their
+     * own, as the quick-add dialog is on the same page.
+     *
+     * @since 0.23.0
+     */
+    public function updateNote(Request $request, Item $item): RedirectResponse
+    {
+        // Not back(): the reader sends no referrer.
+        $reader = redirect()->to(route('items.show', $item).'#note');
+        $validator = Validator::make($request->all(), ['note' => Item::noteRules()]);
+
+        if ($validator->fails()) {
+            return $reader->withErrors($validator, 'note')->withInput();
+        }
+
+        $item->forceFill(['note' => Item::cleanNote($validator->validated()['note'] ?? null)])->save();
+
+        return $reader->with('status', 'Saved your note.');
     }
 
     public function destroy(Request $request, Item $item): RedirectResponse

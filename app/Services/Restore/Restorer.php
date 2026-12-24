@@ -28,7 +28,7 @@ use Throwable;
 /**
  * Restores Docket's own export, a link at a time. It only ever adds: a link
  * already here gains missing tags, lists, highlights and, when it has none,
- * its article.
+ * its note and article.
  *
  * Each link is saved in one transaction with its text. A link whose export
  * carries no text is fetched, as any import does. No export carries files:
@@ -150,6 +150,11 @@ class Restorer
                 $item->forceFill($this->offered($this->attributes($data, $full), $result) + ['url' => $url, 'normalized_url' => $normalised])->save();
             }
 
+            // Never over a note written here.
+            if ($existing !== null && $item->note === null) {
+                $item->forceFill($this->offered(['note' => $this->note($data)], $result));
+            }
+
             if ($existing === null && $placeholder && ! $isEmail) {
                 // The hash lets the same file, uploaded again, attach itself.
                 $item->forceFill(['pdf_hash' => basename($url)] + $this->pdfText($data));
@@ -227,6 +232,7 @@ class Restorer
         $owned = [
             [Feature::Reminders, ['remind_on', 'reminder_emailed_at']],
             [Feature::Ai, ['ai_summary', 'ai_summary_hash', 'ai_tags', 'ai_tags_hash']],
+            [Feature::Notes, ['note']],
         ];
 
         foreach ($owned as [$feature, $columns]) {
@@ -314,6 +320,7 @@ class Restorer
 
         return [
             'title' => $title === '' ? null : $title,
+            'note' => $this->note($data),
             'resolved_url' => $web('resolved_url'),
             'lead_image_url' => $web('lead_image_url'),
             'author' => $this->string($data, 'author', 1000),
@@ -337,6 +344,16 @@ class Restorer
             'ai_tags' => is_array($data['ai_tags'] ?? null) ? array_slice($this->strings($data, 'ai_tags'), 0, 50) : null,
             'ai_tags_hash' => $this->string($data, 'ai_tags_hash', 64),
         ] : []);
+    }
+
+    /**
+     * @since 0.23.0
+     *
+     * @param  array<array-key, mixed>  $data
+     */
+    private function note(array $data): ?string
+    {
+        return Item::cleanNote($this->string($data, 'note', Item::MAX_NOTE));
     }
 
     /**

@@ -16,10 +16,18 @@
         <h1 class="mt-4 text-lg font-semibold">{{ __('Save this link to :app?') }}</h1>
         <p class="mt-2 break-all text-sm text-slate-600">{{ $title ?: $url }}</p>
         <p class="mt-1 text-xs text-slate-500">{{ $source }}</p>
-        <form method="POST" action="{{ $action }}" class="mt-5 flex justify-center gap-3">
+        <form method="POST" action="{{ $action }}" class="mt-5 flex flex-wrap justify-center gap-3">
             @csrf
             <input type="hidden" name="url" value="{{ $url }}">
             <input type="hidden" name="title" value="{{ $title }}">
+            @if (app(\App\Services\Features::class)->enabled(\App\Enums\Feature::Notes))
+                <div class="w-full text-left">
+                    <label for="save-note" class="sr-only">{{ __('Note') }}</label>
+                    <textarea id="save-note" name="note" rows="3" maxlength="{{ \App\Models\Item::MAX_NOTE }}" placeholder="{{ __('Note (optional)') }}"
+                        class="block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">{{ old('note') }}</textarea>
+                    <x-input-error class="mt-2" :messages="$errors->get('note')" />
+                </div>
+            @endif
             <a href="{{ route('items.index') }}" class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700">{{ __('Cancel') }}</a>
             <button type="submit" class="rounded-md bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800">{{ __('Save link') }}</button>
         </form>

@@ -43,6 +43,7 @@ enum Area: string
     case Epub = 'epub';
     case Sharing = 'sharing';
     case Listen = 'listen';
+    case Notes = 'notes';
 
     /**
      * The name of its file in resources/icons.
@@ -85,6 +86,7 @@ enum Area: string
             self::Epub => 'bookmark-square',
             self::Sharing => 'share',
             self::Listen => 'speaker-wave',
+            self::Notes => 'pencil-square',
         };
     }
 
@@ -112,6 +114,7 @@ enum Area: string
             self::Rules => 'bg-purple-50 text-purple-700',
             self::ImportExport, self::Sync => 'bg-cyan-50 text-cyan-700',
             self::Status => 'bg-lime-50 text-lime-800',
+            self::Notes => 'bg-yellow-50 text-yellow-800',
             self::Screenshots, self::Listen => 'bg-pink-50 text-pink-700',
         };
     }
@@ -140,6 +143,7 @@ enum Area: string
             self::Rules => 'text-purple-300',
             self::ImportExport, self::Sync => 'text-cyan-300',
             self::Status => 'text-lime-300',
+            self::Notes => 'text-yellow-300',
             self::Screenshots, self::Listen => 'text-pink-300',
         };
     }

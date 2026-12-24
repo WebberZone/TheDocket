@@ -102,6 +102,7 @@ Route::middleware('auth')->group(
         Route::get('items/{item}', [ItemController::class, 'show'])->name('items.show');
         Route::patch('items/{item}', [ItemController::class, 'update'])->name('items.update');
         Route::delete('items/{item}', [ItemController::class, 'destroy'])->name('items.destroy');
+        Route::patch('items/{item}/note', [ItemController::class, 'updateNote'])->name('items.note.update')->middleware('feature:notes');
 
         Route::post('items/{item}/archive', [ItemStateController::class, 'archive'])->name('items.archive.store');
         Route::delete('items/{item}/archive', [ItemStateController::class, 'unarchive'])->name('items.archive.destroy');
