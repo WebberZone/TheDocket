@@ -18,6 +18,7 @@
                         'date' => __('Saved date'),
                         'status' => __('Read or archived'),
                         'favourite' => __('Favorite'),
+                        'note' => __('Note'),
                     ] as $field => $label)
                         <div class="flex flex-col gap-1 sm:flex-row sm:items-center">
                             <label for="column-{{ $field }}" class="text-sm font-medium text-slate-700 sm:w-48">{{ $label }}</label>

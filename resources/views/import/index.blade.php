@@ -23,16 +23,16 @@
             'gets' => __('Links, titles, tags, saved dates, archived and starred links.'), 'loses' => __('Annotations and article text. Pages are fetched again.')],
         'karakeep' => ['name' => 'Karakeep', 'icon' => 'tag', 'accept' => '.json,.html,.htm,application/json,text/html', 'show' => 'group-has-[#from-karakeep:checked]/from:block',
             'steps' => [__('In Karakeep, open Settings, then Import / export.'), __('Set the export format to JSON (Karakeep format) and choose Export bookmarks.'), __('Choose that file here.')],
-            'gets' => __('Links, titles, tags, saved dates, archived links, and lists (a list inside another becomes Parent/Child).'), 'loses' => __('Text notes, files, notes on bookmarks and smart lists.')],
+            'gets' => __('Links, titles, tags, saved dates, archived links, notes on bookmarks, and lists (a list inside another becomes Parent/Child).'), 'loses' => __('Text notes, files and smart lists.')],
         'linkwarden' => ['name' => 'Linkwarden', 'icon' => 'share', 'accept' => '.json,.html,.htm,application/json,text/html', 'show' => 'group-has-[#from-linkwarden:checked]/from:block',
             'steps' => [__('In Linkwarden, open Settings, then Account.'), __('Under Download data, choose Export Data.'), __('Choose that JSON file here.')],
-            'gets' => __('Links, names, tags, saved dates, collections as lists (Parent/Child), and pinned links as favorites.'), 'loses' => __('Saved copies, uploaded files, descriptions and highlights.')],
+            'gets' => __('Links, names, tags, saved dates, descriptions as notes, collections as lists (Parent/Child), and pinned links as favorites.'), 'loses' => __('Saved copies, uploaded files and highlights.')],
         'browser' => ['name' => 'Browser bookmarks', 'icon' => 'star', 'accept' => '.html,.htm,text/html', 'show' => 'group-has-[#from-browser:checked]/from:block', 'url' => 'https://support.google.com/chrome/answer/96816',
             'steps' => [__('Open your browser’s bookmark manager. In Chrome it is under the three-dot menu, Bookmarks and lists.'), __('Choose to export the bookmarks as an HTML file.'), __('Choose that file here.')],
             'gets' => __('Links, titles, dates added, and folders as lists.'), 'loses' => __('Icons and anything that is not a web address.')],
         'csv' => ['name' => 'Other CSV', 'icon' => 'list-bullet', 'accept' => '.csv,text/csv', 'show' => 'group-has-[#from-csv:checked]/from:block',
             'steps' => [__('Export your links as a CSV file with a header row and a column of web addresses.'), __('Choose that file here, then say which column is which.')],
-            'gets' => __('Links, and any titles, tags, folders, dates, archived and favorite columns you point to.'), 'loses' => __('Everything else.')],
+            'gets' => __('Links, and any titles, tags, folders, dates, archived, favorite and note columns you point to.'), 'loses' => __('Everything else.')],
     ];
     $file = 'mt-1 block w-full text-sm text-slate-700 file:mr-4 file:rounded-md file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-medium hover:file:bg-slate-200';
     $button = 'inline-flex items-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-800 hover:bg-slate-50';
@@ -96,7 +96,7 @@
                                 <button type="submit" class="{{ $button }}" @disabled($building)><x-icon name="archive-box" />{{ __('Full library') }}</button>
                             </form>
                         </div>
-                        <p class="mt-2 text-sm text-slate-500">{{ __('Exports hold no files: no images, screenshots, page copies or PDFs. Links only also leaves out article text, highlights, emails and uploaded PDFs.') }}
+                        <p class="mt-2 text-sm text-slate-500">{{ __('Exports hold no files: no images, screenshots, page copies or PDFs. Links only also leaves out article text, highlights, notes, emails and uploaded PDFs.') }}
                             <x-guide-link :slug="\App\Support\Guide::PAGES['import']" /></p>
                         @if ($building)
                             <p class="mt-3 text-sm font-medium text-slate-700" role="status">{{ $exportProgress }}</p>
@@ -184,7 +184,7 @@
                 <div class="mt-4 flex flex-wrap gap-3">
                     <a href="{{ route('export.csv') }}" class="{{ $button }}"><x-icon name="arrow-down-tray" />{{ __('CSV') }}</a>
                     <a href="{{ route('export.csv', ['for' => 'spreadsheet']) }}" class="{{ $button }}"><x-icon name="arrow-down-tray" />{{ __('Spreadsheet CSV') }}</a>
-                    <a href="{{ route('export.highlights') }}" class="{{ $button }}"><x-icon name="arrow-down-tray" />{{ __('Highlights (Markdown)') }}</a>
+                    <a href="{{ route('export.highlights') }}" class="{{ $button }}"><x-icon name="arrow-down-tray" />{{ app(\App\Services\Features::class)->enabled(\App\Enums\Feature::Notes) ? __('Highlights and notes (Markdown)') : __('Highlights (Markdown)') }}</a>
                     @if ($feedsOn)
                         <a href="{{ route('feeds.export') }}" class="{{ $button }}"><x-icon name="rss" />{{ __('Feeds (OPML)') }}</a>
                     @endif

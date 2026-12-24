@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Feature;
 use App\Models\Item;
 use App\Models\User;
+use App\Services\Features;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -55,5 +57,49 @@ class HighlightExportTest extends TestCase
             '',
             '',
         ]), $response->streamedContent());
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_a_note_is_downloaded_and_listed_without_any_highlight(): void
+    {
+        $user = User::query()->firstOrFail();
+        $token = $user->createToken('vault', ['highlights:read'])->plainTextToken;
+        $item = Item::factory()->create([
+            'url' => 'https://example.com/a', 'title' => 'Noted', 'added_at' => '2026-05-06 10:00:00',
+            'note' => "# mine\n\n<b>too</b>",
+        ]);
+        $head = ['# Noted', '', '- URL: <https://example.com/a>', '- Saved: 2026-05-06', ''];
+        $note = ['## Note', '', '\\# mine', '', '\\<b\\>too\\</b\\>', ''];
+        $markdown = implode("\n", [...$head, ...$note])."\n";
+        $listed = function () use ($token): array {
+            $this->app['auth']->forgetGuards();
+            $notes = $this->withToken($token)->getJson('/api/highlights/notes')->assertOk()->json('notes');
+            $this->app['auth']->forgetGuards();
+            $this->actingAs(User::query()->firstOrFail());
+
+            return array_column($notes, 'markdown');
+        };
+        $all = fn (): string => $this->withSession(['auth.password_confirmed_at' => time()])->get(route('export.highlights'))->assertOk()->streamedContent();
+
+        $this->assertSame($markdown, $this->get(route('items.highlights.export', $item))->assertOk()->streamedContent());
+        $this->assertSame($markdown, $all());
+        $this->assertSame([$markdown], $listed());
+
+        $item->addHighlight(['quote' => 'Kept']);
+        $this->assertSame(implode("\n", [...$head, ...$note, '## Highlights', '', '> Kept', ''])."\n", $all());
+
+        // While Notes is off, only the highlights count.
+        app(Features::class)->set(Feature::Notes, false);
+        $this->assertSame(implode("\n", [...$head, '> Kept', ''])."\n", $all());
+        $item->highlights()->delete();
+        $this->get(route('items.highlights.export', $item))->assertNotFound();
+        $this->assertSame(['', []], [$all(), $listed()]);
+
+        app(Features::class)->set(Feature::Notes, true);
+        $item->update(['note' => null]);
+        $this->get(route('items.highlights.export', $item))->assertNotFound();
+        $this->assertSame(['', []], [$all(), $listed()]);
     }
 }

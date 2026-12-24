@@ -350,6 +350,17 @@ class Item extends Model
     }
 
     /**
+     * The note while Notes is on: what may be downloaded or sent elsewhere.
+     * A loop passes its own Features, which reads the switches once.
+     *
+     * @since 0.23.0
+     */
+    public function currentNote(?Features $features = null): ?string
+    {
+        return ($features ?? app(Features::class))->enabled(Feature::Notes) ? $this->note : null;
+    }
+
+    /**
      * Where this item's downloaded images live on the private disk.
      */
     public function storageDirectory(): string
@@ -525,6 +536,24 @@ class Item extends Model
     public function scopeFavourites(Builder $query): void
     {
         $query->where('is_favourite', true);
+    }
+
+    /**
+     * Items with highlights or, while Notes is on, a note.
+     *
+     * @since 0.23.0
+     *
+     * @param  Builder<Item>  $query
+     */
+    public function scopeAnnotated(Builder $query): void
+    {
+        $query->where(function (Builder $query): void {
+            $query->has('highlights');
+
+            if (app(Features::class)->enabled(Feature::Notes)) {
+                $query->orWhereNotNull('items.note');
+            }
+        });
     }
 
     /**

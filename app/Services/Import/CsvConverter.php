@@ -22,6 +22,8 @@ class CsvConverter implements ImportConverter
         'date' => ['time_added', 'timestamp', 'created', 'created_at', 'saved date', 'saved_at', 'date added', 'added', 'date'],
         'status' => ['status', 'archived', 'is_archived', 'read', 'state'],
         'favourite' => ['favourite', 'favorite', 'starred', 'is_starred', 'liked'],
+        // Not "description", which is often the publisher's.
+        'note' => ['note', 'notes'],
     ];
 
     private const MAX_HEADER_BYTES = 8192;
@@ -114,6 +116,7 @@ class CsvConverter implements ImportConverter
                 $rows->add([
                     'url' => $value('url'),
                     'title' => $value('title'),
+                    'note' => $value('note'),
                     'added_at' => $value('date'),
                     'tags' => $this->tags($value('tags')),
                     'lists' => $lists,

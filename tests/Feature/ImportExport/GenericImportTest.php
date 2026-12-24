@@ -2,9 +2,12 @@
 
 namespace Tests\Feature\ImportExport;
 
+use App\Enums\Feature;
 use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\User;
+use App\Services\Features;
+use App\Services\Import\CsvConverter;
 use App\Services\Import\ImportRows;
 use App\Services\Import\JsonArrayReader;
 use App\Services\ImportStatus;
@@ -98,6 +101,34 @@ class GenericImportTest extends TestCase
         $this->assertSame(1700000000, $second->added_at->getTimestamp());
         $this->assertSame([], Storage::disk('local')->allFiles('imports'));
         $this->get('/import/columns')->assertRedirect('/import');
+    }
+
+    /**
+     * @since 0.23.0
+     */
+    public function test_a_csv_note_column_fills_only_a_missing_note(): void
+    {
+        $import = function (string $csv): void {
+            $this->upload('other.csv', $csv)->assertRedirect('/import/columns');
+            $this->post('/import/columns', ['columns' => ['url' => '0', 'note' => '1']])->assertSessionHasNoErrors();
+        };
+        $csv = "url,Notes,description\nhttps://example.com/1,,theirs\nhttps://example.com/1,\"Line one\nline two\",\nhttps://example.com/1,Another,\n";
+        $this->assertSame(1, CsvConverter::guess(['url', 'Notes', 'description'])['note']);
+        $this->assertArrayNotHasKey('note', CsvConverter::guess(['url', 'description']));
+
+        $import($csv);
+        $this->assertSame("Line one\nline two", $this->item('/1')->note);
+        $import($csv);
+        $this->assertSame("Line one\nline two", $this->item('/1')->note);
+
+        // Off keeps it; an install that does not offer Notes says it left it out.
+        app(Features::class)->set(Feature::Notes, false);
+        $import("url,note\nhttps://example.com/2,Kept while off\n");
+        $this->assertSame('Kept while off', $this->item('/2')->note);
+        config(['docket.hosted' => true]);
+        $import("url,note\nhttps://example.com/3,Left out\n");
+        $this->assertNull($this->item('/3')->note);
+        $this->assertSame(1, app(ImportStatus::class)->current()['counts']['unavailable:notes']);
     }
 
     /**
