@@ -145,7 +145,9 @@ export default function shortcuts(root) {
     };
 
     const search = () => {
-        const field = root.querySelector('input[type="search"][name="q"]');
+        // The page's own search first, then the menu's, which is hidden on a phone.
+        const field = root.querySelector('main input[type="search"][name="q"], header input[type="search"][name="q"]')
+            ?? [...root.querySelectorAll('[role="search"] input')].find((input) => input.offsetParent !== null);
 
         if (field) {
             field.focus();
