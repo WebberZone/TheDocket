@@ -15,14 +15,17 @@ return new class() extends Migration
      */
     public function up(): void
     {
-        Schema::table('items', function (Blueprint $table): void {
-            $table->text('note')->nullable();
-            $table->string('readwise_note_hash', 64)->nullable();
-            $table->string('notion_note_hash', 64)->nullable();
-            $table->string('notion_note_block_id', 64)->nullable();
-        });
+        // All or nothing, so an interrupted upgrade can be run again.
+        DB::transaction(function (): void {
+            Schema::table('items', function (Blueprint $table): void {
+                $table->text('note')->nullable();
+                $table->string('readwise_note_hash', 64)->nullable();
+                $table->string('notion_note_hash', 64)->nullable();
+                $table->string('notion_note_block_id', 64)->nullable();
+            });
 
-        $this->index(['title', 'site_name', 'content_text', 'note']);
+            $this->index(['title', 'site_name', 'content_text', 'note']);
+        });
     }
 
     /**
@@ -30,11 +33,13 @@ return new class() extends Migration
      */
     public function down(): void
     {
-        // SQLite will not drop a column a trigger still names.
-        $this->index(['title', 'site_name', 'content_text']);
+        DB::transaction(function (): void {
+            // SQLite will not drop a column a trigger still names.
+            $this->index(['title', 'site_name', 'content_text']);
 
-        Schema::table('items', function (Blueprint $table): void {
-            $table->dropColumn(['note', 'readwise_note_hash', 'notion_note_hash', 'notion_note_block_id']);
+            Schema::table('items', function (Blueprint $table): void {
+                $table->dropColumn(['note', 'readwise_note_hash', 'notion_note_hash', 'notion_note_block_id']);
+            });
         });
     }
 

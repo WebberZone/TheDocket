@@ -23,7 +23,7 @@
             @if (app(\App\Services\Features::class)->enabled(\App\Enums\Feature::Notes))
                 <div class="w-full text-left">
                     <label for="save-note" class="sr-only">{{ __('Note') }}</label>
-                    <textarea id="save-note" name="note" rows="3" maxlength="{{ \App\Models\Item::MAX_NOTE }}" placeholder="{{ __('Note (optional)') }}"
+                    <textarea id="save-note" name="note" rows="3" placeholder="{{ __('Note (optional)') }}"
                         class="block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">{{ old('note') }}</textarea>
                     <x-input-error class="mt-2" :messages="$errors->get('note')" />
                 </div>

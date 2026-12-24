@@ -122,7 +122,7 @@
                     <details class="mt-3" @if (! old('quick_add') && (old('note') || $errors->has('note'))) open @endif>
                         <summary class="cursor-pointer text-sm text-slate-600">{{ __('Add a note') }}</summary>
                         <label for="save-note" class="sr-only">{{ __('Note') }}</label>
-                        <textarea id="save-note" name="note" rows="3" maxlength="{{ \App\Models\Item::MAX_NOTE }}" placeholder="{{ __('Note (optional)') }}"
+                        <textarea id="save-note" name="note" rows="3" placeholder="{{ __('Note (optional)') }}"
                             class="mt-2 block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">{{ old('quick_add') ? '' : old('note') }}</textarea>
                         <x-input-error class="mt-2" :messages="old('quick_add') ? [] : $errors->get('note')" />
                     </details>

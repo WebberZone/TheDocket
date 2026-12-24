@@ -63,9 +63,9 @@ export default () => ({
             }
         });
 
-        // Restore the reading position once images have had a chance to
-        // lay out, unless the article was barely started or finished.
-        if (this.savedProgress > 0.01 && this.savedProgress < 0.99) {
+        // Restore the reading position once images are laid out, unless barely
+        // started, finished, or the address names a place such as #note.
+        if (!window.location.hash && this.savedProgress > 0.01 && this.savedProgress < 0.99) {
             const restore = () => window.scrollTo({ top: this.savedProgress * this.scrollable(), behavior: 'instant' });
             if (document.readyState === 'complete') {
                 restore();

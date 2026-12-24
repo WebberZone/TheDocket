@@ -297,7 +297,6 @@ class NotionSync extends BaseDestination
         }
         $page = $this->replyId($reply['id'] ?? null);
         DB::table('items')->where('id', $item->id)->update(['notion_page_id' => $page]);
-        $item->setAttribute('notion_page_id', $page);
 
         return $page;
     }

@@ -81,6 +81,7 @@ notes: the release workflow extracts a version's section from it
 
 ### Fixed
 
+- Open a link to a highlight in the reader at that highlight, not at your last reading position.
 - Put the previous version back when an in-app update cannot record that it is ready to finish, instead of leaving Docket in maintenance mode.
 - Stop an update before any file changes when Docket cannot enter maintenance mode.
 - Show the arrows on dropdowns and the marks in ticked boxes, which the content security policy had blocked.

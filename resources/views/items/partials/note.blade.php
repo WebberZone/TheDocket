@@ -13,8 +13,9 @@
         <form method="post" action="{{ route('items.note.update', $item) }}" class="mt-3 space-y-3">
             @csrf
             @method('patch')
+            <input type="hidden" name="opened_on" value="{{ $item->noteHash() }}">
             <label for="item-note" class="sr-only">{{ __('Note') }}</label>
-            <textarea id="item-note" name="note" rows="5" maxlength="{{ \App\Models\Item::MAX_NOTE }}"
+            <textarea id="item-note" name="note" rows="5"
                 class="block w-full rounded-md border-slate-300 text-slate-900 shadow-sm focus:border-teal-500 focus:ring-teal-500">{{ $noteErrors->any() ? old('note') : $item->note }}</textarea>
             <x-input-error :messages="$noteErrors->get('note')" />
             <x-primary-button>{{ __('Save note') }}</x-primary-button>

@@ -66,7 +66,7 @@ function postLink(docketUrl, token, link) {
 async function saveNote() {
     const note = noteInput.value;
 
-    if (!note.trim() || !sendNote) {
+    if (!note.trim()) {
         return;
     }
 

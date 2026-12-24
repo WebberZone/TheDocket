@@ -350,6 +350,16 @@ class Item extends Model
     }
 
     /**
+     * Stands for the note a form was opened on, to notice a change since.
+     *
+     * @since 0.23.0
+     */
+    public function noteHash(): string
+    {
+        return hash('sha256', (string) $this->note);
+    }
+
+    /**
      * The note while Notes is on: what may be downloaded or sent elsewhere.
      * A loop passes its own Features, which reads the switches once.
      *

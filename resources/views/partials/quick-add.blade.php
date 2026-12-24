@@ -29,7 +29,7 @@
             @endif
             @if ($quickAddNotes)
                 <label for="quick-add-note" class="sr-only">{{ __('Note') }}</label>
-                <textarea id="quick-add-note" name="note" rows="3" maxlength="{{ \App\Models\Item::MAX_NOTE }}" placeholder="{{ __('Note (optional)') }}" class="block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">{{ old('quick_add') ? old('note') : '' }}</textarea>
+                <textarea id="quick-add-note" name="note" rows="3" placeholder="{{ __('Note (optional)') }}" class="block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">{{ old('quick_add') ? old('note') : '' }}</textarea>
                 <x-input-error :messages="old('quick_add') ? $errors->get('note') : []" />
             @endif
             <div class="flex items-center justify-between gap-3">

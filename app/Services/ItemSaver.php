@@ -134,11 +134,7 @@ class ItemSaver
         $note = $existing === null ? $new : $existing."\n\n".$new;
 
         if (mb_strlen($note) > Item::MAX_NOTE) {
-            $max = ['max' => number_format(Item::MAX_NOTE)];
-
-            throw ValidationException::withMessages(['note' => $existing === null
-                ? __('A note can be at most :max characters.', $max)
-                : __('This link already has a note, and adding this one would make it longer than :max characters.', $max)]);
+            throw ValidationException::withMessages(['note' => __('This link already has a note, and adding this one would make it longer than :max characters.', ['max' => number_format(Item::MAX_NOTE)])]);
         }
 
         return $note;

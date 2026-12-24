@@ -229,7 +229,14 @@ class ItemController extends Controller
             return $reader->withErrors($validator, 'note')->withInput();
         }
 
-        $item->forceFill(['note' => Item::cleanNote($validator->validated()['note'] ?? null)])->save();
+        $note = Item::cleanNote($validator->validated()['note'] ?? null);
+
+        // Another tab, a phone or the add-on may have added to the note since.
+        if ($note !== $item->note && $request->input('opened_on') !== $item->noteHash()) {
+            return $reader->withErrors(['note' => __('This note has changed since you opened the page. Save again to replace it with your text.')], 'note')->withInput();
+        }
+
+        $item->forceFill(['note' => $note])->save();
 
         return $reader->with('status', 'Saved your note.');
     }

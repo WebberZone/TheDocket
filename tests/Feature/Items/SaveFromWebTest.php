@@ -62,7 +62,7 @@ class SaveFromWebTest extends TestCase
         $this->assertSame("First line\nSecond line", $note());
         $item = Item::query()->sole();
 
-        $this->patch(route('items.note.update', $item), ['note' => 'Ask about the zeppelin'])->assertRedirect(route('items.show', $item).'#note');
+        $this->patch(route('items.note.update', $item), ['note' => 'Ask about the zeppelin', 'opened_on' => $item->noteHash()])->assertRedirect(route('items.show', $item).'#note');
         $this->get('/search?q=gardening+zeppelin')->assertSee('Gardening guide');
         app(Features::class)->set(Feature::Notes, false);
         $this->get('/search?q=gardening+zeppelin')->assertDontSee('Gardening guide');
@@ -93,7 +93,12 @@ class SaveFromWebTest extends TestCase
         $this->assertStringNotContainsString('From my phone', (string) $response->getContent());
         $this->assertStringEndsWith("\n\nFrom my phone", (string) $note());
 
-        $this->patch(route('items.note.update', $item), ['note' => '']);
+        // A page opened before that text arrived must not wipe it.
+        $this->patch(route('items.note.update', $item), ['note' => 'Old tab', 'opened_on' => $item->noteHash()])
+            ->assertSessionHasErrorsIn('note', 'note')->assertSessionHasInput('note', 'Old tab');
+        $this->assertStringEndsWith("\n\nFrom my phone", (string) $note());
+
+        $this->patch(route('items.note.update', $item), ['note' => '', 'opened_on' => $item->refresh()->noteHash()]);
         $this->assertNull($note());
     }
 
