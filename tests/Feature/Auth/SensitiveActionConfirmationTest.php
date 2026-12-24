@@ -2,7 +2,10 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\ReadingList;
 use App\Models\User;
+use App\Services\Ai\AiSettings;
+use App\Services\Ai\Providers;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -36,6 +39,24 @@ class SensitiveActionConfirmationTest extends TestCase
 
             $this->call(strtoupper($method), $uri, ['name' => 'Laptop'])
                 ->assertRedirect(route('password.confirm'));
+        }
+    }
+
+    /**
+     * @since 0.23.2
+     */
+    public function test_choosing_a_model_and_turning_sharing_off_ask_for_no_password(): void
+    {
+        $this->be(User::factory()->create());
+        $list = ReadingList::query()->create(['name' => 'Trip']);
+
+        $provider = app(Providers::class)->find('openrouter');
+        $provider?->save(['key' => 'key']);
+        $this->put('/ai', ['provider' => 'openrouter', 'model' => 'a/b'])->assertRedirect(route('settings.show', 'ai'))->assertSessionHasNoErrors();
+        $this->assertSame('a/b', app(AiSettings::class)->model());
+
+        foreach (['lists.unshare', 'lists.unfeed'] as $name) {
+            $this->assertNotSame(route('password.confirm'), $this->delete(route($name, $list))->assertRedirect()->headers->get('Location'));
         }
     }
 

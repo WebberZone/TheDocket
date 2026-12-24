@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Changed
+
+- Choose an AI service or model, or turn off a public list or feed, without confirming your password. Connecting a service, changing a key, turning sharing on and exporting still ask for it.
+
 ## [0.23.1] - 2026-12-24
 
 ### Fixed
