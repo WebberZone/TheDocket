@@ -36,6 +36,8 @@ You can paste an [API token](/docs/api/) under **Use an API token instead**.
 
 Click the Docket toolbar button. The add-on sends the page's address and title to your Docket. Choose **Open in Docket** to see the saved item. Clicking again tells you the page is already saved.
 
+If [Notes](/docs/highlights/#add-a-note-to-a-link) is on, you can then type a note and choose **Save note**. It is added after any note the link already has. If it could not be saved, your text stays in the box.
+
 It sends nothing until you click, apart from connecting and disconnecting. It does not read the page's text, your cookies or your history, and it sends nothing to WebberZone.
 
 ## If something goes wrong

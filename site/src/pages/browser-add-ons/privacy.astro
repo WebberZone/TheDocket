@@ -20,8 +20,8 @@ import BrandWordmark from '../../components/BrandWordmark.astro';
             <p>The add-on stores the Docket site URL, API token and your data-use acknowledgement in local browser extension storage. It does not use browser sync, analytics or advertising.</p>
 
             <h2>Information sent to your Docket site</h2>
-            <p>When you click the add-on on a web page, it reads that tab's URL and title and sends them with your API token to the <code>/api/items</code> endpoint on the Docket site URL you configured. The request is sent directly to your Docket server and is used to save that page. The add-on does not inspect page text or body, cookies, or your browsing history, and it does not send anything until you click its button.</p>
-            <p>Your Docket server receives the request and processes it under the privacy practices of that installation. The add-on does not send your page details or token to WebberZone.</p>
+            <p>When you click the add-on on a web page, it reads that tab's URL and title and sends them with your API token to the <code>/api/items</code> endpoint on the Docket site URL you configured. If your Docket takes notes, you can then type one and choose <strong>Save note</strong>, which sends the note with the same URL, title and token. The request is sent directly to your Docket server and is used to save that page. The add-on does not inspect page text or body, cookies, or your browsing history, and it does not send anything until you click its button.</p>
+            <p>Your Docket server receives the request and processes it under the privacy practices of that installation. The add-on does not send your page details, notes or token to WebberZone.</p>
 
             <h2>Permissions and security</h2>
             <p>The add-on requests access only to the hostname in the Docket site URL you enter. Use HTTPS for your Docket site. HTTP is accepted only for <code>localhost</code> and <code>127.0.0.1</code> development sites.</p>

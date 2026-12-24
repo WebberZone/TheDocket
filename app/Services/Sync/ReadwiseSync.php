@@ -58,7 +58,7 @@ class ReadwiseSync extends BaseDestination
 
     public function fields(): array
     {
-        return [Field::secret('token', 'Access token', 'From readwise.io/access_token. A different account gets every highlight again.', 'sync.readwise_token')];
+        return [Field::secret('token', 'Access token', 'From readwise.io/access_token. A different account gets everything again.', 'sync.readwise_token')];
     }
 
     public function check(array $values): array

@@ -18,8 +18,10 @@ Readwise brings your highlights back to you to review. This connection is in bet
 
 ## How it behaves
 
-Docket sends new and changed highlights every hour, which needs the [scheduler](/docs/backups-and-scheduler/). It sends the quote, your note, the article's title and address, the time, and a link back to the highlight in Docket. Connecting a different account sends every highlight again.
+Docket sends new and changed highlights every hour, which needs the [scheduler](/docs/backups-and-scheduler/). It sends the quote, your note, the article's title and address, the time, and a link back to the highlight in Docket.
 
-Docket only sends. Deleting a highlight in Docket leaves the copy in Readwise.
+While **Notes** is on, the note on a link is sent as an entry of its own, with the article's title and address and a link back to it in Docket, and sent again when you change it. Readwise gets the first 8,191 characters, so a later part of a longer note is not sent. Connecting a different account sends everything again.
+
+Docket only sends. Deleting a highlight or clearing a note in Docket leaves the copy in Readwise.
 
 **Disconnect** removes the stored token.

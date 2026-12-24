@@ -7,7 +7,7 @@ Save the current page to a self-hosted Docket site from Chrome, Firefox or Safar
 1. Open the add-on settings and enter the base URL you use to open Docket (for example, `https://app.example.com/`).
 2. Confirm the data-use notice, choose **Connect to Docket** and approve access to that site when the browser asks.
 3. Sign in to Docket if asked, then choose **Allow**.
-4. Open a page and click the add-on button to save it.
+4. Open a page and click the add-on button to save it. If your Docket takes notes, you can then add one and choose **Save note**.
 
 Or choose **Use an API token instead** and paste a token created under Docket's **Settings → Security**.
 

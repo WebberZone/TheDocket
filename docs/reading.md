@@ -18,6 +18,7 @@ Choose a link in your Inbox, Archive, Favorites, a tag or a list. The original a
 - The star is **Add to favorites** or **Remove from favorites**.
 - **Appearance** changes **Text size**, **Typeface** (**Serif** or **Sans**) and **Theme** (**Light**, **Sepia** or **Dark**). The choice is kept in that browser and applies to the reader only.
 - **Edit title, tags and lists** changes how the link is organized.
+- **Add a note** or **Edit note** keeps [your own note on the link](/docs/highlights/#add-a-note-to-a-link).
 - **More** holds **Manage images**, **Refresh article** and, when those features are on, page copies, screenshots, **Download EPUB** and **Send to Kindle**.
 
 With [AI](/docs/ai/) set up, **Generate summary** and **Suggest tags** appear too.

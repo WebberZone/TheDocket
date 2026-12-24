@@ -9,6 +9,9 @@ notes: the release workflow extracts a version's section from it
 
 ### Added
 
+- Add **Notes**: your own note on any saved link, written in the reader or as you save, and found by search. Saving a link again adds to its note and never replaces it. It can be switched off under **Settings → Features**.
+- Include link notes in the full library export and restore, the Markdown download, Readwise, Notion and Obsidian, and imports from Karakeep, Linkwarden and CSV. A token that can read highlights also reads link notes.
+- Take an optional `note` on `POST /api/items`, and add a **Save note** box to the browser add-on after it saves a page.
 - Add filters and actions (`App\Services\Hooks`) so an add-on package can add menu items, notices above the page, sections on the Profile page and a footer on shared lists. Nothing changes without one.
 - Add the `docket.brand.*` filters, so an add-on can replace Docket's name, logo, icons, colors and help links with its own.
 - Add **Settings → Features**: turn off the parts of Docket you do not use. Nothing is deleted.

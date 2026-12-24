@@ -53,7 +53,7 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 - **Listen**: the reader reads an article aloud with the voices installed on
   your device. Online voices are offered too, clearly marked, and send the
   text to your browser's maker if you choose one.
-- **Highlights and notes**: keep passages from the reader, with a note on each.
+- **Highlights and notes**: keep passages from the reader, with a note on each, and write your own note on any link.
 - **Email capture**: email a link or forward a newsletter, then choose what to
   save. Needs a mail route such as a Cloudflare Email Worker; see
   [docs/email-capture.md](docs/email-capture.md).
@@ -99,7 +99,7 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   suggested tags wait for your approval. On a Docket you host yourself you can
   use your ChatGPT plan instead (beta).
 - **Send highlights to other apps (optional, beta)**: Readwise and Notion from
-  the server, with your own tokens. For Obsidian, create an API token with "Can read highlights", then
+  the server, with your own tokens. For Obsidian, create an API token with "Can read highlights and notes", then
   run `clients/obsidian-sync.mjs` on the computer that holds your vault. It writes
   one note per article and rewrites those notes on each run.
 - **Pocket import**: upload Pocket's export ZIP (or a CSV from it), or use
@@ -112,7 +112,8 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   bookmarks HTML files (folders become lists), and any CSV
   with a step to choose its columns. wallabag, Omnivore, Instapaper and
   Raindrop exports keep tags, folders and read state where the file has them,
-  and Omnivore's highlights and notes come too.
+  and Omnivore's highlights and notes come too. Karakeep notes, Linkwarden descriptions and a
+  CSV note column become notes on links.
 - **Export**: **Links only** is a zip of your links and settings (tags, lists,
   reminders, rules, saved views, feeds and preferences). **Full library** adds
   article text (PDF text included), highlights and notes and AI text; it is

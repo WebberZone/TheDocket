@@ -1,6 +1,6 @@
 ---
 title: Send highlights to Notion
-description: Keep one Notion page per article, with your highlights on it.
+description: Keep one Notion page per article, with your highlights and note on it.
 section: Connections
 order: 4
 ---
@@ -25,7 +25,7 @@ Notion calls the key an API token and the thing that holds it a connection. You 
 
 ## How it behaves
 
-Docket makes a page for each article that has highlights, and updates it every hour. **Sync now** runs it at once. Changing the parent page sends everything again. Deleting a highlight in Docket leaves the copy in Notion.
+Docket makes a page for each article that has highlights or, while **Notes** is on, a note, and updates it every hour. A new page starts with the note. A note added after the page was made goes at the bottom, and a changed note is updated where it is. **Sync now** runs it at once. Changing the parent page sends everything again. Deleting a highlight or clearing a note in Docket leaves the copy in Notion.
 
 ## If something goes wrong
 

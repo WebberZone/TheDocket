@@ -66,7 +66,20 @@ input[type="password"] {
     font: inherit;
 }
 
+textarea {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #aab9b4;
+    border-radius: 7px;
+    background-color: #fff;
+    color: #17211f;
+    font: inherit;
+    resize: vertical;
+}
+
 input:focus-visible,
+textarea:focus-visible,
 button:focus-visible,
 a:focus-visible {
     outline: 3px solid #14b8a6;
@@ -167,6 +180,13 @@ a {
 
 .popup .status {
     margin-top: 8px;
+}
+
+.note {
+    display: grid;
+    gap: 8px;
+    margin: 12px 0;
+    font-size: .9rem;
 }
 
 .hidden {

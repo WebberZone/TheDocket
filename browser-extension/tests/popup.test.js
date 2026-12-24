@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 class Element {
     constructor() {
         this.textContent = '';
+        this.value = '';
         this.dataset = {};
         this.listeners = {};
         this.classList = {
@@ -24,11 +25,14 @@ class Element {
     }
 }
 
-async function openPopup({ chrome = false, stored = {}, tabUrl = 'https://example.com/story', response, fetchError } = {}) {
+async function openPopup({ chrome = false, stored = {}, tabUrl = 'https://example.com/story', response, fetchError, noteResponse, noteError } = {}) {
     const elements = new Map([
         ['#status', new Element()],
         ['#settings', new Element()],
         ['#open-docket', new Element()],
+        ['#note-area', new Element()],
+        ['#note', new Element()],
+        ['#save-note', new Element()],
     ]);
     const calls = { requests: [], createdTabs: [], optionsOpened: 0 };
     const browser = {
@@ -57,14 +61,19 @@ async function openPopup({ chrome = false, stored = {}, tabUrl = 'https://exampl
     globalThis.document = { querySelector: (selector) => elements.get(selector) };
     globalThis.fetch = async (url, options) => {
         calls.requests.push({ url, options });
-        if (fetchError) {
-            throw fetchError;
+        const isNote = calls.requests.length > 1;
+        const failure = isNote ? noteError : fetchError;
+
+        if (failure) {
+            throw failure;
         }
 
+        const reply = isNote ? noteResponse : response;
+
         return {
-            status: response?.status ?? 201,
-            ok: response?.ok ?? true,
-            json: async () => response?.body ?? { created: true, data: { id: 17, web_url: '/reading/items/17' } },
+            status: reply?.status ?? 201,
+            ok: reply?.ok ?? true,
+            json: async () => reply?.body ?? { created: true, data: { id: 17, web_url: '/reading/items/17' } },
         };
     };
 
@@ -151,5 +160,52 @@ test('Chrome opens new and duplicate items on the configured instance', async ()
         assert.equal(elements.get('#open-docket').classList.contains('hidden'), false);
         await elements.get('#open-docket').click();
         assert.deepEqual(calls.createdTabs, [{ url: 'https://docket.example/reading/items/17' }]);
+    }
+});
+
+const takesNotes = { status: 201, ok: true, body: { created: true, notes: true, data: { id: 17 } } };
+
+test('a note is offered after saving and sent with the same link', async () => {
+    const { calls, elements } = await openPopup({
+        stored: configured,
+        response: takesNotes,
+        noteResponse: { status: 200, body: { created: false, notes: true, data: { id: 17 } } },
+    });
+
+    assert.equal(elements.get('#note-area').classList.contains('hidden'), false);
+    elements.get('#note').value = 'Read before Friday';
+    await elements.get('#save-note').click();
+
+    assert.deepEqual(JSON.parse(calls.requests[1].options.body), {
+        url: 'https://example.com/story',
+        title: 'Example story',
+        note: 'Read before Friday',
+    });
+    assert.equal(elements.get('#note').value, '');
+    assert.match(elements.get('#status').textContent, /Note saved/);
+});
+
+test('no note is offered when Docket does not take notes', async () => {
+    const { elements } = await openPopup({ stored: configured });
+
+    assert.equal(elements.get('#note-area').classList.contains('hidden'), true);
+});
+
+test('a note that is not saved stays in the field', async () => {
+    const failures = [
+        { noteResponse: { status: 422, ok: false, body: { errors: { note: ['Too long.'] } } } },
+        { noteResponse: { status: 200, body: { created: false, notes: false } } },
+        { noteError: new TypeError('network error') },
+    ];
+
+    for (const failure of failures) {
+        const { elements } = await openPopup({ stored: configured, response: takesNotes, ...failure });
+
+        elements.get('#note').value = 'Keep me';
+        await elements.get('#save-note').click();
+
+        assert.equal(elements.get('#note').value, 'Keep me');
+        assert.equal(elements.get('#status').classList.contains('error'), true);
+        assert.equal(elements.get('#save-note').disabled, false);
     }
 });

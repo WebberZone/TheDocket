@@ -63,7 +63,7 @@ class NotionSync extends BaseDestination
     {
         return [
             Field::secret('token', 'Integration token', 'Create an internal integration in Notion and share one page with it.', 'sync.notion_token'),
-            new Field('parent', 'Notion page to put articles under', help: 'Paste its link. Changing the page sends every highlight again.', key: 'sync.notion_parent'),
+            new Field('parent', 'Notion page to put articles under', help: 'Paste its link. Changing the page sends everything again.', key: 'sync.notion_parent'),
         ];
     }
 
