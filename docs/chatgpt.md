@@ -7,7 +7,7 @@ order: 2
 
 Instead of an API key, you can sign in with ChatGPT so that summaries and tag suggestions use your own plan.
 
-- It is in **beta**: a preview that may change, not tested with real accounts.
+- It is in **beta**: a preview that may change.
 - It is for **self-hosted** installs only.
 - It is for **your own requests only**, and uses your plan's limits.
 - Docket is independent of OpenAI.
@@ -20,7 +20,8 @@ Instead of an API key, you can sign in with ChatGPT so that summaries and tag su
 4. Your browser then shows "This site can't be reached". This is expected. The address it tried to open carries the sign-in result.
 5. Copy the whole address from the address bar. It starts with `http://127.0.0.1`.
 6. Paste it into **Address starting with http://127.0.0.1** and choose **Finish signing in**, within 15 minutes.
-7. Choose **Use this service**, then a model.
+7. Choose **Use this service** if another one is in use.
+8. Under **Model**, pick a model and choose **Save**. The card says **Needs attention**, and the buttons stay off your articles, until you do.
 
 ![The ChatGPT card waiting for the pasted address](images/chatgpt-finish.png)
 

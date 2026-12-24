@@ -47,6 +47,16 @@ abstract class BaseProvider extends BaseConnection implements Provider
         return null;
     }
 
+    /**
+     * Without a model the buttons on articles stay hidden.
+     *
+     * @since 0.23.1
+     */
+    public function problem(): ?string
+    {
+        return $this->connected() && app(AiSettings::class)->model($this) === '' ? 'Choose a model to finish setting this up.' : null;
+    }
+
     public function models(): ?array
     {
         $cached = Cache::get($this->cacheKey());

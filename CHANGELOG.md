@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Fixed
+
+- Say on the AI service's card when a model still has to be chosen. The card said **Connected** while the buttons were missing from articles, which happened with a ChatGPT account and OpenRouter.
+
 ## [0.23.0] - 2026-12-24
 
 ### Added

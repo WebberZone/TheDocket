@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\Ai\AiSettings;
 use App\Services\Ai\ChatGpt\Account;
 use App\Services\Ai\ChatGptAccount;
+use App\Services\Connections\ConnectionStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -51,7 +52,10 @@ class ChatGptTest extends TestCase
         $this->assertStringNotContainsString('refresh-1', $stored);
         $this->get(route('settings.show', 'ai'))->assertOk()->assertSee('GPT Test')->assertSee('Choose a model')->assertDontSee('access-1')->assertDontSee('Hidden model');
 
+        // Connected but with no model the buttons are missing, so the card has to say why.
+        $this->assertSame(ConnectionStatus::NeedsAttention, app(ChatGptAccount::class)->status());
         $this->put('/ai', ['provider' => 'chatgpt', 'model' => 'gpt-test'])->assertSessionHasNoErrors();
+        $this->assertSame(ConnectionStatus::Connected, app(ChatGptAccount::class)->status());
         $item = Item::factory()->create(['content_html' => '<p>Text</p>', 'content_text' => 'Text']);
         $this->post(route('items.ai.summary', $item))->assertSessionHas('status', 'Summary made.');
         $this->assertSame('From the plan.', $item->refresh()->ai_summary);

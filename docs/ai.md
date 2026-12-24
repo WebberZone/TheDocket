@@ -7,7 +7,7 @@ order: 1
 
 AI adds **Generate summary** and **Suggest tags** to each article. Nothing runs by itself. You pay the service you choose for what you use.
 
-All AI connections are in beta and have not been tested with real accounts. Please [report problems](https://github.com/WebberZone/TheDocket/issues).
+All AI connections are in beta. Those that use an API key have not been tested with real accounts. Please [report problems](https://github.com/WebberZone/TheDocket/issues).
 
 ## Set it up
 
@@ -15,7 +15,7 @@ All AI connections are in beta and have not been tested with real accounts. Plea
 2. Under **Choose your AI service**, open a card. Confirm your password if asked.
 3. Paste the **API key** and choose **Connect**. Docket checks the key before storing it, encrypted.
 4. Choose **Use this service** if another one is in use.
-5. Pick a model and choose **Save**. **Refresh** reloads the list.
+5. Pick a model and choose **Save**. **Refresh** reloads the list. OpenRouter has no model to start with, so its card says **Needs attention** until you pick one.
 6. Choose **Test**. It sends one tiny request, which the service may charge a trivial amount for.
 
 ![The AI settings tab with the service cards](images/ai-settings.png)

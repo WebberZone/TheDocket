@@ -22,6 +22,9 @@
                 @if ($provider instanceof \App\Services\Ai\ChatGptAccount)
                     @include('settings.partials-chatgpt')
                 @endif
+                @if ($inUse && $ai->model() === '')
+                    <p class="text-sm"><a href="#model" class="font-medium text-teal-800 underline underline-offset-2">{{ __('Go to the model list') }}</a></p>
+                @endif
                 @if ($provider->connected() && ! $inUse)
                     <form method="post" action="{{ route('ai.update') }}">
                         @csrf
