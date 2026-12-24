@@ -17,7 +17,7 @@ To hide notes, switch off **Notes** under [Settings → Features](/docs/features
 
 ## Highlight a passage
 
-Select text in the saved article and choose **Highlight**, or **Highlight with note**. With a keyboard, select with your browser's caret browsing and press `h`. Highlights are listed below the article, where you can add or edit a note, jump to the passage or delete it.
+Select text in the saved article and choose **Highlight**, or **Highlight with note**. With a keyboard, select with your browser's caret browsing and press `h`. Highlights are listed below the article, where you can add or edit a note, jump to the passage or delete it. Search finds an article by the notes on its highlights.
 
 Each highlight remembers its words and a little of the text around them, so it stays after **Refresh article**. If the passage has gone, or Docket cannot tell which of several matches it was, the highlight stays in the list and nothing is marked.
 

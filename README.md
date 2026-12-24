@@ -40,7 +40,7 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   their Inbox or Archive status. A link can belong to several lists;
   deleting a list keeps its links. Lists sort by newest, oldest or longest,
   and every item list has bulk actions.
-- **Search**: SQLite FTS5 over title, site name and article text, ranked
+- **Search**: SQLite FTS5 over title, site name, notes and article text, ranked
   with title hits first. Triggers keep the index in step with every write.
 - **Reader**: serif or sans, adjustable size, light, sepia or dark;
   remembered per browser. Your scroll position is saved as you read and

@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Feature;
 use App\Models\Highlight;
 use App\Models\Item;
 use App\Models\User;
+use App\Services\Features;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -54,11 +57,19 @@ class HighlightTest extends TestCase
 
         $this->patch(route('items.highlights.update', [$other, $highlight]), ['note' => 'no'])->assertNotFound();
         $this->delete(route('items.highlights.destroy', [$other, $highlight]))->assertNotFound();
-        $this->patch(route('items.highlights.update', [$item, $highlight]), ['note' => 'yes'])->assertRedirect();
-        $this->assertSame('yes', $highlight->refresh()->note);
+        $item->addHighlight(['quote' => 'y', 'note' => 'Ask Priya']);
+        $this->patch(route('items.highlights.update', [$item, $highlight]), ['note' => 'About zeppelins'])->assertRedirect();
+        $this->assertSame('About zeppelins', $highlight->refresh()->note);
+
+        // Found by search, whether or not Notes (for whole links) is on.
+        $found = fn (string $term): array => Item::query()->search($term)->pluck('items.id')->all();
+        app(Features::class)->set(Feature::Notes, false);
+        $this->assertSame([$item->id], $found('priya zeppelin'));
 
         $this->delete(route('items.highlights.destroy', [$item, $highlight]))->assertRedirect();
-        $this->assertDatabaseCount('highlights', 0);
+        $this->assertDatabaseCount('highlights', 1);
+        $this->assertSame([], $found('zeppelin'));
+        $this->assertSame([$item->id], $found('priya'));
     }
 
     /**
@@ -67,7 +78,7 @@ class HighlightTest extends TestCase
     public function test_highlights_survive_the_trash_and_a_lost_article_but_not_removal_for_good(): void
     {
         $item = Item::factory()->create(['content_html' => '<p>x</p>']);
-        $item->addHighlight(['quote' => 'x']);
+        $item->addHighlight(['quote' => 'x', 'note' => 'zeppelin']);
 
         $item->forceFill(['content_html' => null])->save();
         $this->get(route('items.show', $item))->assertSee('data-quote="x"', false);
@@ -77,5 +88,7 @@ class HighlightTest extends TestCase
 
         $item->forceDelete();
         $this->assertDatabaseCount('highlights', 0);
+        $this->assertSame(0, DB::table('items_fts')->whereRaw('items_fts MATCH ?', ['zeppelin'])->count());
+        DB::statement("INSERT INTO items_fts (items_fts, rank) VALUES ('integrity-check', 1)");
     }
 }

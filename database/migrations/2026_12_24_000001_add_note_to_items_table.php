@@ -9,7 +9,8 @@ return new class() extends Migration
 {
     /**
      * A note per link, what the highlight sync remembers about it, and the
-     * note in the search index.
+     * notes on links and highlights in the search index. Triggers keep
+     * highlight_notes, a copy the index can read, in step with the highlights.
      *
      * @since 0.23.0
      */
@@ -19,12 +20,20 @@ return new class() extends Migration
         DB::transaction(function (): void {
             Schema::table('items', function (Blueprint $table): void {
                 $table->text('note')->nullable();
+                $table->text('highlight_notes')->nullable();
                 $table->string('readwise_note_hash', 64)->nullable();
                 $table->string('notion_note_hash', 64)->nullable();
                 $table->string('notion_note_block_id', 64)->nullable();
             });
 
-            $this->index(['title', 'site_name', 'content_text', 'note']);
+            $copy = fn (string $id): string => "UPDATE items SET highlight_notes = (SELECT group_concat(note, char(10)) FROM highlights WHERE item_id = {$id}) WHERE id = {$id}";
+
+            DB::statement($copy('items.id').' AND EXISTS (SELECT 1 FROM highlights WHERE item_id = items.id AND note IS NOT NULL)');
+            DB::statement("CREATE TRIGGER highlights_note_after_insert AFTER INSERT ON highlights WHEN new.note IS NOT NULL BEGIN {$copy('new.item_id')}; END");
+            DB::statement("CREATE TRIGGER highlights_note_after_update AFTER UPDATE OF note ON highlights BEGIN {$copy('new.item_id')}; END");
+            DB::statement("CREATE TRIGGER highlights_note_after_delete AFTER DELETE ON highlights WHEN old.note IS NOT NULL BEGIN {$copy('old.item_id')}; END");
+
+            $this->index(['title', 'site_name', 'content_text', 'note', 'highlight_notes']);
         });
     }
 
@@ -35,10 +44,13 @@ return new class() extends Migration
     {
         DB::transaction(function (): void {
             // SQLite will not drop a column a trigger still names.
+            DB::statement('DROP TRIGGER IF EXISTS highlights_note_after_insert');
+            DB::statement('DROP TRIGGER IF EXISTS highlights_note_after_update');
+            DB::statement('DROP TRIGGER IF EXISTS highlights_note_after_delete');
             $this->index(['title', 'site_name', 'content_text']);
 
             Schema::table('items', function (Blueprint $table): void {
-                $table->dropColumn(['note', 'readwise_note_hash', 'notion_note_hash', 'notion_note_block_id']);
+                $table->dropColumn(['note', 'highlight_notes', 'readwise_note_hash', 'notion_note_hash', 'notion_note_block_id']);
             });
         });
     }

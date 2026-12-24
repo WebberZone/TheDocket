@@ -2,14 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\Feature;
 use App\Enums\ItemSource;
 use App\Exceptions\InvalidUrlException;
 use App\Exceptions\UsageLimitReached;
 use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Tag;
-use App\Services\Features;
 use App\Services\ItemSaver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -96,9 +94,7 @@ class ItemController extends Controller
                 'unread' => 'Links you save appear here and stay until you archive them. Reading a link does not remove it from your Inbox.',
                 'archive' => 'Links you have finished with or moved out of your Inbox. You can move any link back to the Inbox.',
                 'favourites' => 'Links you have marked as favorites. Favorites can be in your Inbox or Archive.',
-                'search' => app(Features::class)->enabled(Feature::Notes)
-                    ? 'Search saved links, your notes and the text of fetched articles.'
-                    : 'Search saved links and the text of fetched articles.',
+                'search' => 'Search saved links, your notes and the text of fetched articles.',
                 default => 'Links carrying this tag. A link can have several tags.',
             },
         ]);

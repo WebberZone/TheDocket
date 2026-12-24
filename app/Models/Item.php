@@ -73,6 +73,7 @@ use Illuminate\Support\Facades\Storage;
  * @property list<string>|null $ai_tags
  * @property string|null $ai_tags_hash
  * @property string|null $note
+ * @property-read string|null $highlight_notes kept by triggers, for search only
  * @property string|null $readwise_note_hash
  * @property string|null $notion_note_hash
  * @property string|null $notion_note_block_id
@@ -616,8 +617,8 @@ class Item extends Model
 
     /**
      * Restrict to items matching a full-text search, ranked by relevance
-     * (title hits count most, then the site name and the note, then the body).
-     * The note is not searched while Notes is off.
+     * (title hits count most, then the site name and notes, then the body).
+     * The link's note is not searched while Notes is off; highlight notes are.
      *
      * @param  Builder<Item>  $query
      */
@@ -632,11 +633,11 @@ class Item extends Model
         }
 
         if (! app(Features::class)->enabled(Feature::Notes)) {
-            $match = '{title site_name content_text} : ( '.$match.' )';
+            $match = '{title site_name content_text highlight_notes} : ( '.$match.' )';
         }
 
         $matches = DB::table('items_fts')
-            ->selectRaw('rowid AS fts_rowid, bm25(items_fts, 10.0, 5.0, 1.0, 5.0) AS fts_rank')
+            ->selectRaw('rowid AS fts_rowid, bm25(items_fts, 10.0, 5.0, 1.0, 5.0, 5.0) AS fts_rank')
             ->whereRaw('items_fts MATCH ?', [$match]);
 
         // Keep any column list the caller chose (withoutBodies()); otherwise

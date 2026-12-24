@@ -51,7 +51,7 @@ CI (`.github/workflows/ci.yml`) runs Pint `--test`, PHPStan and the test suite o
 - **Offline**: `public/sw.js` syncs from `OfflineController` (`/offline/articles`).
 - **Hooks**: `App\Services\Hooks` is a WordPress-style filters and actions registry (container singleton) for add-on packages. Hook points: filters `docket.navigation` (`App\Support\Navigation`), `docket.permissions`, `docket.ai.providers`, `docket.mail.providers` and `docket.highlight.destinations`, actions `docket.layout.notices` (inside `<main>`) and `docket.profile.sections` (profile page, receives the user). Callbacks that echo HTML must escape it; the registry is one shared instance from its first resolution. See the README.
 - **Branding**: `App\Support\Branding` is the only reader of the `docket.brand.*` filters (name, tagline, logo, wordmark, icons, theme color, stylesheets, guide and support links), resolved on every call. Never write the product name in interface text: put `:app` inside `__()`, which `BrandTranslator` fills in. Keep "Docket" only for the software itself (updates, installer, console, logs) and for the browser add-ons and Shortcut. Every page `<head>` includes `partials/brand-styles` after `@vite`. The web app manifest is `ManifestController`.
-- **Search**: external-content FTS5 table `items_fts` kept in sync by triggers; always build MATCH strings with `Item::ftsQuery()`.
+- **Search**: external-content FTS5 table `items_fts` kept in sync by triggers, as is `items.highlight_notes`, the copy of highlight notes it reads (never write it); always build MATCH strings with `Item::ftsQuery()`.
 
 ## Invariants — do not break
 
