@@ -491,6 +491,21 @@ class Item extends Model
     }
 
     /**
+     * The names in a list that are not already tags of this item.
+     *
+     * @since 0.23.3
+     *
+     * @param  list<string>  $names
+     * @return list<string>
+     */
+    public function withoutOwnTags(array $names): array
+    {
+        $own = $this->tags->pluck('slug')->all();
+
+        return array_values(array_filter($names, fn (string $name): bool => ! in_array(Tag::slugFor($name), $own, true)));
+    }
+
+    /**
      * Add tags by name, creating any that don't exist yet. Existing tags on
      * the item are kept.
      *

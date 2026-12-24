@@ -83,7 +83,15 @@ class AiController extends Controller
      */
     public function suggest(Request $request, Item $item, ArticleAssistant $assistant): RedirectResponse
     {
-        return $this->run($item, fn (): string => $assistant->suggestTags($item, $request->boolean('again')) ? 'Tags suggested. Choose which to add.' : 'The article has not changed since these suggestions.');
+        return $this->run($item, function () use ($request, $item, $assistant): string {
+            $asked = $assistant->suggestTags($item, $request->boolean('again'));
+
+            return match (true) {
+                $item->withoutOwnTags($item->ai_tags ?? []) === [] => 'There are no new tags to suggest.',
+                $asked => 'Tags suggested. Choose which to add.',
+                default => 'The article has not changed since these suggestions.',
+            };
+        });
     }
 
     /**
@@ -94,13 +102,15 @@ class AiController extends Controller
      */
     public function apply(Request $request, Item $item): RedirectResponse
     {
-        $data = $request->validate(['tags' => ['required', 'array'], 'tags.*' => ['string']]);
-        $chosen = array_values(array_intersect($item->ai_tags ?? [], $data['tags']));
+        $data = $request->validate(['tags' => ['nullable', 'array'], 'tags.*' => ['string']]);
+        $chosen = array_values(array_intersect($item->ai_tags ?? [], $data['tags'] ?? []));
 
-        if ($chosen !== []) {
-            $item->attachTagNames($chosen);
-            $item->forceFill(['ai_tags' => array_values(array_diff($item->ai_tags ?? [], $chosen)) ?: null])->save();
+        if ($chosen === []) {
+            return redirect()->route('items.show', $item)->with('status', 'Choose at least one tag to add.');
         }
+
+        $item->attachTagNames($chosen);
+        $item->forceFill(['ai_tags' => array_values(array_diff($item->ai_tags ?? [], $chosen)) ?: null])->save();
 
         return redirect()->route('items.show', $item)->with('status', 'Tags added.');
     }

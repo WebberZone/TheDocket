@@ -1,5 +1,6 @@
 {{-- What the AI service has written; the buttons that ask it are with Listen. --}}
-@if ($item->ai_summary !== null || ($item->ai_tags ?? []) !== [])
+@php($suggested = $item->withoutOwnTags($item->ai_tags ?? []))
+@if ($item->ai_summary !== null || $suggested !== [])
     <section aria-label="{{ __('AI') }}" class="reader-panel mb-6 space-y-3 rounded-lg border p-4 font-sans text-sm wrap-anywhere">
         @if ($item->ai_summary !== null)
             <div>
@@ -7,11 +8,11 @@
                 <p class="mt-1 whitespace-pre-line">{{ $item->ai_summary }}</p>
             </div>
         @endif
-        @if (($item->ai_tags ?? []) !== [])
+        @if ($suggested !== [])
             <form method="post" action="{{ route('items.ai.apply', $item) }}" class="m-0 flex flex-wrap items-center gap-3">
                 @csrf
                 <span class="font-semibold">{{ __('Suggested tags:') }}</span>
-                @foreach ($item->ai_tags as $name)
+                @foreach ($suggested as $name)
                     <label class="flex items-center gap-1"><input type="checkbox" name="tags[]" value="{{ $name }}" class="rounded"> {{ $name }}</label>
                 @endforeach
                 <button type="submit" class="reader-action rounded-md border px-3 py-1 font-medium">{{ __('Add chosen tags') }}</button>

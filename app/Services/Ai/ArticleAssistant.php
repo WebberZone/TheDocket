@@ -69,14 +69,15 @@ class ArticleAssistant
         }
 
         $existing = Tag::query()->withItemsCount()->orderByDesc('items_count')->limit(200)->pluck('name')->implode(', ');
-        $reply = $this->about($item, 'Suggest up to five short tags for the article. Use an existing tag when one fits. '.self::DATA_RULE."\nExisting tags: ".($existing ?: 'none'), tags: true);
+        $own = $item->tags()->pluck('name')->implode(', ');
+        $reply = $this->about($item, 'Suggest up to five short tags for the article, other than those it already has. Use an existing tag when one fits. '.self::DATA_RULE."\nExisting tags: ".($existing ?: 'none')."\nThe article already has: ".($own ?: 'none'), tags: true);
         $tags = $reply->structured['tags'] ?? null;
 
         if (! is_array($tags) || $tags !== array_filter($tags, is_string(...))) {
             throw new AiException('The AI service did not give a list of tags.');
         }
 
-        $item->forceFill(['ai_tags' => array_slice(Tag::parseList($tags), 0, 5), 'ai_tags_hash' => $this->hash($item)])->save();
+        $item->forceFill(['ai_tags' => array_slice($item->withoutOwnTags(Tag::parseList($tags)), 0, 5), 'ai_tags_hash' => $this->hash($item)])->save();
 
         return true;
     }
