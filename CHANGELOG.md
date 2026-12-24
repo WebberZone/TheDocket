@@ -5,6 +5,13 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Fixed
+
+- **Suggest tags** no longer suggests tags the article already has.
+- **Add chosen tags** says so when no tag is ticked, instead of doing nothing.
+
 ## [0.23.2] - 2026-12-24
 
 ### Changed

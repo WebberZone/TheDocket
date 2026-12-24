@@ -241,17 +241,23 @@ class AiTest extends TestCase
      */
     public function test_suggested_tags_wait_for_approval_and_nothing_is_removed(): void
     {
-        TagAgent::fake([['tags' => ['Laravel', 'PHP', 'Extra']]]);
+        TagAgent::fake([['tags' => ['Mine', 'Laravel', 'PHP', 'Extra']]]);
         $this->turnOn();
         $item = $this->article();
         $item->attachTagNames(['mine']);
 
         $this->post(route('items.ai.tags', $item));
         $this->assertSame(['mine'], $item->tags()->pluck('name')->all());
+        $this->assertSame(['Laravel', 'PHP', 'Extra'], $item->refresh()->ai_tags);
+        $this->post(route('items.ai.apply', $item))->assertSessionHas('status', 'Choose at least one tag to add.');
+        $this->assertSame(['mine'], $item->tags()->pluck('name')->all());
         $this->post(route('items.ai.apply', $item), ['tags' => ['PHP', 'Not suggested']]);
 
         $this->assertEqualsCanonicalizing(['mine', 'PHP'], $item->tags()->pluck('name')->all());
         $this->assertSame(['Laravel', 'Extra'], $item->refresh()->ai_tags);
+
+        $item->attachTagNames(['laravel']);
+        $this->get(route('items.show', $item))->assertSee('value="Extra"', false)->assertDontSee('value="Laravel"', false);
     }
 }
 
