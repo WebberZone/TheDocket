@@ -246,7 +246,12 @@ Route::middleware('auth')->group(
         // could use to take the library or keep access to the account:
         // exporting the library, issuing an API token, changing or removing
         // backups or mail (which carries password-reset emails), and
-        // wiping data.
+        // wiping data. Choices, and turning sharing off, ask for nothing.
+        Route::delete('lists/{list}/share', [SharingController::class, 'destroy'])->whereNumber('list')->name('lists.unshare')->middleware('feature:sharing');
+        Route::delete('lists/{list}/feed', [SharingController::class, 'destroyListFeed'])->whereNumber('list')->name('lists.unfeed')->middleware('feature:sharing');
+        Route::delete('tags/{tag}/feed', [SharingController::class, 'destroyTagFeed'])->whereNumber('tag')->name('tags.unfeed')->middleware('feature:sharing');
+        Route::put('ai', [AiController::class, 'update'])->name('ai.update')->middleware('feature:ai');
+
         Route::middleware('password.confirm')->group(function (): void {
             // Connecting an extension issues a token, like creating one by hand.
             Route::get('extensions/connect', [ExtensionConnectionController::class, 'show'])->name('extensions.connect');
@@ -260,12 +265,8 @@ Route::middleware('auth')->group(
             Route::get('lists/{list}/epub', [EpubController::class, 'readingList'])->whereNumber('list')->middleware('throttle:10,1,epub')->name('lists.epub')->middleware('feature:epub');
             Route::get('tags/{tag}/epub', [EpubController::class, 'tag'])->whereNumber('tag')->middleware('throttle:10,1,epub')->name('tags.epub')->middleware('feature:epub');
             Route::post('lists/{list}/share', [SharingController::class, 'store'])->whereNumber('list')->name('lists.share')->middleware('feature:sharing');
-            Route::delete('lists/{list}/share', [SharingController::class, 'destroy'])->whereNumber('list')->name('lists.unshare')->middleware('feature:sharing');
             Route::post('lists/{list}/feed', [SharingController::class, 'storeListFeed'])->whereNumber('list')->name('lists.feed')->middleware('feature:sharing');
-            Route::delete('lists/{list}/feed', [SharingController::class, 'destroyListFeed'])->whereNumber('list')->name('lists.unfeed')->middleware('feature:sharing');
             Route::post('tags/{tag}/feed', [SharingController::class, 'storeTagFeed'])->whereNumber('tag')->name('tags.feed')->middleware('feature:sharing');
-            Route::delete('tags/{tag}/feed', [SharingController::class, 'destroyTagFeed'])->whereNumber('tag')->name('tags.unfeed')->middleware('feature:sharing');
-            Route::put('ai', [AiController::class, 'update'])->name('ai.update')->middleware('feature:ai');
             Route::post('connections/ai/chatgpt/start', [ChatGptController::class, 'start'])->name('ai.chatgpt.start')->middleware(['feature:ai', 'self-hosted']);
             Route::post('connections/ai/chatgpt/finish', [ChatGptController::class, 'finish'])->name('ai.chatgpt.finish')->middleware(['feature:ai', 'self-hosted']);
             Route::put('connections/ai/{connection}', [ConnectionController::class, 'update'])->name('ai.connect')->defaults('kind', 'ai')->middleware('feature:ai');
