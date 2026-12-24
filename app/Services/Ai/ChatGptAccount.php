@@ -96,7 +96,7 @@ class ChatGptAccount extends BaseProvider
 
     public function problem(): ?string
     {
-        return $this->account()->lapsed() ? ChatGptException::expired()->getMessage() : null;
+        return $this->account()->lapsed() ? ChatGptException::expired()->getMessage() : parent::problem();
     }
 
     public function check(array $values): array
