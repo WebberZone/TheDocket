@@ -25,6 +25,7 @@ enum Feature: string
     case Sharing = 'sharing';
     case Listen = 'listen';
     case Media = 'media';
+    case Notes = 'notes';
 
     /**
      * Where the switch sits in the cached settings map. Features that had a
@@ -80,6 +81,7 @@ enum Feature: string
             self::Sharing => 'Public sharing',
             self::Listen => 'Listen',
             self::Media => 'Media library',
+            self::Notes => 'Notes',
         };
     }
 
@@ -101,12 +103,13 @@ enum Feature: string
             self::PageCopies => 'The whole original page, saved so it can still be opened if the site changes or goes. Uses more storage.',
             self::Screenshots => 'A small picture of the page, used as its thumbnail. Taken by Cloudflare.',
             self::Ai => 'Summaries and tag suggestions with your own key.',
-            self::HighlightSync => 'Keep your highlights in Readwise, Notion or Obsidian.',
+            self::HighlightSync => 'Keep your highlights and notes in Readwise, Notion or Obsidian.',
             self::Digest => 'A few unread links to read next.',
             self::Epub => 'Download books or send them to a Kindle.',
             self::Sharing => 'Public list pages and feeds. Turning it back on reopens links you shared before.',
             self::Listen => 'Have articles read aloud by your browser.',
             self::Media => 'Browse the images saved with your articles.',
+            self::Notes => 'Write your own note on any saved link, and search it.',
         };
     }
 
@@ -134,6 +137,7 @@ enum Feature: string
             self::Sharing => Area::Sharing,
             self::Listen => Area::Listen,
             self::Media => Area::Media,
+            self::Notes => Area::Notes,
         };
     }
 }

@@ -169,6 +169,11 @@ input:not([type='hidden']), select, textarea {
  * In the base layer, so utilities such as the switches' bg-none still win.
  */
 @layer base {
+    /* Links to a place in the reader stop below its sticky bar. */
+    html:has(.reader-bar) {
+        scroll-padding-top: 5rem;
+    }
+
     select:not([multiple], [size]) {
         background-image: url('../images/select-arrow.svg');
     }

@@ -197,7 +197,9 @@
                     @if (app(\App\Services\Features::class)->enabled(\App\Enums\Feature::HighlightSync))
                     <label class="flex w-full items-center gap-2 text-sm">
                         <input type="checkbox" name="read_highlights" value="1" class="rounded border-slate-300">
-                        {{ __('Can read highlights (for the Obsidian script)') }}
+                        {{ app(\App\Services\Features::class)->enabled(\App\Enums\Feature::Notes)
+                            ? __('Can read highlights and notes (for the Obsidian script)')
+                            : __('Can read highlights (for the Obsidian script)') }}
                     </label>
                     @endif
                     <x-primary-button>{{ __('Create token') }}</x-primary-button>
@@ -212,7 +214,7 @@
                                     <span class="font-medium text-slate-900">{{ $token->name }}</span>
                                     <span class="ml-2 text-slate-500">
                                         {{ __('created :date', ['date' => \App\Support\DisplayDate::short($token->created_at)]) }},
-                                        {{ $token->last_used_at ? __('last used :when', ['when' => $token->last_used_at->diffForHumans()]) : __('never used') }}@if (in_array('highlights:read', $token->abilities ?? [], true)), {{ __('can read highlights') }}@endif
+                                        {{ $token->last_used_at ? __('last used :when', ['when' => $token->last_used_at->diffForHumans()]) : __('never used') }}@if (in_array('highlights:read', $token->abilities ?? [], true)), {{ app(\App\Services\Features::class)->enabled(\App\Enums\Feature::Notes) ? __('can read highlights and notes') : __('can read highlights') }}@endif
                                     </span>
                                 </div>
                                 <form method="post" action="{{ route('tokens.destroy', $token->id) }}"

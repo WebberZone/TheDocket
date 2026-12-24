@@ -1,10 +1,16 @@
-import { apiEndpoint, fetchJsonWithTimeout, isSupportedPageUrl, itemPageUrl, normaliseDocketUrl, permissionPattern, SaveTimeoutError, saveResultMessage } from './logic.js';
+import { apiEndpoint, fetchJsonWithTimeout, isSupportedPageUrl, itemPageUrl, normaliseDocketUrl, noteResultMessage, permissionPattern, SaveTimeoutError, saveResultMessage } from './logic.js';
 
 const isFirefox = typeof globalThis.browser?.runtime?.getBrowserInfo === 'function';
 const extensionApi = isFirefox ? globalThis.browser : globalThis.chrome ?? globalThis.browser;
 const statusElement = document.querySelector('#status');
 const settingsButton = document.querySelector('#settings');
 const openDocketButton = document.querySelector('#open-docket');
+const noteArea = document.querySelector('#note-area');
+const noteInput = document.querySelector('#note');
+const saveNoteButton = document.querySelector('#save-note');
+const UNREACHABLE_MESSAGE = 'Could not reach Docket. Check the site URL, connection and browser site permission.';
+// Set once the page is saved: posts the same link again with a note.
+let sendNote;
 
 function callApi(target, method, ...args) {
     if (isFirefox) {
@@ -44,6 +50,49 @@ openDocketButton.addEventListener('click', () => {
     }
 });
 
+function postLink(docketUrl, token, link) {
+    return fetchJsonWithTimeout(apiEndpoint(docketUrl), {
+        method: 'POST',
+        redirect: 'error',
+        headers: {
+            Accept: 'application/json',
+            Authorization: `Bearer ${token}`,
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(link),
+    });
+}
+
+async function saveNote() {
+    const note = noteInput.value;
+
+    if (!note.trim()) {
+        return;
+    }
+
+    saveNoteButton.disabled = true;
+    noteInput.readOnly = true;
+    showStatus('Saving your note…');
+
+    try {
+        const { status, ok, data } = await sendNote(note);
+        const saved = ok && data.notes === true;
+
+        if (saved) {
+            noteInput.value = '';
+        }
+
+        showStatus(noteResultMessage(status, ok, data), !saved);
+    } catch (error) {
+        showStatus(error instanceof SaveTimeoutError ? error.message : UNREACHABLE_MESSAGE, true);
+    } finally {
+        saveNoteButton.disabled = false;
+        noteInput.readOnly = false;
+    }
+}
+
+saveNoteButton.addEventListener('click', saveNote);
+
 async function saveCurrentPage() {
     const stored = await callApi(extensionApi.storage.local, 'get', ['docketUrl', 'token', 'consentAccepted']);
 
@@ -70,20 +119,13 @@ async function saveCurrentPage() {
         return;
     }
 
+    const link = {
+        url: tab.url,
+        ...(typeof tab.title === 'string' && tab.title.trim() ? { title: tab.title.trim().slice(0, 1000) } : {}),
+    };
+
     try {
-        const { status, ok, data } = await fetchJsonWithTimeout(apiEndpoint(docketUrl), {
-            method: 'POST',
-            redirect: 'error',
-            headers: {
-                Accept: 'application/json',
-                Authorization: `Bearer ${stored.token}`,
-                'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-                url: tab.url,
-                ...(typeof tab.title === 'string' && tab.title.trim() ? { title: tab.title.trim().slice(0, 1000) } : {}),
-            }),
-        });
+        const { status, ok, data } = await postLink(docketUrl, stored.token, link);
 
         const message = saveResultMessage(status, data.created === true);
         showStatus(message, !ok);
@@ -94,13 +136,18 @@ async function saveCurrentPage() {
             openDocketButton.dataset.url = itemUrl;
             openDocketButton.classList.remove('hidden');
         }
+
+        if (ok && data.notes === true) {
+            sendNote = (note) => postLink(docketUrl, stored.token, { ...link, note });
+            noteArea.classList.remove('hidden');
+        }
     } catch (error) {
         if (error instanceof SaveTimeoutError) {
             showStatus(error.message, true);
             return;
         }
 
-        showStatus('Could not reach Docket. Check the site URL, connection and browser site permission.', true);
+        showStatus(UNREACHABLE_MESSAGE, true);
     }
 }
 

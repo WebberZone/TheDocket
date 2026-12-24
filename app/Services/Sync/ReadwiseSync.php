@@ -2,12 +2,19 @@
 
 namespace App\Services\Sync;
 
+use App\Enums\Feature;
 use App\Models\Highlight;
+use App\Models\Item;
 use App\Services\Connections\Field;
+use App\Services\Features;
+use Closure;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Send highlights to Readwise. Readwise ignores a highlight it already has.
+ * Send highlights and notes to Readwise, a link's note as an entry of its own.
+ * Readwise ignores a highlight it already has.
  * Each carries a stable highlight_url; its API documents that new text sent
  * under the same one updates it, and says nothing about a changed note.
  *
@@ -51,7 +58,7 @@ class ReadwiseSync extends BaseDestination
 
     public function fields(): array
     {
-        return [Field::secret('token', 'Access token', 'From readwise.io/access_token. A different account gets every highlight again.', 'sync.readwise_token')];
+        return [Field::secret('token', 'Access token', 'From readwise.io/access_token. A different account gets everything again.', 'sync.readwise_token')];
     }
 
     public function check(array $values): array
@@ -62,13 +69,14 @@ class ReadwiseSync extends BaseDestination
     }
 
     /**
-     * A different account has none of the highlights, so they are sent again.
+     * A different account has none of the highlights or notes, so they are sent again.
      */
     public function save(array $values): void
     {
         if (filled($values['token'] ?? null)
             && $this->settings->changed('readwise_account', hash_hmac('sha256', (string) $values['token'], (string) config('app.key')))) {
             DB::table('highlights')->update(['readwise_hash' => null]);
+            DB::table('items')->update(['readwise_note_hash' => null]);
         }
 
         parent::save($values);
@@ -87,62 +95,124 @@ class ReadwiseSync extends BaseDestination
         $sent = 0;
         $refused = 0;
 
-        Highlight::query()->whereHas('item')->with(['item' => fn ($query) => $query->withoutBodies()])->chunkById(100, function ($highlights) use ($token, $deadline, &$sent, &$refused): bool {
-            $batch = [];
-            $hashes = [];
-
-            foreach ($highlights as $highlight) {
-                $payload = $this->payload($highlight);
-                $hash = hash('sha256', (string) json_encode($payload, JSON_INVALID_UTF8_SUBSTITUTE));
-
-                if ($hash !== $highlight->getAttribute('readwise_hash')) {
-                    $batch[] = $payload;
-                    $hashes[$highlight->id] = $hash;
-                }
-            }
-
-            if ($batch !== []) {
-                try {
-                    $this->post($token, $batch, $hashes);
-                    $sent += count($batch);
-                } catch (SyncException $e) {
-                    if ($e->status !== 400) {
-                        throw $e;
-                    }
-
-                    // One bad highlight refuses the batch: send them singly.
-                    foreach (array_keys($hashes) as $index => $id) {
-                        try {
-                            $this->post($token, [$batch[$index]], [$id => $hashes[$id]]);
-                            $sent++;
-                        } catch (SyncException $single) {
-                            if ($single->status !== 400) {
-                                throw $single;
-                            }
-
-                            $refused++;
-                        }
-                    }
-                }
-            }
+        $done = Highlight::query()->whereHas('item')->with(['item' => fn ($query) => $query->withoutBodies()])->chunkById(100, function ($highlights) use ($token, $deadline, &$sent, &$refused): bool {
+            $this->sendChanged($token, $highlights, 'readwise_hash', $this->payload(...), $sent, $refused);
 
             return time() < $deadline;
         });
+
+        if ($done && app(Features::class)->enabled(Feature::Notes)) {
+            Item::query()->withoutBodies()->whereNotNull('items.note')->chunkById(100, function ($items) use ($token, $deadline, &$sent, &$refused): bool {
+                $this->sendChanged($token, $items, 'readwise_note_hash', $this->notePayload(...), $sent, $refused);
+
+                return time() < $deadline;
+            }, 'items.id', 'id');
+        }
 
         return [$sent, $refused];
     }
 
     /**
-     * @param  list<array<string, string>>  $batch
-     * @param  array<int, string>  $hashes  by highlight ID, in the batch's order
+     * Send those of one batch that are new or changed, and remember them.
+     *
+     * @since 0.23.0
+     *
+     * @template TModel of Model
+     *
+     * @param  Collection<int, TModel>  $models
+     * @param  string  $column  where each model keeps the hash of what was sent
+     * @param  Closure(TModel): array<string, string>  $payload
+     *
+     * @throws SyncException
      */
-    private function post(#[\SensitiveParameter] string $token, array $batch, array $hashes): void
+    private function sendChanged(#[\SensitiveParameter] string $token, Collection $models, string $column, Closure $payload, int &$sent, int &$refused): void
+    {
+        $batch = [];
+        $hashes = [];
+        $table = '';
+
+        foreach ($models as $model) {
+            $entry = $payload($model);
+            $hash = hash('sha256', (string) json_encode($entry, JSON_INVALID_UTF8_SUBSTITUTE));
+
+            if ($hash !== $model->getAttribute($column)) {
+                $batch[] = $entry;
+                $hashes[$model->getKey()] = $hash;
+                $table = $model->getTable();
+            }
+        }
+
+        if ($batch === []) {
+            return;
+        }
+
+        try {
+            $this->post($token, $batch, $table, $column, $hashes);
+            $sent += count($batch);
+        } catch (SyncException $e) {
+            if ($e->status !== 400) {
+                throw $e;
+            }
+
+            // One bad entry refuses the batch: send them singly.
+            foreach (array_keys($hashes) as $index => $id) {
+                try {
+                    $this->post($token, [$batch[$index]], $table, $column, [$id => $hashes[$id]]);
+                    $sent++;
+                } catch (SyncException $single) {
+                    if ($single->status !== 400) {
+                        throw $single;
+                    }
+
+                    $refused++;
+                }
+            }
+        }
+    }
+
+    /**
+     * @param  list<array<string, string>>  $batch
+     * @param  array<int, string>  $hashes  by ID, in the batch's order
+     */
+    private function post(#[\SensitiveParameter] string $token, array $batch, string $table, string $column, array $hashes): void
     {
         $this->api->send('Readwise', 'POST', self::URL, ['Authorization' => 'Token '.$token], ['highlights' => $batch]);
 
         foreach ($hashes as $id => $hash) {
-            DB::table('highlights')->where('id', $id)->update(['readwise_hash' => $hash]);
+            DB::table($table)->where('id', $id)->update([$column => $hash]);
         }
+    }
+
+    /**
+     * No date: the ones a link has move with ordinary use, which would send
+     * the note again.
+     *
+     * @since 0.23.0
+     *
+     * @return array<string, string>
+     */
+    private function notePayload(Item $item): array
+    {
+        return $this->entry($item, (string) $item->note, ['highlight_url' => route('items.show', $item->getKey()).'#note']);
+    }
+
+    /**
+     * @since 0.23.0
+     *
+     * @param  array<string, string>  $fields
+     * @return array<string, string>
+     */
+    private function entry(Item $item, string $text, array $fields): array
+    {
+        $url = $item->originalUrl();
+
+        return array_filter([
+            'text' => mb_substr($text, 0, 8191),
+            'title' => mb_substr($item->displayTitle(), 0, 511),
+            'source_url' => $url !== null && mb_strlen($url) <= 2047 ? $url : '',
+            'source_type' => 'docket',
+            'category' => 'articles',
+        ] + $fields, fn (string $value): bool => $value !== '');
     }
 
     /**
@@ -151,17 +221,11 @@ class ReadwiseSync extends BaseDestination
     private function payload(Highlight $highlight): array
     {
         $item = $highlight->item;
-        $url = $item->originalUrl();
 
-        return array_filter([
-            'text' => mb_substr($highlight->quote, 0, 8191),
-            'title' => mb_substr($item->displayTitle(), 0, 511),
-            'source_url' => $url !== null && mb_strlen($url) <= 2047 ? $url : '',
-            'source_type' => 'docket',
-            'category' => 'articles',
+        return $this->entry($item, $highlight->quote, [
             'note' => mb_substr((string) $highlight->note, 0, 8191),
             'highlighted_at' => (string) $highlight->created_at?->toIso8601String(),
             'highlight_url' => route('items.show', $item->getKey()).'#highlight-'.$highlight->id,
-        ], fn (string $value): bool => $value !== '');
+        ]);
     }
 }

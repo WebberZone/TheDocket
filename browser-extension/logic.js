@@ -117,6 +117,19 @@ export async function fetchJsonWithTimeout(url, options = {}, timeoutMs = SAVE_T
     }
 }
 
+// A note counts as saved only when Docket still says it takes notes.
+export function noteResultMessage(status, ok, data) {
+    if (ok) {
+        return data.notes === true ? 'Note saved.' : 'Docket is no longer taking notes, so your note was not saved.';
+    }
+
+    if (status === 422) {
+        return data.errors?.note?.[0] ?? 'Docket could not save this note. It may be too long.';
+    }
+
+    return saveResultMessage(status, false);
+}
+
 export function saveResultMessage(status, created) {
     if (status === 401 || status === 403) {
         return 'Docket rejected this token. Connect again in the add-on settings.';

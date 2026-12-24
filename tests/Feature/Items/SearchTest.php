@@ -36,6 +36,20 @@ class SearchTest extends TestCase
         $this->actingAs($this->user)->get('/search?q=allotment')->assertSee('Unrelated');
     }
 
+    /**
+     * @since 0.23.0
+     */
+    public function test_the_note_migration_keeps_existing_items_searchable(): void
+    {
+        $migration = require database_path('migrations/2026_12_24_000001_add_note_to_items_table.php');
+        $migration->down();
+        Item::factory()->create(['title' => 'Saved before notes']);
+
+        $migration->up();
+
+        $this->assertSame(1, Item::query()->search('before')->count());
+    }
+
     public function test_awkward_input_never_breaks_the_query(): void
     {
         Item::factory()->create(['title' => 'C++ for "experts"']);

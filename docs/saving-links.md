@@ -9,7 +9,7 @@ order: 1
 
 1. Choose the **+** button on any page.
 2. Paste the address into **Link URL**.
-3. Add **Tags** and choose a list under **Add to list** if you want them. On a tag's page, that tag is already filled in.
+3. Add **Tags** and choose a list under **Add to list** if you want them. On a tag's page, that tag is already filled in. With [Notes](/docs/highlights/#add-a-note-to-a-link) on, you can type a note too.
 4. Choose **Save link**.
 
 ![The Save a link dialog with an address pasted in](images/saving-links-quick-add.png)
@@ -32,7 +32,7 @@ Scripts can save links through the [API](/docs/api/). You can also [email a link
 ## What happens to a saved link
 
 - Docket accepts `http` and `https` addresses. It refuses addresses on private networks.
-- Saving a link you already have moves it back to the top of the Inbox. Its article, favorite mark and tags stay.
+- Saving a link you already have moves it back to the top of the Inbox. Its article, favorite mark and tags stay. A new note is added after the old one.
 - Saving a link that is in the Trash restores it.
 - [Rules](/docs/rules/) can add tags and lists as it is saved.
 

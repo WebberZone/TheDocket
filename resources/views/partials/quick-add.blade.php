@@ -3,9 +3,10 @@
     $quickAddCurrentList = request()->route('list');
     $quickAddSelectedList = old('list_id', $quickAddCurrentList instanceof \App\Models\ReadingList ? $quickAddCurrentList->id : '');
     $quickAddCurrentTag = request()->route('tag');
+    $quickAddNotes = app(\App\Services\Features::class)->enabled(\App\Enums\Feature::Notes);
 @endphp
 <div class="fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-[max(1.25rem,env(safe-area-inset-right))] z-50">
-    <dialog id="quick-add-dialog" class="docket-dialog" aria-labelledby="quick-add-title" @if (old('quick_add') && $errors->hasAny(['url', 'tags'])) data-open-on-load @endif>
+    <dialog id="quick-add-dialog" class="docket-dialog" aria-labelledby="quick-add-title" @if (old('quick_add') && $errors->hasAny(['url', 'tags', 'note'])) data-open-on-load @endif>
         <form method="post" action="{{ route('items.store') }}" class="space-y-3">
             @csrf
             <input type="hidden" name="quick_add" value="1">
@@ -25,6 +26,11 @@
                         <option value="{{ $readingList->id }}" @selected((string) $quickAddSelectedList === (string) $readingList->id)>{{ $readingList->name }}</option>
                     @endforeach
                 </select>
+            @endif
+            @if ($quickAddNotes)
+                <label for="quick-add-note" class="sr-only">{{ __('Note') }}</label>
+                <textarea id="quick-add-note" name="note" rows="3" placeholder="{{ __('Note (optional)') }}" class="block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">{{ old('quick_add') ? old('note') : '' }}</textarea>
+                <x-input-error :messages="old('quick_add') ? $errors->get('note') : []" />
             @endif
             <div class="flex items-center justify-between gap-3">
                 <button type="button" data-dialog-close class="text-sm text-slate-600 underline underline-offset-2">{{ __('Cancel') }}</button>

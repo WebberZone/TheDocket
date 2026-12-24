@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Feature;
 use App\Models\Highlight;
 use App\Models\Item;
+use App\Services\Features;
 use App\Services\ImageLocaliser;
 use Illuminate\Http\JsonResponse;
 
@@ -35,12 +37,14 @@ class OfflineController extends Controller
             ->limit($limit)
             ->get();
 
+        $notes = app(Features::class)->enabled(Feature::Notes);
+
         return response()->json(
             [
                 'items' => $items->map(fn (Item $item): array => [
                     'url' => route('items.show', $item, false),
                     'fetch_url' => route('items.offline', $item, false),
-                    'version' => $this->version($item),
+                    'version' => $this->version($item, $notes),
                     'title' => $item->displayTitle(),
                     'site' => $item->site_name ?: $item->host(),
                     'minutes' => (int) $item->reading_time,
@@ -52,10 +56,11 @@ class OfflineController extends Controller
         );
     }
 
-    protected function version(Item $item): string
+    protected function version(Item $item, bool $notes): string
     {
         return hash('sha256', serialize([
             $item->title,
+            $notes ? $item->note : null,
             $item->author,
             $item->site_name,
             $item->excerpt,

@@ -13,11 +13,11 @@ Open **Import & export**. Restoring and importing only add. Nothing is overwritt
 
 | Choose | You get | It holds |
 | --- | --- | --- |
-| **Full library** | A zip file | Your links and settings, plus article text (PDF text included), highlights, AI summaries and suggested tags. |
-| **Links only** | A zip file | Your links and settings. No article text, highlights or PDFs. Emails and uploaded PDFs are left out. |
+| **Full library** | A zip file | Your links and settings, plus article text (PDF text included), highlights, notes, AI summaries and suggested tags. |
+| **Links only** | A zip file | Your links and settings. No article text, highlights, notes or PDFs. Emails and uploaded PDFs are left out. |
 | **CSV** | A CSV file | Title, address, date added, tags and Inbox or archive status, in Pocket's layout, exactly as stored. No favorites or lists. Emails and uploaded PDFs are left out. |
 | **Spreadsheet CSV** | A CSV file | The same, for Excel and other spreadsheets: readable dates and accents, and no title can run as a formula. |
-| **Highlights (Markdown)** | A text file | Your highlights and notes. |
+| **Highlights and notes (Markdown)** | A text file | Your highlights and notes. With [Notes](/docs/highlights/#add-a-note-to-a-link) off, it is **Highlights (Markdown)** and holds highlights only. |
 | **Feeds (OPML)** | An OPML file | The feeds you follow (self-hosted Docket only). |
 
 The two Docket zips share one layout. `links.json` holds your links with their tags, lists, favorites, archive state, reminders and dates. `settings.json` holds your preferences, feature switches, rules, saved views, followed feeds, and your lists and tags, empty ones included.
@@ -33,7 +33,7 @@ Every export leaves out links in the Trash, your Kindle address, your account an
 1. Under **Restore**, choose your Docket zip.
 2. Choose **Restore**.
 
-A link you already have is not duplicated. Restoring fills gaps: missing tags, lists, highlights and article text. A link in your Trash stays there. A full library brings its article text with it, so pages that have gone still read. Links only are fetched again.
+A link you already have is not duplicated. Restoring fills gaps: missing tags, lists, highlights, notes and article text. A note you wrote here is never replaced. A link in your Trash stays there. A full library brings its article text with it, so pages that have gone still read. Links only are fetched again.
 
 Pictures are downloaded again afterward, from the addresses they first came from, and count towards your storage. They come back gradually: by default one article every 10 seconds, set by **Import spacing (seconds)** under **Admin settings → Fetching & images**. This needs the [scheduler](/docs/backups-and-scheduler/) or another queue worker. A picture that has gone stays missing, and the article still reads. Articles saved by an earlier version of Docket have no address for their inline images: open one and choose **Refresh article**. PDFs saved from links are downloaded again when **PDFs** is on. A restore never replaces the text already restored for one. An uploaded PDF keeps its text and details but says its file is missing; upload the same file again to attach it. If the file cannot be downloaded or has changed, the link keeps its text and shows why it has no PDF. Choosing **Refresh article** fetches what is at the address now, which can replace the text.
 
@@ -52,7 +52,7 @@ php artisan docket:export /path/to/docket.zip
 php artisan docket:import /path/to/docket.zip
 ```
 
-`docket:export` writes the full library, or add `--links` for links only. Both leave out images, screenshots, page copies and PDFs; links only also leaves out emails and uploaded PDFs. It will not write over an existing file. `docket:import` reads a Docket export and the other formats below, apart from Pocket. For a Pocket ZIP or CSV, use `docket:import-pocket` instead. It is safe to run either again.
+`docket:export` writes the full library, or add `--links` for links only. Both leave out images, screenshots, page copies and PDFs; links only also leaves out article text, highlights, notes, emails and uploaded PDFs. It will not write over an existing file. `docket:import` reads a Docket export and the other formats below, apart from Pocket. For a Pocket ZIP or CSV, use `docket:import-pocket` instead. It is safe to run either again.
 
 An export holds your whole library. Keep it somewhere private. It is not a replacement for [backups](/docs/backups-and-scheduler/), which include your account and settings.
 
@@ -70,12 +70,12 @@ An export holds your whole library. Keep it somewhere private. It is not a repla
 | Raindrop | HTML export | Collections become lists, nested ones named `Parent/Child`. |
 | wallabag | JSON from **All articles** | Tags, archived and starred state, dates. |
 | Omnivore | The export ZIP | Labels become tags; archived state, reading position, dates and highlights are kept where the export has them. Omnivore has closed, so you need an export you already have. |
-| Linkwarden | JSON from **Export Data** (bookmarks HTML also works) | Names, tags, dates, collections as lists, pinned links as favorites. |
-| Karakeep | JSON export (bookmarks HTML also works) | Titles, tags, dates, archived state and lists. Text notes, files and smart lists are left out. |
+| Linkwarden | JSON from **Export Data** (bookmarks HTML also works) | Names, tags, dates, collections as lists, pinned links as favorites. Descriptions become notes. |
+| Karakeep | JSON export (bookmarks HTML also works) | Titles, tags, dates, archived state, lists and the notes on links. Text notes, files and smart lists are left out. |
 | Browsers | Bookmarks HTML | Folders become lists; dates are kept where present. |
-| Others | CSV | Docket asks which column holds what. |
+| Others | CSV | Docket asks which column holds what, a note included. |
 
-Pocket's annotations are not imported. Outside Omnivore, notes and highlights are not imported. Docket fetches each article again, and keeps the link even if the page has gone. Rows that are not web links are skipped.
+Pocket's annotations are not imported. Highlights are imported from Omnivore only. A note arrives from Omnivore (on its highlights), Karakeep, Linkwarden or a CSV column. An imported note fills an empty note only, and is cut at 10,000 characters. Docket fetches each article again, and keeps the link even if the page has gone. Rows that are not web links are skipped.
 
 A CSV whose first row already holds a link is read as having no header.
 

@@ -9,6 +9,11 @@ notes: the release workflow extracts a version's section from it
 
 ### Added
 
+- Add **Notes**: your own note on any saved link, written in the reader or as you save, and found by search. Saving a link again adds to its note and never replaces it. It can be switched off under **Settings → Features**.
+- Search the notes on highlights too.
+- Add a **Search** box to the menu, to search every saved link from any page.
+- Include link notes in the full library export and restore, the Markdown download, Readwise, Notion and Obsidian, and imports from Karakeep, Linkwarden and CSV. A token that can read highlights also reads link notes.
+- Take an optional `note` on `POST /api/items`, and add a **Save note** box to the browser add-on after it saves a page.
 - Add filters and actions (`App\Services\Hooks`) so an add-on package can add menu items, notices above the page, sections on the Profile page and a footer on shared lists. Nothing changes without one.
 - Add the `docket.brand.*` filters, so an add-on can replace Docket's name, logo, icons, colors and help links with its own.
 - Add **Settings → Features**: turn off the parts of Docket you do not use. Nothing is deleted.
@@ -78,6 +83,7 @@ notes: the release workflow extracts a version's section from it
 
 ### Fixed
 
+- Open a link to a highlight in the reader at that highlight, not at your last reading position.
 - Put the previous version back when an in-app update cannot record that it is ready to finish, instead of leaving Docket in maintenance mode.
 - Stop an update before any file changes when Docket cannot enter maintenance mode.
 - Show the arrows on dropdowns and the marks in ticked boxes, which the content security policy had blocked.

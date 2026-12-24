@@ -31,7 +31,7 @@ Tick links, or **Select all on this page**, choose an **Action** and **Apply**. 
 
 ## Search
 
-Choose **Search** to look through titles, saved details and article text. Choose **Sort** to order by relevance, date or length. To keep a search, make a [saved view](/docs/saved-views/).
+Type in the **Search** box in the menu and press Enter. It looks through every link, in your Inbox or Archive: titles, saved details, notes on links and highlights, and article text. Choose **Sort** to order by relevance, date or length. To keep a search, make a [saved view](/docs/saved-views/).
 
 ## The Trash
 

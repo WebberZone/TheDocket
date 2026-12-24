@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\Feature;
 use App\Enums\ItemSource;
 use App\Enums\ItemStatus;
 use App\Exceptions\InvalidUrlException;
@@ -222,6 +223,7 @@ class PocketImporter
                     $existing->attachTagNames($tags);
                     $existing->readingLists()->syncWithoutDetaching($this->listIds($value('docket_lists')));
                     $this->addHighlights($existing, $value('docket_highlights'), $result);
+                    $this->addNote($existing, $value('docket_note'), $result);
                     $seen[$normalised] = $existing->id;
                     $result->existing++;
 
@@ -260,6 +262,7 @@ class PocketImporter
                 $item->attachTagNames($tags);
                 $item->readingLists()->syncWithoutDetaching($this->listIds($value('docket_lists')));
                 $this->addHighlights($item, $value('docket_highlights'), $result);
+                $this->addNote($item, $value('docket_note'), $result);
                 app(Rules::class)->apply($item, Rule::FIELDS, $rules);
                 $seen[$normalised] = $item->id;
                 $result->created++;
@@ -304,6 +307,28 @@ class PocketImporter
         $siteName = is_string($data['site_name'] ?? null) ? $data['site_name'] : '';
 
         return $article->fields($article->clean($data['html'])) + ['site_name' => mb_substr($siteName, 0, 200) ?: null];
+    }
+
+    /**
+     * The note carried in a converted row; a link's own note is never replaced.
+     *
+     * @since 0.23.0
+     */
+    protected function addNote(Item $item, string $note, ImportResult $result): void
+    {
+        $note = Item::cleanNote($note);
+
+        if ($note === null || $item->note !== null) {
+            return;
+        }
+
+        if (! app(Features::class)->available(Feature::Notes)) {
+            $result->leaveOut(Feature::Notes);
+
+            return;
+        }
+
+        $item->forceFill(['note' => $note])->save();
     }
 
     /**

@@ -7,7 +7,8 @@ use RuntimeException;
 
 /**
  * Karakeep's JSON export: bookmarks, then the lists they are in. Smart lists
- * are searches rather than collections, so they are left out, as are notes.
+ * are searches rather than collections, so they are left out, as are text
+ * bookmarks. The note on a link comes with it.
  *
  * @since 0.23.0
  */
@@ -80,6 +81,7 @@ class KarakeepConverter implements ImportConverter
                 $rows->add([
                     'url' => $url,
                     'title' => $bookmark['title'] ?? '',
+                    'note' => $bookmark['note'] ?? '',
                     'added_at' => $bookmark['createdAt'] ?? null,
                     'tags' => array_values(array_filter((array) ($bookmark['tags'] ?? []), 'is_string')),
                     'lists' => $lists,

@@ -20,7 +20,7 @@ class HighlightExportController extends Controller
     public function item(Item $item, HighlightsMarkdown $markdown): StreamedResponse
     {
         $item->load('highlights');
-        abort_if($item->highlights->isEmpty(), 404);
+        abort_if($item->highlights->isEmpty() && $item->currentNote() === null, 404);
 
         $name = Str::limit(Str::slug($item->displayTitle()), 80, '') ?: 'article-'.$item->id;
 

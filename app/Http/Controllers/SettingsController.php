@@ -6,7 +6,7 @@ use App\Enums\SettingsSection;
 use App\Http\Requests\BackupSettingsRequest;
 use App\Http\Requests\MailSettingsRequest;
 use App\Http\Requests\SettingsRequest;
-use App\Models\Highlight;
+use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Rule;
 use App\Notifications\BackupNotifiable;
@@ -98,7 +98,7 @@ class SettingsController extends Controller
             ],
             SettingsSection::Sync => [
                 'destinations' => app(Destinations::class)->all(),
-                'hasHighlights' => Highlight::query()->whereHas('item')->exists(),
+                'hasHighlights' => Item::query()->annotated()->exists(),
             ],
             SettingsSection::Email => [
                 'providers' => app(MailProviders::class)->all(),

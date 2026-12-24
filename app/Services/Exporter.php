@@ -204,6 +204,7 @@ class Exporter
             'is_favourite' => $item->is_favourite,
             'tags' => $item->tags->map(fn (Tag $tag): string => $tag->name)->values()->all(),
             'lists' => $item->readingLists->pluck('name')->values()->all(),
+            'note' => $item->note,
             'highlights' => $item->highlights->map(fn (Highlight $highlight): array => [
                 'quote' => $highlight->quote,
                 'prefix' => $highlight->prefix,

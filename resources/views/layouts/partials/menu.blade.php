@@ -5,6 +5,17 @@
             <ul class="space-y-1">
                 @foreach ($group['items'] as $item)
                     @include('layouts.partials.menu-item', ['nested' => false])
+                    @if ($loop->first)
+                        <li>
+                            <form method="get" action="{{ route('items.search') }}" role="search"
+                                class="flex items-center gap-3 rounded-lg bg-white/5 px-3 ring-1 ring-inset ring-white/15 focus-within:ring-2 focus-within:ring-teal-400">
+                                <x-icon :name="\App\Enums\Area::Search->icon()" :class="'h-5 w-5 shrink-0 '.\App\Enums\Area::Search->accent()" />
+                                <input type="search" name="q" value="{{ request()->routeIs('items.search') ? request()->string('q') : '' }}" placeholder="{{ __('Search') }}"
+                                    aria-label="{{ __('Search everything') }}" enterkeyhint="search"
+                                    class="w-full min-w-0 border-0 bg-transparent px-0 py-2 text-sm leading-5 text-white placeholder:text-slate-300 focus:outline-hidden! focus:ring-0">
+                            </form>
+                        </li>
+                    @endif
                 @endforeach
             </ul>
         @else

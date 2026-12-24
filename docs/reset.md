@@ -13,7 +13,7 @@ Make a [full library export](/docs/import-and-export/) first if you might want t
 
 ## Reset content
 
-This deletes all saved links, article text, highlights and files, tags, lists, saved views, rules, followed feeds, email waiting to be saved and queued work. Link numbering starts again at 1. Your owner account, settings, API tokens and installation remain.
+This deletes all saved links, article text, highlights, notes and files, tags, lists, saved views, rules, followed feeds, email waiting to be saved and queued work. Link numbering starts again at 1. Your owner account, settings, API tokens and installation remain.
 
 ## Reset installation
 

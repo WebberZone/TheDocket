@@ -235,6 +235,10 @@
                 @include('items.partials.ai')
             @endif
 
+            @if ($features->enabled(\App\Enums\Feature::Notes))
+                @include('items.partials.note')
+            @endif
+
             @if ($item->link_broken_at !== null && $features->enabled(\App\Enums\Feature::LinkChecks))
                 <p class="reader-panel mb-6 rounded-lg border p-4 font-sans text-sm">{{ __('The original page has stopped answering: :error', ['error' => $item->link_error]) }}</p>
             @endif

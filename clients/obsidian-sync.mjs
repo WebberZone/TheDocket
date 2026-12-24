@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Write your Docket highlights into a folder of an Obsidian vault, one note
- * per article. Run it on the computer that holds the vault (Node 18 or later):
+ * Write your Docket highlights and notes into a folder of an Obsidian vault,
+ * one note per article. Run it on the computer that holds the vault (Node 18 or later):
  *
  *   DOCKET_URL=https://docket.example DOCKET_TOKEN=... node obsidian-sync.mjs "/path/to/Vault/Docket"
  *
@@ -25,7 +25,7 @@ export async function sync({ url, token, folder, request = fetch }) {
         });
 
         if (!response.ok) {
-            throw new Error(`The Docket answered ${response.status}. Check the address, and that the token has "Can read highlights" ticked.`);
+            throw new Error(`The Docket answered ${response.status}. Check the address, and that the token may read highlights and notes.`);
         }
 
         const { notes, next } = await response.json();

@@ -117,6 +117,16 @@
                     <x-primary-button class="justify-center">{{ __('Save') }}</x-primary-button>
                 </div>
                 <x-input-error class="mt-2" :messages="$errors->get('url')" />
+                @if ($features->enabled(\App\Enums\Feature::Notes))
+                    {{-- A failed quick add keeps its note and error in its own dialog. --}}
+                    <details class="mt-3" @if (! old('quick_add') && (old('note') || $errors->has('note'))) open @endif>
+                        <summary class="cursor-pointer text-sm text-slate-600">{{ __('Add a note') }}</summary>
+                        <label for="save-note" class="sr-only">{{ __('Note') }}</label>
+                        <textarea id="save-note" name="note" rows="3" placeholder="{{ __('Note (optional)') }}"
+                            class="mt-2 block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">{{ old('quick_add') ? '' : old('note') }}</textarea>
+                        <x-input-error class="mt-2" :messages="old('quick_add') ? [] : $errors->get('note')" />
+                    </details>
+                @endif
             </form>
 
             @if ($items->isEmpty())
@@ -171,6 +181,7 @@
                     <x-input-error class="mb-3" :messages="array_merge($errors->get('ids'), $errors->get('action'), $errors->get('tags'))" />
 
                     @php($remindersOn = $features->enabled(\App\Enums\Feature::Reminders))
+                    @php($notesOn = $features->enabled(\App\Enums\Feature::Notes))
                     <ul class="{{ $grid ? 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4' : 'divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white shadow-sm' }}">
                         @foreach ($items as $item)
                             @include('items.partials.row', ['item' => $item])

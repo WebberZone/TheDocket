@@ -7,8 +7,8 @@ use RuntimeException;
 
 /**
  * Linkwarden's export: the account as one JSON object, its links inside their
- * collections. Its copies of the pages are not imported: each link is fetched
- * again.
+ * collections. A link's description becomes its note. Its copies of the pages
+ * are not imported: each link is fetched again.
  *
  * @since 0.23.0
  */
@@ -85,6 +85,7 @@ class LinkwardenConverter implements ImportConverter
                 $rows->add([
                     'url' => $url,
                     'title' => $title,
+                    'note' => is_string($link['description'] ?? null) ? html_entity_decode($link['description'], ENT_QUOTES | ENT_HTML5) : '',
                     'added_at' => $link['importDate'] ?? ($link['createdAt'] ?? null),
                     'tags' => array_values(array_filter($tags, 'is_string')),
                     'lists' => $list === null ? [] : [$list],

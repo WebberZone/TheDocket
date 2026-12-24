@@ -26,9 +26,11 @@ Content-Type: application/json
 }
 ```
 
-The `url` must use HTTP or HTTPS. `title` and `tags` are optional. Tags can be an array or a comma-separated string. The reply holds the item under `data`, and `created` is `false` when the link was already saved.
+The `url` must use HTTP or HTTPS. `title`, `tags` and `note` are optional. Tags can be an array or a comma-separated string. The reply holds the item under `data`, and `created` is `false` when the link was already saved.
 
-A token with **Can read highlights** ticked can also read your highlights at `GET /api/highlights/notes`, which the [Obsidian script](/docs/obsidian/) uses.
+`note` is your own text about the link, up to 10,000 characters. On a link that already has one, it is added after a blank line, unless that text is already there. If the note, or both together, would be too long, the reply is `422` with the reason under `errors.note`, and nothing is saved. The reply's top-level `notes` is `true` when **Notes** is on. When it is `false`, a note you send is ignored. A reply never includes the note.
+
+A token with **Can read highlights and notes** ticked (**Can read highlights** while Notes is off) can also read your highlights, and while Notes is on your link notes, at `GET /api/highlights/notes`, which the [Obsidian script](/docs/obsidian/) uses.
 
 ## Bookmarklet and mobile sharing
 

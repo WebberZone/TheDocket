@@ -93,6 +93,8 @@ class BackupRestoreTest extends TestCase
             'status' => 'archived', 'archived_at' => '2026-03-01 10:00:00', 'added_at' => '2026-01-01 10:00:00',
             'is_favourite' => true, 'favourited_at' => '2026-02-01 10:00:00', 'read_progress' => 0.5,
             'source' => ItemSource::Feed, 'fetch_status' => 'fetched', 'fetched_at' => '2026-01-01 10:01:00',
+            // Longer than a restored field is by default.
+            'note' => str_repeat('A long thought. ', 400).'The end.',
         ]);
         $html = '<h2>Heading</h2><p>Words &amp; <a href="https://example.com/x" rel="noopener noreferrer nofollow" target="_blank">a link</a>.</p><img src="/items/'.$article->id.'/images/'.$name.'/view" alt="kept" data-docket-original="https://img.example.com/inline.png" loading="lazy" />';
         $article->forceFill([
@@ -212,6 +214,15 @@ class BackupRestoreTest extends TestCase
         $this->assertSame(13, $file->refresh()->pdf_bytes);
         $this->assertSame(3, Item::query()->count());
         Storage::disk('local')->assertExists(Pdfs::path($file));
+
+        // A note written here stays; a missing one comes back whole.
+        $article->refresh()->forceFill(['note' => 'Mine'])->save();
+        $this->restore($first);
+        $this->assertSame('Mine', $article->refresh()->note);
+        $article->forceFill(['note' => null])->save();
+        $this->restore($first);
+        $this->assertStringEndsWith('The end.', (string) $article->refresh()->note);
+        $this->assertGreaterThan(4096, mb_strlen((string) $article->note));
     }
 
     public function test_links_only_restored_into_an_empty_library_exports_the_same_and_fetches(): void
