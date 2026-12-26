@@ -13,6 +13,8 @@ Open **Admin → Tools**. Hosted Docket does not show it.
 
 Under **Docket updates**, choose **Check for updates**. It shows the installed version, the latest version and the download size. **View update details** lists what changed. **Install update** checks the release's checksum, backs up the application and SQLite database, installs, and runs database migrations. If a step fails, the screen names it and says whether the old version was restored. Keep the page open.
 
+While an update is being installed, other open pages say so, with a **View progress** link. For a short time every page shows **Docket is being updated** and tries again every few seconds until Docket is back.
+
 The updater needs a release ZIP installation, a writable folder, SQLite and free disk space. It is not available for Git checkouts or read-only hosts. Make your own [backup](/docs/backups-and-scheduler/) first.
 
 To update by hand: back up, extract the new release ZIP over the old files, keep `.env`, your database and `storage/`, then run **Run migrations** and **Clear cache**. A Git checkout can use `tools/update.sh`. Hosted Docket is updated for you.

@@ -13,6 +13,10 @@ Run `php artisan docket:check-requirements` from the application directory where
 
 Confirm the web-server document root ends in `/public`, `storage/` and `bootstrap/cache/` are writable by the PHP process, and the app URL and database settings in `.env` match the server. Review the application log under `storage/logs/` without publishing secrets from `.env`.
 
+## Docket says it is being updated
+
+Wait a minute: the page tries again by itself. If it stays, return to the update screen, which names any step that failed. See [Tools](/docs/tools/).
+
 ## Saved articles stay pending
 
 Single-link saves can fetch inline if the queue driver is synchronous. Otherwise, queued jobs need a running scheduler or configured queue worker. Check [Server settings](/docs/server-settings/) for scheduler health and [Tools](/docs/tools/) for failed jobs.
