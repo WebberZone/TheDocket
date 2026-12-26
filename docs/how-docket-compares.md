@@ -1,6 +1,6 @@
 ---
 title: How Docket compares
-description: How Docket compares with Instapaper, Readwise Reader, Matter and Raindrop.io.
+description: Host Docket yourself or use ISentThis, and see how it compares with Instapaper, Readwise Reader, Matter and Raindrop.io.
 section: Reference
 order: 3
 ---
@@ -24,6 +24,21 @@ Docket does what you expect from a read-later app: save a page, read it without 
 | AI summaries | Included, with your own AI key | 10 a month free | Included | Pro | Pro, beta |
 
 Checked on December 23, 2026, against each product's own pages, listed under [Sources](#sources). "Not listed" means those pages do not mention it. Prices and plans can change.
+
+## Host it yourself, or have it hosted
+
+[ISentThis](https://isentthis.com) is Docket run for you, by the maker of Docket. It is not open yet: you can join the waitlist on its site.
+
+| | Docket | ISentThis |
+| --- | --- | --- |
+| Who runs it | You, on your own server | ISentThis, on its servers |
+| Price | Free | $36 a year, or $19 a year for the first 100 customers. 30-day free trial |
+| Setup and updates | You install and update it | Nothing to install |
+| Room for your library | As much as your server has | 25,000 links and 5 GB of files |
+| What you get | Every feature in the table above | Saving, reading, offline reading, search, tags and lists, highlights and notes, listening, reminders, import and export |
+| When | Now | Beta planned for early 2027 |
+
+You are not tied to either. Each can export your full library, and the other can restore it. ISentThis leaves out anything it does not offer, such as feeds and PDFs, and tells you what.
 
 ## Docket and Instapaper
 
@@ -49,8 +64,9 @@ Leaving is just as easy: export your links and settings, or the full text and hi
 
 ## Sources
 
-All read on December 23, 2026.
+Read on December 23, 2026, unless a line says otherwise.
 
+- ISentThis: [features](https://isentthis.com/features), [pricing](https://isentthis.com/pricing), read on December 26, 2026
 - Instapaper: [Premium](https://www.instapaper.com/premium), [highlights](https://www.instapaper.com/docs/read/notes), [listening](https://www.instapaper.com/docs/speak/overview), [PDFs](https://www.instapaper.com/docs/save/pdfs), [Kindle](https://www.instapaper.com/docs/ereaders/kindle), [summaries](https://www.instapaper.com/docs/read/summaries)
 - Readwise Reader: [pricing](https://readwise.io/pricing/reader), [product](https://readwise.io/read), [feeds](https://docs.readwise.io/reader/docs/faqs/feed), [PDFs](https://docs.readwise.io/reader/docs/faqs/pdfs), [Kindle](https://docs.readwise.io/reader/docs/faqs/exporting), [AI](https://docs.readwise.io/reader/docs/faqs/ghostreader)
 - Matter: [product and price](https://www.getmatter.com/), [features by plan](https://www.getmatter.com/llms.txt)

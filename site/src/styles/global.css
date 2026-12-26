@@ -860,6 +860,15 @@ mark::before {
     margin-bottom: var(--s9);
 }
 
+.cta .cta-note {
+    margin: var(--s6) 0 0;
+    font-size: var(--text-sm);
+}
+
+.cta-note a {
+    color: var(--white);
+}
+
 .cta .text-link {
     color: var(--white);
     margin-left: var(--s4);
