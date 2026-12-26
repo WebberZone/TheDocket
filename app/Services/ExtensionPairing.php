@@ -8,7 +8,8 @@ use Illuminate\Support\Str;
 use Laravel\Sanctum\NewAccessToken;
 
 /**
- * Connects a browser extension with a single-use code bound to PKCE (S256).
+ * Connects a browser extension or an AI assistant with a single-use code bound
+ * to PKCE (S256).
  *
  * @since 0.22.0
  */
@@ -18,6 +19,16 @@ class ExtensionPairing
 
     /** All an extension may do. */
     public const ABILITIES = ['items:save'];
+
+    /** @since 0.24.0 */
+    public const ASSISTANTS = ['claude' => 'Claude', 'chatgpt' => 'ChatGPT', 'desktop' => 'An app on your computer'];
+
+    /**
+     * All an assistant may do.
+     *
+     * @since 0.24.0
+     */
+    public const LIBRARY_READ = 'library:read';
 
     private const MINUTES = 2;
 
@@ -48,8 +59,10 @@ class ExtensionPairing
      * A token for the code, or null. Any attempt uses the code up.
      *
      * @since 0.22.0
+     *
+     * @param  list<string>|null  $clients  the kinds of client this caller serves; extensions when null
      */
-    public function exchange(string $code, string $verifier, string $redirectUri): ?NewAccessToken
+    public function exchange(string $code, string $verifier, string $redirectUri, ?array $clients = null): ?NewAccessToken
     {
         $row = DB::table('extension_codes')->where('code_hash', hash('sha256', $code))->first();
 
@@ -65,7 +78,11 @@ class ExtensionPairing
             return null;
         }
 
-        $token = $user->createToken($row->name, self::ABILITIES);
+        if (! in_array($row->client, $clients ?? array_keys(self::CLIENTS), true)) {
+            return null;
+        }
+
+        $token = $user->createToken($row->name, array_key_exists($row->client, self::ASSISTANTS) ? [self::LIBRARY_READ] : self::ABILITIES);
         $token->accessToken->forceFill(['client' => $row->client])->save();
 
         return $token;

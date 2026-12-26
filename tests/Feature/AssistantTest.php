@@ -1,0 +1,211 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\Feature;
+use App\Models\Item;
+use App\Models\User;
+use App\Services\ExtensionPairing;
+use App\Services\Features;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Testing\TestResponse;
+use Tests\TestCase;
+
+/**
+ * Connecting an AI assistant, and what it may read over MCP.
+ *
+ * @since 0.24.0
+ */
+class AssistantTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const REDIRECT = 'https://claude.ai/api/mcp/auth_callback';
+
+    private const VERIFIER = 'verifier-verifier-verifier-verifier-verifier';
+
+    private User $user;
+
+    /**
+     * @since 0.24.0
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Queue::fake();
+        app(Features::class)->set(Feature::Assistants, true);
+        $this->user = User::factory()->create();
+    }
+
+    /**
+     * @since 0.24.0
+     *
+     * @return array<string, string>
+     */
+    private function request(string $redirect = self::REDIRECT, string $client = 'claude'): array
+    {
+        return [
+            'response_type' => 'code',
+            'client_id' => $client,
+            'redirect_uri' => $redirect,
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', self::VERIFIER, true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+            'state' => 'state.value/1',
+            'resource' => url('/api/mcp'),
+        ];
+    }
+
+    /**
+     * @since 0.24.0
+     */
+    private function code(): string
+    {
+        $location = (string) $this->actingAs($this->user)->post('/assistants/authorize', $this->request() + ['allow' => '1'])->assertRedirect()->headers->get('Location');
+        $this->assertStringStartsWith(self::REDIRECT.'?', $location);
+        parse_str((string) parse_url($location, PHP_URL_QUERY), $answer);
+        $this->assertSame(['state.value/1', url('/')], [$answer['state'], $answer['iss']]);
+
+        return $answer['code'];
+    }
+
+    /**
+     * @since 0.24.0
+     */
+    private function exchange(string $code, string $verifier = self::VERIFIER, string $redirect = self::REDIRECT): TestResponse
+    {
+        Auth::forgetGuards();
+
+        return $this->post('/api/assistants/token', ['grant_type' => 'authorization_code', 'code' => $code, 'code_verifier' => $verifier, 'redirect_uri' => $redirect]);
+    }
+
+    /**
+     * @since 0.24.0
+     *
+     * @param  array<string, mixed>  $params
+     */
+    private function mcp(string $token, string $method, array $params = []): TestResponse
+    {
+        Auth::forgetGuards();
+
+        return $this->withToken($token)->postJson('/api/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => $method] + ($params === [] ? [] : ['params' => $params]));
+    }
+
+    /**
+     * @since 0.24.0
+     */
+    public function test_an_assistant_signs_in_and_then_searches_and_reads_the_library(): void
+    {
+        $item = Item::factory()->fetched('Sourdough needs a lively starter.')->create(['title' => 'Bread', 'note' => 'Try on Sunday']);
+        $item->attachTagNames(['recipes']);
+        $item->addHighlight(['quote' => 'lively starter']);
+        $trashed = Item::factory()->fetched('Old sourdough.')->create();
+        $trashed->delete();
+
+        $server = $this->getJson('/.well-known/oauth-protected-resource/api/mcp')->assertOk()->json('authorization_servers.0');
+        $metadata = $this->getJson('/.well-known/oauth-authorization-server')->assertOk()->assertJsonPath('issuer', $server)->json();
+        $this->postJson($metadata['registration_endpoint'], ['redirect_uris' => [self::REDIRECT]])->assertCreated()->assertJsonPath('client_id', 'claude');
+
+        $this->exchange($this->code(), 'another-verifier-another-verifier-another-v')->assertBadRequest()->assertExactJson(['error' => 'invalid_grant']);
+        $code = $this->code();
+        $token = $this->exchange($code)->assertOk()->assertJsonPath('scope', 'library:read')->assertJsonPath('token_type', 'Bearer')->json('access_token');
+        $this->exchange($code)->assertBadRequest()->assertExactJson(['error' => 'invalid_grant']);
+        $this->assertSame(['library:read'], $this->user->tokens()->sole()->abilities);
+        $this->actingAs($this->user)->get('/settings/assistants')->assertOk()->assertSee(url('/api/mcp'));
+        $this->get('/settings/security')->assertOk()->assertViewHas('extensions', fn ($tokens): bool => $tokens->pluck('name')->all() === ['Claude']);
+
+        $this->mcp($token, 'initialize', ['protocolVersion' => '2025-06-18'])->assertOk()->assertJsonPath('result.protocolVersion', '2025-06-18');
+        Auth::forgetGuards();
+        $this->withToken($token)->postJson('/api/mcp', ['jsonrpc' => '2.0', 'method' => 'notifications/initialized'])->assertStatus(202);
+        $this->mcp($token, 'tools/list')->assertOk()->assertJsonCount(4, 'result.tools');
+
+        $this->mcp($token, 'tools/call', ['name' => 'search', 'arguments' => ['query' => 'sourdough #recipes']])
+            ->assertJsonCount(1, 'result.structuredContent.results')
+            ->assertJsonPath('result.structuredContent.results.0.id', (string) $item->id);
+        $this->mcp($token, 'tools/call', ['name' => 'fetch', 'arguments' => ['id' => (string) $item->id]])
+            ->assertJsonPath('result.structuredContent.text', 'Sourdough needs a lively starter.')
+            ->assertJsonPath('result.structuredContent.metadata.note', 'Try on Sunday')
+            ->assertJsonPath('result.structuredContent.metadata.highlights.0.quote', 'lively starter');
+        $this->mcp($token, 'tools/call', ['name' => 'fetch', 'arguments' => ['id' => (string) $trashed->id]])->assertJsonPath('result.isError', true);
+        $this->mcp($token, 'tools/call', ['name' => 'list_links', 'arguments' => ['view' => 'all']])->assertJsonCount(1, 'result.structuredContent.results');
+        $this->mcp($token, 'tools/call', ['name' => 'list_tags_and_lists'])->assertJsonPath('result.structuredContent.tags.0.links', 1);
+    }
+
+    /**
+     * @since 0.24.0
+     */
+    public function test_only_known_assistants_get_a_token_that_only_reads(): void
+    {
+        foreach (['https://claude.ai.example.com/api/mcp/auth_callback', 'https://chatgpt.com/connector/oauth/a/../b', 'http://localhost.example.com:80/', 'http://localhost:99999/'] as $redirect) {
+            $this->postJson('/api/assistants/register', ['redirect_uris' => [$redirect]])->assertBadRequest()->assertExactJson(['error' => 'invalid_redirect_uri']);
+            $this->actingAs($this->user)->get(route('assistants.connect', $this->request($redirect)))->assertBadRequest();
+        }
+        $this->actingAs($this->user)->get(route('assistants.connect', $this->request(client: 'chatgpt')))->assertBadRequest();
+
+        $token = $this->exchange($this->code())->json('access_token');
+        Auth::forgetGuards();
+        $this->withToken($token)->postJson('/api/items', ['url' => 'https://example.com/a'])->assertForbidden();
+        $this->assertDatabaseCount('items', 0);
+
+        foreach ([ExtensionPairing::ABILITIES, ['*']] as $abilities) {
+            $this->mcp($this->user->createToken('Other', $abilities)->plainTextToken, 'tools/list')->assertForbidden();
+        }
+
+        // A code works only at the endpoint of the kind of client it was made for.
+        $pairing = app(ExtensionPairing::class);
+        $challenge = $this->request()['code_challenge'];
+        $this->exchange($pairing->approve($this->user, 'chrome', 'Chrome', $challenge, self::REDIRECT))->assertBadRequest();
+        Auth::forgetGuards();
+        $this->postJson('/api/extensions/token', ['code' => $this->code(), 'code_verifier' => self::VERIFIER, 'redirect_uri' => self::REDIRECT])->assertBadRequest();
+        $this->assertSame(3, $this->user->tokens()->count());
+    }
+
+    /**
+     * @since 0.24.0
+     */
+    public function test_the_server_says_where_to_sign_in_and_refuses_other_sites(): void
+    {
+        $challenge = 'Bearer resource_metadata="'.url('/.well-known/oauth-protected-resource/api/mcp').'"';
+        $this->postJson('/api/mcp', [])->assertUnauthorized()->assertHeader('WWW-Authenticate', $challenge);
+        $this->withToken('1|wrong')->postJson('/api/mcp', [])->assertUnauthorized()->assertHeader('WWW-Authenticate', $challenge);
+
+        $token = $this->user->createToken('Claude', ['library:read'])->plainTextToken;
+        Auth::forgetGuards();
+        $this->withToken($token)->postJson('/api/mcp', [], ['Origin' => 'https://evil.example'])->assertForbidden();
+        $this->mcp($token, 'ping')->assertOk();
+    }
+
+    /**
+     * @since 0.24.0
+     */
+    public function test_signing_in_starts_without_a_library_and_only_where_offered(): void
+    {
+        config(['docket.hosted' => true, 'docket.hosted_features' => ['assistants']]);
+        DB::enableQueryLog();
+
+        $this->getJson('/.well-known/oauth-protected-resource')->assertOk();
+        $this->getJson('/.well-known/oauth-authorization-server')->assertOk();
+        $this->postJson('/api/assistants/register', ['redirect_uris' => [self::REDIRECT]])->assertCreated();
+        $this->postJson('/api/mcp', [])->assertUnauthorized()->assertHeader('WWW-Authenticate');
+        $this->assertSame([], DB::getQueryLog());
+
+        config(['docket.hosted_features' => []]);
+        $this->getJson('/.well-known/oauth-protected-resource')->assertNotFound();
+        $this->getJson('/.well-known/oauth-authorization-server')->assertNotFound();
+        $this->postJson('/api/assistants/register', ['redirect_uris' => [self::REDIRECT]])->assertNotFound();
+    }
+
+    /**
+     * @since 0.24.0
+     */
+    public function test_the_consent_page_may_post_on_to_the_validated_origin_only(): void
+    {
+        $policy = fn (TestResponse $response): string => (string) $response->headers->get('Content-Security-Policy');
+        $redirect = 'http://127.0.0.1:51234/callback';
+
+        $this->assertStringContainsString("form-action 'self' http://127.0.0.1:51234;", $policy($this->actingAs($this->user)->get(route('assistants.connect', $this->request($redirect, 'desktop')))->assertOk()));
+        $this->assertStringContainsString("form-action 'self';", $policy($this->get('/')));
+    }
+}

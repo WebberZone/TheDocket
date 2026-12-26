@@ -25,6 +25,7 @@ Docket has more than you may want. Open **Settings → Features**, switch off wh
 | **AI** | Summaries and tag suggestions with your own key. | [AI](/docs/ai/) |
 | **Send highlights to other apps** | Keep your highlights and notes in Readwise, Notion or Obsidian. | [Highlights](/docs/highlights/#send-highlights-to-other-apps) |
 | **Daily digest** | A few unread links to read next. | [Daily digest](/docs/digest/) |
+| **Claude and ChatGPT** | Let Claude or ChatGPT search and read your library. What they read is sent to their makers. | [Claude and ChatGPT](/docs/assistants/) |
 | **EPUB and Kindle** | Download books or send them to a Kindle. | [Kindle and EPUB](/docs/kindle-and-epub/) |
 | **Public sharing** | Public list pages and feeds. | [Sharing](/docs/sharing/) |
 | **Listen** | Have articles read aloud by your browser. | [Listen](/docs/reading/#listen-to-an-article) |
@@ -32,7 +33,7 @@ Docket has more than you may want. Open **Settings → Features**, switch off wh
 | **Notes** | Write your own note on any saved link, and search it. | [Notes](/docs/highlights/#add-a-note-to-a-link) |
 | **Automatic exports** | A full library export every week, with the last four kept for you to download. | [Automatic exports](/docs/import-and-export/#automatic-exports) |
 
-**Automatic exports**, **Daily digest**, **Link checks**, **Page copies** and **Screenshots** start off. Screenshots also need a Cloudflare account. **EPUB and Kindle** is listed only on a server with PHP's `zip` extension.
+**Automatic exports**, **Claude and ChatGPT**, **Daily digest**, **Link checks**, **Page copies** and **Screenshots** start off. Screenshots also need a Cloudflare account. **EPUB and Kindle** is listed only on a server with PHP's `zip` extension.
 
 ## Things to know
 

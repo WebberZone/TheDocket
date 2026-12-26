@@ -1,10 +1,12 @@
 <?php
 
 use App\Contracts\LibraryResolver;
+use App\Http\Controllers\AssistantMetadataController;
 use App\Http\Controllers\UpdateRunController;
 use App\Http\Controllers\UpdateStatusController;
 use App\Http\Middleware\ContentSecurityPolicy;
 use App\Http\Middleware\EnsureNotInstalled;
+use App\Http\Middleware\GuardMcp;
 use App\Http\Middleware\HideWhenHosted;
 use App\Http\Middleware\RequireFeature;
 use App\Http\Middleware\RequirePassword;
@@ -31,6 +33,14 @@ return Application::configure(basePath: dirname(__DIR__))
             // Public pages have no session, so they set no cookie.
             Route::middleware([SecurityHeaders::class, ContentSecurityPolicy::class])
                 ->group(base_path('routes/public.php'));
+
+            // Read before there is a token, so no session, cookie or database.
+            Route::middleware(SecurityHeaders::class)->controller(AssistantMetadataController::class)->group(function (): void {
+                Route::get('.well-known/oauth-protected-resource/{path?}', 'resource')
+                    ->where('path', 'api/mcp')
+                    ->name('assistants.metadata.resource');
+                Route::get('.well-known/oauth-authorization-server', 'server')->name('assistants.metadata.server');
+            });
 
             // The web installer runs before the app is usable — the
             // database (and with it the session store) may not exist yet —
@@ -78,6 +88,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // A hidden route is a 404 for everyone, not a sign-in or password prompt first.
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: HideWhenHosted::class);
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: RequireFeature::class);
+        // The feature switch reads settings, which a hosted request with no token has none of.
+        $middleware->prependToPriorityList(before: RequireFeature::class, prepend: GuardMcp::class);
         // After sign-in, and before a password is asked for something denied anyway.
         $middleware->appendToPriorityList(after: AuthenticatesRequests::class, append: RequirePermission::class);
         $middleware->appendToPriorityList(after: RequirePermission::class, append: RequirePassword::class);

@@ -33,7 +33,7 @@ return [
     /*
     | Features that start off. The rest are on until turned off.
     */
-    'features' => ['digest' => false, 'auto-exports' => false],
+    'features' => ['digest' => false, 'auto-exports' => false, 'assistants' => false],
 
     /*
     | The filesystem disk for article images. A library can point this at
