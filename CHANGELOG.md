@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Security
+
+- Update two bundled libraries with published security notices: Carbon (dates, 3.17.0) and PKI Framework (used by passkeys, 1.7.0). In both, specially made input could keep the server busy.
+
 ## [0.23.5] - 2026-12-26
 
 ### Fixed
