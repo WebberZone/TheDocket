@@ -28,6 +28,9 @@ enum Feature: string
     case Notes = 'notes';
     case AutoExports = 'auto-exports';
 
+    /** @since 0.24.0 */
+    case Assistants = 'assistants';
+
     /**
      * Where the switch sits in the cached settings map. Features that had a
      * setting of their own keep it.
@@ -84,6 +87,7 @@ enum Feature: string
             self::Media => 'Media library',
             self::Notes => 'Notes',
             self::AutoExports => 'Automatic exports',
+            self::Assistants => 'Claude and ChatGPT',
         };
     }
 
@@ -113,6 +117,7 @@ enum Feature: string
             self::Media => 'Browse the images saved with your articles.',
             self::Notes => 'Write your own note on any saved link, and search it.',
             self::AutoExports => 'A full library export every week, with the last four kept for you to download.',
+            self::Assistants => 'Let Claude or ChatGPT search and read your library. What they read is sent to their makers.',
         };
     }
 
@@ -133,7 +138,7 @@ enum Feature: string
             self::Pdfs => Area::Pdfs,
             self::PageCopies => Area::PageCopies,
             self::Screenshots => Area::Screenshots,
-            self::Ai => Area::Ai,
+            self::Ai, self::Assistants => Area::Ai,
             self::HighlightSync => Area::Sync,
             self::Digest => Area::Digest,
             self::Epub => Area::Epub,

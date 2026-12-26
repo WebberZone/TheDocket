@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\ApiTokenController;
+use App\Http\Controllers\AssistantConnectionController;
 use App\Http\Controllers\AutoExportController;
 use App\Http\Controllers\BrokenLinkController;
 use App\Http\Controllers\BulkItemController;
@@ -257,6 +258,8 @@ Route::middleware('auth')->group(
             // Connecting an extension issues a token, like creating one by hand.
             Route::get('extensions/connect', [ExtensionConnectionController::class, 'show'])->name('extensions.connect');
             Route::post('extensions/connect', [ExtensionConnectionController::class, 'store'])->name('extensions.approve');
+            Route::get('assistants/authorize', [AssistantConnectionController::class, 'show'])->name('assistants.connect')->middleware('feature:assistants');
+            Route::post('assistants/authorize', [AssistantConnectionController::class, 'store'])->name('assistants.approve')->middleware('feature:assistants');
             Route::get('export/csv', [ExportController::class, 'csv'])->name('export.csv');
             Route::get('export/links', [ExportController::class, 'links'])->name('export.links');
             Route::post('export/full', [ExportController::class, 'start'])->middleware('throttle:10,1,export')->name('export.start');

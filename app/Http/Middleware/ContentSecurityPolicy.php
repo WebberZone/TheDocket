@@ -31,6 +31,14 @@ use Symfony\Component\HttpFoundation\Response;
 class ContentSecurityPolicy
 {
     /**
+     * Request attribute naming one more origin a form on this page may end up
+     * at. Set it only from a validated address.
+     *
+     * @since 0.24.0
+     */
+    public const FORM_ACTION = 'docket.csp.form_action';
+
+    /**
      * Handle an incoming request.
      *
      * @param  Closure(Request): (Response)  $next
@@ -42,13 +50,13 @@ class ContentSecurityPolicy
         $response = $next($request);
 
         if (! $response->headers->has('Content-Security-Policy')) {
-            $response->headers->set('Content-Security-Policy', $this->policy($nonce));
+            $response->headers->set('Content-Security-Policy', $this->policy($nonce, $request->attributes->get(self::FORM_ACTION)));
         }
 
         return $response;
     }
 
-    protected function policy(string $nonce): string
+    protected function policy(string $nonce, ?string $formAction = null): string
     {
         $script = ["'self'", "'nonce-{$nonce}'"];
         $style = ["'self'"];
@@ -78,7 +86,7 @@ class ContentSecurityPolicy
             'connect-src' => $connect,
             'manifest-src' => ["'self'"],
             'worker-src' => ["'self'"],
-            'form-action' => ["'self'"],
+            'form-action' => array_filter(["'self'", $formAction]),
             'frame-ancestors' => ["'self'"],
             'base-uri' => ["'none'"],
         ];

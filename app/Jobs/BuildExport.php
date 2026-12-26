@@ -56,7 +56,7 @@ class BuildExport implements ShouldQueue
         if (! $lock->get()) {
             // A killed slice can hold the lock a while: look again, or the export stops here.
             if ($this->onRealQueue() && ($exports->current()['folder'] ?? null) === $this->folder) {
-                dispatch(new self($this->folder, $this->sequence, exports: $this->exports))->delay(30);
+                dispatch(new self($this->folder, $this->sequence, exports: $this->exports))->onQueue($this->queue)->delay(30);
             }
 
             return;
@@ -137,7 +137,7 @@ class BuildExport implements ShouldQueue
         $exports->write(['checkpoint' => $next, 'sequence' => $this->sequence + 1, 'attempts' => 0] + $export);
 
         if ($queued || $exports->hasWorker()) {
-            dispatch(new self($this->folder, $this->sequence + 1, exports: $this->exports));
+            dispatch(new self($this->folder, $this->sequence + 1, exports: $this->exports))->onQueue($this->queue);
         }
     }
 
@@ -162,7 +162,7 @@ class BuildExport implements ShouldQueue
         $export = $exports->current();
 
         if ($export !== null && $export['folder'] === $this->folder && $export['state'] === 'running') {
-            dispatch(new self($this->folder, $export['sequence'], exports: $this->exports));
+            dispatch(new self($this->folder, $export['sequence'], exports: $this->exports))->onQueue($this->queue);
         }
     }
 }

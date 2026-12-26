@@ -9,10 +9,12 @@ notes: the release workflow extracts a version's section from it
 
 ### Added
 
+- **Claude and ChatGPT** (Settings → Features, off to begin with): connect an AI assistant so it can search and read your library. It cannot change anything, and what it reads is sent to its maker. It is in beta, and has not been tried with a real Claude or ChatGPT account yet.
 - Search finds links by their tags. Type `#recipes` to see only links with that tag, `#recipes #quick` for links with both, and `-#work` to leave a tag out. Put a tag of several words in quotes: `#"slow reads"`.
 - A **Find a tag** box on the Tags page.
 - **Automatic exports** (Settings → Features, off to begin with): a full library export every week, with the last four kept on the Import & export page to download.
 - **Copy every new page**, under Admin settings → Fetching & images. Turn it off to keep only the page copies you ask for from an article's More menu.
+- A browser add-on can connect from Microsoft Edge under its own name.
 
 ## [0.23.6] - 2026-12-26
 

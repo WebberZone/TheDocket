@@ -90,7 +90,7 @@
             <section>
                 <header>
                     <h2 class="text-lg font-medium text-slate-900">{{ __('Devices & sessions') }}</h2>
-                    <p class="mt-1 text-sm text-slate-600">{{ __('The browsers signed in to :app and the extensions connected to it. API tokens are listed separately below.') }}</p>
+                    <p class="mt-1 text-sm text-slate-600">{{ __('The browsers signed in to :app, and the extensions and assistants connected to it. API tokens are listed separately below.') }}</p>
                 </header>
 
                 <form id="revoke-selected" method="post" action="{{ route('sessions.destroy') }}">
@@ -124,7 +124,7 @@
                     <p class="mt-2 text-sm text-slate-600">{{ __('Website sessions can be listed and ended only when SESSION_DRIVER is set to database.') }}</p>
                 @endif
 
-                <h3 class="mt-4 text-sm font-semibold text-slate-800">{{ __('Connected extensions') }}</h3>
+                <h3 class="mt-4 text-sm font-semibold text-slate-800">{{ __('Connected extensions and assistants') }}</h3>
                 @if ($extensions->isNotEmpty())
                     <ul class="mt-2 divide-y divide-slate-200 rounded-md border border-slate-200">
                         @foreach ($extensions as $extension)
@@ -133,7 +133,7 @@
                                     <input type="checkbox" name="extensions[]" value="{{ $extension->id }}" form="revoke-selected" class="rounded border-slate-300">
                                     <span>
                                         <span class="font-medium text-slate-900">{{ $extension->name }}</span>
-                                        <span class="ml-2 text-slate-500">{{ __(':browser extension', ['browser' => \App\Services\ExtensionPairing::CLIENTS[$extension->client] ?? $extension->client]) }}, {{ $extension->last_used_at ? __('last active :when', ['when' => $extension->last_used_at->diffForHumans()]) : __('never used') }}</span>
+                                        <span class="ml-2 text-slate-500">{{ array_key_exists($extension->client, \App\Services\ExtensionPairing::ASSISTANTS) ? __('AI assistant, can read your library') : __(':browser extension', ['browser' => \App\Services\ExtensionPairing::CLIENTS[$extension->client] ?? $extension->client]) }}, {{ $extension->last_used_at ? __('last active :when', ['when' => $extension->last_used_at->diffForHumans()]) : __('never used') }}</span>
                                     </span>
                                 </label>
                                 <form method="post" action="{{ route('sessions.destroy') }}">
@@ -146,13 +146,13 @@
                         @endforeach
                     </ul>
                 @else
-                    <p class="mt-2 text-sm text-slate-600">{{ __('No extensions are connected.') }}</p>
+                    <p class="mt-2 text-sm text-slate-600">{{ __('Nothing is connected.') }}</p>
                 @endif
 
                 <div class="mt-4 flex flex-wrap gap-3">
                     <x-secondary-button type="submit" form="revoke-selected">{{ __('End selected') }}</x-secondary-button>
                     @if ($sessionsListable)
-                        <form method="post" action="{{ route('sessions.destroy-all') }}" data-confirm="{{ __('Sign out everywhere? Every browser, including this one, is signed out and every extension is disconnected. API tokens keep working.') }}">
+                        <form method="post" action="{{ route('sessions.destroy-all') }}" data-confirm="{{ __('Sign out everywhere? Every browser, including this one, is signed out and every extension and assistant is disconnected. API tokens keep working.') }}">
                             @csrf
                             @method('delete')
                             <x-danger-button>{{ __('Sign out everywhere') }}</x-danger-button>

@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\Api\AssistantController;
 use App\Http\Controllers\Api\ExtensionTokenController;
 use App\Http\Controllers\Api\HighlightNotesController;
 use App\Http\Controllers\Api\ItemController;
+use App\Http\Controllers\Api\McpController;
 use App\Http\Controllers\EmailInboundController;
 use App\Http\Controllers\WebCronController;
+use App\Http\Middleware\GuardMcp;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -29,6 +32,17 @@ Route::middleware(['auth:sanctum', 'throttle:api'])->group(function (): void {
 Route::post('extensions/token', [ExtensionTokenController::class, 'store'])
     ->middleware('throttle:10,1,extension-token')
     ->name('api.extensions.token');
+
+// No token yet: the one-time code and its PKCE verifier are the token endpoint's credentials.
+Route::post('assistants/register', [AssistantController::class, 'register'])
+    ->middleware('throttle:10,1,assistant-register')
+    ->name('api.assistants.register');
+Route::post('assistants/token', [AssistantController::class, 'token'])
+    ->middleware(['throttle:10,1,assistant-token', 'feature:assistants'])
+    ->name('api.assistants.token');
+Route::post('mcp', McpController::class)
+    ->middleware([GuardMcp::class, 'auth:sanctum', 'throttle:api', 'feature:assistants'])
+    ->name('api.mcp');
 
 // Email capture: the mail route's intake token is the only credential.
 Route::post('email', EmailInboundController::class)

@@ -42,6 +42,7 @@ class Guide
         'settings.kindle' => 'kindle-and-epub',
         'settings.ai' => 'ai',
         'settings.sync' => 'highlights',
+        'settings.assistants' => 'assistants',
         'settings.email' => 'email',
         'settings.backups' => 'backups-and-scheduler',
         'settings.security' => 'security-and-privacy',
