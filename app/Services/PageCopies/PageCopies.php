@@ -7,6 +7,8 @@ use App\Jobs\SavePageCopy;
 use App\Models\Item;
 use App\Services\SchedulerHeartbeat;
 use App\Services\Usage;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -79,6 +81,24 @@ class PageCopies
 
         Storage::disk(Item::disk())->put(self::path($item), $contents);
         $item->forceFill(['page_copy_at' => now(), 'page_copy_bytes' => strlen($contents), 'page_copy_error' => null])->saveQuietly();
+    }
+
+    /**
+     * Delete every copy, and say how many there were.
+     *
+     * @since 0.24.0
+     */
+    public function deleteAll(): int
+    {
+        $count = 0;
+
+        Item::withTrashed()->withoutBodies()->where('page_copy_bytes', '>', 0)->chunkById(500, function (Collection $items) use (&$count): void {
+            Storage::disk(Item::disk())->delete($items->map(self::path(...))->all());
+            DB::table('items')->whereIn('id', $items->modelKeys())->update(['page_copy_at' => null, 'page_copy_bytes' => 0, 'page_copy_error' => null]);
+            $count += $items->count();
+        }, 'items.id', 'id');
+
+        return $count;
     }
 
     /**

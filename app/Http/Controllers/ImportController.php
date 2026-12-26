@@ -6,7 +6,6 @@ use App\Enums\Feature;
 use App\Enums\ImportFormat;
 use App\Jobs\ImportPocketCsv;
 use App\Models\Item;
-use App\Services\Export\AutoExports;
 use App\Services\Export\Exports;
 use App\Services\Features;
 use App\Services\Import\CsvConverter;
@@ -39,7 +38,7 @@ class ImportController extends Controller
 
     protected const ALREADY_RUNNING = 'An import is already running. Wait for it to finish, then upload the next file.';
 
-    public function index(ImportStatus $status, Exports $exports, AutoExports $automatic): View
+    public function index(ImportStatus $status, Exports $exports): View
     {
         $exports->purge();
         $exports->resume();
@@ -60,7 +59,6 @@ class ImportController extends Controller
             'exportReady' => $exports->file() !== null,
             'exportNeedsPage' => ! $exports->hasWorker(),
             'exportProgress' => $exports->progress(),
-            'automatic' => $automatic->enabled() ? ['kept' => $automatic->kept(), 'message' => $automatic->current()['message'] ?? null, 'waiting' => ! $automatic->hasWorker()] : null,
             'feedsOn' => app(Features::class)->enabled(Feature::Feeds),
         ]);
     }

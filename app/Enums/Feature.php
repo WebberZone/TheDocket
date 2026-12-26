@@ -26,7 +26,6 @@ enum Feature: string
     case Listen = 'listen';
     case Media = 'media';
     case Notes = 'notes';
-    case AutoExports = 'auto-exports';
 
     /** @since 0.24.0 */
     case Assistants = 'assistants';
@@ -86,7 +85,6 @@ enum Feature: string
             self::Listen => 'Listen',
             self::Media => 'Media library',
             self::Notes => 'Notes',
-            self::AutoExports => 'Automatic exports',
             self::Assistants => 'Claude and ChatGPT',
         };
     }
@@ -116,7 +114,6 @@ enum Feature: string
             self::Listen => 'Have articles read aloud by your browser.',
             self::Media => 'Browse the images saved with your articles.',
             self::Notes => 'Write your own note on any saved link, and search it.',
-            self::AutoExports => 'A full library export every week, with the last four kept for you to download.',
             self::Assistants => 'Let Claude or ChatGPT search and read your library. What they read is sent to their makers.',
         };
     }
@@ -146,7 +143,6 @@ enum Feature: string
             self::Listen => Area::Listen,
             self::Media => Area::Media,
             self::Notes => Area::Notes,
-            self::AutoExports => Area::ImportExport,
         };
     }
 }

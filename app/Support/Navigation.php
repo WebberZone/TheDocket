@@ -125,6 +125,7 @@ class Navigation
         $manage = [
             'settings' => $this->item(Area::Settings, 'Settings', 'settings.edit', ['settings.*']) + ['active' => request()->routeIs('settings.*') && ! $onAdmin],
             'import' => $this->item(Area::ImportExport, 'Import & export', 'import.index', ['import.*']),
+            'storage' => $this->item(Area::Storage, 'Storage', 'storage.index', ['storage.*']),
         ];
 
         $admin = [];

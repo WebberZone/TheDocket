@@ -27,6 +27,7 @@ class Guide
         'reminders' => 'reminders',
         'broken-links' => 'broken-links',
         'trash' => 'organizing',
+        'storage' => 'storage',
         'feeds' => 'feeds',
         'media' => 'media-library',
         'capture' => 'saving-links',

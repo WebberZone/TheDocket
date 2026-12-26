@@ -31,9 +31,8 @@ Docket has more than you may want. Open **Settings → Features**, switch off wh
 | **Listen** | Have articles read aloud by your browser. | [Listen](/docs/reading/#listen-to-an-article) |
 | **Media library** | Browse the images saved with your articles. | [Media library](/docs/media-library/) |
 | **Notes** | Write your own note on any saved link, and search it. | [Notes](/docs/highlights/#add-a-note-to-a-link) |
-| **Automatic exports** | A full library export every week, with the last four kept for you to download. | [Automatic exports](/docs/import-and-export/#automatic-exports) |
 
-**Automatic exports**, **Claude and ChatGPT**, **Daily digest**, **Link checks**, **Page copies** and **Screenshots** start off. Screenshots also need a Cloudflare account. **EPUB and Kindle** is listed only on a server with PHP's `zip` extension.
+**Claude and ChatGPT**, **Daily digest**, **Link checks**, **Page copies** and **Screenshots** start off. Screenshots also need a Cloudflare account. **EPUB and Kindle** is listed only on a server with PHP's `zip` extension.
 
 ## Things to know
 

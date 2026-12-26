@@ -28,14 +28,6 @@ For **Full library**, keep the page open until it finishes, then choose **Downlo
 
 Every export leaves out links in the Trash, your Kindle address, your account and password, API keys and tokens for connected services, and email waiting to be saved. They also leave out public share links and the public feed addresses of your lists and tags, so make new ones after a restore.
 
-## Automatic exports
-
-Switch on **Automatic exports** under [**Settings → Features**](/docs/features/) and Docket makes a **Full library** export every week. The last four are listed on **Import & export**, each with its date and size. Choose one to download it, or **Delete** it.
-
-Use one to undo a mistake, such as deleting a list or the wrong links: download the export made before it happened and [restore](#restore) it. A restore adds what is missing and changes nothing else.
-
-They need the [scheduler](/docs/backups-and-scheduler/). An empty library is not exported, so clearing it by mistake does not replace your older exports. Every export is deleted after five weeks, even with the feature off, and a link you delete stays in them until then.
-
 ## Restore
 
 1. Under **Restore**, choose your Docket zip.
