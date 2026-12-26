@@ -51,7 +51,8 @@ class UpdateProgressTest extends TestCase
         $storage = sys_get_temp_dir().'/docket-maintenance-'.bin2hex(random_bytes(6));
         mkdir($storage.'/framework', 0755, true);
         app()->useStoragePath($storage);
-        Artisan::call('down');
+        $this->withoutVite();
+        $this->assertSame(0, Artisan::call('down', ['--render' => 'maintenance']));
 
         try {
             $this->getJson('/tools/updates/status/'.$token)->assertOk()->assertJsonPath('state', 'running');
@@ -96,5 +97,8 @@ class UpdateProgressTest extends TestCase
             ->post('/tools/updates/install', ['version' => '0.20.2'])
             ->assertOk()
             ->assertSee('Installing Docket 0.20.2');
+
+        $updater->shouldNotReceive('check');
+        $this->post('/tools/updates/check')->assertRedirect('/tools/updates/progress');
     }
 }

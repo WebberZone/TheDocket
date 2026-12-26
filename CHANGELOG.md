@@ -5,6 +5,14 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Fixed
+
+- **View the update** on the update notice opens the new version with its **Install update** button, instead of a Tools page that only repeated the notice.
+- While an update is being installed, other open pages say so and link to its progress, and **Check for updates** opens that progress instead of offering the same version again.
+- Pages opened in the middle of an update show a "being updated" page that tries again by itself, instead of a bare error. That page no longer depends on the files being replaced.
+
 ## [0.23.4] - 2026-12-26
 
 ### Changed

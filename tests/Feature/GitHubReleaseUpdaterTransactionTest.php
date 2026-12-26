@@ -310,7 +310,7 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
         $token = $progress->begin('99.0.0');
         $progress->claim($token);
 
-        Artisan::shouldReceive('call')->with('down', ['--retry' => 60])->once()->andReturnUsing(function () use ($down): int {
+        Artisan::shouldReceive('call')->with('down', ['--retry' => 60, '--render' => 'maintenance'])->once()->andReturnUsing(function () use ($down): int {
             if ($down) {
                 file_put_contents(storage_path('framework/down'), '{}');
             }

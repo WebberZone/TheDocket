@@ -116,8 +116,12 @@ class ToolsController extends Controller
         ]);
     }
 
-    public function checkRelease(GitHubReleaseUpdater $updater): RedirectResponse
+    public function checkRelease(GitHubReleaseUpdater $updater, UpdateProgress $progress): RedirectResponse
     {
+        if ($progress->isActive()) {
+            return redirect()->route('tools.updates.progress');
+        }
+
         try {
             return redirect('/tools')->with('release_update', $updater->check());
         } catch (Throwable $exception) {
