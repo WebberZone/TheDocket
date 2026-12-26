@@ -26,7 +26,7 @@ class AssistantConnectionController extends Controller
         $data = $this->validated($request);
 
         // Browsers hold the redirect after the form to form-action too.
-        $request->attributes->set(ContentSecurityPolicy::FORM_ACTION, AssistantOAuth::origin($data['redirect_uri']));
+        $request->attributes->set(ContentSecurityPolicy::FORM_ACTION, AssistantOAuth::formActions($data['redirect_uri']));
 
         return view('assistants.connect', ['data' => $data, 'client' => $data['client_id']]);
     }

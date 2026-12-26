@@ -137,6 +137,16 @@ class Branding
     }
 
     /**
+     * The instructions an AI app follows to connect itself, or null for none.
+     *
+     * @since 0.24.0
+     */
+    public static function setupPromptUrl(): ?string
+    {
+        return self::filter('setup_prompt_url', 'https://thedocket.uk/connect/prompt.md');
+    }
+
+    /**
      * Where "Report a problem" leads, or null to show no link.
      *
      * @since 0.23.0

@@ -5,7 +5,7 @@ section: Connections
 order: 7
 ---
 
-You can connect Claude or ChatGPT to Docket, then ask it to find and read the links you saved. This is in beta, and has not been tried with a real Claude or ChatGPT account yet. Please [report problems](https://github.com/WebberZone/TheDocket/issues).
+You can connect an AI app, such as Claude, ChatGPT or a coding app, to Docket, then ask it to find and read the links you saved. This is in beta, and has not been tried with every app listed here. Please [report problems](https://github.com/WebberZone/TheDocket/issues).
 
 ## Before you start
 
@@ -16,9 +16,19 @@ You can connect Claude or ChatGPT to Docket, then ask it to find and read the li
 
 The server address is your Docket address followed by `/api/mcp`. **Settings → Claude and ChatGPT** shows it.
 
+## Connect with the setup prompt
+
+For Claude Code, Codex, Grok Build, OpenCode, Cursor, VS Code and T3 Code:
+
+1. Open **Settings → Claude and ChatGPT** and choose **Copy setup prompt**.
+2. Paste it into the app.
+3. When your browser opens, sign in to Docket, confirm your password and choose **Allow**.
+
+No API key or token is needed. The prompt holds your Docket address and a link to [the instructions](https://thedocket.uk/connect/prompt.md) the app follows.
+
 ## Connect Claude
 
-1. In Claude, open **Settings → Connectors** and choose **Add custom connector**.
+1. In Claude, open **Customize → Connectors** and choose **Add custom connector**.
 2. Paste the server address.
 3. Choose **Connect**. Sign in to Docket, confirm your password and choose **Allow**.
 
@@ -29,6 +39,10 @@ ChatGPT offers custom MCP servers on ChatGPT Business, Enterprise and Edu, on th
 1. Open **Plugins**, choose the plus button, then **Add custom MCP server**.
 2. Paste the server address.
 3. Sign in to Docket, confirm your password and choose **Allow**.
+
+## Connect Gemini
+
+On a computer, open **Connectors** in Gemini, choose **+ Custom**, paste the server address, then sign in to Docket and choose **Allow**.
 
 ## What it can do
 
