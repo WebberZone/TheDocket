@@ -1,5 +1,5 @@
 ---
-title: Claude and ChatGPT
+title: AI assistants
 description: Let an AI assistant search and read your Docket library. It cannot change anything.
 section: Connections
 order: 7
@@ -12,15 +12,15 @@ You can connect an AI app, such as Claude, ChatGPT or a coding app, to Docket, t
 - What the assistant reads is sent to the company that makes it.
 - Saved pages are other people's words. A page could try to mislead the assistant.
 - Docket must be reachable from the internet over HTTPS. An app on your own computer, such as Claude Code, can also connect to a Docket that only your computer can reach.
-- It is off to begin with. Switch on **Claude and ChatGPT** under [**Settings → Features**](/docs/features/).
+- It is off to begin with. Switch on **AI assistants** under [**Settings → Features**](/docs/features/).
 
-The server address is your Docket address followed by `/api/mcp`. **Settings → Claude and ChatGPT** shows it.
+The server address is your Docket address followed by `/api/mcp`. **Settings → AI assistants** shows it.
 
 ## Connect with the setup prompt
 
 For Claude Code, Codex, Grok Build, OpenCode, Cursor, VS Code and T3 Code:
 
-1. Open **Settings → Claude and ChatGPT** and choose **Copy setup prompt**.
+1. Open **Settings → AI assistants** and choose **Copy setup prompt**.
 2. Paste it into the app.
 3. When your browser opens, sign in to Docket, confirm your password and choose **Allow**.
 

@@ -4,7 +4,7 @@ You are helping the user connect their Docket read-later library to the AI app y
 
 ## Rules
 
-- Use only the server address in the user's message. It ends in `/api/mcp`. If there is none, ask for it. They find it in Docket under **Settings → Claude and ChatGPT**.
+- Use only the server address in the user's message. It ends in `/api/mcp`. If there is none, ask for it. They find it in Docket under **Settings → AI assistants**.
 - Do not ask for an API key, token or password, and do not add an `Authorization` header. The user signs in to Docket in their own browser.
 - Add the server for the user, not only for this project.
 - Change nothing else in their settings. Keep the other servers already configured. If a server called `docket` exists with another address, ask before replacing it.
@@ -79,4 +79,4 @@ Tell the user what you added and where, and what they still have to do. Then che
 ## If it does not connect
 
 - Claude and ChatGPT on the web need a Docket that is reachable from the internet over HTTPS.
-- **Claude and ChatGPT** must be switched on in Docket under **Settings → Features**.
+- **AI assistants** must be switched on in Docket under **Settings → Features**.

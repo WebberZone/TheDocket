@@ -85,7 +85,7 @@ enum Feature: string
             self::Listen => 'Listen',
             self::Media => 'Media library',
             self::Notes => 'Notes',
-            self::Assistants => 'Claude and ChatGPT',
+            self::Assistants => 'AI assistants',
         };
     }
 
@@ -114,7 +114,7 @@ enum Feature: string
             self::Listen => 'Have articles read aloud by your browser.',
             self::Media => 'Browse the images saved with your articles.',
             self::Notes => 'Write your own note on any saved link, and search it.',
-            self::Assistants => 'Let Claude or ChatGPT search and read your library. What they read is sent to their makers.',
+            self::Assistants => 'Let an AI app, such as Claude or ChatGPT, search and read your library. What it reads is sent to its maker.',
         };
     }
 
