@@ -15,7 +15,7 @@ use Laravel\Sanctum\NewAccessToken;
  */
 class ExtensionPairing
 {
-    public const CLIENTS = ['chrome' => 'Chrome', 'firefox' => 'Firefox', 'safari' => 'Safari'];
+    public const CLIENTS = ['chrome' => 'Chrome', 'edge' => 'Edge', 'firefox' => 'Firefox', 'safari' => 'Safari'];
 
     /** All an extension may do. */
     public const ABILITIES = ['items:save'];
