@@ -32,10 +32,10 @@ Checked on December 23, 2026, against each product's own pages, listed under [So
 | | Docket | ISentThis |
 | --- | --- | --- |
 | Who runs it | You, on your own server | ISentThis, on its servers |
-| Price | Free | $36 a year, or $19 a year for the first 100 customers. 30-day free trial |
+| Price | Free | $29 a year, or $15 a year for the first 100 customers, plus any VAT or sales tax. 30-day free trial |
 | Setup and updates | You install and update it | Nothing to install |
 | Room for your library | As much as your server has | 25,000 links and 5 GB of files |
-| What you get | Every feature in the table above | Saving, reading, offline reading, search, tags and lists, highlights and notes, listening, reminders, import and export |
+| What you get | Every feature in the table above | Saving, reading, offline reading, search, tags and lists, highlights and notes, listening, reminders, broken-link checks, import and export |
 | When | Now | Beta planned for early 2027 |
 
 You are not tied to either. Each can export your full library, and the other can restore it. ISentThis leaves out anything it does not offer, such as feeds and PDFs, and tells you what.
