@@ -5,7 +5,7 @@ section: Connections
 order: 7
 ---
 
-You can connect Claude or ChatGPT to Docket, then ask it to find and read the links you saved. This is new and has not been tried against every plan. Please [report problems](https://github.com/WebberZone/TheDocket/issues).
+You can connect Claude or ChatGPT to Docket, then ask it to find and read the links you saved. This is in beta, and has not been tried with a real Claude or ChatGPT account yet. Please [report problems](https://github.com/WebberZone/TheDocket/issues).
 
 ## Before you start
 
