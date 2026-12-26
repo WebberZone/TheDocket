@@ -140,7 +140,7 @@ class Exports
     }
 
     /**
-     * Delete exports of any kind older than a day, and anything left behind,
+     * Delete exports of either kind older than a day, and anything left behind,
      * including a command line export's folder that nothing has written to for
      * two days.
      *
@@ -150,8 +150,7 @@ class Exports
     {
         $keep = [];
 
-        foreach ([Exports::class, PdfExports::class, AutoExports::class] as $kind) {
-            $exports = app($kind);
+        foreach ([$this, app($this instanceof PdfExports ? Exports::class : PdfExports::class)] as $exports) {
             $export = $exports->current();
 
             if ($export !== null && $this->expired($export)) {
@@ -166,8 +165,6 @@ class Exports
                 Storage::disk('local')->deleteDirectory($folder);
             }
         }
-
-        app(AutoExports::class)->deleteOld();
     }
 
     /**
@@ -189,13 +186,6 @@ class Exports
     {
         return true;
     }
-
-    /**
-     * What happens once the zip is ready.
-     *
-     * @since 0.24.0
-     */
-    public function finished(): void {}
 
     /**
      * What a server that keeps killing the export says.
@@ -259,20 +249,10 @@ class Exports
         }
 
         if ($this->hasWorker()) {
-            dispatch(new BuildExport($export['folder'], $sequence, exports: static::class))->onQueue($this->queue());
+            dispatch(new BuildExport($export['folder'], $sequence, exports: static::class));
         } else {
             dispatch(new BuildExport($export['folder'], $sequence, afterResponse: true, exports: static::class))->afterResponse();
         }
-    }
-
-    /**
-     * The queue its jobs wait on, or null for the usual one.
-     *
-     * @since 0.24.0
-     */
-    protected function queue(): ?string
-    {
-        return null;
     }
 
     /**

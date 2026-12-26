@@ -111,30 +111,6 @@
                         @elseif (($export['state'] ?? null) === 'failed')
                             <p class="mt-3 text-sm text-red-700" role="status">{{ $export['message'] }}</p>
                         @endif
-
-                        @if ($automatic !== null)
-                            <h3 class="mt-6 font-medium text-slate-900">{{ __('Automatic exports') }}</h3>
-                            <p class="mt-1 text-sm text-slate-500">{{ __('A full library export is made every week. The last four are kept here.') }}</p>
-                            @if ($automatic['kept'] === [] && $automatic['message'] === null)
-                                <p class="mt-2 text-sm text-slate-600">{{ $automatic['waiting'] ? __('These need the scheduler, which is not running.') : __('The first appears here within a day.') }}</p>
-                            @endif
-                            @if ($automatic['message'] !== null)
-                                <p class="mt-2 text-sm text-red-700">{{ $automatic['message'] }}</p>
-                            @endif
-                            <ul class="mt-2 divide-y divide-slate-200 text-sm">
-                                @foreach ($automatic['kept'] as $kept)
-                                    <li class="flex items-center justify-between gap-4 py-2">
-                                        <a href="{{ route('export.automatic', $kept['date']) }}" class="font-medium text-teal-800 underline">{{ \App\Support\DisplayDate::long(\Illuminate\Support\Carbon::parse($kept['date'])) }}</a>
-                                        <span class="ml-auto text-slate-500">{{ __(':size MB', ['size' => number_format($kept['size'] / 1048576, 1)]) }}</span>
-                                        <form method="post" action="{{ route('export.automatic.destroy', $kept['date']) }}" data-confirm="{{ __('Delete this export? Your library stays as it is.') }}">
-                                            @csrf
-                                            @method('delete')
-                                            <button type="submit" class="text-slate-500 hover:text-red-700">{{ __('Delete') }}</button>
-                                        </form>
-                                    </li>
-                                @endforeach
-                            </ul>
-                        @endif
                     </div>
 
                     <div>

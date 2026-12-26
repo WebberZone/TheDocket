@@ -34,7 +34,7 @@ Checked on December 23, 2026, against each product's own pages, listed under [So
 | Who runs it | You, on your own server | ISentThis, on its servers |
 | Price | Free | $29 a year, or $15 a year for the first 100 customers, plus any VAT or sales tax. 30-day free trial |
 | Setup and updates | You install and update it | Nothing to install |
-| Room for your library | As much as your server has | 25,000 links and 5 GB of files |
+| Room for your library | As much as your server has | Unlimited links, within 5 GB of storage |
 | What you get | Every feature in the table above | Saving, reading, offline reading, search, tags and lists, highlights and notes, listening, reminders, broken-link checks, import and export |
 | When | Now | Beta planned for early 2027 |
 

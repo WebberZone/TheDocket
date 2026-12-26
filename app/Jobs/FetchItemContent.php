@@ -263,6 +263,15 @@ class FetchItemContent implements ShouldQueue
             $item->title = $article->title;
         }
 
+        // Article text counts too: an import accepts links before their text exists.
+        if (blank($item->content_html) && app(Usage::class)->storageFull()) {
+            $item->save();
+            $this->applyTitleRules($item);
+            $this->recordFailure('There is not enough storage left to save this article. Make room in Storage, then refresh it.');
+
+            return;
+        }
+
         // One budget for the inline images and the lead image.
         $downloads = $images->forItem($item);
         $html = $downloads->localise($html);

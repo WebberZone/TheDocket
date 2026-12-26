@@ -26,4 +26,4 @@ Open the article, choose **More**, then **Keep a copy of the page**. Reload in a
 - Only you can open it, while signed in.
 - Copies count towards your storage. Exports leave them out. [Off-site backups](/docs/backups-and-scheduler/) include them.
 
-If a page has gone, it cannot be copied again, so think before you delete a copy.
+If a page has gone, it cannot be copied again, so think before you delete a copy. [**Storage**](/docs/storage/) shows how much room your copies use, and can delete them all.
