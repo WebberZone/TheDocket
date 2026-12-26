@@ -52,6 +52,18 @@ class Tag extends Model
     }
 
     /**
+     * Tags whose name contains some text.
+     *
+     * @since 0.24.0
+     *
+     * @param  Builder<Tag>  $query
+     */
+    public function scopeNamed(Builder $query, string $text): void
+    {
+        $query->whereRaw("tags.slug like ? escape '\\'", ['%'.addcslashes(self::slugFor($text), '%_\\').'%']);
+    }
+
+    /**
      * Tidy a tag name: trim, collapse whitespace, and strip the separators
      * (commas and Pocket's pipes) that would split it on the way back in.
      */
