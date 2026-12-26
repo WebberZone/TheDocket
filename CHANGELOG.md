@@ -5,7 +5,7 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
-## [Unreleased]
+## [0.23.4] - 2026-12-26
 
 ### Changed
 
