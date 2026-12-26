@@ -51,6 +51,7 @@ class StorageController extends Controller
             ->orderByDesc('total_bytes')
             ->orderByDesc('items.id')
             ->simplePaginate(25);
+        assert($ranked instanceof Paginator);
 
         $items = Item::query()->withoutBodies()->findMany($ranked->pluck('id'))->keyBy('id');
 
