@@ -9,6 +9,7 @@ use App\Support\UsageLimits;
 use Closure;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -70,7 +71,7 @@ class Usage
     }
 
     /**
-     * Refuse a new link when a limit is reached. Links and images in the Trash
+     * Refuse a new link when a limit is reached. Links and files in the Trash
      * still count, or deleting and restoring would get past the limits.
      *
      * @since 0.22.0
@@ -86,7 +87,7 @@ class Usage
         }
 
         if ($this->storageFull()) {
-            throw new UsageLimitReached('Nothing was saved: this library has used all of its image storage. Remove some images in the Media library, or empty the Trash, to make room.');
+            throw new UsageLimitReached('Nothing was saved: this library has used all of its storage. Open Storage in the menu to see what takes up space and make room.');
         }
 
         if ($limits->savesPerHour !== null && $this->saves()->tooManyAttempts(self::SAVES_KEY, $limits->savesPerHour)) {
@@ -135,8 +136,9 @@ class Usage
     public function mediaBudget(Item $item): MediaBudget
     {
         return new MediaBudget($this->limits()->mediaBytes, function () use ($item): int {
-            $used = (int) DB::table('media_images')->where('item_id', '!=', $item->id)->sum('bytes')
-                + (int) DB::table('items')->where('id', '!=', $item->id)->sum(DB::raw('page_copy_bytes + pdf_bytes'));
+            $used = self::total()
+                - (int) DB::table('media_images')->where('item_id', $item->id)->sum('bytes')
+                - (int) DB::table('items')->where('id', $item->id)->sum(DB::raw('page_copy_bytes + pdf_bytes'));
             $disk = Storage::disk(Item::disk());
 
             foreach ($disk->allFiles($item->storageDirectory()) as $path) {
@@ -147,12 +149,45 @@ class Usage
         });
     }
 
-    private function storageFull(): bool
+    /**
+     * Whether the library has no room left.
+     *
+     * @since 0.24.0
+     */
+    public function storageFull(): bool
     {
         $limit = $this->limits()->mediaBytes;
 
-        return $limit !== null
-            && (int) DB::table('media_images')->sum('bytes') + (int) DB::table('items')->sum(DB::raw('page_copy_bytes + pdf_bytes')) >= $limit;
+        return $limit !== null && self::total() >= $limit;
+    }
+
+    private static function total(): int
+    {
+        return array_sum(self::measure(DB::connection())['bytes']);
+    }
+
+    /**
+     * What a library holds, as the limits count it. The database counts too,
+     * less the space it keeps to reuse, so article text is not free.
+     *
+     * @since 0.24.0
+     *
+     * @return array{links: int, trashed: int, bytes: array{database: int, images: int, copies: int, pdfs: int}}
+     */
+    public static function measure(ConnectionInterface $db): array
+    {
+        $files = $db->table('items')->selectRaw('sum(page_copy_bytes) as copies, sum(pdf_bytes) as pdfs')->first();
+
+        return [
+            'links' => $db->table('items')->count(),
+            'trashed' => $db->table('items')->whereNotNull('deleted_at')->count(),
+            'bytes' => [
+                'database' => (int) $db->scalar('select (p.page_count - f.freelist_count) * s.page_size from pragma_page_count p, pragma_freelist_count f, pragma_page_size s'),
+                'images' => (int) $db->table('media_images')->sum('bytes'),
+                'copies' => (int) $files->copies,
+                'pdfs' => (int) $files->pdfs,
+            ],
+        ];
     }
 
     // Built on each use so it follows the current library's cache.

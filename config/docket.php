@@ -33,7 +33,7 @@ return [
     /*
     | Features that start off. The rest are on until turned off.
     */
-    'features' => ['digest' => false],
+    'features' => ['digest' => false, 'assistants' => false],
 
     /*
     | The filesystem disk for article images. A library can point this at
@@ -137,6 +137,8 @@ return [
 
     'page_copy' => [
         'enabled' => false,
+        // Copy every newly fetched page, not only the ones the owner asks for.
+        'automatic' => true,
         // The whole file, and each stylesheet or image in it, in kilobytes.
         'max_kb' => 10240,
         'max_asset_kb' => 2048,

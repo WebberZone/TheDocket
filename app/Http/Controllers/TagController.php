@@ -12,10 +12,13 @@ use Illuminate\View\View;
 
 class TagController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $q = trim((string) $request->string('q')->limit(Tag::MAX_LENGTH, ''));
+
         return view('tags.index', [
-            'tags' => Tag::query()->withItemsCount()->orderBy('name')->get(),
+            'q' => $q,
+            'tags' => Tag::query()->when($q !== '', fn (Builder $tags) => $tags->named($q))->withItemsCount()->orderBy('name')->get(),
         ]);
     }
 
@@ -30,7 +33,7 @@ class TagController extends Controller
 
         return response()->json(
             Tag::query()
-                ->when($query !== '', fn (Builder $tags) => $tags->whereRaw("name like ? escape '\\'", ['%'.addcslashes($query, '%_\\').'%']))
+                ->when($query !== '', fn (Builder $tags) => $tags->named($query))
                 ->withItemsCount()
                 ->orderByDesc('items_count')
                 ->orderBy('name')

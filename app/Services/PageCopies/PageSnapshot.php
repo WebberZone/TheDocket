@@ -52,6 +52,7 @@ class PageSnapshot
 
         $html = $this->toUtf8($response->body, $response->charset);
         $this->bytes = strlen($html);
+        $this->check($html);
 
         $document = new DOMDocument();
         $previous = libxml_use_internal_errors(true);
@@ -87,6 +88,15 @@ class PageSnapshot
 
         return (string) $document->saveHTML();
     }
+
+    /**
+     * For a host to refuse a page, by throwing, before it is copied.
+     *
+     * @since 0.24.0
+     *
+     * @throws FetchFailedException
+     */
+    protected function check(string $html): void {}
 
     private function clean(DOMElement $element, string $base): void
     {

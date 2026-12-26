@@ -77,4 +77,4 @@ Docket allows 50 AI requests a day.
 
 ## Turning it off
 
-Untick **AI is on**, or **Disconnect** a card to delete its key. Summaries you made stay on their articles.
+Switch off **AI is on**, or **Disconnect** a card to delete its key. Summaries you made stay on their articles.

@@ -10,5 +10,5 @@ namespace App\Support;
  */
 final class Docket
 {
-    public const VERSION = '0.23.6';
+    public const VERSION = '0.24.0';
 }

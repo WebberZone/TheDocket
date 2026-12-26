@@ -125,6 +125,13 @@ class Item extends Model
     }
 
     /**
+     * The most words, and the most tags, one search uses.
+     *
+     * @since 0.24.0
+     */
+    public const SEARCH_TERMS = 12;
+
+    /**
      * Sort orders the lists offer, keyed by their query-string value.
      */
     public const SORTS = [
@@ -631,18 +638,33 @@ class Item extends Model
     }
 
     /**
-     * Restrict to items matching a full-text search, ranked by relevance
-     * (title hits count most, then the site name and notes, then the body).
+     * Restrict to items matching a search, ranked by relevance (title hits
+     * count most, then the site name and notes, then the body). Words match
+     * the text or a tag's name; #tag and -#tag ask for or leave out one tag.
      * The link's note is not searched while Notes is off; highlight notes are.
      *
      * @param  Builder<Item>  $query
      */
     public function scopeSearch(Builder $query, string $term, bool $orderByRelevance = true): void
     {
-        $match = self::ftsQuery($term);
+        ['words' => $words, 'with' => $with, 'without' => $without] = self::parseSearch($term);
+
+        foreach ($with as $slug) {
+            $query->whereHas('tags', fn (Builder $tags) => $tags->where('slug', $slug));
+        }
+
+        if ($without !== []) {
+            $query->whereDoesntHave('tags', fn (Builder $tags) => $tags->whereIn('slug', $without));
+        }
+
+        $match = self::ftsQuery($words);
 
         if ($match === null) {
-            $query->whereRaw('0 = 1');
+            if ($with === [] && $without === []) {
+                $query->whereRaw('0 = 1');
+            } elseif ($orderByRelevance) {
+                $query->sorted(null);
+            }
 
             return;
         }
@@ -651,9 +673,23 @@ class Item extends Model
             $match = '{title site_name content_text highlight_notes} : ( '.$match.' )';
         }
 
-        $matches = DB::table('items_fts')
-            ->selectRaw('rowid AS fts_rowid, bm25(items_fts, 10.0, 5.0, 1.0, 5.0, 5.0) AS fts_rank')
+        $text = DB::table('items_fts')
+            ->selectRaw('rowid AS item_id, bm25(items_fts, 10.0, 5.0, 1.0, 5.0, 5.0) AS search_rank')
             ->whereRaw('items_fts MATCH ?', [$match]);
+
+        // bm25 ranks are negative, so 0 puts links found only by their tag after the rest.
+        $tagged = DB::table('item_tag')
+            ->join('tags', 'tags.id', '=', 'item_tag.tag_id')
+            ->selectRaw('item_tag.item_id, 0 AS search_rank');
+
+        foreach (self::searchWords($words) as $word) {
+            $like = addcslashes(mb_strtolower($word), '%_\\');
+            $tagged->whereRaw("(tags.slug like ? escape '\\' or tags.slug like ? escape '\\')", [$like.'%', '%-'.$like.'%']);
+        }
+
+        $matches = DB::query()->fromSub($text->unionAll($tagged), 'found')
+            ->selectRaw('item_id AS found_id, min(search_rank) AS found_rank')
+            ->groupBy('item_id');
 
         // Keep any column list the caller chose (withoutBodies()); otherwise
         // select the item's own columns, not the join's.
@@ -661,10 +697,10 @@ class Item extends Model
             $query->select('items.*');
         }
 
-        $query->joinSub($matches, 'fts', 'fts.fts_rowid', '=', 'items.id');
+        $query->joinSub($matches, 'matches', 'matches.found_id', '=', 'items.id');
 
         if ($orderByRelevance) {
-            $query->orderBy('fts.fts_rank');
+            $query->orderBy('matches.found_rank')->orderByDesc('items.added_at')->orderByDesc('items.id');
         }
     }
 
@@ -683,18 +719,52 @@ class Item extends Model
     }
 
     /**
+     * Split a search into its plain words and the tags it asks for or leaves
+     * out: #recipes, #"slow reads" or #slow-reads, and -#work.
+     *
+     * @since 0.24.0
+     *
+     * @return array{words: string, with: list<string>, without: list<string>}
+     */
+    public static function parseSearch(string $term): array
+    {
+        $with = $without = [];
+
+        $words = preg_replace_callback('/(?<!\S)(-?)#(?:"([^"]+)"|([^\s"]+))/u', static function (array $found) use (&$with, &$without): string {
+            $slug = Tag::slugFor($found[3] ?? $found[2]);
+
+            if ($slug !== '' && count($with) + count($without) < self::SEARCH_TERMS) {
+                $found[1] === '-' ? $without[] = $slug : $with[] = $slug;
+            }
+
+            return ' ';
+        }, $term) ?? '';
+
+        return ['words' => trim($words), 'with' => array_values(array_unique($with)), 'without' => array_values(array_unique($without))];
+    }
+
+    /**
+     * The words of a search, without quotes.
+     *
+     * @since 0.24.0
+     *
+     * @return list<string>
+     */
+    private static function searchWords(string $term): array
+    {
+        $words = preg_split('/\s+/u', trim(str_replace(['"', "\0"], ' ', $term)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        return array_slice($words, 0, self::SEARCH_TERMS);
+    }
+
+    /**
      * Turn free text into a safe FTS5 query: every word becomes a quoted
      * prefix term, so FTS operators and stray quotes in the input can never
      * produce a syntax error. Words are ANDed together.
      */
     public static function ftsQuery(string $term): ?string
     {
-        $words = preg_split('/\s+/u', trim(str_replace('"', ' ', $term)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-
-        $terms = array_map(
-            static fn (string $word): string => '"'.$word.'"*',
-            array_slice($words, 0, 12)
-        );
+        $terms = array_map(static fn (string $word): string => '"'.$word.'"*', self::searchWords($term));
 
         return $terms === [] ? null : implode(' ', $terms);
     }

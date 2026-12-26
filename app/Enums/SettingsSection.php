@@ -21,6 +21,9 @@ enum SettingsSection: string
     case EmailCapture = 'email-capture';
     case Ai = 'ai';
     case Sync = 'sync';
+
+    /** @since 0.24.0 */
+    case Assistants = 'assistants';
     case Kindle = 'kindle';
     case Email = 'email';
     case Backups = 'backups';
@@ -37,7 +40,7 @@ enum SettingsSection: string
         return match ($this) {
             self::Reading, self::Features => 'General',
             self::Fetching, self::Screenshots, self::Rules, self::EmailCapture => 'Saving',
-            self::Ai, self::Sync, self::Kindle => 'Connections',
+            self::Ai, self::Sync, self::Assistants, self::Kindle => 'Connections',
             self::Security => 'Account',
             self::Email, self::Backups, self::Server => 'System',
         };
@@ -126,6 +129,7 @@ enum SettingsSection: string
             self::Kindle => Feature::Epub,
             self::Ai => Feature::Ai,
             self::Sync => Feature::HighlightSync,
+            self::Assistants => Feature::Assistants,
             default => null,
         };
     }
@@ -142,6 +146,7 @@ enum SettingsSection: string
             self::Kindle => 'Kindle',
             self::Ai => 'AI',
             self::Sync => 'Highlights to apps',
+            self::Assistants => 'AI assistants',
             self::Email => 'Email',
             self::Backups => 'Backups',
             self::Security => 'Security',
@@ -161,6 +166,7 @@ enum SettingsSection: string
             self::Screenshots => 'Small pictures of pages, used as their thumbnails, taken by Cloudflare.',
             self::Ai => 'Optional summaries and tag suggestions from an AI service, with your own key.',
             self::Sync => 'Send highlights to other apps: Readwise, Notion or Obsidian.',
+            self::Assistants => __('Let an AI assistant search and read your :app library.'),
             self::Email => 'Outgoing email for password resets and backup failure alerts.',
             self::Backups => 'Verified off-site backups to an S3-compatible bucket.',
             self::Security => 'Two-factor authentication and API tokens.',

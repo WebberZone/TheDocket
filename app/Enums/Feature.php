@@ -27,6 +27,9 @@ enum Feature: string
     case Media = 'media';
     case Notes = 'notes';
 
+    /** @since 0.24.0 */
+    case Assistants = 'assistants';
+
     /**
      * Where the switch sits in the cached settings map. Features that had a
      * setting of their own keep it.
@@ -82,6 +85,7 @@ enum Feature: string
             self::Listen => 'Listen',
             self::Media => 'Media library',
             self::Notes => 'Notes',
+            self::Assistants => 'AI assistants',
         };
     }
 
@@ -110,6 +114,7 @@ enum Feature: string
             self::Listen => 'Have articles read aloud by your browser.',
             self::Media => 'Browse the images saved with your articles.',
             self::Notes => 'Write your own note on any saved link, and search it.',
+            self::Assistants => 'Let an AI app, such as Claude or ChatGPT, search and read your library. What it reads is sent to its maker.',
         };
     }
 
@@ -130,7 +135,7 @@ enum Feature: string
             self::Pdfs => Area::Pdfs,
             self::PageCopies => Area::PageCopies,
             self::Screenshots => Area::Screenshots,
-            self::Ai => Area::Ai,
+            self::Ai, self::Assistants => Area::Ai,
             self::HighlightSync => Area::Sync,
             self::Digest => Area::Digest,
             self::Epub => Area::Epub,

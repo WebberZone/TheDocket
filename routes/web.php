@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\ApiTokenController;
+use App\Http\Controllers\AssistantConnectionController;
 use App\Http\Controllers\BrokenLinkController;
 use App\Http\Controllers\BulkItemController;
 use App\Http\Controllers\CaptureController;
@@ -40,6 +41,7 @@ use App\Http\Controllers\SavedViewController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SharingController;
 use App\Http\Controllers\StatusController;
+use App\Http\Controllers\StorageController;
 use App\Http\Controllers\SyncController;
 use App\Http\Controllers\TagController;
 use App\Http\Controllers\ToolsController;
@@ -68,6 +70,8 @@ Route::middleware('auth')->group(
         Route::get('search', [ItemController::class, 'index'])->defaults('view', 'search')->name('items.search');
         Route::get('tags/{tag}', [ItemController::class, 'tagged'])->whereNumber('tag')->name('items.tagged');
 
+        Route::get('storage', [StorageController::class, 'index'])->name('storage.index');
+        Route::delete('storage/page-copies', [StorageController::class, 'destroyPageCopies'])->middleware('throttle:5,1,page-copies')->name('storage.page-copies.destroy');
         Route::get('trash', [TrashController::class, 'index'])->name('trash.index');
         Route::post('trash/restore', [TrashController::class, 'restore'])->name('trash.restore');
         Route::delete('trash', [TrashController::class, 'empty'])
@@ -256,6 +260,8 @@ Route::middleware('auth')->group(
             // Connecting an extension issues a token, like creating one by hand.
             Route::get('extensions/connect', [ExtensionConnectionController::class, 'show'])->name('extensions.connect');
             Route::post('extensions/connect', [ExtensionConnectionController::class, 'store'])->name('extensions.approve');
+            Route::get('assistants/authorize', [AssistantConnectionController::class, 'show'])->name('assistants.connect')->middleware('feature:assistants');
+            Route::post('assistants/authorize', [AssistantConnectionController::class, 'store'])->name('assistants.approve')->middleware('feature:assistants');
             Route::get('export/csv', [ExportController::class, 'csv'])->name('export.csv');
             Route::get('export/links', [ExportController::class, 'links'])->name('export.links');
             Route::post('export/full', [ExportController::class, 'start'])->middleware('throttle:10,1,export')->name('export.start');

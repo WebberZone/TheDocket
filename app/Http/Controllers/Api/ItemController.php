@@ -14,6 +14,7 @@ use App\Services\ItemSaver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 class ItemController extends Controller
 {
@@ -26,6 +27,9 @@ class ItemController extends Controller
      */
     public function store(Request $request, ItemSaver $saver): JsonResponse
     {
+        $token = $request->user()?->currentAccessToken();
+        abort_if($token instanceof PersonalAccessToken && ! $token->can('items:save'), 403, 'This token may not save links.');
+
         $data = $request->validate([
             'url' => ['required', 'string', 'max:2048'],
             'title' => ['nullable', 'string', 'max:1000'],

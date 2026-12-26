@@ -166,7 +166,7 @@ class FetchItemContent implements ShouldQueue
         }
 
         // Only the first: the point is to keep the page as it was, readable or not.
-        if (app(Features::class)->enabled(Feature::PageCopies) && $item->page_copy_at === null) {
+        if (app(Features::class)->enabled(Feature::PageCopies) && settings('page_copy.automatic') && $item->page_copy_at === null) {
             try {
                 app(PageCopies::class)->dispatch($item);
             } catch (Throwable $exception) {
@@ -261,6 +261,15 @@ class FetchItemContent implements ShouldQueue
 
         if ($this->shouldReplaceTitle($item) && $article->title !== null) {
             $item->title = $article->title;
+        }
+
+        // Article text counts too: an import accepts links before their text exists.
+        if (blank($item->content_html) && app(Usage::class)->storageFull()) {
+            $item->save();
+            $this->applyTitleRules($item);
+            $this->recordFailure('There is not enough storage left to save this article. Make room in Storage, then refresh it.');
+
+            return;
         }
 
         // One budget for the inline images and the lead image.

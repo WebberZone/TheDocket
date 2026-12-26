@@ -17,7 +17,18 @@
             </form>
             <x-input-error class="mb-4" :messages="$errors->get('name')" />
 
-            @if ($tags->isEmpty())
+            @if ($q !== '' || $tags->isNotEmpty())
+                <form method="get" action="{{ route('tags.index') }}" class="mb-4 flex flex-wrap items-center gap-2" role="search">
+                    <label for="tag-q" class="sr-only">{{ __('Find a tag') }}</label>
+                    <input id="tag-q" name="q" type="search" maxlength="100" value="{{ $q }}" placeholder="{{ __('Find a tag') }}"
+                        class="w-56 rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                    <x-secondary-button type="submit">{{ __('Find') }}</x-secondary-button>
+                </form>
+            @endif
+
+            @if ($tags->isEmpty() && $q !== '')
+                <p class="text-slate-500">{{ __('No tags match “:q”.', ['q' => $q]) }}</p>
+            @elseif ($tags->isEmpty())
                 <div class="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-slate-500">
                     {{ __('No tags yet. Add them when you save a link, in the reader, or with the bulk actions.') }}
                 </div>

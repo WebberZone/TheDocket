@@ -94,7 +94,7 @@ class ItemController extends Controller
                 'unread' => 'Links you save appear here and stay until you archive them. Reading a link does not remove it from your Inbox.',
                 'archive' => 'Links you have finished with or moved out of your Inbox. You can move any link back to the Inbox.',
                 'favourites' => 'Links you have marked as favorites. Favorites can be in your Inbox or Archive.',
-                'search' => 'Search saved links, your notes and the text of fetched articles.',
+                'search' => 'Search saved links, tags, your notes and the text of fetched articles. Add #tag to see only links with that tag, or -#tag to leave them out.',
                 default => 'Links carrying this tag. A link can have several tags.',
             },
         ]);

@@ -117,6 +117,7 @@ class SettingsController extends Controller
                 'plainToken' => $request->session()->get('plain_token'),
             ],
             SettingsSection::Server => $this->serverData($request),
+            SettingsSection::Assistants => [],
         });
     }
 

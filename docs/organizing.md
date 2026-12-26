@@ -31,7 +31,20 @@ Tick links, or **Select all on this page**, choose an **Action** and **Apply**. 
 
 ## Search
 
-Type in the **Search** box in the menu and press Enter. It looks through every link, in your Inbox or Archive: titles, saved details, notes on links and highlights, and article text. Choose **Sort** to order by relevance, date or length. To keep a search, make a [saved view](/docs/saved-views/).
+Type in the **Search** box in the menu and press Enter. It looks through every link, in your Inbox or Archive: titles, saved details, tags, notes on links and highlights, and article text. Choose **Sort** to order by relevance, date or length. To keep a search, make a [saved view](/docs/saved-views/).
+
+To search by tag, put `#` in front of its name:
+
+| Type | To find |
+| --- | --- |
+| `recipes` | Links with "recipes" in their text, or in one of their tags |
+| `#recipes` | Only links with the tag "recipes" |
+| `#"slow reads"` or `#slow-reads` | Only links with the tag "slow reads" |
+| `#recipes #quick` | Links with both tags |
+| `#recipes -#work` | Links with the first tag but not the second |
+| `#recipes bread` | Links with the tag "recipes" that also mention bread |
+
+This works in every search box above a list of links too. On the **Tags** page, use **Find a tag** to narrow a long list.
 
 ## The Trash
 

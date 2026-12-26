@@ -657,6 +657,7 @@ the current value and returns the new one; `App\Support\Branding` reads them.
 | `docket.brand.theme_color` | a color such as `#0f3d3e` | The browser's own bars and the installed app's window. |
 | `docket.brand.stylesheets` | list of addresses | Stylesheets loaded after Docket's. Set `--docket-menu` for the menu background and `--color-teal-50` to `--color-teal-950` for buttons, links and highlights. |
 | `docket.brand.guide_url` | address or null | The **Guide** links. Also receives the page's slug. Null hides them. |
+| `docket.brand.setup_prompt_url` | address or null | The instructions an AI app follows to connect itself, shown in the setup prompt. Null hides the prompt. |
 | `docket.brand.support_url` | address or null | **Report a problem**. Null hides it. |
 
 Images and stylesheets must be served from the same site: the content

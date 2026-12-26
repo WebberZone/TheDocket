@@ -5,7 +5,7 @@ section: Getting started
 order: 1
 ---
 
-Docket runs on your own PHP server and stores its library in SQLite. The easiest installation is the official release ZIP; you do not need Composer or Node for that route.
+Docket runs on your own PHP server and stores its library in SQLite. The easiest installation is the official release ZIP; you do not need Composer or Node for that route. If you would rather not run a server, [ISentThis](https://isentthis.com) is the hosted version, opening soon.
 
 ## Requirements
 

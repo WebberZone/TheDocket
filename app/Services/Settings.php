@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Cache;
  */
 class Settings
 {
-    public const CACHE_KEY = 'docket.settings.v3';
+    public const CACHE_KEY = 'docket.settings.v4';
 
     /** Image settings a hosted Docket decides for itself. */
     private const HOSTED_FIXED = ['images.convert_to_webp', 'images.webp_quality'];
@@ -128,6 +128,13 @@ class Settings
                 'label' => 'Keep a copy of each original page',
                 'help' => 'Save the whole original page of every newly fetched link, with its styles and images, so it can still be opened if the site changes or goes. Uses more storage.',
                 'feature' => true,
+                'type' => 'boolean',
+                'rules' => ['required', 'boolean'],
+            ],
+            'page_copy.automatic' => [
+                'section' => SettingsSection::Fetching,
+                'label' => 'Copy every new page',
+                'help' => 'When page copies are on, copy each newly fetched page. Turn off to keep only the copies you ask for from an article’s More menu.',
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
             ],
