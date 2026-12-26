@@ -631,6 +631,14 @@ class BackupRestoreTest extends TestCase
         config(['queue.default' => 'sync']);
         $this->restore($path);
         $this->assertSame('Kept for later', Item::query()->sole()->title);
+
+        app(Features::class)->set(Feature::AutoExports, false);
+        $this->travelTo('2027-02-25 09:00');
+        app(Exports::class)->purge();
+        $this->assertSame(['2027-01-29', '2027-01-22'], array_column(app(AutoExports::class)->kept(), 'date'));
+        $this->travelTo('2027-03-15 09:00');
+        app(Exports::class)->purge();
+        $this->assertSame([], app(AutoExports::class)->kept(), 'They go in time, whatever the switch says.');
     }
 
     public function test_old_and_abandoned_exports_are_deleted(): void

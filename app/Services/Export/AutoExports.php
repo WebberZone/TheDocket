@@ -89,6 +89,21 @@ class AutoExports extends Exports
     }
 
     /**
+     * Delete those past their time, even with the feature off or the library
+     * empty, so a deleted link does not stay in one for good.
+     *
+     * @since 0.24.0
+     */
+    public function deleteOld(): void
+    {
+        foreach ($this->kept() as $export) {
+            if (Carbon::parse($export['date'])->lt(today()->subDays(self::KEEP * self::DAYS + self::DAYS))) {
+                Storage::disk('local')->delete($this->path($export['date']));
+            }
+        }
+    }
+
+    /**
      * The exports there are to download, newest first.
      *
      * @since 0.24.0
@@ -110,6 +125,14 @@ class AutoExports extends Exports
     public function path(string $date): string
     {
         return self::KEPT_IN.'/'.$date.'.zip';
+    }
+
+    /**
+     * @since 0.24.0
+     */
+    protected function queue(): ?string
+    {
+        return config('docket.auto_exports.queue');
     }
 
     /**
