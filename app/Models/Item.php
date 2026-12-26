@@ -752,7 +752,7 @@ class Item extends Model
      */
     private static function searchWords(string $term): array
     {
-        $words = preg_split('/\s+/u', trim(str_replace('"', ' ', $term)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $words = preg_split('/\s+/u', trim(str_replace(['"', "\0"], ' ', $term)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
 
         return array_slice($words, 0, self::SEARCH_TERMS);
     }

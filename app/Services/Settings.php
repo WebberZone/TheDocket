@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Cache;
  */
 class Settings
 {
-    public const CACHE_KEY = 'docket.settings.v3';
+    public const CACHE_KEY = 'docket.settings.v4';
 
     /** Image settings a hosted Docket decides for itself. */
     private const HOSTED_FIXED = ['images.convert_to_webp', 'images.webp_quality'];

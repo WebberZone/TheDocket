@@ -121,6 +121,7 @@ class AssistantTest extends TestCase
         $this->withToken($token)->postJson('/api/mcp', ['jsonrpc' => '2.0', 'method' => 'notifications/initialized'])->assertStatus(202);
         $this->mcp($token, 'tools/list')->assertOk()->assertJsonCount(4, 'result.tools');
 
+        $this->mcp($token, 'tools/call', ['name' => 'search', 'arguments' => ['query' => "sour\0dough"]])->assertOk();
         $this->mcp($token, 'tools/call', ['name' => 'search', 'arguments' => ['query' => 'sourdough #recipes']])
             ->assertJsonCount(1, 'result.structuredContent.results')
             ->assertJsonPath('result.structuredContent.results.0.id', (string) $item->id);
