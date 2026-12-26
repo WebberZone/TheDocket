@@ -32,7 +32,7 @@ class AssistantController extends Controller
 
         if (is_array($uris) && array_is_list($uris) && count($uris) <= 10) {
             foreach ($uris as $uri) {
-                $clients[] = is_string($uri) ? AssistantOAuth::clientFor($uri) : null;
+                $clients[] = is_string($uri) ? AssistantOAuth::registrable($uri) : null;
             }
         }
 

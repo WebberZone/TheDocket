@@ -2,7 +2,7 @@
     <h1 class="text-xl font-semibold text-slate-900">{{ __('Connect an AI assistant') }}</h1>
     <p class="mt-3 text-sm text-slate-600">
         @if ($client === 'desktop')
-            {{ __('An app on this computer is asking to read your :app library.') }}
+            {{ __('A coding app, such as Cursor or VS Code, is asking to read your :app library.') }}
         @else
             {{ __(':assistant is asking to read your :app library.', ['assistant' => \App\Services\ExtensionPairing::ASSISTANTS[$client]]) }}
         @endif

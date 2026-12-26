@@ -9,7 +9,7 @@ notes: the release workflow extracts a version's section from it
 
 ### Added
 
-- **Claude and ChatGPT** (Settings → Features, off to begin with): connect an AI assistant so it can search and read your library. It cannot change anything, and what it reads is sent to its maker. It is in beta, and has not been tried with a real Claude or ChatGPT account yet.
+- **AI assistants** (Settings → Features, off to begin with): connect an AI app so it can search and read your library. It cannot change anything, and what it reads is sent to its maker. Copy the setup prompt into Claude Code, Codex or another coding app and it connects itself, or add the server address in Claude, ChatGPT or Gemini. No API key is needed. It is in beta; Claude Code has been connected and Codex sign-in has been tested.
 - Search finds links by their tags. Type `#recipes` to see only links with that tag, `#recipes #quick` for links with both, and `-#work` to leave a tag out. Put a tag of several words in quotes: `#"slow reads"`.
 - A **Find a tag** box on the Tags page.
 - **Copy every new page**, under Admin settings → Fetching & images. Turn it off to keep only the page copies you ask for from an article's More menu.

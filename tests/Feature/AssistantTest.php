@@ -145,6 +145,26 @@ class AssistantTest extends TestCase
         }
         $this->actingAs($this->user)->get(route('assistants.connect', $this->request(client: 'chatgpt')))->assertBadRequest();
 
+        // What VS Code, Cursor and Gemini each register in one request.
+        $gemini = [];
+        foreach (['', '-sandbox', '-test'] as $host) {
+            foreach (['r', 'a'] as $path) {
+                $gemini[] = "https://oauth-redirect{$host}.googleusercontent.com/{$path}/user_bound_custom-mcp-52daa21ec0e9";
+            }
+        }
+        foreach ([
+            'desktop' => ['https://insiders.vscode.dev/redirect', 'https://vscode.dev/redirect', 'http://127.0.0.1/', 'http://127.0.0.1:33418/'],
+            'gemini' => $gemini,
+        ] as $client => $uris) {
+            $this->postJson('/api/assistants/register', ['redirect_uris' => $uris])->assertCreated()->assertJsonPath('client_id', $client);
+        }
+        $this->postJson('/api/assistants/register', ['redirect_uris' => ['cursor://anysphere.cursor-mcp/oauth/callback', 'https://www.cursor.com/agents/mcp/oauth/callback']])->assertCreated();
+
+        // No code goes to a forwarding page, or to another Google project.
+        foreach (['https://vscode.dev/redirect' => 'desktop', 'https://oauth-redirect.googleusercontent.com/r/some-project' => 'gemini'] as $redirect => $client) {
+            $this->actingAs($this->user)->get(route('assistants.connect', $this->request($redirect, $client)))->assertBadRequest();
+        }
+
         $token = $this->exchange($this->code())->json('access_token');
         Auth::forgetGuards();
         $this->withToken($token)->postJson('/api/items', ['url' => 'https://example.com/a'])->assertForbidden();
@@ -207,6 +227,12 @@ class AssistantTest extends TestCase
         $redirect = 'http://127.0.0.1:51234/callback';
 
         $this->assertStringContainsString("form-action 'self' http://127.0.0.1:51234;", $policy($this->actingAs($this->user)->get(route('assistants.connect', $this->request($redirect, 'desktop')))->assertOk()));
+        foreach ([
+            'cursor://anysphere.cursor-mcp/oauth/callback' => 'cursor:',
+            'https://www.cursor.com/agents/mcp/oauth/callback' => 'https://www.cursor.com https://cursor.com',
+        ] as $address => $sources) {
+            $this->assertStringContainsString("form-action 'self' {$sources};", $policy($this->get(route('assistants.connect', $this->request($address, 'desktop')))->assertOk()));
+        }
         $this->assertStringContainsString("form-action 'self';", $policy($this->get('/')));
     }
 }

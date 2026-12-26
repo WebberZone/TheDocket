@@ -146,7 +146,7 @@ enum SettingsSection: string
             self::Kindle => 'Kindle',
             self::Ai => 'AI',
             self::Sync => 'Highlights to apps',
-            self::Assistants => 'Claude and ChatGPT',
+            self::Assistants => 'AI assistants',
             self::Email => 'Email',
             self::Backups => 'Backups',
             self::Security => 'Security',

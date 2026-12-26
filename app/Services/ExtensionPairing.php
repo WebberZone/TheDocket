@@ -21,7 +21,7 @@ class ExtensionPairing
     public const ABILITIES = ['items:save'];
 
     /** @since 0.24.0 */
-    public const ASSISTANTS = ['claude' => 'Claude', 'chatgpt' => 'ChatGPT', 'desktop' => 'An app on your computer'];
+    public const ASSISTANTS = ['claude' => 'Claude', 'chatgpt' => 'ChatGPT', 'gemini' => 'Gemini', 'desktop' => 'A coding app'];
 
     /**
      * All an assistant may do.
