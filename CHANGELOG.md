@@ -5,6 +5,13 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Added
+
+- Search finds links by their tags. Type `#recipes` to see only links with that tag, `#recipes #quick` for links with both, and `-#work` to leave a tag out. Put a tag of several words in quotes: `#"slow reads"`.
+- A **Find a tag** box on the Tags page.
+
 ## [0.23.6] - 2026-12-26
 
 ### Security

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Items;
 
 use App\Models\Item;
+use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -50,11 +51,41 @@ class SearchTest extends TestCase
         $this->assertSame(1, Item::query()->search('before')->count());
     }
 
+    /**
+     * @since 0.24.0
+     */
+    public function test_tags_can_be_searched_combined_and_left_out(): void
+    {
+        $save = function (string $title, array $tags): void {
+            Item::factory()->create(['title' => $title])->tags()->sync(Tag::idsForNames($tags));
+        };
+        $save('Bread', ['Recipes', 'slow reads']);
+        $save('Soup', ['recipes']);
+        $save('Recipes from the archive', []);
+        $save('Tax', ['100%', 'Élan']);
+
+        $found = fn (string $q): array => Item::query()->search($q)->pluck('title')->all();
+
+        $this->assertSame('Recipes from the archive', $found('recip')[0]);
+        $this->assertCount(3, $found('recip'));
+        $this->assertEqualsCanonicalizing(['Bread', 'Soup'], $found('#RECIPES'));
+        $this->assertSame(['Bread'], $found('#recipes #"slow reads"'));
+        $this->assertSame(['Bread'], $found('#slow-reads bread'));
+        $this->assertSame(['Soup'], $found('#recipes -#slow-reads'));
+        $this->assertSame(['Bread'], $found('read slow'));
+        $this->assertSame(['Tax'], $found('élan'));
+        $this->assertSame(['Tax'], $found('100%'));
+        $this->assertSame([], $found('#recip'));
+        $this->assertSame([], $found('%'));
+
+        $this->actingAs($this->user)->get('/tags?q=RECIP')->assertSee('Recipes')->assertDontSee('slow reads');
+    }
+
     public function test_awkward_input_never_breaks_the_query(): void
     {
         Item::factory()->create(['title' => 'C++ for "experts"']);
 
-        foreach (['"', 'AND', 'NOT OR', '*', 'c++', 'experts"', '(', 'title:experts', "'; DROP TABLE items; --"] as $q) {
+        foreach (['"', 'AND', 'NOT OR', '*', 'c++', 'experts"', '#', '-#', '#"', '-', '#""', '%', '(', 'title:experts', "'; DROP TABLE items; --"] as $q) {
             $this->actingAs($this->user)->get('/search?q='.urlencode($q))->assertOk();
         }
 
