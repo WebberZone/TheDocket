@@ -166,6 +166,8 @@ class Exports
                 Storage::disk('local')->deleteDirectory($folder);
             }
         }
+
+        app(AutoExports::class)->deleteOld();
     }
 
     /**
@@ -257,10 +259,20 @@ class Exports
         }
 
         if ($this->hasWorker()) {
-            dispatch(new BuildExport($export['folder'], $sequence, exports: static::class));
+            dispatch(new BuildExport($export['folder'], $sequence, exports: static::class))->onQueue($this->queue());
         } else {
             dispatch(new BuildExport($export['folder'], $sequence, afterResponse: true, exports: static::class))->afterResponse();
         }
+    }
+
+    /**
+     * The queue its jobs wait on, or null for the usual one.
+     *
+     * @since 0.24.0
+     */
+    protected function queue(): ?string
+    {
+        return null;
     }
 
     /**

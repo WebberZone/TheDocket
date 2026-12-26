@@ -36,6 +36,12 @@ return [
     'features' => ['digest' => false, 'auto-exports' => false, 'assistants' => false],
 
     /*
+    | The queue weekly exports wait on. Null is the usual one; a worker must
+    | be told to run any other.
+    */
+    'auto_exports' => ['queue' => null],
+
+    /*
     | The filesystem disk for article images. A library can point this at
     | another disk, such as an S3 prefix.
     */

@@ -34,7 +34,7 @@ Switch on **Automatic exports** under [**Settings → Features**](/docs/features
 
 Use one to undo a mistake, such as deleting a list or the wrong links: download the export made before it happened and [restore](#restore) it. A restore adds what is missing and changes nothing else.
 
-They need the [scheduler](/docs/backups-and-scheduler/). An empty library is not exported, so your older exports are safe if you clear it by mistake. A link you delete stays in older exports until they are replaced, up to four weeks later.
+They need the [scheduler](/docs/backups-and-scheduler/). An empty library is not exported, so clearing it by mistake does not replace your older exports. Every export is deleted after five weeks, even with the feature off, and a link you delete stays in them until then.
 
 ## Restore
 
