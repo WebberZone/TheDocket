@@ -140,7 +140,7 @@ class Exports
     }
 
     /**
-     * Delete exports of either kind older than a day, and anything left behind,
+     * Delete exports of any kind older than a day, and anything left behind,
      * including a command line export's folder that nothing has written to for
      * two days.
      *
@@ -150,7 +150,8 @@ class Exports
     {
         $keep = [];
 
-        foreach ([$this, app($this instanceof PdfExports ? Exports::class : PdfExports::class)] as $exports) {
+        foreach ([Exports::class, PdfExports::class, AutoExports::class] as $kind) {
+            $exports = app($kind);
             $export = $exports->current();
 
             if ($export !== null && $this->expired($export)) {
@@ -186,6 +187,13 @@ class Exports
     {
         return true;
     }
+
+    /**
+     * What happens once the zip is ready.
+     *
+     * @since 0.24.0
+     */
+    public function finished(): void {}
 
     /**
      * What a server that keeps killing the export says.

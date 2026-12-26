@@ -131,6 +131,13 @@ class Settings
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
             ],
+            'page_copy.automatic' => [
+                'section' => SettingsSection::Fetching,
+                'label' => 'Copy every new page',
+                'help' => 'When page copies are on, copy each newly fetched page. Turn off to keep only the copies you ask for from an article’s More menu.',
+                'type' => 'boolean',
+                'rules' => ['required', 'boolean'],
+            ],
             'link_check.enabled' => [
                 'section' => SettingsSection::Fetching,
                 'label' => 'Check saved links',

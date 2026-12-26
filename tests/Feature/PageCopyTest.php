@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\FetchStatus;
+use App\Jobs\FetchItemContent;
 use App\Models\Item;
 use App\Models\User;
 use App\Services\PageCopies\PageCopies;
@@ -48,6 +49,23 @@ class PageCopyTest extends TestCase
             '*/pixel.png' => Http::response((string) base64_decode(self::PIXEL), 200, ['Content-Type' => 'image/png']),
             '*' => Http::response($page, 200, ['Content-Type' => 'text/html; charset=utf-8']),
         ]);
+    }
+
+    /**
+     * @since 0.24.0
+     */
+    public function test_new_pages_are_copied_only_while_that_is_asked_for(): void
+    {
+        app(Settings::class)->set('page_copy.enabled', true);
+        $this->fakePage();
+
+        foreach ([false, true] as $automatic) {
+            app(Settings::class)->set('page_copy.automatic', $automatic);
+            $item = Item::factory()->create(['url' => 'https://example.com/new-'.(int) $automatic]);
+            FetchItemContent::dispatchSync($item);
+
+            $this->assertSame($automatic, $item->refresh()->page_copy_at !== null);
+        }
     }
 
     /**

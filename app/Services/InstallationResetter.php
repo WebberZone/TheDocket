@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Item;
 use App\Models\Setting;
+use App\Services\Export\AutoExports;
 use App\Services\Export\Exports;
 use App\Services\Export\PdfExports;
 use Illuminate\Support\Facades\Artisan;
@@ -87,7 +88,7 @@ class InstallationResetter
      */
     protected function deleteWorkingFiles(): void
     {
-        foreach ([Exports::ROOT, 'imports'] as $folder) {
+        foreach ([Exports::ROOT, AutoExports::KEPT_IN, 'imports'] as $folder) {
             Storage::disk('local')->deleteDirectory($folder);
         }
     }

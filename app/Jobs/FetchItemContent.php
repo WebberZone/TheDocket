@@ -166,7 +166,7 @@ class FetchItemContent implements ShouldQueue
         }
 
         // Only the first: the point is to keep the page as it was, readable or not.
-        if (app(Features::class)->enabled(Feature::PageCopies) && $item->page_copy_at === null) {
+        if (app(Features::class)->enabled(Feature::PageCopies) && settings('page_copy.automatic') && $item->page_copy_at === null) {
             try {
                 app(PageCopies::class)->dispatch($item);
             } catch (Throwable $exception) {
