@@ -48,6 +48,8 @@ class AutoExports extends Exports
      */
     public function startDue(): void
     {
+        // One left behind by a worker that stopped before moving it.
+        $this->finished();
         $newest = $this->kept()[0]['date'] ?? null;
 
         if (! $this->enabled() || ! $this->hasWorker() || $this->current() !== null

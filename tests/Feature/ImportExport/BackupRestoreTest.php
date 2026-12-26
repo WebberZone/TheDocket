@@ -129,6 +129,7 @@ class BackupRestoreTest extends TestCase
         ]]);
         Feed::query()->create(['url' => 'https://blog.example.com/feed', 'title' => 'Blog', 'seen' => ['abc']]);
         app(Settings::class)->set('words_per_minute', 300);
+        app(Settings::class)->set('page_copy.automatic', false);
         app(Features::class)->set(Feature::Listen, false);
         app(Digest::class)->save('tag', Tag::idsForNames(['php'])[0], false);
     }
@@ -490,7 +491,7 @@ class BackupRestoreTest extends TestCase
             $names = array_map(fn (int $i): string => (string) $zip->getNameIndex($i), range(0, $zip->numFiles - 1));
             $this->assertSame(['links.json', 'settings.json'], $names);
             $json = $zip->getFromName('links.json').$zip->getFromName('settings.json');
-            $this->assertDoesNotMatchRegularExpression('~secret@kindle|s{40}|f{40}|/images/|lead_image_path|page_copy|screenshot~', $json);
+            $this->assertDoesNotMatchRegularExpression('~secret@kindle|s{40}|f{40}|/images/|lead_image_path|page_copy_|screenshot~', $json);
             $zip->close();
         }
 
@@ -611,6 +612,15 @@ class BackupRestoreTest extends TestCase
 
         $this->assertSame(['2027-01-29', '2027-01-22', '2027-01-15', '2027-01-08'], array_column(app(AutoExports::class)->kept(), 'date'));
         $this->assertSame([], $disk->allFiles(Exports::ROOT));
+
+        // A worker that stopped before it moved the finished file.
+        $this->travelTo('2027-01-30 09:00');
+        $disk->put('exports/stopped/library.zip', 'x');
+        app(AutoExports::class)->write(['state' => 'ready', 'folder' => 'exports/stopped', 'checkpoint' => null, 'sequence' => 1, 'attempts' => 0, 'message' => null, 'size' => 1]);
+        app(AutoExports::class)->startDue();
+        $this->assertSame('2027-01-30', app(AutoExports::class)->kept()[0]['date']);
+        $disk->delete(app(AutoExports::class)->path('2027-01-30'));
+        $disk->copy(app(AutoExports::class)->path('2027-01-29'), app(AutoExports::class)->path('2027-01-08'));
 
         $this->get('/export/automatic/2027-01-08')->assertRedirect(route('password.confirm'));
         $this->withSession(['auth.password_confirmed_at' => now()->timestamp]);

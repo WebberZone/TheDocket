@@ -24,7 +24,7 @@ class InstallationResetter
         DB::transaction(function (): void {
             $this->deleteLibraryRows();
             $this->resetSequences(['items', 'tags', 'reading_lists', 'saved_views', 'email_captures', 'feeds', 'rules']);
-            Setting::query()->whereIn('key', [Exports::KEY, PdfExports::KEY, ImportStatus::KEY, 'system.feeds.day'])->delete();
+            Setting::query()->whereIn('key', [Exports::KEY, AutoExports::KEY, PdfExports::KEY, ImportStatus::KEY, 'system.feeds.day'])->delete();
         });
 
         $this->deleteWorkingFiles();
