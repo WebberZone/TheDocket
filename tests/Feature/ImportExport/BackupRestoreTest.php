@@ -17,6 +17,7 @@ use App\Models\Setting;
 use App\Models\Tag;
 use App\Models\User;
 use App\Services\Digest;
+use App\Services\Export\AutoExports;
 use App\Services\Export\ExportBuilder;
 use App\Services\Export\Exports;
 use App\Services\Export\ZipWriter;
@@ -28,6 +29,7 @@ use App\Services\ImportStatus;
 use App\Services\InstallationResetter;
 use App\Services\Pdfs;
 use App\Services\Restore\DocketZip;
+use App\Services\SchedulerHeartbeat;
 use App\Services\Settings;
 use Illuminate\Contracts\Queue\Job;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -127,6 +129,7 @@ class BackupRestoreTest extends TestCase
         ]]);
         Feed::query()->create(['url' => 'https://blog.example.com/feed', 'title' => 'Blog', 'seen' => ['abc']]);
         app(Settings::class)->set('words_per_minute', 300);
+        app(Settings::class)->set('page_copy.automatic', false);
         app(Features::class)->set(Feature::Listen, false);
         app(Digest::class)->save('tag', Tag::idsForNames(['php'])[0], false);
     }
@@ -488,7 +491,7 @@ class BackupRestoreTest extends TestCase
             $names = array_map(fn (int $i): string => (string) $zip->getNameIndex($i), range(0, $zip->numFiles - 1));
             $this->assertSame(['links.json', 'settings.json'], $names);
             $json = $zip->getFromName('links.json').$zip->getFromName('settings.json');
-            $this->assertDoesNotMatchRegularExpression('~secret@kindle|s{40}|f{40}|/images/|lead_image_path|page_copy|screenshot~', $json);
+            $this->assertDoesNotMatchRegularExpression('~secret@kindle|s{40}|f{40}|/images/|lead_image_path|page_copy_|screenshot~', $json);
             $zip->close();
         }
 
@@ -571,6 +574,63 @@ class BackupRestoreTest extends TestCase
 
         $this->assertSame(3, Item::query()->count());
         $this->assertSame([], Storage::disk('local')->allFiles('exports'));
+    }
+
+    /**
+     * @since 0.24.0
+     */
+    public function test_a_full_export_is_made_each_week_and_the_last_four_are_kept(): void
+    {
+        app(Features::class)->set(Feature::AutoExports, true);
+        config(['queue.default' => 'database']);
+        $this->mock(SchedulerHeartbeat::class)->shouldReceive('isHealthy')->andReturnTrue();
+        $disk = Storage::disk('local');
+        $week = function (): void {
+            app(AutoExports::class)->startDue();
+
+            while ($export = app(AutoExports::class)->current()) {
+                app()->call([new BuildExport($export['folder'], $export['sequence'], exports: AutoExports::class), 'handle']);
+            }
+
+            app(Exports::class)->purge();
+        };
+
+        $week();
+        $this->assertSame([], $disk->allFiles(AutoExports::KEPT_IN));
+
+        Item::factory()->create(['title' => 'Kept for later']);
+        $this->travelTo('2027-01-01 09:00');
+        $week();
+        $this->travelTo('2027-01-07 09:00');
+        $week();
+        $this->assertSame(['2027-01-01'], array_column(app(AutoExports::class)->kept(), 'date'));
+
+        foreach (['2027-01-08', '2027-01-15', '2027-01-22', '2027-01-29'] as $date) {
+            $this->travelTo($date.' 09:00');
+            $week();
+        }
+
+        $this->assertSame(['2027-01-29', '2027-01-22', '2027-01-15', '2027-01-08'], array_column(app(AutoExports::class)->kept(), 'date'));
+        $this->assertSame([], $disk->allFiles(Exports::ROOT));
+
+        // A worker that stopped before it moved the finished file.
+        $this->travelTo('2027-01-30 09:00');
+        $disk->put('exports/stopped/library.zip', 'x');
+        app(AutoExports::class)->write(['state' => 'ready', 'folder' => 'exports/stopped', 'checkpoint' => null, 'sequence' => 1, 'attempts' => 0, 'message' => null, 'size' => 1]);
+        app(AutoExports::class)->startDue();
+        $this->assertSame('2027-01-30', app(AutoExports::class)->kept()[0]['date']);
+        $disk->delete(app(AutoExports::class)->path('2027-01-30'));
+        $disk->copy(app(AutoExports::class)->path('2027-01-29'), app(AutoExports::class)->path('2027-01-08'));
+
+        $this->get('/export/automatic/2027-01-08')->assertRedirect(route('password.confirm'));
+        $this->withSession(['auth.password_confirmed_at' => now()->timestamp]);
+        $path = $this->path($this->get('/export/automatic/2027-01-08')->assertOk()->streamedContent());
+        $this->delete('/export/automatic/2027-01-08')->assertRedirect('/import');
+        $this->get('/export/automatic/2027-01-08')->assertNotFound();
+        Item::query()->forceDelete();
+        config(['queue.default' => 'sync']);
+        $this->restore($path);
+        $this->assertSame('Kept for later', Item::query()->sole()->title);
     }
 
     public function test_old_and_abandoned_exports_are_deleted(): void

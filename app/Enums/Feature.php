@@ -26,6 +26,7 @@ enum Feature: string
     case Listen = 'listen';
     case Media = 'media';
     case Notes = 'notes';
+    case AutoExports = 'auto-exports';
 
     /**
      * Where the switch sits in the cached settings map. Features that had a
@@ -82,6 +83,7 @@ enum Feature: string
             self::Listen => 'Listen',
             self::Media => 'Media library',
             self::Notes => 'Notes',
+            self::AutoExports => 'Automatic exports',
         };
     }
 
@@ -110,6 +112,7 @@ enum Feature: string
             self::Listen => 'Have articles read aloud by your browser.',
             self::Media => 'Browse the images saved with your articles.',
             self::Notes => 'Write your own note on any saved link, and search it.',
+            self::AutoExports => 'A full library export every week, with the last four kept for you to download.',
         };
     }
 
@@ -138,6 +141,7 @@ enum Feature: string
             self::Listen => Area::Listen,
             self::Media => Area::Media,
             self::Notes => Area::Notes,
+            self::AutoExports => Area::ImportExport,
         };
     }
 }

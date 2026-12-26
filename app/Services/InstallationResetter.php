@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Item;
 use App\Models\Setting;
+use App\Services\Export\AutoExports;
 use App\Services\Export\Exports;
 use App\Services\Export\PdfExports;
 use Illuminate\Support\Facades\Artisan;
@@ -23,7 +24,7 @@ class InstallationResetter
         DB::transaction(function (): void {
             $this->deleteLibraryRows();
             $this->resetSequences(['items', 'tags', 'reading_lists', 'saved_views', 'email_captures', 'feeds', 'rules']);
-            Setting::query()->whereIn('key', [Exports::KEY, PdfExports::KEY, ImportStatus::KEY, 'system.feeds.day'])->delete();
+            Setting::query()->whereIn('key', [Exports::KEY, AutoExports::KEY, PdfExports::KEY, ImportStatus::KEY, 'system.feeds.day'])->delete();
         });
 
         $this->deleteWorkingFiles();
@@ -87,7 +88,7 @@ class InstallationResetter
      */
     protected function deleteWorkingFiles(): void
     {
-        foreach ([Exports::ROOT, 'imports'] as $folder) {
+        foreach ([Exports::ROOT, AutoExports::KEPT_IN, 'imports'] as $folder) {
             Storage::disk('local')->deleteDirectory($folder);
         }
     }

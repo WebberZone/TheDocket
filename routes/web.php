@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\ApiTokenController;
+use App\Http\Controllers\AutoExportController;
 use App\Http\Controllers\BrokenLinkController;
 use App\Http\Controllers\BulkItemController;
 use App\Http\Controllers\CaptureController;
@@ -260,6 +261,8 @@ Route::middleware('auth')->group(
             Route::get('export/links', [ExportController::class, 'links'])->name('export.links');
             Route::post('export/full', [ExportController::class, 'start'])->middleware('throttle:10,1,export')->name('export.start');
             Route::get('export/full', [ExportController::class, 'download'])->name('export.download');
+            Route::get('export/automatic/{date}', [AutoExportController::class, 'show'])->where('date', '\d{4}-\d\d-\d\d')->middleware('feature:auto-exports')->name('export.automatic');
+            Route::delete('export/automatic/{date}', [AutoExportController::class, 'destroy'])->where('date', '\d{4}-\d\d-\d\d')->middleware('feature:auto-exports')->name('export.automatic.destroy');
             Route::post('media/pdfs', [PdfExportController::class, 'store'])->middleware(['feature:media', 'feature:pdfs', 'throttle:10,1,export-pdfs'])->name('media.pdfs.start');
             Route::get('media/pdfs', [PdfExportController::class, 'show'])->middleware(['feature:media', 'feature:pdfs'])->name('media.pdfs.download');
             Route::get('lists/{list}/epub', [EpubController::class, 'readingList'])->whereNumber('list')->middleware('throttle:10,1,epub')->name('lists.epub')->middleware('feature:epub');

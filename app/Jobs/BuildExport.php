@@ -129,6 +129,7 @@ class BuildExport implements ShouldQueue
         if ($next === null) {
             $exports->write(['state' => 'ready', 'checkpoint' => null, 'attempts' => 0, 'message' => $builder->warning(), 'size' => $disk->size($this->folder.'/'.ExportBuilder::ZIP)] + $export);
             $builder->tidy($disk->path($this->folder));
+            $exports->finished();
 
             return;
         }
