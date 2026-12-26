@@ -5,7 +5,7 @@ section: Connections
 order: 7
 ---
 
-You can connect an AI app, such as Claude, ChatGPT or a coding app, to Docket, then ask it to find and read the links you saved. This is in beta, and has not been tried with every app listed here. Please [report problems](https://github.com/WebberZone/TheDocket/issues).
+You can connect an AI app, such as Claude, ChatGPT or a coding app, to Docket, then ask it to find and read the links you saved. This is in beta. Claude Code has been connected and Codex sign-in has been tested. Gemini, Cursor, VS Code and the other apps have not been tried yet. Please [report problems](https://github.com/WebberZone/TheDocket/issues).
 
 ## Before you start
 

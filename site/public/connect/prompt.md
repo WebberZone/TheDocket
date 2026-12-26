@@ -18,7 +18,7 @@ In the commands below, replace `ADDRESS` with the server address.
 claude mcp add --transport http --scope user docket ADDRESS
 ```
 
-Then ask the user to run `/mcp`, choose **docket** and sign in.
+Then ask the user to run `claude mcp login docket` in their own terminal, sign in in the browser, and start a new Claude Code session.
 
 ## Codex
 
@@ -27,7 +27,7 @@ codex mcp add docket --url ADDRESS
 codex mcp login docket
 ```
 
-The second command opens the browser for the user to sign in.
+The second command opens the browser for the user to sign in. If no browser opens from here, ask the user to run it in their own terminal.
 
 ## Grok Build
 
@@ -40,9 +40,11 @@ Signing in starts in the browser the first time it is used. In a session, `/mcps
 ## OpenCode
 
 ```bash
-opencode mcp add docket --url ADDRESS
+opencode mcp add docket --global --url ADDRESS
 opencode mcp auth docket
 ```
+
+The second command opens the browser. If it does not from here, ask the user to open OpenCode, run `/mcps`, choose **docket** and sign in.
 
 ## Cursor
 
@@ -54,7 +56,7 @@ Add this under `mcpServers` in `~/.cursor/mcp.json`, then ask the user to sign i
 
 ## VS Code
 
-Ask the user to run **MCP: Open User Configuration**, then add this under `servers`:
+Ask the user to run **MCP: Add Server** from the Command Palette, choose HTTP, enter the address, name it `docket` and add it for all their projects. If you edit `mcp.json` yourself, the entry goes under `servers`:
 
 ```json
 "docket": { "type": "http", "url": "ADDRESS" }
