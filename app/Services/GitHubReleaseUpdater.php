@@ -292,7 +292,7 @@ class GitHubReleaseUpdater
             $this->extractSafely($state['archive'], $state['stage'], $version);
             $this->preflightTargets($state['stage'], $root);
             $progress?->step('backup');
-            $entered = Artisan::call('down', ['--retry' => 60]) === 0;
+            $entered = Artisan::call('down', ['--retry' => 60, '--render' => 'maintenance']) === 0;
             // A failed "down" may already have taken the site down.
             $state['maintenance'] = $entered || app()->isDownForMaintenance();
             if (! $entered) {
