@@ -13,6 +13,13 @@
     box-shadow: 0 24px 64px rgb(15 23 42 / 0.24);
 }
 
+/* On a phone the selected-text toolbar fills the bottom of the screen. */
+@media (max-width: 40rem) {
+    body:has([data-highlight-toolbar]:not([hidden])) .docket-quick-add {
+        display: none;
+    }
+}
+
 .docket-dialog::backdrop {
     background: rgb(15 23 42 / 0.58);
 }

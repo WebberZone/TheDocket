@@ -90,21 +90,21 @@
             <form method="post" action="{{ route('items.store') }}"
                 class="hidden rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:block">
                 @csrf
-                <div class="flex flex-col gap-3 sm:flex-row">
-                    <div class="flex-1">
+                <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                    <div class="sm:basis-full xl:flex-1 xl:basis-0">
                         <label for="url" class="sr-only">{{ __('URL') }}</label>
                         <input id="url" name="url" type="text" inputmode="url" required
                             value="{{ old('url') }}" placeholder="{{ __('Paste a link to save') }}"
                             class="block w-full rounded-md border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500">
                     </div>
-                    <div class="sm:w-56">
+                    <div class="sm:flex-1 xl:w-56 xl:flex-none">
                         <label for="tags" class="sr-only">{{ __('Tags') }}</label>
                         <input id="tags" name="tags" type="text" data-tag-input="{{ route('tags.suggest', [], false) }}" value="{{ old('tags', $view === 'tag' && $tag ? $tag->name : '') }}"
                             placeholder="{{ __('Tags (comma-separated)') }}"
                             class="block w-full rounded-md border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500">
                     </div>
                     @if ($lists->isNotEmpty())
-                        <div class="sm:w-56">
+                        <div class="sm:flex-1 xl:w-56 xl:flex-none">
                             <label for="save-list" class="sr-only">{{ __('Add to list') }}</label>
                             <select id="save-list" name="list_id" class="block w-full rounded-md border-slate-300 shadow-sm focus:border-teal-500 focus:ring-teal-500">
                                 <option value="">{{ __('No list') }}</option>

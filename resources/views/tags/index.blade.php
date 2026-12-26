@@ -9,7 +9,7 @@
                 @csrf
                 <div class="min-w-0 flex-1">
                     <label for="new-tags" class="sr-only">{{ __('Add tags') }}</label>
-                    <input id="new-tags" name="names" type="text" required maxlength="1000" value="{{ old('names') }}" placeholder="{{ __('Add a tag, or several separated by commas') }}"
+                    <input id="new-tags" name="names" type="text" required maxlength="1000" value="{{ old('names') }}" placeholder="{{ __('Add tags, separated by commas') }}"
                         class="block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
                     <x-input-error class="mt-2" :messages="$errors->get('names')" />
                 </div>

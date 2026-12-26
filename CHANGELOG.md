@@ -5,6 +5,17 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Changed
+
+- The **Save a link** window labels each field, so you can still tell them apart once they are filled in.
+
+### Fixed
+
+- On a phone, the round add button no longer covers **Highlight with note** when you select text.
+- The save form above your links no longer cuts off its link field on tablets and small laptops, and the prompt for adding tags fits on a phone.
+
 ## [0.23.3] - 2026-12-24
 
 ### Fixed
