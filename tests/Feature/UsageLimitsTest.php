@@ -12,6 +12,7 @@ use App\Services\PageCopies\PageCopies;
 use App\Services\Usage;
 use App\Support\UsageLimits;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -98,6 +99,14 @@ class UsageLimitsTest extends TestCase
         $this->assertNull($images->store($other, 'https://example.com/a.png', 10000, 5)[0]);
 
         $this->post('/items', ['url' => 'https://example.com/2'])->assertSessionHasErrors('url');
+
+        // A link accepted before the room ran out keeps no article text.
+        $queued = Item::factory()->create(['content_html' => null, 'content_text' => null, 'fetch_status' => 'pending']);
+        Http::swap(new Factory());
+        Http::fake(['*' => Http::response('<html><body><article><h1>T</h1><p>'.str_repeat('words here ', 100).'</p></article></body></html>', 200, ['Content-Type' => 'text/html'])]);
+        app()->call([new FetchItemContent($queued), 'handle']);
+        $this->assertStringContainsString('not enough storage', (string) $queued->refresh()->fetch_error);
+        $this->assertNull($queued->content_html);
         Storage::disk(Item::DISK)->assertExists($item->storageDirectory().'/'.$filename);
     }
 

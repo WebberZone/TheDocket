@@ -72,6 +72,8 @@ class PageCopies
             return;
         }
 
+        $item->refresh();
+
         // The old copy's room is free for the new one.
         if (! $this->usage->mediaBudget($item)->fits(strlen($contents) - (int) $item->page_copy_bytes)) {
             $item->forceFill(['page_copy_error' => 'There is not enough storage left for a copy of this page.'])->saveQuietly();

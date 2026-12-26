@@ -6,6 +6,7 @@ use App\Models\Item;
 use App\Services\PageCopies\PageCopies;
 use App\Services\Usage;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -21,22 +22,39 @@ class StorageController extends Controller
      */
     public function index(Usage $usage): View
     {
-        $images = DB::table('media_images')->select('item_id')->selectRaw('sum(bytes) as image_bytes')->groupBy('item_id');
-        $size = 'coalesce(image_bytes, 0) + page_copy_bytes + pdf_bytes';
-
         return view('storage.index', [
             'used' => Usage::measure(DB::connection()),
             'limit' => $usage->limits()->mediaBytes,
-            'largest' => Item::query()
-                ->withoutBodies()
-                ->addSelect(['image_bytes', 'page_copy_bytes', 'pdf_bytes'])
-                ->selectRaw("$size as total_bytes")
-                ->leftJoinSub($images, 'images', 'images.item_id', '=', 'items.id')
-                ->whereRaw("$size > 0")
-                ->orderByDesc('total_bytes')
-                ->orderByDesc('items.id')
-                ->simplePaginate(25),
+            'largest' => $this->largest(),
         ]);
+    }
+
+    /**
+     * Rank ids from the size index alone, then load one page of links, so no
+     * article text is read for the others.
+     *
+     * @return Paginator<int, Item>
+     */
+    private function largest(): Paginator
+    {
+        $images = DB::table('media_images')->select('item_id')->selectRaw('sum(bytes) as image_bytes')->groupBy('item_id');
+        $size = 'coalesce(image_bytes, 0) + page_copy_bytes + pdf_bytes';
+
+        $ranked = DB::query()
+            ->fromRaw('items indexed by items_page_copy_bytes_pdf_bytes_index')
+            ->leftJoinSub($images, 'images', 'images.item_id', '=', 'items.id')
+            ->select('items.id')
+            ->selectRaw('coalesce(image_bytes, 0) as image_bytes')
+            ->selectRaw("$size as total_bytes")
+            ->whereRaw("$size > 0")
+            ->whereNotIn('items.id', Item::onlyTrashed()->select('id'))
+            ->orderByDesc('total_bytes')
+            ->orderByDesc('items.id')
+            ->simplePaginate(25);
+
+        $items = Item::query()->withoutBodies()->findMany($ranked->pluck('id'))->keyBy('id');
+
+        return $ranked->through(fn (object $row): Item => $items[$row->id]->forceFill(['image_bytes' => $row->image_bytes, 'total_bytes' => $row->total_bytes]));
     }
 
     /**

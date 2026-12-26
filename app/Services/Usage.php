@@ -149,7 +149,12 @@ class Usage
         });
     }
 
-    private function storageFull(): bool
+    /**
+     * Whether the library has no room left.
+     *
+     * @since 0.24.0
+     */
+    public function storageFull(): bool
     {
         $limit = $this->limits()->mediaBytes;
 

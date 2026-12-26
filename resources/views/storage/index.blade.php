@@ -32,6 +32,9 @@
                         </div>
                     @endforeach
                 </dl>
+                @if ($used['bytes']['database'] > $total / 2)
+                    <p class="mt-3 text-sm text-slate-600">{{ __('Most of this is article text. Delete links, then empty the Trash, to free it.') }}</p>
+                @endif
             </section>
 
             @if ($used['trashed'] > 0 || $used['bytes']['copies'] > 0)
