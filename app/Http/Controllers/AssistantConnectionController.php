@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Middleware\ContentSecurityPolicy;
 use App\Services\Assistants\AssistantOAuth;
+use App\Services\Assistants\OrganizingTools;
 use App\Services\ExtensionPairing;
 use Closure;
 use Illuminate\Http\RedirectResponse;
@@ -28,7 +29,7 @@ class AssistantConnectionController extends Controller
         // Browsers hold the redirect after the form to form-action too.
         $request->attributes->set(ContentSecurityPolicy::FORM_ACTION, AssistantOAuth::formActions($data['redirect_uri']));
 
-        return view('assistants.connect', ['data' => $data, 'client' => $data['client_id']]);
+        return view('assistants.connect', ['data' => $data, 'client' => $data['client_id'], 'writable' => app(OrganizingTools::class)->offered($request->user())]);
     }
 
     /**
@@ -40,7 +41,7 @@ class AssistantConnectionController extends Controller
         $client = $data['client_id'];
 
         $answer = $request->boolean('allow')
-            ? ['code' => $pairing->approve($request->user(), $client, ExtensionPairing::ASSISTANTS[$client], $data['code_challenge'], $data['redirect_uri'])]
+            ? ['code' => $pairing->approve($request->user(), $client, ExtensionPairing::ASSISTANTS[$client], $data['code_challenge'], $data['redirect_uri'], $request->boolean('write') && app(OrganizingTools::class)->offered($request->user()))]
             : ['error' => 'access_denied'];
 
         return redirect()->away($data['redirect_uri'].'?'.http_build_query($answer + ['state' => $data['state'], 'iss' => AssistantOAuth::issuer()]))

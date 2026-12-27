@@ -368,8 +368,9 @@ Admin settings → Server show the exact line for your server.) It runs
 the scheduler every minute, which drains the queue and beats the heartbeat.
 Backups are scheduled only when the off-site bucket and credentials are
 configured. No systemd worker is needed. For instant fetches
-you may additionally run `php artisan queue:work` under
-systemd/supervisor and set `DOCKET_QUEUE_VIA_SCHEDULER=false` in `.env` —
+you may additionally run `php artisan queue:work`, and
+`php artisan queue:work --queue=screenshots --rest=10` for screenshot
+previews, under systemd/supervisor and set `DOCKET_QUEUE_VIA_SCHEDULER=false` in `.env` —
 entirely optional.
 
 **Option 2: no cron on your host?**
@@ -562,6 +563,7 @@ register callbacks in `register()` or `boot()`.
 | `docket.mail.providers` | filter | ways of sending email keyed by ID | Admin settings → Email. Implement `App\Services\Mail\MailProvider` (extend `BaseMailProvider`). |
 | `docket.highlight.destinations` | filter | destinations keyed by ID | Settings → Highlights to apps. Implement `App\Services\Sync\HighlightDestination` (extend `BaseDestination`). |
 | `docket.layout.notices` | action | none | Top of `<main>`, above the status and error messages. Echo your own escaped HTML. |
+| `docket.assistants.write` | filter | `true`, the `User` | Return `false` to stop AI assistants saving and organizing, for everyone or one account. |
 | `docket.profile.sections` | action | the signed-in `User` | Profile page, after the password card. Echo your own escaped HTML. |
 | `docket.public.footer` | action | the shared `ReadingList` | Public shared-list page, at the end of `<main>`. Echo your own escaped HTML. |
 

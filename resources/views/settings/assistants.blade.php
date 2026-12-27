@@ -1,6 +1,19 @@
 <x-settings-layout :section="$section">
+    <form method="post" action="{{ route('settings.update') }}" class="mb-6 rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+        @csrf
+        @method('patch')
+        <div class="flex items-start justify-between gap-4">
+            <div>
+                <x-input-label for="assistants_write" :value="__('Let assistants save and organize')" />
+                <p class="mt-1 text-sm text-slate-600">{{ __('Off: connected assistants can only search and read. On: an assistant you also allow when it connects can save links, organize them and move them to the Trash. A saved page could trick it into doing this, or into sending your notes away in a web address.') }}</p>
+            </div>
+            <x-toggle name="assistants_write" fallback="0" :checked="(bool) settings('assistants.write')" />
+        </div>
+        <x-primary-button class="mt-4">{{ __('Save') }}</x-primary-button>
+    </form>
+
     <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-        <p class="text-sm text-slate-600">{{ __('AI apps can search and read your library once you connect them. They cannot change it. What they read is sent to their makers.') }}</p>
+        <p class="text-sm text-slate-600">{{ __('AI apps can search and read your library once you connect them. What they read is sent to their makers.') }}</p>
 
         @if ($promptUrl = \App\Support\Branding::setupPromptUrl())
             <div class="mt-4">
