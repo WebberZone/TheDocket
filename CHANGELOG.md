@@ -9,7 +9,7 @@ notes: the release workflow extracts a version's section from it
 
 ### Added
 
-- AI assistants can save and organize, if you tick **Also allow saving and organizing** when you connect: save links, add and remove tags, add to lists, archive, favorite and add to notes. They never delete or add to a public list. Connect an assistant again to give it this.
+- AI assistants can save and organize, if you tick **Also allow saving and organizing** when you connect: save links, add and remove tags, add to lists, archive, favorite and add to notes. They never delete, and apart from rules you set up, publish nothing. Connect an assistant again to give it this.
 
 ### Fixed
 

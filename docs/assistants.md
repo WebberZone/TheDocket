@@ -62,7 +62,7 @@ When you connect, you can tick **Also allow saving and organizing**. It is untic
 - Archive a link or move it back, and mark or unmark it as a favorite.
 - Add to a link's note, after what is already there.
 
-It can never delete, replace a note or add to a public list.
+It can never delete or replace a note. It cannot add to a public list, add a tag that has a public feed, or restore a shared link from the Trash. [Rules](/docs/rules/) you set up still apply to what it saves, including ones that add to a public list.
 
 A saved page could contain hidden instructions that trick the assistant into saving a web address with your notes or highlights in it. Docket would fetch that address, sending them to someone else. Leave the box unticked if you do not need it, and keep your app's permission prompts on.
 

@@ -43,10 +43,10 @@ class OrganizingTools
         $note = $this->features->enabled(Feature::Notes) ? ['note' => ['type' => 'string', 'description' => 'Added after any note already there.']] : [];
 
         return [
-            $this->definition('save_link', 'Save a link', 'Save a web address to the library. A link already saved, also one in the Trash, moves back to the top of the Inbox. Lists must already exist and not be public.', [
+            $this->definition('save_link', 'Save a link', 'Save a web address to the library. A link already saved, also one in the Trash, moves back to the top of the Inbox. Lists must already exist, and neither lists nor tags may be public.', [
                 'url' => ['type' => 'string', 'maxLength' => 2048], 'title' => ['type' => 'string', 'maxLength' => 1000], 'tags' => $names, 'lists' => $names,
             ] + $note, ['url'], destructive: false, openWorld: true),
-            $this->definition('update_link', 'Organize a saved link', 'Change one saved link: add or remove tags, add it to lists, archive it or move it back to the Inbox, mark or unmark it as a favorite, or add to its note. Lists must already exist and not be public.', [
+            $this->definition('update_link', 'Organize a saved link', 'Change one saved link: add or remove tags, add it to lists, archive it or move it back to the Inbox, mark or unmark it as a favorite, or add to its note. Lists must already exist, and neither lists nor tags may be public.', [
                 'id' => ['type' => 'string'], 'add_tags' => $names, 'remove_tags' => $names, 'add_to_lists' => $names, 'archived' => ['type' => 'boolean'], 'favorite' => ['type' => 'boolean'],
             ] + $note, ['id'], destructive: true, openWorld: false),
         ];
@@ -96,13 +96,18 @@ class OrganizingTools
         }
 
         $title = $this->text($arguments, 'title', 1000);
-        $tags = $this->names($arguments, 'tags');
+        $tags = $this->privateTags($arguments, 'tags');
         $lists = $this->lists($arguments, 'lists');
         $note = $this->note($arguments);
 
         // A title given now must not appear on a page already shared.
         $existing = Item::withTrashed()->where('normalized_url', $this->normaliser->normalise($this->normaliser->clean($url)))->first();
-        $shared = $existing !== null && $existing->readingLists()->where(fn ($query) => $query->whereNotNull('share_token')->orWhereNotNull('feed_token'))->exists();
+        $shared = $existing !== null && $this->isShared($existing);
+
+        // Saving restores it, which would put it back on the public page.
+        if ($shared && $existing->trashed()) {
+            throw new InvalidArgumentException('That link is in the Trash and belongs to something public, so only its owner can restore it.');
+        }
 
         $result = $this->saver->save($url, $shared ? null : $title, $tags, ItemSource::Api, $note);
         $result->item->readingLists()->syncWithoutDetaching($lists);
@@ -130,7 +135,7 @@ class OrganizingTools
             return null;
         }
 
-        $add = $this->names($arguments, 'add_tags');
+        $add = $this->privateTags($arguments, 'add_tags');
         $remove = array_map(Tag::slugFor(...), $this->names($arguments, 'remove_tags'));
         $lists = $this->lists($arguments, 'add_to_lists');
         $note = $this->note($arguments);
@@ -233,6 +238,38 @@ class OrganizingTools
         }
 
         return Tag::parseList($names);
+    }
+
+    /**
+     * Tag names to add. A tag with a public feed is refused, as adding it
+     * would publish the link.
+     *
+     * @since 0.25.0
+     *
+     * @param  array<array-key, mixed>  $arguments
+     * @return list<string>
+     */
+    private function privateTags(array $arguments, string $key): array
+    {
+        $names = $this->names($arguments, $key);
+        $public = Tag::query()->whereNotNull('feed_token')->whereIn('slug', array_map(Tag::slugFor(...), $names))->value('name');
+
+        if ($public !== null) {
+            throw new InvalidArgumentException("The tag {$public} has a public feed, so only its owner can add it.");
+        }
+
+        return $names;
+    }
+
+    /**
+     * Whether a public page or feed holds the link.
+     *
+     * @since 0.25.0
+     */
+    private function isShared(Item $item): bool
+    {
+        return $item->readingLists()->where(fn ($query) => $query->whereNotNull('share_token')->orWhereNotNull('feed_token'))->exists()
+            || $item->tags()->whereNotNull('feed_token')->exists();
     }
 
     /**

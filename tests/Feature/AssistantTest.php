@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Enums\Feature;
 use App\Models\Item;
 use App\Models\ReadingList;
+use App\Models\Tag;
 use App\Models\User;
 use App\Services\ExtensionPairing;
+use App\Services\UrlNormaliser;
 use App\Services\Features;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -168,6 +170,14 @@ class AssistantTest extends TestCase
         $this->assertDatabaseMissing('tags', ['name' => 'never-made']);
 
         $call($writer, 'save_link', ['url' => 'https://example.com/a', 'lists' => ['Shared']])->assertJsonPath('result.isError', true);
+        Tag::query()->create(['name' => 'fed', 'slug' => 'fed'])->forceFill(['feed_token' => 'def'])->save();
+        $call($writer, 'update_link', ['id' => (string) $item->id, 'add_tags' => ['Fed']])->assertJsonPath('result.isError', true);
+        $hidden = Item::factory()->create(['url' => 'https://example.com/gone', 'normalized_url' => app(UrlNormaliser::class)->normalise('https://example.com/gone')]);
+        $hidden->readingLists()->attach($shared);
+        $hidden->delete();
+        $call($writer, 'save_link', ['url' => 'https://example.com/gone'])->assertJsonPath('result.isError', true);
+        $this->assertTrue($hidden->fresh()->trashed());
+        $hidden->forceDelete();
         $call($writer, 'save_link', ['url' => 'file:///etc/passwd'])->assertJsonPath('result.isError', true);
         $this->assertDatabaseCount('items', 1);
         $call($writer, 'save_link', ['url' => 'https://example.com/a', 'tags' => ['new']])->assertJsonPath('result.structuredContent.created', true);
