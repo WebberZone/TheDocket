@@ -44,7 +44,7 @@ class McpServer
      *
      * @param  string  $body  the request body as it arrived
      * @param  string|null  $version  the MCP-Protocol-Version header
-     * @param  bool  $write  whether the owner let this connection save and organize
+     * @param  bool  $write  whether the owner lets assistants save and organize
      * @return array{status: int, body: array<string, mixed>|null}
      */
     public function handle(string $body, ?string $version, bool $write = false): array
@@ -127,7 +127,7 @@ class McpServer
         $organizing = $this->organizing->has($params->name);
 
         if ($organizing && ! $write) {
-            return $this->result($id, $this->refusal('This connection can only read. Either saving is off under Settings, AI assistants, or it was not allowed when this connected.'));
+            return $this->result($id, $this->refusal('Saving and organizing is switched off, so this connection can only read. The owner can switch it on under Settings, AI assistants.'));
         }
 
         try {

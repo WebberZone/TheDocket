@@ -5,7 +5,7 @@
         <div class="flex items-start justify-between gap-4">
             <div>
                 <x-input-label for="assistants_write" :value="__('Let assistants save and organize')" />
-                <p class="mt-1 text-sm text-slate-600">{{ __('Off: connected assistants can only search and read. On: an assistant you also allow when it connects can save links, organize them and move them to the Trash. A saved page could trick it into doing this, or into sending your notes away in a web address.') }}</p>
+                <p class="mt-1 text-sm text-slate-600">{{ __('Off: connected assistants can only search and read. On: every connected assistant can save links, organize them and move them to the Trash. A saved page could trick one into doing this, or into sending your notes away in a web address.') }}</p>
             </div>
             <x-toggle name="assistants_write" fallback="0" :checked="(bool) settings('assistants.write')" />
         </div>

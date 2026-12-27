@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Changed
+
+- **Let assistants save and organize** under **Settings → AI assistants** is now the only control. It applies to every connected assistant, and the tick box on the sign-in page is gone.
+
 ## [0.25.5] - 2026-12-27
 
 ### Changed

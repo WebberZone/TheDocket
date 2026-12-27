@@ -1,6 +1,6 @@
 # Connect a Docket library to this app
 
-You are helping the user connect their Docket read-later library to the AI app you are running in. Docket is an MCP server over Streamable HTTP. It can search and read. If they have switched on saving under Settings, AI assistants, they can also allow it when they sign in. It can never delete for good.
+You are helping the user connect their Docket read-later library to the AI app you are running in. Docket is an MCP server over Streamable HTTP. It can search and read. It can also save and organize links while they have saving switched on under Settings, AI assistants. It can never delete for good.
 
 ## Rules
 

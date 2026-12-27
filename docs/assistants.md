@@ -55,7 +55,7 @@ Unless you allow more, it cannot save or change anything. It never sees links in
 
 ## Save and organize
 
-Assistants can only read until you switch on **Let assistants save and organize** under **Settings → AI assistants**. Then, when you connect, tick **Also allow saving and organizing**. Switching the setting off stops every assistant saving at once. An allowed assistant can:
+Assistants can only read until you switch on **Let assistants save and organize** under **Settings → AI assistants**. The switch applies to every connected assistant, so there is no need to connect again. Switching it off stops them saving at once. After switching it on, you may need to restart an app that is already open before it shows the new tools. With it on, an assistant can:
 
 - Save a link. One you already saved moves back to the top of your inbox, even from the Trash.
 - Add and remove tags, and add a link to a list you already have.
@@ -66,8 +66,6 @@ Assistants can only read until you switch on **Let assistants save and organize*
 It can never delete anything for good or replace a note. It cannot add to a public list, add a tag that has a public feed, restore a shared link from the Trash, or move a shared link to it. [Rules](/docs/rules/) you set up still apply to what it saves, including ones that add to a public list.
 
 A saved page could contain hidden instructions that trick the assistant into saving a web address with your notes or highlights in it. Docket would fetch that address, sending them to someone else. Leave saving off if you do not need it, and keep your app's permission prompts on.
-
-To give a connected assistant this, disconnect it and connect again.
 
 ## Disconnect
 
