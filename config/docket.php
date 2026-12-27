@@ -23,6 +23,8 @@ return [
     */
     'hosted' => (bool) env('DOCKET_HOSTED', false),
 
+    'addons_disabled' => (bool) env('DOCKET_ADDONS_DISABLED', false),
+
     /*
     | What a hosted Docket offers, by App\Enums\Feature value: the operator's
     | switch, which a hosted add-on may set at runtime. A feature not listed

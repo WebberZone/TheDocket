@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AddonController;
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AssistantConnectionController;
@@ -230,6 +231,17 @@ Route::middleware('auth')->group(
 
         // Maintenance tools: {tool} is a key into ToolsController::tools(),
         // never a raw command; unknown keys 404.
+        Route::prefix('addons')->name('addons.')->middleware(['self-hosted', 'permission:install-updates'])->group(function (): void {
+            Route::get('/', [AddonController::class, 'index'])->name('index');
+            Route::middleware(['password.confirm', 'throttle:10,1'])->group(function (): void {
+                Route::post('/', [AddonController::class, 'install'])->name('install');
+                Route::post('{addon}/enabled', [AddonController::class, 'enabled'])->name('enabled');
+                Route::post('{addon}/automatic', [AddonController::class, 'automatic'])->name('automatic');
+                Route::post('{addon}/update', [AddonController::class, 'update'])->name('update');
+                Route::delete('{addon}', [AddonController::class, 'delete'])->name('delete');
+            });
+        });
+
         Route::get('tools', [ToolsController::class, 'index'])->name('tools.index')->middleware('permission:run-tools');
         Route::post('tools/{tool}', [ToolsController::class, 'run'])->name('tools.run')->middleware('permission:run-tools');
         Route::post('tools/updates/check', [ToolsController::class, 'checkRelease'])

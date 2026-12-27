@@ -24,7 +24,12 @@ class BackupSettings
 
     public function apply(): void
     {
-        $changes = [];
+        $changes = [
+            'backup.backup.source.files.include' => array_values(array_filter(
+                (array) config('backup.backup.source.files.include'),
+                fn (string $path): bool => ! in_array($path, [base_path('addons'), storage_path('app/addon-state')], true) || is_dir($path),
+            )),
+        ];
         $encrypted = app(EncryptedSetting::class);
 
         foreach (self::KEYS as $key => $configPath) {

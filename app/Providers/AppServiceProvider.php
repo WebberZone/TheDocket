@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Console\DocketConfigCacheCommand;
+use App\Console\DocketRouteCacheCommand;
 use App\Enums\Permission;
 use App\Http\Middleware\RequirePassword;
 use App\Models\User;
@@ -22,6 +24,8 @@ use App\Support\UsageLimits;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Foundation\Console\ConfigCacheCommand;
+use Illuminate\Foundation\Console\RouteCacheCommand;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobAttempted;
 use Illuminate\Queue\Events\JobProcessing;
@@ -48,6 +52,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->extend(ConfigCacheCommand::class, fn ($command, $app) => new DocketConfigCacheCommand($app['files']));
+        $this->app->extend(RouteCacheCommand::class, fn ($command, $app) => new DocketRouteCacheCommand($app['files']));
         $this->app->when(Exports::class)->needs(ZipExport::class)->give(ExportBuilder::class);
 
         $this->app->extend('translator', function (Translator $translator, $app): BrandTranslator {

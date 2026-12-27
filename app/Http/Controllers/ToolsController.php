@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\Addons\AddonFiles;
+use App\Services\Addons\AddonManager;
+use App\Services\Addons\AddonUpdates;
 use App\Services\GitHubReleaseUpdater;
 use App\Services\InstallationResetter;
 use App\Services\Installer;
@@ -107,25 +110,28 @@ class ToolsController extends Controller
         return config('docket.hosted') ? array_intersect_key($tools, ['refetch' => true]) : $tools;
     }
 
-    public function index(Request $request, GitHubReleaseUpdater $updater): View
+    public function index(Request $request, GitHubReleaseUpdater $updater, AddonFiles $files, AddonUpdates $addons): View
     {
         return view('tools.index', [
             'tools' => self::tools(),
             'updaterSupported' => $updater->supported(),
             'releaseUpdate' => $request->session()->get('release_update'),
+            'addonUpdates' => ! config('docket.hosted') && $request->user()?->can('install-updates') ? $addons->notices() : [],
+            'addonsPaused' => $files->disabled(),
         ]);
     }
 
-    public function checkRelease(GitHubReleaseUpdater $updater, UpdateProgress $progress): RedirectResponse
+    public function checkRelease(GitHubReleaseUpdater $updater, UpdateProgress $progress, AddonUpdates $addons, AddonManager $manager): RedirectResponse
     {
         if ($progress->isActive()) {
             return redirect()->route('tools.updates.progress');
         }
 
+        $errors = $addons->checkAll($manager);
         try {
-            return redirect('/tools')->with('release_update', $updater->check());
+            return redirect('/tools')->with('addon_check_errors', $errors)->with('release_update', $updater->check());
         } catch (Throwable $exception) {
-            return redirect('/tools')->with('release_update_error', $exception->getMessage());
+            return redirect('/tools')->with('addon_check_errors', $errors)->with('release_update_error', $exception->getMessage());
         }
     }
 

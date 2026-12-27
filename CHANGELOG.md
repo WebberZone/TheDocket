@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Added
+
+- Install folder add-ons from ZIPs, check for updates in Tools, and opt in to automatic updates for each add-on. Docket updates preserve installed add-ons.
+
 ## [0.27.1] - 2026-12-27
 
 ### Fixed

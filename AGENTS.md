@@ -6,6 +6,10 @@ Guidance for AI coding agents working in this repository. `CLAUDE.md` mirrors th
 
 Docket: a self-hosted, single-user read-later app (Pocket replacement). Laravel 13, PHP 8.3, SQLite (FTS5), Breeze (Blade), Tailwind 4, Alpine (CSP build), Vite. Default branch is `master`. See `README.md` for features, install and deployment.
 
+## Local development
+
+Use `~/Documents/Dev/GitHub/TheDocket` as the canonical source checkout. Copy the feature branch's tracked source files into the existing `/Volumes/AjaySSD/Dev/Sites/thedocket.test` installation. Use real files and keep the site's environment, database, storage, installed add-ons, Git metadata, and other people's changes. Check both locations for local changes before copying. Make and validate fixes on `thedocket.test`, then copy only the changed tracked files back to the canonical feature branch, commit, and push. Repeat this workflow for follow-up fixes. Use the existing directories for this workflow.
+
 ## Commands
 
 ```bash

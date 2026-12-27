@@ -139,6 +139,10 @@ class Navigation
             $admin['tools'] = $this->item(Area::Tools, 'Tools', 'tools.index', ['tools.*']);
         }
 
+        if (! config('docket.hosted') && $permissions->allows(Permission::InstallUpdates)) {
+            $admin['addons'] = $this->item(Area::Addons, 'Add-ons', 'addons.index', ['addons.*']);
+        }
+
         if ($permissions->allows(Permission::ViewStatus)) {
             $admin['status'] = $this->item(Area::Status, 'System status', 'status', ['status']);
         }

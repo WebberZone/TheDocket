@@ -14,6 +14,7 @@ use App\Http\Middleware\RequirePermission;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrustCloudflare;
 use App\Services\Libraries;
+use App\Support\AddonApplication;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -23,7 +24,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Webauthn\Exception\WebauthnException;
 
-return Application::configure(basePath: dirname(__DIR__))
+return AddonApplication::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',

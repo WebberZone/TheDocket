@@ -17,7 +17,7 @@ While an update is being installed, other open pages say so, with a **View progr
 
 The updater needs a release ZIP installation, a writable folder, SQLite and free disk space. It is not available for Git checkouts or read-only hosts. Make your own [backup](/docs/backups-and-scheduler/) first.
 
-To update by hand: back up, extract the new release ZIP over the old files, keep `.env`, your database and `storage/`, then run **Run migrations** and **Clear cache**. A Git checkout can use `tools/update.sh`. Hosted Docket is updated for you.
+To update by hand: back up, extract the new release ZIP over the old files, keep `.env`, your database, `storage/`, and `addons/`, then run **Run migrations** and **Clear cache**. A Git checkout can use `tools/update.sh`. Hosted Docket is updated for you.
 
 ## Maintenance tools
 
