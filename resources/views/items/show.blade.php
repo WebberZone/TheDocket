@@ -170,6 +170,11 @@
                     @endif
                 </p>
 
+                @unless ($item->hasNoPage() || (! $item->hasArticle() && $item->pdf_bytes === 0 && ! $item->isMissingPdf()))
+                    <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer"
+                        class="reader-action mt-4 inline-flex items-center rounded-md border px-3 py-2 font-sans text-sm font-medium">{{ __('Open the original') }} ↗</a>
+                @endunless
+
                 @if ($item->screenshot_path)
                     <figure class="mt-6">
                         <img src="{{ route('items.image', ['item' => $item, 'filename' => $item->screenshot_path], false) }}"
