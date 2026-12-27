@@ -165,7 +165,7 @@ class ScreenshotPreviewsTest extends TestCase
         $this->actingAs(User::factory()->create())
             ->post("/items/{$item->id}/screenshot")
             ->assertRedirect()
-            ->assertSessionHas('status', 'Screenshot capture started. Reload this page in a minute to check for it.');
+            ->assertSessionHas('status', 'Screenshot capture queued. Reload this page later to check for it.');
 
         Queue::assertPushed(CaptureItemScreenshot::class, 1);
     }

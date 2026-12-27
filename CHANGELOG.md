@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Fixed
+
+- The messages about a waiting screenshot no longer say it takes about a minute.
+
 ## [0.25.1] - 2026-12-27
 
 ### Changed

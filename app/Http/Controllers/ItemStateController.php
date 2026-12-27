@@ -82,7 +82,7 @@ class ItemStateController extends Controller
     {
         $result = $screenshots->dispatch($item);
         $message = match ($result) {
-            'queued' => 'Screenshot capture started. Reload this page in a minute to check for it.',
+            'queued' => 'Screenshot capture queued. Reload this page later to check for it.',
             'no-page' => 'There is no web page to capture for this item.',
             'cooldown' => 'A screenshot was requested recently. Try again in a few minutes.',
             'failed' => __(':app could not start the screenshot capture. Your current preview is unchanged.'),
