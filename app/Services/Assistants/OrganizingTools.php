@@ -8,7 +8,9 @@ use App\Exceptions\UsageLimitReached;
 use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Tag;
+use App\Models\User;
 use App\Services\Features;
+use App\Services\Hooks;
 use App\Services\ItemSaver;
 use App\Services\UrlNormaliser;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +32,19 @@ class OrganizingTools
     /**
      * @since 0.25.0
      */
-    public function __construct(private readonly ItemSaver $saver, private readonly UrlNormaliser $normaliser, private readonly Features $features) {}
+    public function __construct(private readonly ItemSaver $saver, private readonly UrlNormaliser $normaliser, private readonly Features $features, private readonly Hooks $hooks) {}
+
+    /**
+     * Whether this install lets the account's assistants save and organize now.
+     * An add-on turns it off, for everyone or for a read-only account, with the
+     * `docket.assistants.write` filter.
+     *
+     * @since 0.25.0
+     */
+    public function offered(?User $user): bool
+    {
+        return $this->hooks->filter('docket.assistants.write', true, $user) === true;
+    }
 
     /**
      * @since 0.25.0

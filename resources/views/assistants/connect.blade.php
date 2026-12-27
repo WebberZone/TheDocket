@@ -24,6 +24,7 @@
         @foreach ($data as $key => $value)
             <input type="hidden" name="{{ $key }}" value="{{ $value }}">
         @endforeach
+        @if ($writable)
         <label class="flex w-full items-start gap-2 text-sm text-slate-700">
             <input type="checkbox" name="write" value="1" class="mt-1 rounded border-slate-300">
             <span>
@@ -31,6 +32,7 @@
                 <span class="block text-slate-600">{{ __('Save links, change tags, add to lists, archive, favorite and add notes. A saved page could trick the assistant into saving a web address that sends your notes to someone else.') }}</span>
             </span>
         </label>
+        @endif
         <x-secondary-button type="submit" name="allow" value="0">{{ __('Cancel') }}</x-secondary-button>
         <x-primary-button name="allow" value="1">{{ __('Allow') }}</x-primary-button>
     </form>

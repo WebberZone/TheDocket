@@ -13,6 +13,7 @@ notes: the release workflow extracts a version's section from it
 
 ### Fixed
 
+- Screenshot previews wait and try again when Cloudflare says to slow down, instead of filling the failed jobs list.
 - A connected coding app, such as Claude Code or Codex, is listed by its own name under Settings → Security instead of as "A coding app".
 
 ## [0.24.0] - 2026-12-27

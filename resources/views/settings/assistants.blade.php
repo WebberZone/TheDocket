@@ -1,6 +1,6 @@
 <x-settings-layout :section="$section">
     <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
-        <p class="text-sm text-slate-600">{{ __('AI apps can search and read your library once you connect them. They can only read it, unless you also allow saving and organizing when you connect. What they read is sent to their makers.') }}</p>
+        <p class="text-sm text-slate-600">{{ __('AI apps can search and read your library once you connect them. They can read it. What they read is sent to their makers.') }}</p>
 
         @if ($promptUrl = \App\Support\Branding::setupPromptUrl())
             <div class="mt-4">

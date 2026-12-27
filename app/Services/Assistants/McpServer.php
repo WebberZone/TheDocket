@@ -127,7 +127,7 @@ class McpServer
         $organizing = $this->organizing->has($params->name);
 
         if ($organizing && ! $write) {
-            return $this->result($id, $this->refusal('This connection can only read. To save and organize, the owner must connect again and allow it.'));
+            return $this->result($id, $this->refusal('This connection can only read. Saving was not allowed when it connected, or is off for this account.'));
         }
 
         try {

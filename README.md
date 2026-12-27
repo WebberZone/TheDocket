@@ -562,6 +562,7 @@ register callbacks in `register()` or `boot()`.
 | `docket.mail.providers` | filter | ways of sending email keyed by ID | Admin settings → Email. Implement `App\Services\Mail\MailProvider` (extend `BaseMailProvider`). |
 | `docket.highlight.destinations` | filter | destinations keyed by ID | Settings → Highlights to apps. Implement `App\Services\Sync\HighlightDestination` (extend `BaseDestination`). |
 | `docket.layout.notices` | action | none | Top of `<main>`, above the status and error messages. Echo your own escaped HTML. |
+| `docket.assistants.write` | filter | `true`, the `User` | Return `false` to stop AI assistants saving and organizing, for everyone or one account. |
 | `docket.profile.sections` | action | the signed-in `User` | Profile page, after the password card. Echo your own escaped HTML. |
 | `docket.public.footer` | action | the shared `ReadingList` | Public shared-list page, at the end of `<main>`. Echo your own escaped HTML. |
 

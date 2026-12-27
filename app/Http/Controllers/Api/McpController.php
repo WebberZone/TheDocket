@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Services\Assistants\McpServer;
+use App\Services\Assistants\OrganizingTools;
 use App\Services\ExtensionPairing;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -26,7 +27,7 @@ class McpController extends Controller
         $token = $request->user()?->currentAccessToken();
         abort_unless($token instanceof PersonalAccessToken && in_array(ExtensionPairing::LIBRARY_READ, $token->abilities ?? [], true), 403, 'This token may not read the library.');
 
-        $reply = $server->handle($request->getContent(), $request->headers->get('MCP-Protocol-Version'), in_array(ExtensionPairing::LIBRARY_WRITE, $token->abilities ?? [], true));
+        $reply = $server->handle($request->getContent(), $request->headers->get('MCP-Protocol-Version'), in_array(ExtensionPairing::LIBRARY_WRITE, $token->abilities ?? [], true) && app(OrganizingTools::class)->offered($request->user()));
 
         if ($request->json('method') === 'initialize') {
             $this->nameAfterApp($token, $request->json('params.clientInfo'));

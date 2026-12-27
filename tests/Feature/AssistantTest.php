@@ -9,6 +9,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Services\ExtensionPairing;
 use App\Services\Features;
+use App\Services\Hooks;
 use App\Services\UrlNormaliser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -184,6 +185,11 @@ class AssistantTest extends TestCase
 
         $item->delete();
         $call($writer, 'update_link', ['id' => (string) $item->id, 'favorite' => true])->assertJsonPath('result.isError', true);
+
+        app(Hooks::class)->addFilter('docket.assistants.write', fn (): bool => false);
+        $this->mcp($writer, 'tools/list')->assertJsonCount(4, 'result.tools');
+        $call($writer, 'update_link', ['id' => (string) $item->id, 'favorite' => true])->assertJsonPath('result.isError', true);
+        $this->exchange($this->code(write: true))->assertJsonPath('scope', 'library:read');
     }
 
     /**

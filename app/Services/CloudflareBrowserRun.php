@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\ScreenshotRateLimited;
 use App\Services\Fetching\SafeHttpClient;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -55,6 +56,12 @@ class CloudflareBrowserRun
                     'fullPage' => false,
                 ],
             ]);
+
+        if ($response->status() === 429) {
+            $wait = (int) $response->header('Retry-After');
+
+            throw new ScreenshotRateLimited(min(3600, max(10, $wait ?: 60)));
+        }
 
         if (! $response->successful()) {
             throw new RuntimeException('Cloudflare Browser Run could not capture this page.');
