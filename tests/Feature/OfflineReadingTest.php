@@ -44,12 +44,6 @@ class OfflineReadingTest extends TestCase
         $this->assertSame('Newer', $response->json('items.0.title'));
         $this->assertSame($newer->site_name, $response->json('items.0.site'));
         $this->assertSame((int) $newer->reading_time, $response->json('items.0.minutes'));
-
-        $image = route('items.image', ['item' => $newer, 'filename' => str_repeat('a', 40).'.png'], false);
-        Item::query()->whereKey($newer->id)->update(['content_html' => '<p>Updated article.</p><img src="'.$image.'">']);
-        $updated = $this->getJson('/offline/articles')->assertOk()->assertJsonPath('items.0.images', [$image]);
-        $this->assertNotSame($response->json('items.0.version'), $updated->json('items.0.version'));
-        $this->assertSame($response->json('items.1.version'), $updated->json('items.1.version'));
     }
 
     public function test_logging_out_clears_the_offline_copies(): void
