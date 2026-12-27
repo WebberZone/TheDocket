@@ -9,7 +9,7 @@ notes: the release workflow extracts a version's section from it
 
 ### Fixed
 
-- A rebranded install shows its own name on the **Browser and phone** page, on the downloaded iPhone Shortcut and in the Shortcut's prompts. The Shortcut now stores your address as `site_url`; download it again to get this.
+- A rebranded install shows its own name on the **Browser and phone** page, on the downloaded iPhone Shortcut and in the Shortcut's prompts.
 
 ## [0.27.0] - 2026-12-27
 
