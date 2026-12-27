@@ -214,7 +214,7 @@ class Settings
             'assistants.write' => [
                 'section' => SettingsSection::Assistants,
                 'label' => 'Let assistants save and organize',
-                'help' => 'Off: connected assistants can only search and read. On: an assistant you also allow when it connects can save links, organize them and move them to the Trash. A saved page could trick it into doing this, or into sending your notes away in a web address.',
+                'help' => 'Off: connected assistants can only search and read. On: every connected assistant can save links, organize them and move them to the Trash. A saved page could trick one into doing this, or into sending your notes away in a web address.',
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
             ],

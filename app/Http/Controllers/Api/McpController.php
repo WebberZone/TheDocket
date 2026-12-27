@@ -27,7 +27,7 @@ class McpController extends Controller
         $token = $request->user()?->currentAccessToken();
         abort_unless($token instanceof PersonalAccessToken && in_array(ExtensionPairing::LIBRARY_READ, $token->abilities ?? [], true), 403, 'This token may not read the library.');
 
-        $reply = $server->handle($request->getContent(), $request->headers->get('MCP-Protocol-Version'), in_array(ExtensionPairing::LIBRARY_WRITE, $token->abilities ?? [], true) && app(OrganizingTools::class)->offered($request->user()));
+        $reply = $server->handle($request->getContent(), $request->headers->get('MCP-Protocol-Version'), app(OrganizingTools::class)->offered($request->user()));
 
         if ($request->json('method') === 'initialize') {
             $this->nameAfterApp($token, $request->json('params.clientInfo'));
