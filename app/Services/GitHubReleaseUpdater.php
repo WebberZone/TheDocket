@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Services\Addons\AddonManager;
 use App\Support\Docket;
 use Illuminate\Cache\DatabaseStore;
 use Illuminate\Database\Connection;
@@ -21,7 +22,7 @@ use ZipArchive;
 
 class GitHubReleaseUpdater
 {
-    private const LOCK_KEY = 'docket.release-update';
+    public const LOCK_KEY = 'docket.release-update';
 
     public const NOTICE_KEY = 'docket.release-update.notice';
 
@@ -264,6 +265,7 @@ class GitHubReleaseUpdater
                 throw new RuntimeException('The selected release is no longer the latest stable update.');
             }
 
+            app(AddonManager::class)->assertDocketCompatible($version, $root.'/addons');
             $this->preflight($release['download_size']);
             if (config('database.default') !== 'sqlite') {
                 throw new RuntimeException('The updater currently supports SQLite installations only. Use the manual update steps for this database configuration.');
@@ -959,6 +961,8 @@ class GitHubReleaseUpdater
     {
         return $path === '.env'
             || str_starts_with($path, '.env/')
+            || $path === 'addons'
+            || str_starts_with($path, 'addons/')
             || $path === 'storage'
             || str_starts_with($path, 'storage/')
             || in_array($path, ['database/database.sqlite', 'database/database.sqlite-wal', 'database/database.sqlite-shm'], true)

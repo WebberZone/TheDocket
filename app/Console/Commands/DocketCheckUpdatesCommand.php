@@ -2,6 +2,8 @@
 
 namespace App\Console\Commands;
 
+use App\Services\Addons\AddonManager;
+use App\Services\Addons\AddonUpdates;
 use App\Services\GitHubReleaseUpdater;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -16,8 +18,10 @@ class DocketCheckUpdatesCommand extends Command
     /**
      * @since 0.21.1
      */
-    public function handle(GitHubReleaseUpdater $updater): int
+    public function handle(GitHubReleaseUpdater $updater, AddonUpdates $addons, AddonManager $manager): int
     {
+        $addons->checkAll($manager, automatic: true);
+
         try {
             $release = $updater->refresh();
         } catch (Throwable $exception) {

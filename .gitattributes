@@ -14,3 +14,6 @@
 /brand-assets export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
+
+/addons export-ignore
+/storage/app/addon-state export-ignore

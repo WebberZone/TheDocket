@@ -1,0 +1,35 @@
+<?php
+
+namespace DocketAddonFixture;
+
+use App\Services\Hooks;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+
+final class FixtureProvider extends ServiceProvider
+{
+    public function boot(Hooks $hooks): void
+    {
+        $this->loadViewsFrom(__DIR__.'/../views', 'addon-fixture');
+        $this->loadMigrationsFrom(__DIR__.'/../migrations');
+        Route::view('/addon-fixture', 'addon-fixture::index')->middleware(['web', 'auth'])->name('addon-fixture.index');
+        Route::get('/addon-fixture-version', fn () => 'FIXTURE_VERSION')->name('addon-fixture.version');
+
+        $hooks->addFilter('docket.navigation', function (array $menu): array {
+            $menu['manage']['items']['fixture'] = [
+                'label' => 'Fixture',
+                'route' => 'addon-fixture.index',
+                'pattern' => ['addon-fixture.*'],
+            ];
+
+            return $menu;
+        });
+
+        if (getenv('DOCKET_FIXTURE_WAIT_FOR_INPUT') === '1') {
+            fwrite(STDOUT, "Pending boot fixture\n");
+            fgets(STDIN);
+        }
+
+        // FIXTURE_BOOT
+    }
+}

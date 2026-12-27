@@ -2,7 +2,10 @@
 
 namespace App\Services;
 
+use App\Support\AddonApplication;
+use Closure;
 use Illuminate\Container\Attributes\Singleton;
+use Illuminate\Container\Container;
 
 /**
  * A small WordPress-style registry of filters and actions, so an add-on
@@ -20,6 +23,15 @@ class Hooks
      */
     private array $callbacks = ['filter' => [], 'action' => []];
 
+    public function checkpoint(): Closure
+    {
+        $callbacks = $this->callbacks;
+
+        return function () use ($callbacks): void {
+            $this->callbacks = $callbacks;
+        };
+    }
+
     /**
      * Register a callback that receives a value and returns it, changed or not.
      *
@@ -27,7 +39,7 @@ class Hooks
      */
     public function addFilter(string $name, callable $callback, int $priority = 10): void
     {
-        $this->callbacks['filter'][$name][$priority][] = $callback;
+        $this->callbacks['filter'][$name][$priority][] = $this->guard($callback, true);
     }
 
     /**
@@ -52,7 +64,7 @@ class Hooks
      */
     public function addAction(string $name, callable $callback, int $priority = 10): void
     {
-        $this->callbacks['action'][$name][$priority][] = $callback;
+        $this->callbacks['action'][$name][$priority][] = $this->guard($callback, false);
     }
 
     /**
@@ -65,6 +77,13 @@ class Hooks
         foreach ($this->sorted('action', $name) as $callback) {
             $callback(...$args);
         }
+    }
+
+    private function guard(callable $callback, bool $filter): callable
+    {
+        $app = Container::getInstance();
+
+        return $app instanceof AddonApplication ? $app->guardAddonHook($callback, $filter) : $callback;
     }
 
     /**

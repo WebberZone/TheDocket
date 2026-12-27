@@ -34,6 +34,7 @@ class Guide
         'email' => 'email-capture',
         'import' => 'import-and-export',
         'tools' => 'tools',
+        'addons' => 'addons',
         'settings.reading' => 'reading',
         'settings.features' => 'features',
         'settings.fetching' => 'fetching',

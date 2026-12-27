@@ -44,6 +44,9 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
         file_put_contents($this->root.'/artisan', $this->artisanScript());
         file_put_contents($this->root.'/app/Support/Docket.php', "<?php public const VERSION = '0.13.0';");
         file_put_contents($this->root.'/.env', 'preserve environment');
+        mkdir($this->root.'/addons/fixture', recursive: true);
+        file_put_contents($this->root.'/addons/fixture/addon.json', $this->addonManifest('>=0.27.0'));
+        file_put_contents($this->root.'/addons/fixture/keep.txt', 'installed add-on');
 
         $pdo = new \PDO('sqlite:'.$this->database);
         $pdo->exec('CREATE TABLE preserved (value TEXT NOT NULL)');
@@ -90,6 +93,8 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
         $this->assertStringContainsString("VERSION = '99.0.0'", file_get_contents($this->root.'/app/Support/Docket.php'));
         $this->assertFileExists($this->root.'/app/Support/added-by-update.php');
         $this->assertSame('preserve environment', file_get_contents($this->root.'/.env'));
+        $this->assertSame('installed add-on', file_get_contents($this->root.'/addons/fixture/keep.txt'));
+        $this->assertFileDoesNotExist($this->root.'/addons/fixture/remove.txt');
         $this->assertSame('before', DB::table('preserved')->value('value'));
         $this->assertSame([], glob($this->root.'/storage/app/updates/docket-*') ?: []);
         $this->assertCount(1, glob($this->root.'/storage/app/updates/code-before-*.zip') ?: []);
@@ -120,6 +125,8 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
         $this->assertStringContainsString("VERSION = '0.13.0'", file_get_contents($this->root.'/app/Support/Docket.php'));
         $this->assertFileDoesNotExist($this->root.'/app/Support/added-by-update.php');
         $this->assertSame('preserve environment', file_get_contents($this->root.'/.env'));
+        $this->assertSame('installed add-on', file_get_contents($this->root.'/addons/fixture/keep.txt'));
+        $this->assertFileDoesNotExist($this->root.'/addons/fixture/remove.txt');
         $this->assertSame('before', DB::table('preserved')->value('value'));
         $this->assertCount(1, glob($this->root.'/storage/app/updates/code-before-*.zip') ?: []);
         $this->assertCount(1, glob($this->root.'/storage/app/updates/database-before-*.sqlite') ?: []);
@@ -342,6 +349,35 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
         return ['before the site is down' => [false], 'after the site is down' => [true]];
     }
 
+    public function test_incompatible_addons_block_a_core_update_before_the_release_download(): void
+    {
+        file_put_contents($this->root.'/addons/fixture/addon.json', $this->addonManifest('>=0.27.0 <99.0.0'));
+        $this->fakeRelease($this->releaseArchive($this->artisanScript()));
+
+        try {
+            (new GitHubReleaseUpdater($this->root))->install('99.0.0');
+            $this->fail('The incompatible add-on should block the update.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('Turn off the fixture add-on', $exception->getMessage());
+        }
+
+        Http::assertNotSent(fn (Request $request) => str_starts_with($request->url(), 'https://github.com/'));
+    }
+
+    private function addonManifest(string $requirement): string
+    {
+        return json_encode([
+            'id' => 'fixture',
+            'name' => 'Fixture',
+            'version' => '1.0.0',
+            'author' => 'Docket',
+            'requires' => ['docket' => $requirement, 'php' => '>=8.3'],
+            'provider' => 'Demo\\Provider',
+            'namespace' => 'Demo\\',
+            'updates' => ['url' => 'https://example.com/update.json'],
+        ], JSON_THROW_ON_ERROR);
+    }
+
     private function fakeRelease(string $archive): void
     {
         $archiveName = 'docket-99.0.0.zip';
@@ -391,6 +427,8 @@ class GitHubReleaseUpdaterTransactionTest extends ApplicationTestCase
         $zip->addFromString('docket-99.0.0/app/Support/added-by-update.php', '<?php');
         $zip->addFromString('docket-99.0.0/artisan', $artisan);
         $zip->addFromString('docket-99.0.0/public/index.php', '<?php');
+        $zip->addFromString('docket-99.0.0/addons/fixture/keep.txt', 'release file');
+        $zip->addFromString('docket-99.0.0/addons/fixture/remove.txt', 'release file');
         $zip->close();
 
         return (string) file_get_contents($path);

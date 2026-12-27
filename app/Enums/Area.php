@@ -33,6 +33,7 @@ enum Area: string
     case Rules = 'rules';
     case ImportExport = 'import';
     case Tools = 'tools';
+    case Addons = 'addons';
     case Status = 'status';
     case Fetching = 'fetching';
     case Pdfs = 'pdfs';
@@ -77,6 +78,7 @@ enum Area: string
             self::Rules => 'funnel',
             self::ImportExport => 'arrow-down-tray',
             self::Tools => 'wrench',
+            self::Addons => 'squares-2x2',
             self::Status => 'heart',
             self::Fetching => 'clock',
             self::Pdfs => 'document-text',
@@ -103,7 +105,7 @@ enum Area: string
             self::Dashboard => 'bg-teal-50 text-teal-700',
             self::Inbox, self::Search => 'bg-sky-50 text-sky-700',
             self::Favourites, self::Digest => 'bg-amber-50 text-amber-700',
-            self::Archive, self::Settings, self::Profile, self::Features, self::Tools, self::Fetching, self::Storage => 'bg-slate-100 text-slate-700',
+            self::Archive, self::Settings, self::Profile, self::Features, self::Tools, self::Addons, self::Fetching, self::Storage => 'bg-slate-100 text-slate-700',
             self::Lists, self::PageCopies, self::RecentlyOpened => 'bg-indigo-50 text-indigo-700',
             self::Tags, self::Epub => 'bg-emerald-50 text-emerald-700',
             self::SavedViews, self::Ai => 'bg-violet-50 text-violet-700',
@@ -132,7 +134,7 @@ enum Area: string
             self::Dashboard => 'text-teal-300',
             self::Inbox, self::Search => 'text-sky-300',
             self::Favourites, self::Digest => 'text-amber-300',
-            self::Archive, self::Settings, self::Profile, self::Features, self::Tools, self::Fetching, self::Storage => 'text-slate-300',
+            self::Archive, self::Settings, self::Profile, self::Features, self::Tools, self::Addons, self::Fetching, self::Storage => 'text-slate-300',
             self::Lists, self::PageCopies, self::RecentlyOpened => 'text-indigo-300',
             self::Tags, self::Epub => 'text-emerald-300',
             self::SavedViews, self::Ai => 'text-violet-300',

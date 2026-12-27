@@ -64,6 +64,12 @@ if [ "$branch" != "dist" ]; then
     fi
 fi
 
+if [ -d addons ]; then
+    git fetch
+    target_version="$(git show '@{upstream}:app/Support/Docket.php' | sed -n "s/.*const VERSION = '\([^']*\)';.*/\1/p")"
+    php artisan docket:addons:check-compatibility "$target_version"
+fi
+
 # Snapshot the database first.
 snapshot_dir="storage/app/updates"
 mkdir -p "$snapshot_dir"
@@ -93,7 +99,11 @@ trap restore_hint ERR
 php artisan down --retry=60
 site_down=1
 
-git pull --ff-only
+if [ -d addons ]; then
+    git merge --ff-only '@{upstream}'
+else
+    git pull --ff-only
+fi
 
 # Re-read the branch: the pull may have switched us onto dist.
 branch="$(git rev-parse --abbrev-ref HEAD)"
