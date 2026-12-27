@@ -143,7 +143,7 @@ class Branding
      */
     public static function setupPromptUrl(): ?string
     {
-        return self::filter('setup_prompt_url', 'https://thedocket.uk/connect/prompt.md');
+        return self::filter('setup_prompt_url', route('assistants.prompt'));
     }
 
     /**

@@ -24,7 +24,7 @@ For Claude Code, Codex, Grok Build, OpenCode, Cursor, VS Code and T3 Code:
 2. Paste it into the app.
 3. When your browser opens, sign in to Docket, confirm your password and choose **Allow**.
 
-No API key or token is needed. The prompt holds your Docket address and a link to [the instructions](https://thedocket.uk/connect/prompt.md) the app follows.
+No API key or token is needed. The prompt holds your Docket address and a link to the instructions the app follows, which your Docket serves at `/connect/prompt.md`.
 
 ## Connect Claude
 
