@@ -73,6 +73,7 @@ return array(
     'App\\Http\\Controllers\\Api\\McpController' => $baseDir . '/app/Http/Controllers/Api/McpController.php',
     'App\\Http\\Controllers\\AssistantConnectionController' => $baseDir . '/app/Http/Controllers/AssistantConnectionController.php',
     'App\\Http\\Controllers\\AssistantMetadataController' => $baseDir . '/app/Http/Controllers/AssistantMetadataController.php',
+    'App\\Http\\Controllers\\AssistantPromptController' => $baseDir . '/app/Http/Controllers/AssistantPromptController.php',
     'App\\Http\\Controllers\\Auth\\AuthenticatedSessionController' => $baseDir . '/app/Http/Controllers/Auth/AuthenticatedSessionController.php',
     'App\\Http\\Controllers\\Auth\\ConfirmablePasswordController' => $baseDir . '/app/Http/Controllers/Auth/ConfirmablePasswordController.php',
     'App\\Http\\Controllers\\Auth\\EmailVerificationNotificationController' => $baseDir . '/app/Http/Controllers/Auth/EmailVerificationNotificationController.php',

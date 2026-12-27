@@ -802,6 +802,7 @@ class ComposerStaticInit104867c5b28e046ba1ece670e7cea8c0
         'App\\Http\\Controllers\\Api\\McpController' => __DIR__ . '/../..' . '/app/Http/Controllers/Api/McpController.php',
         'App\\Http\\Controllers\\AssistantConnectionController' => __DIR__ . '/../..' . '/app/Http/Controllers/AssistantConnectionController.php',
         'App\\Http\\Controllers\\AssistantMetadataController' => __DIR__ . '/../..' . '/app/Http/Controllers/AssistantMetadataController.php',
+        'App\\Http\\Controllers\\AssistantPromptController' => __DIR__ . '/../..' . '/app/Http/Controllers/AssistantPromptController.php',
         'App\\Http\\Controllers\\Auth\\AuthenticatedSessionController' => __DIR__ . '/../..' . '/app/Http/Controllers/Auth/AuthenticatedSessionController.php',
         'App\\Http\\Controllers\\Auth\\ConfirmablePasswordController' => __DIR__ . '/../..' . '/app/Http/Controllers/Auth/ConfirmablePasswordController.php',
         'App\\Http\\Controllers\\Auth\\EmailVerificationNotificationController' => __DIR__ . '/../..' . '/app/Http/Controllers/Auth/EmailVerificationNotificationController.php',
