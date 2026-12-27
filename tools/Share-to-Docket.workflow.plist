@@ -27,7 +27,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>WFStoredContentKey</key>
-				<string>docket_url</string>
+				<string>site_url</string>
 				<key>UUID</key>
 				<string>3FC211DB-6FB2-4EB5-A642-7170BE378921</string>
 			</dict>
@@ -50,7 +50,7 @@
 							<key>Type</key>
 							<string>ActionOutput</string>
 							<key>OutputName</key>
-							<string>docket_url</string>
+							<string>site_url</string>
 						</dict>
 						<key>WFSerializationType</key>
 						<string>WFTextTokenAttachment</string>
@@ -84,7 +84,7 @@
 								<key>Type</key>
 								<string>ActionOutput</string>
 								<key>OutputName</key>
-								<string>docket_url</string>
+								<string>site_url</string>
 							</dict>
 						</dict>
 					</dict>
@@ -297,7 +297,7 @@
 					<string>WFTextTokenString</string>
 				</dict>
 				<key>WFStoredContentKey</key>
-				<string>docket_url</string>
+				<string>site_url</string>
 				<key>UUID</key>
 				<string>E4E85482-609A-48F3-AA82-742C3428997F</string>
 			</dict>
@@ -319,7 +319,7 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>WFStoredContentKey</key>
-				<string>docket_url</string>
+				<string>site_url</string>
 				<key>UUID</key>
 				<string>4CB70C2A-FAA0-4D5D-BA22-3D8F79615F65</string>
 			</dict>

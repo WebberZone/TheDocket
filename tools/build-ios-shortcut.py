@@ -50,7 +50,7 @@ def validate_workflow(workflow):
         'WFSafariWebPageContentItem', 'WFURLContentItem', 'WFStringContentItem', 'WFRichTextContentItem'
     }
     assert len(stored_actions) == 3
-    assert {entry['WFWorkflowActionParameters']['WFStoredContentKey'] for entry in stored_actions} == {'docket_url'}
+    assert {entry['WFWorkflowActionParameters']['WFStoredContentKey'] for entry in stored_actions} == {'site_url'}
     match_index = identifiers.index('is.workflow.actions.text.match')
     match_group = actions[match_index + 1]['WFWorkflowActionParameters']['GroupingIdentifier']
     valid_guard_index = next(
@@ -78,8 +78,8 @@ def validate_workflow(workflow):
     store_input = actions[success_store_index]['WFWorkflowActionParameters']['WFInput']['Value']['attachmentsByRange']['{0, 1}']
     assert store_input['OutputUUID'] == actions[match_index - 1]['WFWorkflowActionParameters']['UUID']
     assert store_input['OutputName'] == 'Updated Text'
-    assert actions[success_store_index]['WFWorkflowActionParameters']['WFStoredContentKey'] == 'docket_url'
-    assert actions[clear_index]['WFWorkflowActionParameters']['WFStoredContentKey'] == 'docket_url'
+    assert actions[success_store_index]['WFWorkflowActionParameters']['WFStoredContentKey'] == 'site_url'
+    assert actions[clear_index]['WFWorkflowActionParameters']['WFStoredContentKey'] == 'site_url'
     links_index = identifiers.index('is.workflow.actions.detect.link')
     links_uuid = actions[links_index]['WFWorkflowActionParameters']['UUID']
     links_reference = {'OutputUUID': links_uuid, 'Type': 'ActionOutput', 'OutputName': 'URLs'}

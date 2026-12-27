@@ -66,8 +66,8 @@
                 <div class="mt-4 text-xs text-slate-600">
                     <h3 class="font-semibold text-slate-800">{{ __('Wrong saved address?') }}</h3>
                     <ol class="mt-2 list-decimal space-y-1 pl-5">
-                        <li>{{ __('In Shortcuts, open the Share Sheet collection, then … beside Share to :app → Details → Storage → docket_url.') }}</li>
-                        <li>{{ __('Replace only the URL value, for example https://read.example.com. Or open docket_url and tap its red Delete button to be asked again. Keep the name docket_url unchanged; do not change the blue key in Get Stored Content; do not reinstall.') }}</li>
+                        <li>{{ __('In Shortcuts, open the Share Sheet collection, then … beside Share to :app → Details → Storage → site_url.') }}</li>
+                        <li>{{ __('Replace only the URL value, for example https://read.example.com. Or open site_url and tap its red Delete button to be asked again. Keep the name site_url unchanged; do not change the blue key in Get Stored Content; do not reinstall.') }}</li>
                         <li>{{ __('Return to Safari and tap Share → Share to :app. This Safari share sheet runs the Shortcut. The preview uses your :app sign-in and returns to the preview after login.') }}</li>
                     </ol>
                 </div>

@@ -39,8 +39,8 @@ class ShareToDocketShortcutTest(unittest.TestCase):
         self.assertLess(guard, stored)
         self.assertLess(stored, otherwise)
         self.assertLess(otherwise, cleared)
-        self.assertEqual(self.actions[stored]['WFWorkflowActionParameters']['WFStoredContentKey'], 'docket_url')
-        self.assertEqual(self.actions[cleared]['WFWorkflowActionParameters']['WFStoredContentKey'], 'docket_url')
+        self.assertEqual(self.actions[stored]['WFWorkflowActionParameters']['WFStoredContentKey'], 'site_url')
+        self.assertEqual(self.actions[cleared]['WFWorkflowActionParameters']['WFStoredContentKey'], 'site_url')
         self.assertEqual(self.workflow['WFWorkflowImportQuestions'], [])
 
     def test_shared_file_is_confirmation_first_and_named_consistently(self):
