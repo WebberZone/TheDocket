@@ -22,6 +22,8 @@ use Illuminate\Support\Facades\DB;
  */
 class Settings
 {
+    public const POLICY_FILTER = 'docket.settings.policy';
+
     public const CACHE_KEY = 'docket.settings.v4';
 
     public const MEMO = 'docket.settings.cache';
@@ -282,7 +284,7 @@ class Settings
             return app(EncryptedSetting::class)->get($key) ?? $default ?? config("docket.$key");
         }
 
-        return $this->all()[$key] ?? $default ?? config("docket.$key");
+        return $this->policy()[$key] ?? $this->resolved()[$key] ?? $default ?? config("docket.$key");
     }
 
     /**
@@ -291,6 +293,24 @@ class Settings
      * @return array<string, mixed>
      */
     public function all(): array
+    {
+        return $this->policy() + $this->resolved();
+    }
+
+    /**
+     * Hosted overrides applied outside the library cache.
+     *
+     * @since 0.27.1
+     *
+     * @return array<string, mixed>
+     */
+    private function policy(): array
+    {
+        return config('docket.hosted') ? app(Hooks::class)->filter(self::POLICY_FILTER, []) : [];
+    }
+
+    /** @return array<string, mixed> */
+    private function resolved(): array
     {
         $stored = $this->stored();
 
