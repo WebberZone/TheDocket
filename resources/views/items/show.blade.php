@@ -193,7 +193,7 @@
                 <p class="reader-muted mb-4 font-sans text-sm" role="status">{{ $item->page_copy_error }}</p>
             @endif
             @if ($features->enabled(\App\Enums\Feature::Screenshots) && $item->screenshot_status === 'pending')
-                <p class="reader-muted mb-4 font-sans text-sm" role="status">{{ __('A screenshot is being captured. Reload this page in about a minute to check for it.') }}</p>
+                <p class="reader-muted mb-4 font-sans text-sm" role="status">{{ __('A screenshot is waiting to be captured. Reload this page later to check for it.') }}</p>
             @elseif ($features->enabled(\App\Enums\Feature::Screenshots) && $item->screenshot_status === 'failed')
                 <p class="reader-muted mb-4 font-sans text-sm" role="status">{{ $item->screenshot_path ? __('The latest screenshot failed; the previous preview is still saved.') : __('The screenshot could not be captured. Your article and featured-image preview are unchanged.') }}</p>
             @endif
