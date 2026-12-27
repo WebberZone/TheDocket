@@ -195,8 +195,9 @@ class AssistantTest extends TestCase
         $change = ['id' => (string) $item->id, 'add_tags' => ['new'], 'remove_tags' => ['old', 'never-made'], 'add_to_lists' => ['bake'], 'note' => 'Added', 'archived' => true];
 
         // A read-only connection never gains write permission from the global switch.
-        $readerGrant = $this->exchange($this->code(['write' => '1']))->assertJsonPath('scope', 'library:read')->json();
+        $readerGrant = $this->exchange($this->code(['write' => '1', 'expiry_notice' => '1']))->assertJsonPath('scope', 'library:read')->json();
         $reader = $readerGrant['access_token'];
+        $this->assertFalse((bool) $this->user->tokens()->sole()->getAttribute('assistant_expiry_notice'));
         $writer = $reader;
         $this->mcp($writer, 'tools/list')->assertJsonCount(4, 'result.tools');
         $call($writer, 'update_link', $change)->assertJsonPath('result.isError', true);
@@ -209,9 +210,10 @@ class AssistantTest extends TestCase
 
         $call($reader, 'update_link', $change)->assertJsonPath('result.isError', true);
         $this->assertSame('Mine', $item->fresh()->note);
-        $writerGrant = $this->exchange($this->code(['write' => '1', 'duration' => '7']))->assertJsonPath('scope', 'library:read library:write')->json();
+        $writerGrant = $this->exchange($this->code(['write' => '1', 'duration' => '7', 'expiry_notice' => '1']))->assertJsonPath('scope', 'library:read library:write')->json();
         $writer = $writerGrant['access_token'];
         $this->assertNotNull($this->user->tokens()->latest('id')->first()->expires_at);
+        $this->assertTrue((bool) $this->user->tokens()->latest('id')->first()->getAttribute('assistant_expiry_notice'));
 
         $this->mcp($writer, 'tools/list')->assertJsonCount(7, 'result.tools');
         $this->withToken($writer)->postJson('/api/items', ['url' => 'https://example.com/a'])->assertForbidden();

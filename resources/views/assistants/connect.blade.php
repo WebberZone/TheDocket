@@ -48,6 +48,14 @@
                 @endforeach
             </select>
             <p class="mt-1 text-sm text-slate-600">{{ __('After expiry, connect again to use this assistant. You can disconnect it at any time.') }}</p>
+            @if ($expiryEmailAvailable)
+                <label class="mt-2 flex items-start gap-2 text-sm text-slate-700">
+                    <input type="checkbox" name="expiry_notice" value="1" class="mt-1 rounded border-slate-300">
+                    <span>{{ __('Email me once when a connection with an expiry date is due to expire. If the daily email has already gone out, it may arrive after expiry.') }}</span>
+                </label>
+            @else
+                <p class="mt-2 text-sm text-slate-600">{{ __('Expiry emails are unavailable. You can see the expiry date in Settings → Security.') }}</p>
+            @endif
         </div>
         <div class="flex flex-wrap justify-end gap-3">
         <x-secondary-button type="submit" name="allow" value="0">{{ __('Cancel') }}</x-secondary-button>

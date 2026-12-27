@@ -65,13 +65,14 @@ class ExtensionPairing
      *
      * @since 0.28.0
      */
-    public function approveAssistant(User $user, string $client, string $name, string $challenge, string $redirectUri, string $resource, bool $write, int $days): string
+    public function approveAssistant(User $user, string $client, string $name, string $challenge, string $redirectUri, string $resource, bool $write, int $days, bool $expiryNotice = false): string
     {
-        return DB::transaction(function () use ($user, $client, $name, $challenge, $redirectUri, $resource, $write, $days): string {
+        return DB::transaction(function () use ($user, $client, $name, $challenge, $redirectUri, $resource, $write, $days, $expiryNotice): string {
             $code = $this->approve($user, $client, $name, $challenge, $redirectUri);
             DB::table('extension_codes')->where('code_hash', hash('sha256', $code))->update([
                 'assistant_write' => $write,
                 'assistant_days' => $days,
+                'assistant_expiry_notice' => $days > 0 && $expiryNotice,
                 'resource' => $resource,
             ]);
 
@@ -114,7 +115,10 @@ class ExtensionPairing
         $abilities = $assistant ? [self::LIBRARY_READ, ...($row->assistant_write ? [self::LIBRARY_WRITE] : [])] : self::ABILITIES;
         $expires = $assistant && $row->assistant_days > 0 ? now()->addDays((int) $row->assistant_days) : null;
         $token = $user->createToken($row->name, $abilities, $expires);
-        $token->accessToken->forceFill(['client' => $row->client])->save();
+        $token->accessToken->forceFill([
+            'client' => $row->client,
+            'assistant_expiry_notice' => $assistant && $expires !== null && $row->assistant_expiry_notice,
+        ])->save();
 
         return $token;
     }

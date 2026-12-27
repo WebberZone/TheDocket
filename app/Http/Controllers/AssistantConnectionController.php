@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Middleware\ContentSecurityPolicy;
 use App\Services\Assistants\AssistantOAuth;
 use App\Services\Assistants\OrganizingTools;
+use App\Services\DailyEmail;
 use App\Services\ExtensionPairing;
 use Closure;
 use Illuminate\Http\RedirectResponse;
@@ -29,7 +30,7 @@ class AssistantConnectionController extends Controller
         // Browsers hold the redirect after the form to form-action too.
         $request->attributes->set(ContentSecurityPolicy::FORM_ACTION, AssistantOAuth::formActions($data['redirect_uri']));
 
-        return view('assistants.connect', ['data' => $data, 'client' => $data['client_id'], 'writable' => $this->writable($request, $data['scope'] ?? null)]);
+        return view('assistants.connect', ['data' => $data, 'client' => $data['client_id'], 'writable' => $this->writable($request, $data['scope'] ?? null), 'expiryEmailAvailable' => app(DailyEmail::class)->canSend()]);
     }
 
     /**
@@ -45,11 +46,13 @@ class AssistantConnectionController extends Controller
             $grant = $request->validate([
                 'write' => ['sometimes', 'boolean'],
                 'duration' => ['sometimes', 'integer', 'in:'.implode(',', ExtensionPairing::CONNECTION_DURATIONS)],
+                'expiry_notice' => ['sometimes', 'boolean'],
             ]);
             $write = $request->boolean('write') && $this->writable($request, $data['scope'] ?? null);
             $answer = ['code' => $pairing->approveAssistant(
                 $request->user(), $client, ExtensionPairing::ASSISTANTS[$client], $data['code_challenge'], $data['redirect_uri'],
                 AssistantOAuth::resource(), $write, (int) ($grant['duration'] ?? 0),
+                $request->boolean('expiry_notice') && app(DailyEmail::class)->canSend(),
             )];
         }
 
