@@ -61,6 +61,7 @@ return array(
     'App\\Exceptions\\InstallStateUnknownException' => $baseDir . '/app/Exceptions/InstallStateUnknownException.php',
     'App\\Exceptions\\InvalidUrlException' => $baseDir . '/app/Exceptions/InvalidUrlException.php',
     'App\\Exceptions\\ResponseTooLargeException' => $baseDir . '/app/Exceptions/ResponseTooLargeException.php',
+    'App\\Exceptions\\ScreenshotRateLimited' => $baseDir . '/app/Exceptions/ScreenshotRateLimited.php',
     'App\\Exceptions\\UnsafeUrlException' => $baseDir . '/app/Exceptions/UnsafeUrlException.php',
     'App\\Exceptions\\UsageLimitReached' => $baseDir . '/app/Exceptions/UsageLimitReached.php',
     'App\\Http\\Controllers\\AiController' => $baseDir . '/app/Http/Controllers/AiController.php',

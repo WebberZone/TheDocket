@@ -790,6 +790,7 @@ class ComposerStaticInit104867c5b28e046ba1ece670e7cea8c0
         'App\\Exceptions\\InstallStateUnknownException' => __DIR__ . '/../..' . '/app/Exceptions/InstallStateUnknownException.php',
         'App\\Exceptions\\InvalidUrlException' => __DIR__ . '/../..' . '/app/Exceptions/InvalidUrlException.php',
         'App\\Exceptions\\ResponseTooLargeException' => __DIR__ . '/../..' . '/app/Exceptions/ResponseTooLargeException.php',
+        'App\\Exceptions\\ScreenshotRateLimited' => __DIR__ . '/../..' . '/app/Exceptions/ScreenshotRateLimited.php',
         'App\\Exceptions\\UnsafeUrlException' => __DIR__ . '/../..' . '/app/Exceptions/UnsafeUrlException.php',
         'App\\Exceptions\\UsageLimitReached' => __DIR__ . '/../..' . '/app/Exceptions/UsageLimitReached.php',
         'App\\Http\\Controllers\\AiController' => __DIR__ . '/../..' . '/app/Http/Controllers/AiController.php',

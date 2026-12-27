@@ -86,7 +86,9 @@ class ItemStateController extends Controller
             'no-page' => 'There is no web page to capture for this item.',
             'cooldown' => 'A screenshot was requested recently. Try again in a few minutes.',
             'failed' => __(':app could not start the screenshot capture. Your current preview is unchanged.'),
-            default => 'Add your Cloudflare details under Settings, Screenshots first.',
+            default => config('docket.hosted')
+                ? 'Screenshot previews are not available right now.'
+                : 'Add your Cloudflare details under Settings, Screenshots first.',
         };
 
         $item->refresh();

@@ -219,7 +219,7 @@ Route::middleware('auth')->group(
         Route::get('settings/{section}', [SettingsController::class, 'show'])->name('settings.show');
         Route::patch('settings', [SettingsController::class, 'update'])->name('settings.update');
         Route::post('settings/mail/test', [SettingsController::class, 'testMail'])->middleware('throttle:5,1')->name('settings.mail.test')->middleware('self-hosted')->middleware('permission:manage-server');
-        Route::delete('settings/cloudflare-token', [SettingsController::class, 'clearCloudflareToken'])->name('settings.cloudflare-token.destroy');
+        Route::delete('settings/cloudflare-token', [SettingsController::class, 'clearCloudflareToken'])->name('settings.cloudflare-token.destroy')->middleware('self-hosted');
         Route::post('settings/cron-token', [SettingsController::class, 'regenerateCronToken'])->name('settings.cron-token')->middleware('self-hosted')->middleware('permission:manage-server');
         Route::delete('settings/tokens/{token}', [ApiTokenController::class, 'destroy'])->whereNumber('token')->name('tokens.destroy');
         Route::delete('settings/sessions', [DeviceSessionController::class, 'destroy'])->name('sessions.destroy');
