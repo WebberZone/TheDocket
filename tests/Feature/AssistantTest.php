@@ -287,8 +287,10 @@ class AssistantTest extends TestCase
         $this->postJson('/api/assistants/register', ['redirect_uris' => [self::REDIRECT]])->assertCreated();
         $this->postJson('/api/mcp', [])->assertUnauthorized()->assertHeader('WWW-Authenticate');
         $this->assertSame([], DB::getQueryLog());
+        $this->get('/connect/prompt.md')->assertOk()->assertSee(url('/api/mcp'), false)->assertDontSee('ADDRESS')->assertDontSee('{app}', false)->assertDontSee('{server}', false)->assertDontSee('{https}', false);
 
         config(['docket.hosted_features' => []]);
+        $this->get('/connect/prompt.md')->assertNotFound();
         $this->getJson('/.well-known/oauth-protected-resource')->assertNotFound();
         $this->getJson('/.well-known/oauth-authorization-server')->assertNotFound();
         $this->postJson('/api/assistants/register', ['redirect_uris' => [self::REDIRECT]])->assertNotFound();

@@ -80,7 +80,7 @@ class FeatureManagerTest extends TestCase
             [Feature::Listen, [], null, ['article', 'x-data="listen"']],
             [Feature::Media, ['media.index', 'media.optimize.status', 'media.optimize', 'media.optimize.all', 'media.optimize.retry', 'media.destroy', 'media.pdfs.start', 'media.pdfs.download'], 'media.index', null],
             [Feature::Notes, ['items.note.update'], null, ['article', 'id="note"']],
-            [Feature::Assistants, ['assistants.connect', 'assistants.approve', 'api.assistants.token', 'api.mcp'], null, ['/settings/reading', 'settings/assistants']],
+            [Feature::Assistants, ['assistants.connect', 'assistants.prompt', 'assistants.approve', 'api.assistants.token', 'api.mcp'], null, ['/settings/reading', 'settings/assistants']],
         ];
 
         return array_combine(array_map(fn (array $case): string => $case[0]->value, $cases), $cases);

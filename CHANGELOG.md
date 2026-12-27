@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Changed
+
+- The AI assistant setup instructions are served by your own install, with its name and address, instead of from thedocket.uk.
+
 ## [0.26.0] - 2026-12-27
 
 ### Changed

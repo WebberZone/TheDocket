@@ -3,6 +3,7 @@
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AssistantConnectionController;
+use App\Http\Controllers\AssistantPromptController;
 use App\Http\Controllers\BrokenLinkController;
 use App\Http\Controllers\BulkItemController;
 use App\Http\Controllers\CaptureController;
@@ -48,6 +49,8 @@ use App\Http\Controllers\ToolsController;
 use App\Http\Controllers\TrashController;
 use App\Services\ImageLocaliser;
 use Illuminate\Support\Facades\Route;
+
+Route::get('connect/prompt.md', AssistantPromptController::class)->middleware('feature:assistants')->name('assistants.prompt');
 
 Route::middleware('auth')->group(
     function () {
