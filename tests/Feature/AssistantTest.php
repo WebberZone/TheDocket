@@ -66,9 +66,9 @@ class AssistantTest extends TestCase
     /**
      * @since 0.24.0
      */
-    private function code(): string
+    private function code(array $grant = []): string
     {
-        $location = (string) $this->actingAs($this->user)->post('/assistants/authorize', $this->request() + ['allow' => '1'])->assertRedirect()->headers->get('Location');
+        $location = (string) $this->actingAs($this->user)->post('/assistants/authorize', $grant + $this->request() + ['allow' => '1'])->assertRedirect()->headers->get('Location');
         $this->assertStringStartsWith(self::REDIRECT.'?', $location);
         parse_str((string) parse_url($location, PHP_URL_QUERY), $answer);
         $this->assertSame(['state.value/1', url('/')], [$answer['state'], $answer['iss']]);
@@ -114,6 +114,10 @@ class AssistantTest extends TestCase
         $this->postJson($metadata['registration_endpoint'], ['redirect_uris' => [self::REDIRECT]])->assertCreated()->assertJsonPath('client_id', 'claude');
 
         $this->exchange($this->code(), 'another-verifier-another-verifier-another-v')->assertBadRequest()->assertExactJson(['error' => 'invalid_grant']);
+        $code = $this->code();
+        Auth::forgetGuards();
+        $this->post('/api/assistants/token', ['grant_type' => 'authorization_code', 'code' => $code, 'code_verifier' => self::VERIFIER, 'redirect_uri' => self::REDIRECT, 'client_id' => 'chatgpt', 'resource' => url('/api/mcp')])->assertBadRequest()->assertJsonPath('error', 'invalid_grant');
+
         $code = $this->code();
         $token = $this->exchange($code)->assertOk()->assertJsonPath('scope', 'library:read')->assertJsonPath('token_type', 'Bearer')->json('access_token');
         $this->exchange($code)->assertBadRequest()->assertExactJson(['error' => 'invalid_grant']);
@@ -171,13 +175,23 @@ class AssistantTest extends TestCase
         $call = fn (string $token, string $tool, array $arguments): TestResponse => $this->mcp($token, 'tools/call', ['name' => $tool, 'arguments' => $arguments]);
         $change = ['id' => (string) $item->id, 'add_tags' => ['new'], 'remove_tags' => ['old', 'never-made'], 'add_to_lists' => ['bake'], 'note' => 'Added', 'archived' => true];
 
-        // One connection, made while saving is off, follows the switch.
-        $writer = $this->exchange($this->code())->assertJsonPath('scope', 'library:read')->json('access_token');
+        // A read-only connection never gains write permission from the global switch.
+        $reader = $this->exchange($this->code(['write' => '1']))->assertJsonPath('scope', 'library:read')->json('access_token');
+        $writer = $reader;
         $this->mcp($writer, 'tools/list')->assertJsonCount(4, 'result.tools');
         $call($writer, 'update_link', $change)->assertJsonPath('result.isError', true);
         $this->assertSame('Mine', $item->fresh()->note);
 
         $this->actingAs($this->user)->patch(route('settings.update'), ['assistants_write' => '1'])->assertSessionHasNoErrors();
+        $this->mcp($reader, 'tools/list')->assertJsonCount(4, 'result.tools');
+        $this->actingAs($this->user)->get(route('assistants.connect', $this->request()))->assertOk()->assertSee('name="duration"', false)->assertSee('name="write"', false);
+        $this->actingAs($this->user)->get(route('assistants.connect', $this->request() + ['scope' => 'library:read']))->assertOk()->assertDontSee('name="write"', false);
+
+        $call($reader, 'update_link', $change)->assertJsonPath('result.isError', true);
+        $this->assertSame('Mine', $item->fresh()->note);
+        $writer = $this->exchange($this->code(['write' => '1', 'duration' => '7']))->assertJsonPath('scope', 'library:read library:write')->json('access_token');
+        $this->assertNotNull($this->user->tokens()->latest('id')->first()->expires_at);
+
         $this->mcp($writer, 'tools/list')->assertJsonCount(7, 'result.tools');
         $this->withToken($writer)->postJson('/api/items', ['url' => 'https://example.com/a'])->assertForbidden();
 
@@ -219,6 +233,13 @@ class AssistantTest extends TestCase
         app(Hooks::class)->addFilter('docket.assistants.write', fn (): bool => false);
         $this->mcp($writer, 'tools/list')->assertJsonCount(4, 'result.tools');
         $call($writer, 'update_link', ['id' => (string) $item->id, 'favorite' => true])->assertJsonPath('result.isError', true);
+
+        $this->travel(8)->days();
+        $this->mcp($writer, 'tools/list')->assertUnauthorized();
+        $this->mcp($reader, 'tools/list')->assertOk();
+        $this->travelBack();
+        $this->user->tokens()->where('abilities', '["library:read","library:write"]')->delete();
+        $this->mcp($writer, 'tools/list')->assertUnauthorized();
     }
 
     /**

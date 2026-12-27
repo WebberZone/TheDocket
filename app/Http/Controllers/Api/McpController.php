@@ -33,7 +33,7 @@ class McpController extends Controller
 
         return (new ValidateMcpHeaders())->handle($request, function (Request $request) use ($token, $library, $organizing): Response {
             $transport = new HttpTransport($request);
-            $server = new McpServer($transport, $library, $organizing, $organizing->offered($request->user()));
+            $server = new McpServer($transport, $library, $organizing, $organizing->granted($request->user(), $token));
             $server->start();
             $reply = $transport->run();
 

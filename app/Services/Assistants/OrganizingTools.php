@@ -9,6 +9,7 @@ use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Tag;
 use App\Models\User;
+use App\Services\ExtensionPairing;
 use App\Services\Features;
 use App\Services\Hooks;
 use App\Services\ItemSaver;
@@ -16,6 +17,7 @@ use App\Services\UrlNormaliser;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Laravel\Sanctum\PersonalAccessToken;
 
 /**
  * What an assistant the owner allowed may change: save a link, organize it, and
@@ -44,6 +46,16 @@ class OrganizingTools
     public function offered(?User $user): bool
     {
         return (bool) settings('assistants.write') && $this->hooks->filter('docket.assistants.write', true, $user) === true;
+    }
+
+    /**
+     * The owner’s individual grant and the current global/hosted policy must both permit writes.
+     *
+     * @since 0.28.0
+     */
+    public function granted(?User $user, PersonalAccessToken $token): bool
+    {
+        return in_array(ExtensionPairing::LIBRARY_WRITE, $token->abilities ?? [], true) && $this->offered($user);
     }
 
     /**

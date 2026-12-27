@@ -22,7 +22,7 @@ For Claude Code, Codex, Grok Build, OpenCode, Cursor, VS Code and T3 Code:
 
 1. Open **Settings → AI assistants** and choose **Copy setup prompt**.
 2. Paste it into the app.
-3. When your browser opens, sign in to Docket, confirm your password and choose **Allow**.
+3. When your browser opens, sign in to Docket, confirm your password, choose an expiry and permission if available, then choose **Allow**.
 
 No API key or token is needed. The prompt holds your Docket address and a link to the instructions the app follows, which your Docket serves at `/connect/prompt.md`.
 
@@ -55,7 +55,7 @@ Unless you allow more, it cannot save or change anything. It never sees links in
 
 ## Save and organize
 
-Assistants can only read until you switch on **Let assistants save and organize** under **Settings → AI assistants**. The switch applies to every connected assistant, so there is no need to connect again. Switching it off stops them saving at once. After switching it on, you may need to restart an app that is already open before it shows the new tools. With it on, an assistant can:
+Assistants can only read until you switch on **Let assistants save and organize** under **Settings → AI assistants**. The switch permits write access, but each connection must also be individually approved to save and organize when connecting. Existing read-only connections stay read-only. Turning the switch off immediately blocks writing, even for connections with a write grant. Reconnect an assistant to grant or remove its write permission. With it on, an assistant can:
 
 - Save a link. One you already saved moves back to the top of your inbox, even from the Trash.
 - Add and remove tags, and add a link to a list you already have.
@@ -69,4 +69,4 @@ A saved page could contain hidden instructions that trick the assistant into sav
 
 ## Disconnect
 
-Open **Settings → Security → Devices & sessions** and choose **Disconnect** beside the assistant. The connection lasts until you do.
+Open **Settings → Security → Devices & sessions** and choose **Disconnect** beside the assistant. A connection lasts until you disconnect it or the expiry chosen when it was approved. **Settings → Security** shows its current permission and expiry date. To change a connection’s expiry, reconnect it and disconnect the old connection. A connection with a finite expiry must be authorized again after that date; there is no automatic refresh yet. Existing connection expiry dates are not changed by the update; legacy connections can read, but need to be reauthorized to gain write permission.

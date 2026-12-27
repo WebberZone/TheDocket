@@ -133,7 +133,15 @@
                                     <input type="checkbox" name="extensions[]" value="{{ $extension->id }}" form="revoke-selected" class="rounded border-slate-300">
                                     <span>
                                         <span class="font-medium text-slate-900">{{ $extension->name }}</span>
-                                        <span class="ml-2 text-slate-500">{{ array_key_exists($extension->client, \App\Services\ExtensionPairing::ASSISTANTS) ? (app(\App\Services\Assistants\OrganizingTools::class)->offered(auth()->user()) ? __('AI assistant, can read, save and organize') : __('AI assistant, can read your library')) : __(':browser extension', ['browser' => \App\Services\ExtensionPairing::CLIENTS[$extension->client] ?? $extension->client]) }}, {{ $extension->last_used_at ? __('last active :when', ['when' => $extension->last_used_at->diffForHumans()]) : __('never used') }}</span>
+                                        <span class="ml-2 text-slate-500">{{ array_key_exists($extension->client, \App\Services\ExtensionPairing::ASSISTANTS) ? (app(\App\Services\Assistants\OrganizingTools::class)->granted(auth()->user(), $extension) ? __('AI assistant, can read, save and organize') : __('AI assistant, can read your library')) : __(':browser extension', ['browser' => \App\Services\ExtensionPairing::CLIENTS[$extension->client] ?? $extension->client]) }}, {{ $extension->last_used_at ? __('last active :when', ['when' => $extension->last_used_at->diffForHumans()]) : __('never used') }}</span>
+                                        @if (array_key_exists($extension->client, \App\Services\ExtensionPairing::ASSISTANTS))
+                                            <span class="block text-slate-500">
+                                                @if (in_array(\App\Services\ExtensionPairing::LIBRARY_WRITE, $extension->abilities ?? [], true) && ! app(\App\Services\Assistants\OrganizingTools::class)->offered(auth()->user()))
+                                                    {{ __('Write permission paused.') }}
+                                                @endif
+                                                {{ $extension->expires_at ? ($extension->expires_at->isPast() ? __('Expired :when', ['when' => \App\Support\DisplayDate::time($extension->expires_at)]) : __('Expires :when', ['when' => \App\Support\DisplayDate::time($extension->expires_at)])) : __('No expiry') }}
+                                            </span>
+                                        @endif
                                     </span>
                                 </label>
                                 <form method="post" action="{{ route('sessions.destroy') }}">

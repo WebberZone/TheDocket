@@ -26,7 +26,7 @@ class AssistantMetadataController extends Controller
         return response()->json([
             'resource' => AssistantOAuth::resource(),
             'authorization_servers' => [AssistantOAuth::issuer()],
-            'scopes_supported' => [ExtensionPairing::LIBRARY_READ],
+            'scopes_supported' => [ExtensionPairing::LIBRARY_READ, ExtensionPairing::LIBRARY_WRITE],
             'bearer_methods_supported' => ['header'],
         ]);
     }
@@ -47,7 +47,7 @@ class AssistantMetadataController extends Controller
             'grant_types_supported' => ['authorization_code'],
             'code_challenge_methods_supported' => ['S256'],
             'token_endpoint_auth_methods_supported' => ['none'],
-            'scopes_supported' => [ExtensionPairing::LIBRARY_READ],
+            'scopes_supported' => [ExtensionPairing::LIBRARY_READ, ExtensionPairing::LIBRARY_WRITE],
             'authorization_response_iss_parameter_supported' => true,
         ]);
     }
