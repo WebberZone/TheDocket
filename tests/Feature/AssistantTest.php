@@ -192,6 +192,14 @@ class AssistantTest extends TestCase
         $this->postJson('/api/mcp', [])->assertUnauthorized()->assertHeader('WWW-Authenticate', $challenge);
         $this->withToken('1|wrong')->postJson('/api/mcp', [])->assertUnauthorized()->assertHeader('WWW-Authenticate', $challenge);
 
+        // A coding app is listed by the name it gives; a web assistant keeps its own.
+        foreach (['desktop' => 'Claude Code', 'claude' => 'Claude'] as $client => $expected) {
+            $connection = $this->user->createToken($client === 'desktop' ? 'A coding app' : 'Claude', ['library:read']);
+            $connection->accessToken->forceFill(['client' => $client])->save();
+            $this->mcp($connection->plainTextToken, 'initialize', ['clientInfo' => ['name' => 'claude-code', 'title' => "Claude\u{202E}  Code"]])->assertOk();
+            $this->assertSame($expected, $connection->accessToken->fresh()->name);
+        }
+
         $token = $this->user->createToken('Claude', ['library:read'])->plainTextToken;
         Auth::forgetGuards();
         $this->withToken($token)->postJson('/api/mcp', [], ['Origin' => 'https://evil.example'])->assertForbidden();

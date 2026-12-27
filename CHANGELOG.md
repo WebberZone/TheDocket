@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Fixed
+
+- A connected coding app, such as Claude Code or Codex, is listed by its own name under Settings → Security instead of as "A coding app".
+
 ## [0.24.0] - 2026-12-27
 
 ### Added
