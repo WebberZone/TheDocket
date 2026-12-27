@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Fixed
+
+- An action taken in the reader, such as capturing a screenshot preview, could show a page of raw data instead of returning to the article.
+
 ## [0.25.2] - 2026-12-27
 
 ### Fixed
