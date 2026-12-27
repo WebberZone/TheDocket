@@ -24,7 +24,15 @@ class Settings
     public const CACHE_KEY = 'docket.settings.v4';
 
     /** Image settings a hosted Docket decides for itself. */
-    private const HOSTED_FIXED = ['images.convert_to_webp', 'images.webp_quality'];
+    private const HOSTED_FIXED = ['images.convert_to_webp', 'images.webp_quality', ...self::HOSTED_SCREENSHOTS, 'screenshots.cloudflare_api_token'];
+
+    /**
+     * The screenshot settings a hosted install takes from its config. The token
+     * is read on its own, so it never enters the cached map.
+     *
+     * @since 0.25.1
+     */
+    private const HOSTED_SCREENSHOTS = ['screenshots.cloudflare_account_id', 'screenshots.interval'];
 
     /**
      * Whether this install shows and accepts a field.
@@ -264,6 +272,10 @@ class Settings
     public function get(string $key, mixed $default = null): mixed
     {
         if ($key === 'screenshots.cloudflare_api_token') {
+            if (config('docket.hosted')) {
+                return config("docket.$key");
+            }
+
             return app(EncryptedSetting::class)->get($key) ?? $default ?? config("docket.$key");
         }
 
@@ -283,6 +295,10 @@ class Settings
         if (config('docket.hosted')) {
             $stored['images.convert_to_webp'] = true;
             $stored['images.webp_quality'] = config('docket.images.webp_quality');
+
+            foreach (self::HOSTED_SCREENSHOTS as $key) {
+                $stored[$key] = config("docket.$key");
+            }
         }
 
         return $stored;

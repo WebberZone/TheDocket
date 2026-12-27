@@ -2,12 +2,14 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Feature;
 use App\Exceptions\UnsafeUrlException;
 use App\Jobs\CaptureItemScreenshot;
 use App\Models\Item;
 use App\Models\User;
 use App\Services\CloudflareBrowserRun;
 use App\Services\EncryptedSetting;
+use App\Services\Features;
 use App\Services\ScreenshotDispatcher;
 use App\Services\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -62,6 +64,43 @@ class ScreenshotPreviewsTest extends TestCase
             && $request['url'] === 'https://example.com/article?private=1'
             && $request['screenshotOptions']['type'] === 'jpeg');
         Http::assertSentCount(1);
+    }
+
+    public function test_a_refused_capture_waits_and_stays_pending(): void
+    {
+        config(['queue.default' => 'database']);
+        $this->travelTo('2026-05-01 22:00:00 UTC');
+        Queue::fake();
+        Http::fake(['api.cloudflare.com/*' => Http::sequence()->push('', 429, ['Retry-After' => '30'])->push('', 429)]);
+        $item = Item::factory()->create(['screenshot_status' => 'pending']);
+
+        foreach ([30, 7260] as $delay) {
+            (new CaptureItemScreenshot($item))->handle(app(CloudflareBrowserRun::class));
+            Queue::assertPushed(CaptureItemScreenshot::class, fn (CaptureItemScreenshot $job): bool => $job->delay === $delay);
+        }
+
+        $this->assertSame('pending', $item->fresh()->screenshot_status);
+    }
+
+    public function test_a_hosted_install_takes_screenshot_settings_from_config_only(): void
+    {
+        app(Settings::class)->set('screenshots.cloudflare_account_id', str_repeat('c', 32));
+        app(Settings::class)->set('screenshots.interval', 1);
+        config(['docket.hosted' => true, 'docket.hosted_features' => ['screenshots'], 'docket.screenshots.cloudflare_api_token' => 'operator-token']);
+        app(Features::class)->set(Feature::Screenshots, true);
+
+        $this->assertSame(str_repeat('a', 32), settings('screenshots.cloudflare_account_id'));
+        $this->assertSame(10, settings('screenshots.interval'));
+        $this->assertSame('operator-token', settings('screenshots.cloudflare_api_token'));
+        $this->assertStringNotContainsString('operator-token', serialize(Cache::get(Settings::CACHE_KEY)));
+
+        $this->assertTrue(app(Features::class)->enabled(Feature::Screenshots));
+        $this->assertTrue(app(CloudflareBrowserRun::class)->configured());
+
+        $this->actingAs(User::factory()->create());
+        $this->get(route('settings.show', 'screenshots'))->assertNotFound();
+        $this->patch(route('settings.update'), ['screenshots_interval' => '0'])->assertNotFound();
+        $this->delete(route('settings.cloudflare-token.destroy'))->assertNotFound();
     }
 
     public function test_cloudflare_request_refuses_private_page_addresses(): void

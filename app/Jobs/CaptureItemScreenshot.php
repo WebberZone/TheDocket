@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Enums\Feature;
+use App\Exceptions\ScreenshotRateLimited;
 use App\Models\Item;
 use App\Services\CloudflareBrowserRun;
 use App\Services\Features;
@@ -28,6 +29,13 @@ class CaptureItemScreenshot implements ShouldQueue
      * Its own queue, so paced captures never hold up article fetches.
      */
     public const QUEUE = 'screenshots';
+
+    /**
+     * When to give up on a capture the service keeps refusing. Set by the first refusal.
+     *
+     * @since 0.25.1
+     */
+    public ?int $deadline = null;
 
     public function __construct(public Item $item)
     {
@@ -55,9 +63,13 @@ class CaptureItemScreenshot implements ShouldQueue
             return;
         }
 
-        // A preview is optional: one that cannot be captured is skipped, not retried.
+        // A preview is optional: one that cannot be captured is skipped, unless the service only said "not now".
         try {
             $bytes = $browserRun->capture($this->item->url);
+        } catch (ScreenshotRateLimited $exception) {
+            $this->later($exception);
+
+            return;
         } catch (Throwable $exception) {
             $this->failed($exception);
 
@@ -106,6 +118,32 @@ class CaptureItemScreenshot implements ShouldQueue
         }
 
         app(MediaIndex::class)->syncItem($this->item);
+    }
+
+    /**
+     * Queue a fresh capture for when the service will take it: after the wait it
+     * asked for, else after midnight UTC, when a day's allowance starts again.
+     * The preview stays pending. A queue that runs inline cannot wait.
+     *
+     * @since 0.25.1
+     */
+    private function later(ScreenshotRateLimited $refusal): void
+    {
+        $this->deadline ??= now()->addDays(30)->getTimestamp();
+
+        if (config('queue.default') === 'sync' || now()->getTimestamp() > $this->deadline) {
+            $this->failed($refusal);
+
+            return;
+        }
+
+        $seconds = $refusal->retryAfter === null
+            ? now()->utc()->addDay()->startOfDay()->addMinute()->getTimestamp() - now()->getTimestamp()
+            : min(86400, max(10, $refusal->retryAfter));
+
+        $next = new self($this->item);
+        $next->deadline = $this->deadline;
+        dispatch($next)->delay($seconds);
     }
 
     public function failed(?Throwable $exception): void

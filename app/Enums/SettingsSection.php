@@ -105,6 +105,11 @@ enum SettingsSection: string
             return false;
         }
 
+        // The hosting service takes the screenshots with its own account.
+        if ($this === self::Screenshots && config('docket.hosted')) {
+            return false;
+        }
+
         // A hosted library only has Kindle sending once the service turns it on.
         if ($this === self::Kindle && ! app(Kindle::class)->available()) {
             return false;
