@@ -30,6 +30,13 @@ class ExtensionPairing
      */
     public const LIBRARY_READ = 'library:read';
 
+    /**
+     * Also given to an assistant the owner lets save and organize.
+     *
+     * @since 0.25.0
+     */
+    public const LIBRARY_WRITE = 'library:write';
+
     private const MINUTES = 2;
 
     /**
@@ -37,7 +44,7 @@ class ExtensionPairing
      *
      * @return string the code, stored only as a hash
      */
-    public function approve(User $user, string $client, string $name, string $challenge, string $redirectUri): string
+    public function approve(User $user, string $client, string $name, string $challenge, string $redirectUri, bool $write = false): string
     {
         DB::table('extension_codes')->where('expires_at', '<', now())->delete();
         $code = Str::random(64);
@@ -49,6 +56,7 @@ class ExtensionPairing
             'redirect_uri' => $redirectUri,
             'client' => $client,
             'name' => $name,
+            'write' => $write,
             'expires_at' => now()->addMinutes(self::MINUTES),
         ]);
 
@@ -82,7 +90,8 @@ class ExtensionPairing
             return null;
         }
 
-        $token = $user->createToken($row->name, array_key_exists($row->client, self::ASSISTANTS) ? [self::LIBRARY_READ] : self::ABILITIES);
+        $assistant = $row->write ? [self::LIBRARY_READ, self::LIBRARY_WRITE] : [self::LIBRARY_READ];
+        $token = $user->createToken($row->name, array_key_exists($row->client, self::ASSISTANTS) ? $assistant : self::ABILITIES);
         $token->accessToken->forceFill(['client' => $row->client])->save();
 
         return $token;

@@ -30,7 +30,7 @@ The `url` must use HTTP or HTTPS. `title`, `tags` and `note` are optional. Tags 
 
 `note` is your own text about the link, up to 10,000 characters. On a link that already has one, it is added after a blank line, unless that text is already there. If the note, or both together, would be too long, the reply is `422` with the reason under `errors.note`, and nothing is saved. The reply's top-level `notes` is `true` when **Notes** is on. When it is `false`, a note you send is ignored. A reply never includes the note.
 
-Each token may only do what it was made for. A token you create can save links, and only a token that may save can use `POST /api/items`. The token Claude or ChatGPT gets when you [connect it](/docs/assistants/) can only read, through `/api/mcp`.
+Each token may only do what it was made for. A token you create can save links, and only a token that may save can use `POST /api/items`. The token an AI assistant gets when you [connect it](/docs/assistants/) works only at `/api/mcp`. It reads, and saves and organizes if you allowed that.
 
 A token with **Can read highlights and notes** ticked (**Can read highlights** while Notes is off) can also read your highlights, and while Notes is on your link notes, at `GET /api/highlights/notes`, which the [Obsidian script](/docs/obsidian/) uses.
 

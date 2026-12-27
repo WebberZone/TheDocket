@@ -69,7 +69,6 @@ class WebCronController extends Controller
                     '--sleep' => 0,
                     '--max-time' => self::MAX_DRAIN_SECONDS,
                 ]);
-
             } catch (\Throwable $e) {
                 Log::warning('Web cron queue drain failed: '.$e->getMessage());
             } finally {
@@ -77,6 +76,21 @@ class WebCronController extends Controller
                 // run that died; holding it the whole time would make
                 // every ping for the next fifteen minutes a no-op.
                 $lock->release();
+            }
+
+            // Paced, so under its own lock: it must not keep the next ping from fetching.
+            $screenshots = Cache::lock('docket:web-cron-screenshots', self::LOCK_SECONDS);
+
+            if (! $screenshots->get()) {
+                return;
+            }
+
+            try {
+                Artisan::call('docket:screenshots');
+            } catch (\Throwable $e) {
+                Log::warning('Web cron screenshot drain failed: '.$e->getMessage());
+            } finally {
+                $screenshots->release();
             }
         });
 

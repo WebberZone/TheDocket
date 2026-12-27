@@ -5,6 +5,18 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Added
+
+- AI assistants can save and organize, if you switch on **Let assistants save and organize** under **Settings → AI assistants** and allow it when you connect: save links, add and remove tags, add to lists, archive, favorite, add to notes and move links to the Trash. They never delete for good, and apart from rules you set up, publish nothing.
+- Screenshot previews have their own queue, so they no longer hold up article fetches, and are spaced 10 seconds apart to suit Cloudflare's free plan. Change this under **Settings → Screenshots**. If you run your own queue worker, add one for `--queue=screenshots`.
+
+### Fixed
+
+- A screenshot preview that cannot be captured, for example when Cloudflare says to slow down, is skipped instead of filling the failed jobs list.
+- A connected coding app, such as Claude Code or Codex, is listed by its own name under Settings → Security instead of as "A coding app".
+
 ## [0.24.0] - 2026-12-27
 
 ### Added

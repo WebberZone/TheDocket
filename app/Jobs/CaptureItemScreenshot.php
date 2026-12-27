@@ -24,11 +24,14 @@ class CaptureItemScreenshot implements ShouldQueue
 
     public bool $deleteWhenMissingModels = true;
 
-    public function __construct(public Item $item) {}
+    /**
+     * Its own queue, so paced captures never hold up article fetches.
+     */
+    public const QUEUE = 'screenshots';
 
-    public function tries(): int
+    public function __construct(public Item $item)
     {
-        return 2;
+        $this->onQueue(self::QUEUE);
     }
 
     /**
@@ -43,14 +46,6 @@ class CaptureItemScreenshot implements ShouldQueue
         ];
     }
 
-    /**
-     * @return list<int>
-     */
-    public function backoff(): array
-    {
-        return [30];
-    }
-
     public function handle(CloudflareBrowserRun $browserRun): void
     {
         $thumbnails = app(ThumbnailService::class);
@@ -60,7 +55,15 @@ class CaptureItemScreenshot implements ShouldQueue
             return;
         }
 
-        $bytes = $browserRun->capture($this->item->url);
+        // A preview is optional: one that cannot be captured is skipped, not retried.
+        try {
+            $bytes = $browserRun->capture($this->item->url);
+        } catch (Throwable $exception) {
+            $this->failed($exception);
+
+            return;
+        }
+
         $filename = hash('sha256', $bytes).'.jpg';
         $path = $this->item->storageDirectory().'/'.$filename;
         $previous = $this->item->screenshot_path;

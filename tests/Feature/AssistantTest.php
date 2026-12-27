@@ -4,9 +4,14 @@ namespace Tests\Feature;
 
 use App\Enums\Feature;
 use App\Models\Item;
+use App\Models\ReadingList;
+use App\Models\Tag;
 use App\Models\User;
 use App\Services\ExtensionPairing;
 use App\Services\Features;
+use App\Services\Hooks;
+use App\Services\Settings;
+use App\Services\UrlNormaliser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -61,9 +66,9 @@ class AssistantTest extends TestCase
     /**
      * @since 0.24.0
      */
-    private function code(): string
+    private function code(bool $write = false): string
     {
-        $location = (string) $this->actingAs($this->user)->post('/assistants/authorize', $this->request() + ['allow' => '1'])->assertRedirect()->headers->get('Location');
+        $location = (string) $this->actingAs($this->user)->post('/assistants/authorize', $this->request() + ['allow' => '1'] + ($write ? ['write' => '1'] : []))->assertRedirect()->headers->get('Location');
         $this->assertStringStartsWith(self::REDIRECT.'?', $location);
         parse_str((string) parse_url($location, PHP_URL_QUERY), $answer);
         $this->assertSame(['state.value/1', url('/')], [$answer['state'], $answer['iss']]);
@@ -135,6 +140,75 @@ class AssistantTest extends TestCase
     }
 
     /**
+     * @since 0.25.0
+     */
+    public function test_an_assistant_saves_and_organizes_only_when_allowed_and_never_publishes(): void
+    {
+        $item = Item::factory()->fetched('Sourdough.')->create(['note' => 'Mine']);
+        $item->attachTagNames(['old']);
+        $shared = ReadingList::query()->create(['name' => 'Shared']);
+        $shared->forceFill(['share_token' => 'abc'])->save();
+        ReadingList::query()->create(['name' => 'Bake']);
+        $call = fn (string $token, string $tool, array $arguments): TestResponse => $this->mcp($token, 'tools/call', ['name' => $tool, 'arguments' => $arguments]);
+        $change = ['id' => (string) $item->id, 'add_tags' => ['new'], 'remove_tags' => ['old', 'never-made'], 'add_to_lists' => ['bake'], 'note' => 'Added', 'archived' => true];
+
+        // Off until the owner switches it on.
+        $this->actingAs($this->user)->get(route('assistants.connect', $this->request()))->assertDontSee('name="write"', false);
+        $this->actingAs($this->user)->patch(route('settings.update'), ['assistants_write' => '1'])->assertSessionHasNoErrors();
+
+        // Asking in the address ticks nothing.
+        $this->actingAs($this->user)->get(route('assistants.connect', $this->request() + ['write' => '1']))->assertOk()->assertDontSee('checked', false);
+        $reader = $this->exchange($this->code())->assertJsonPath('scope', 'library:read')->json('access_token');
+        $this->mcp($reader, 'tools/list')->assertJsonCount(4, 'result.tools');
+        $call($reader, 'update_link', $change)->assertJsonPath('result.isError', true);
+        $this->assertSame('Mine', $item->fresh()->note);
+
+        $writer = $this->exchange($this->code(write: true))->assertJsonPath('scope', 'library:read library:write')->json('access_token');
+        $this->mcp($writer, 'tools/list')->assertJsonCount(7, 'result.tools');
+        $this->withToken($writer)->postJson('/api/items', ['url' => 'https://example.com/a'])->assertForbidden();
+
+        $call($writer, 'update_link', $change)->assertJsonPath('result.isError', false)
+            ->assertJsonPath('result.structuredContent.tags', ['new'])
+            ->assertJsonPath('result.structuredContent.lists', ['Bake'])
+            ->assertJsonPath('result.structuredContent.status', 'archived');
+        $this->assertSame("Mine\n\nAdded", $item->fresh()->note);
+        $this->assertSame('Sourdough.', $item->fresh()->content_text);
+        $this->assertDatabaseMissing('tags', ['name' => 'never-made']);
+
+        $call($writer, 'save_link', ['url' => 'https://example.com/a', 'lists' => ['Shared']])->assertJsonPath('result.isError', true);
+        Tag::query()->create(['name' => 'fed', 'slug' => 'fed'])->forceFill(['feed_token' => 'def'])->save();
+        $call($writer, 'update_link', ['id' => (string) $item->id, 'add_tags' => ['Fed']])->assertJsonPath('result.isError', true);
+        $hidden = Item::factory()->create(['url' => 'https://example.com/gone', 'normalized_url' => app(UrlNormaliser::class)->normalise('https://example.com/gone')]);
+        $hidden->readingLists()->attach($shared);
+        $hidden->delete();
+        $call($writer, 'save_link', ['url' => 'https://example.com/gone'])->assertJsonPath('result.isError', true);
+        $this->assertTrue($hidden->fresh()->trashed());
+        $hidden->forceDelete();
+        $call($writer, 'save_link', ['url' => 'file:///etc/passwd'])->assertJsonPath('result.isError', true);
+        $this->assertDatabaseCount('items', 1);
+        $call($writer, 'save_link', ['url' => 'https://example.com/a', 'tags' => ['new']])->assertJsonPath('result.structuredContent.created', true);
+
+        $call($writer, 'trash_link', ['id' => (string) $item->id])->assertJsonPath('result.structuredContent.trashed', true);
+        $this->assertSoftDeleted($item);
+        $public = Item::factory()->create();
+        $public->readingLists()->attach($shared);
+        $call($writer, 'trash_link', ['id' => (string) $public->id])->assertJsonPath('result.isError', true);
+        $this->assertNotSoftDeleted($public);
+
+        app(Settings::class)->set('assistants.write', false);
+        $this->mcp($writer, 'tools/list')->assertJsonCount(4, 'result.tools');
+        $call($writer, 'trash_link', ['id' => (string) $public->id])->assertJsonPath('result.isError', true);
+        app(Settings::class)->set('assistants.write', true);
+
+        $call($writer, 'update_link', ['id' => (string) $item->id, 'favorite' => true])->assertJsonPath('result.isError', true);
+
+        app(Hooks::class)->addFilter('docket.assistants.write', fn (): bool => false);
+        $this->mcp($writer, 'tools/list')->assertJsonCount(4, 'result.tools');
+        $call($writer, 'update_link', ['id' => (string) $item->id, 'favorite' => true])->assertJsonPath('result.isError', true);
+        $this->exchange($this->code(write: true))->assertJsonPath('scope', 'library:read');
+    }
+
+    /**
      * @since 0.24.0
      */
     public function test_only_known_assistants_get_a_token_that_only_reads(): void
@@ -191,6 +265,14 @@ class AssistantTest extends TestCase
         $challenge = 'Bearer resource_metadata="'.url('/.well-known/oauth-protected-resource/api/mcp').'"';
         $this->postJson('/api/mcp', [])->assertUnauthorized()->assertHeader('WWW-Authenticate', $challenge);
         $this->withToken('1|wrong')->postJson('/api/mcp', [])->assertUnauthorized()->assertHeader('WWW-Authenticate', $challenge);
+
+        // A coding app is listed by the name it gives; a web assistant keeps its own.
+        foreach (['desktop' => 'Claude Code', 'claude' => 'Claude'] as $client => $expected) {
+            $connection = $this->user->createToken($client === 'desktop' ? 'A coding app' : 'Claude', ['library:read']);
+            $connection->accessToken->forceFill(['client' => $client])->save();
+            $this->mcp($connection->plainTextToken, 'initialize', ['clientInfo' => ['name' => 'claude-code', 'title' => "Claude\u{202E}  Code"]])->assertOk();
+            $this->assertSame($expected, $connection->accessToken->fresh()->name);
+        }
 
         $token = $this->user->createToken('Claude', ['library:read'])->plainTextToken;
         Auth::forgetGuards();

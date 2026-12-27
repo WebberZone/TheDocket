@@ -125,7 +125,7 @@ class ItemSaver
      *
      * @throws ValidationException rather than cut or lose typed text
      */
-    protected function addNote(?string $existing, string $new): ?string
+    public function addNote(?string $existing, string $new): ?string
     {
         if ($new === '' || ($existing !== null && str_contains("\n\n".$existing."\n\n", "\n\n".$new."\n\n"))) {
             return $existing;

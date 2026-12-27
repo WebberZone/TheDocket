@@ -237,7 +237,7 @@ class DocketInstallCommand extends Command
         $steps[] = 'Recommended: add this cron line (backups, imports, bulk refetches): '.$installer->cronLine();
         $steps[] = 'No crontab? The Settings page shows a secret cron URL to ping once a minute (e.g. via cron-job.org). Docket works without either — articles are fetched when you save them.';
         $steps[] = 'Optional off-site backups: configure an S3-compatible bucket in Settings → Off-site backups (BACKUP_* environment settings are also supported)';
-        $steps[] = 'Optional: for instant fetches, run a dedicated queue worker (php artisan queue:work under systemd/supervisor) and set DOCKET_QUEUE_VIA_SCHEDULER=false';
+        $steps[] = 'Optional: for instant fetches, run a dedicated queue worker (php artisan queue:work and php artisan queue:work --queue=screenshots --rest=10 under systemd/supervisor) and set DOCKET_QUEUE_VIA_SCHEDULER=false';
         $steps[] = 'Coming from Pocket? Import your export: php artisan docket:import-pocket /path/to/part_000000.csv';
 
         $this->components->bulletList($steps);

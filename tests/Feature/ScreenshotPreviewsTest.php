@@ -87,6 +87,7 @@ class ScreenshotPreviewsTest extends TestCase
         $this->assertSame('pending', $item->refresh()->screenshot_status);
         $this->assertNotNull($item->screenshot_requested_at);
         Queue::assertPushed(CaptureItemScreenshot::class, 1);
+        Queue::assertPushedOn('screenshots', CaptureItemScreenshot::class);
 
         config(['docket.screenshots.enabled' => false]);
         Cache::forget(Settings::CACHE_KEY);
@@ -105,11 +106,8 @@ class ScreenshotPreviewsTest extends TestCase
         $renderer->shouldReceive('capture')->andThrow(new RuntimeException('renderer failed'));
         $job = new CaptureItemScreenshot($item);
 
-        try {
-            $job->handle($renderer);
-        } catch (RuntimeException) {
-            $job->failed(new RuntimeException('renderer failed'));
-        }
+        // Returning, not throwing, keeps it out of the failed jobs.
+        $job->handle($renderer);
 
         $this->assertSame(str_repeat('a', 64).'.jpg', $item->refresh()->screenshot_path);
         $this->assertSame('failed', $item->screenshot_status);
