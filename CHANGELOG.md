@@ -5,6 +5,13 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Changed
+
+- A screenshot capture that Cloudflare refuses because of its limits now waits and tries again, after the wait it asks for or after midnight UTC, instead of being skipped. Other failures are still skipped.
+- Hosted installs take screenshots with the service's Cloudflare account and interval, set in its config, and do not show the Screenshots settings.
+
 ## [0.25.0] - 2026-12-27
 
 ### Added

@@ -24,7 +24,7 @@ Cloudflare processes the screenshot request using your Cloudflare account. Brows
 
 ## Capture and refresh
 
-Docket requests a screenshot after a successful article fetch. It runs as a separate queue job, so a screenshot failure does not change the article-fetch result. On a saved link, choose **More**, then **Capture screenshot preview**. If Cloudflare refuses a capture, for example because too many arrive at once, Docket skips it and does not try again on its own. Captures wait in their own queue, so they do not slow article fetching. They are spaced by **Seconds between captures** (10 to begin with, which suits Cloudflare's free plan; it also limits browser time to 10 minutes a day). Docket limits repeat requests for the same link and keeps the previous preview until a new image has been checked and stored.
+Docket requests a screenshot after a successful article fetch. It runs as a separate queue job, so a screenshot failure does not change the article-fetch result. On a saved link, choose **More**, then **Capture screenshot preview**. If Cloudflare says it has had too many requests, or your plan's time for the day is used up, the capture waits and tries again later, for up to 30 days. Any other failure is skipped. Docket limits repeat requests for the same link and keeps the previous preview until a new image has been checked and stored.
 
 The preview shows a 1280 × 1600 viewport, not a full-page archive. Docket stores a JPEG of at most 5 MB. Some sites block automated browsers, require sign-in or do not finish loading; Docket then keeps the existing screenshot, featured image or placeholder.
 
