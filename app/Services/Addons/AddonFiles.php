@@ -49,6 +49,16 @@ final class AddonFiles
         return is_array($state) ? $state : [];
     }
 
+    public function allowsAutomaticUpdate(string $id, string $version): bool
+    {
+        $state = $this->state($id);
+
+        return ($state['automatic'] ?? false)
+            && ($state['enabled'] ?? true)
+            && ($state['failed_version'] ?? null) !== $version
+            && ! $this->disabled();
+    }
+
     /** @param array{enabled?: bool, automatic?: bool, error?: string|null, failed_version?: string|null} $changes */
     public function save(string $id, array $changes): void
     {

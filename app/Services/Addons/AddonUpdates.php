@@ -77,8 +77,7 @@ final class AddonUpdates
             try {
                 $manifest = Manifest::read($path, $id);
                 $update = $this->refresh($manifest);
-                $state = $this->files->state($id);
-                if ($automatic && ($state['automatic'] ?? false) && ($state['enabled'] ?? true) && $update?->requires->allows(Docket::VERSION)) {
+                if ($automatic && $update?->requires->allows(Docket::VERSION) && $this->files->allowsAutomaticUpdate($id, $update->version)) {
                     $manager->update($id, $update->version, automatic: true);
                 }
             } catch (Throwable $exception) {

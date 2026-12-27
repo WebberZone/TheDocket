@@ -53,16 +53,12 @@ final class AddonManager
     {
         $this->change(function () use ($id, $version, $automatic): void {
             $path = $this->path($id);
-            $state = $this->addons->state($id);
-            if ($automatic && (! ($state['automatic'] ?? false) || ! ($state['enabled'] ?? true) || $this->addons->disabled())) {
-                return;
-            }
-            if ($this->addons->disabled()) {
+            if ($automatic) {
+                if (! $this->addons->allowsAutomaticUpdate($id, $version)) {
+                    return;
+                }
+            } elseif ($this->addons->disabled()) {
                 throw new RuntimeException('Resume folder add-ons before installing an update.');
-            }
-
-            if ($automatic && ($state['failed_version'] ?? null) === $version) {
-                return;
             }
 
             $current = Manifest::read($path, $id);

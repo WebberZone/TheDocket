@@ -7,12 +7,10 @@ use App\Jobs\Middleware\LimitConcurrentFetches;
 use App\Models\Item;
 use App\Services\Features;
 use App\Services\PageCopies\PageCopies;
-use App\Services\Usage;
 use DateTimeInterface;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Queue\Middleware\WithoutOverlapping;
 
 /**
  * Keep a copy of an item's original page.
@@ -65,18 +63,7 @@ class SavePageCopy implements ShouldBeUniqueUntilProcessing, ShouldQueue
      */
     public function middleware(): array
     {
-        $middleware = [
-            (new WithoutOverlapping('item-page-'.$this->item->getKey()))
-                ->dontRelease()
-                ->expireAfter($this->timeout + 60),
-        ];
-        $limit = app(Usage::class)->limits()->concurrentFetches;
-
-        if ($limit !== null) {
-            $middleware[] = new LimitConcurrentFetches($limit);
-        }
-
-        return $middleware;
+        return LimitConcurrentFetches::forJob('item-page-'.$this->item->getKey(), $this->timeout);
     }
 
     /**
