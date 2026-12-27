@@ -71,7 +71,7 @@ def validate_workflow(workflow):
     alert_index = next(
         index for index, entry in enumerate(actions)
         if entry['WFWorkflowActionIdentifier'] == 'is.workflow.actions.alert'
-        and entry['WFWorkflowActionParameters'].get('WFAlertActionTitle') == 'Docket address cleared'
+        and entry['WFWorkflowActionParameters'].get('WFAlertActionTitle') == 'Address cleared'
     )
     assert valid_guard_index < success_store_index < otherwise_index
     assert otherwise_index < clear_index < alert_index

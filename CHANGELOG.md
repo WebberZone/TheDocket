@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Fixed
+
+- A rebranded install shows its own name on the **Browser and phone** page, on the downloaded iPhone Shortcut and in the Shortcut's prompts.
+
 ## [0.27.0] - 2026-12-27
 
 ### Changed

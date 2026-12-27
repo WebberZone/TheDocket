@@ -114,7 +114,7 @@
 				<key>WFInputType</key>
 				<string>URL</string>
 				<key>WFAskActionPrompt</key>
-				<string>Enter your Docket HTTPS address, e.g. https://docket.example.com</string>
+				<string>Enter your site’s HTTPS address, e.g. https://read.example.com</string>
 				<key>UUID</key>
 				<string>29A202CE-9125-4CCA-84F7-AA7BEF5FE40C</string>
 			</dict>
@@ -330,9 +330,9 @@
 			<key>WFWorkflowActionParameters</key>
 			<dict>
 				<key>WFAlertActionMessage</key>
-				<string>The Docket address was invalid, so it was cleared. Run Share to Docket again and enter an HTTPS address.</string>
+				<string>The address was invalid, so it was cleared. Run this shortcut again and enter an HTTPS address.</string>
 				<key>WFAlertActionTitle</key>
-				<string>Docket address cleared</string>
+				<string>Address cleared</string>
 				<key>WFAlertActionCancelButtonShown</key>
 				<false/>
 			</dict>
