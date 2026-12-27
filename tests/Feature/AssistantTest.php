@@ -66,9 +66,9 @@ class AssistantTest extends TestCase
     /**
      * @since 0.24.0
      */
-    private function code(bool $write = false): string
+    private function code(): string
     {
-        $location = (string) $this->actingAs($this->user)->post('/assistants/authorize', $this->request() + ['allow' => '1'] + ($write ? ['write' => '1'] : []))->assertRedirect()->headers->get('Location');
+        $location = (string) $this->actingAs($this->user)->post('/assistants/authorize', $this->request() + ['allow' => '1'])->assertRedirect()->headers->get('Location');
         $this->assertStringStartsWith(self::REDIRECT.'?', $location);
         parse_str((string) parse_url($location, PHP_URL_QUERY), $answer);
         $this->assertSame(['state.value/1', url('/')], [$answer['state'], $answer['iss']]);
@@ -152,18 +152,13 @@ class AssistantTest extends TestCase
         $call = fn (string $token, string $tool, array $arguments): TestResponse => $this->mcp($token, 'tools/call', ['name' => $tool, 'arguments' => $arguments]);
         $change = ['id' => (string) $item->id, 'add_tags' => ['new'], 'remove_tags' => ['old', 'never-made'], 'add_to_lists' => ['bake'], 'note' => 'Added', 'archived' => true];
 
-        // Off until the owner switches it on.
-        $this->actingAs($this->user)->get(route('assistants.connect', $this->request()))->assertDontSee('name="write"', false);
-        $this->actingAs($this->user)->patch(route('settings.update'), ['assistants_write' => '1'])->assertSessionHasNoErrors();
-
-        // Asking in the address ticks nothing.
-        $this->actingAs($this->user)->get(route('assistants.connect', $this->request() + ['write' => '1']))->assertOk()->assertDontSee('checked', false);
-        $reader = $this->exchange($this->code())->assertJsonPath('scope', 'library:read')->json('access_token');
-        $this->mcp($reader, 'tools/list')->assertJsonCount(4, 'result.tools');
-        $call($reader, 'update_link', $change)->assertJsonPath('result.isError', true);
+        // One connection, made while saving is off, follows the switch.
+        $writer = $this->exchange($this->code())->assertJsonPath('scope', 'library:read')->json('access_token');
+        $this->mcp($writer, 'tools/list')->assertJsonCount(4, 'result.tools');
+        $call($writer, 'update_link', $change)->assertJsonPath('result.isError', true);
         $this->assertSame('Mine', $item->fresh()->note);
 
-        $writer = $this->exchange($this->code(write: true))->assertJsonPath('scope', 'library:read library:write')->json('access_token');
+        $this->actingAs($this->user)->patch(route('settings.update'), ['assistants_write' => '1'])->assertSessionHasNoErrors();
         $this->mcp($writer, 'tools/list')->assertJsonCount(7, 'result.tools');
         $this->withToken($writer)->postJson('/api/items', ['url' => 'https://example.com/a'])->assertForbidden();
 
@@ -205,7 +200,6 @@ class AssistantTest extends TestCase
         app(Hooks::class)->addFilter('docket.assistants.write', fn (): bool => false);
         $this->mcp($writer, 'tools/list')->assertJsonCount(4, 'result.tools');
         $call($writer, 'update_link', ['id' => (string) $item->id, 'favorite' => true])->assertJsonPath('result.isError', true);
-        $this->exchange($this->code(write: true))->assertJsonPath('scope', 'library:read');
     }
 
     /**
