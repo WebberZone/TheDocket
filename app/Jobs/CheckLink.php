@@ -7,10 +7,8 @@ use App\Jobs\Middleware\LimitConcurrentFetches;
 use App\Models\Item;
 use App\Services\Features;
 use App\Services\LinkChecker;
-use App\Services\Usage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Queue\Middleware\WithoutOverlapping;
 
 /**
  * Ask whether one saved link still answers.
@@ -36,18 +34,7 @@ class CheckLink implements ShouldQueue
      */
     public function middleware(): array
     {
-        $middleware = [
-            (new WithoutOverlapping('item-link-'.$this->item->getKey()))
-                ->dontRelease()
-                ->expireAfter($this->timeout + 60),
-        ];
-        $limit = app(Usage::class)->limits()->concurrentFetches;
-
-        if ($limit !== null) {
-            $middleware[] = new LimitConcurrentFetches($limit);
-        }
-
-        return $middleware;
+        return LimitConcurrentFetches::forJob('item-link-'.$this->item->getKey(), $this->timeout);
     }
 
     /**

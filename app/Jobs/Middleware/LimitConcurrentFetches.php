@@ -6,9 +6,11 @@ use App\Jobs\CheckLink;
 use App\Jobs\FetchItemContent;
 use App\Jobs\RestoreItemImages;
 use App\Jobs\SavePageCopy;
+use App\Services\Usage;
 use Closure;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Contracts\Queue\ShouldBeUniqueUntilProcessing;
+use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Cache;
 
 /**
@@ -26,6 +28,19 @@ class LimitConcurrentFetches
      * @since 0.22.0
      */
     public function __construct(private readonly int $limit) {}
+
+    /** @return list<WithoutOverlapping|self> */
+    public static function forJob(string $key, int $timeout): array
+    {
+        $middleware = [(new WithoutOverlapping($key))->dontRelease()->expireAfter($timeout + 60)];
+        $limit = app(Usage::class)->limits()->concurrentFetches;
+
+        if ($limit !== null) {
+            $middleware[] = new self($limit);
+        }
+
+        return $middleware;
+    }
 
     /**
      * @since 0.22.0

@@ -13,10 +13,8 @@ use App\Services\ImageLocaliser;
 use App\Services\MediaIndex;
 use App\Services\Pdfs;
 use App\Services\ThumbnailService;
-use App\Services\Usage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Queue\Middleware\WithoutOverlapping;
 use RuntimeException;
 
 /**
@@ -48,14 +46,7 @@ class RestoreItemImages implements ShouldQueue
      */
     public function middleware(): array
     {
-        $middleware = [(new WithoutOverlapping('item-'.$this->item->getKey()))->dontRelease()->expireAfter($this->timeout + 60)];
-        $limit = app(Usage::class)->limits()->concurrentFetches;
-
-        if ($limit !== null) {
-            $middleware[] = new LimitConcurrentFetches($limit);
-        }
-
-        return $middleware;
+        return LimitConcurrentFetches::forJob('item-'.$this->item->getKey(), $this->timeout);
     }
 
     /**

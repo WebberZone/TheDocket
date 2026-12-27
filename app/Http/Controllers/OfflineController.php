@@ -8,6 +8,7 @@ use App\Models\Item;
 use App\Services\Features;
 use App\Services\ImageLocaliser;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 
 /**
  * The list the service worker (public/sw.js) keeps on the device for
@@ -26,37 +27,58 @@ class OfflineController extends Controller
     {
         $limit = (int) settings('offline.articles');
 
-        $items = $limit < 1 ? collect() : Item::query()
+        $notes = app(Features::class)->enabled(Feature::Notes);
+        $items = $limit < 1 ? [] : DB::transaction(fn (): array => $this->manifest($limit, $notes));
+
+        return response()->json(
+            ['items' => $items],
+            200,
+            ['Cache-Control' => 'no-store']
+        );
+    }
+
+    /** @return list<array{url: string, fetch_url: string, version: string, title: string, site: string, minutes: int, images: list<string>}> */
+    private function manifest(int $limit, bool $notes): array
+    {
+        $items = Item::query()
             ->withoutBodies()
-            ->addSelect(['items.content_html', 'items.ai_summary', 'items.ai_tags'])
+            ->addSelect(['items.ai_summary', 'items.ai_tags'])
             ->unread()
             ->whereNotNull('items.content_html')
             ->where('items.content_html', '!=', '')
             ->sorted('newest')
             ->with(['tags', 'highlights'])
             ->limit($limit)
-            ->get();
+            ->get()
+            ->keyBy('id');
 
-        $notes = app(Features::class)->enabled(Feature::Notes);
+        if ($items->isEmpty()) {
+            return [];
+        }
 
-        return response()->json(
-            [
-                'items' => $items->map(fn (Item $item): array => [
-                    'url' => route('items.show', $item, false),
-                    'fetch_url' => route('items.offline', $item, false),
-                    'version' => $this->version($item, $notes),
-                    'title' => $item->displayTitle(),
-                    'site' => $item->site_name ?: $item->host(),
-                    'minutes' => (int) $item->reading_time,
-                    'images' => $this->images($item),
-                ])->values()->all(),
-            ],
-            200,
-            ['Cache-Control' => 'no-store']
-        );
+        // Stream the large HTML column within the same SQLite snapshot as the metadata.
+        $bodies = Item::query()->whereKey($items->modelKeys())
+            ->toBase()->select(['items.id', 'items.content_html'])->cursor();
+
+        $manifest = array_fill_keys($items->modelKeys(), []);
+        foreach ($bodies as $body) {
+            $item = $items[$body->id];
+            $html = (string) $body->content_html;
+            $manifest[$body->id] = [
+                'url' => route('items.show', $item, false),
+                'fetch_url' => route('items.offline', $item, false),
+                'version' => $this->version($item, $html, $notes),
+                'title' => $item->displayTitle(),
+                'site' => $item->site_name ?: $item->host(),
+                'minutes' => (int) $item->reading_time,
+                'images' => $this->images($item, $html),
+            ];
+        }
+
+        return array_values($manifest);
     }
 
-    protected function version(Item $item, bool $notes): string
+    protected function version(Item $item, string $html, bool $notes): string
     {
         return hash('sha256', serialize([
             $item->title,
@@ -78,7 +100,7 @@ class OfflineController extends Controller
             $item->screenshot_path,
             $item->screenshot_status,
             $item->screenshot_at?->format('U.u'),
-            $item->content_html,
+            $html,
             $item->tags->pluck('name')->all(),
             $item->highlights->map(fn (Highlight $highlight): array => [$highlight->id, $highlight->note])->all(),
         ]));
@@ -90,7 +112,7 @@ class OfflineController extends Controller
      *
      * @return list<string>
      */
-    protected function images(Item $item): array
+    protected function images(Item $item, string $html): array
     {
         // The route's own prefix, so this follows any change to the URL.
         $template = route('items.image', ['item' => $item, 'filename' => 'x'], false);
@@ -98,7 +120,7 @@ class OfflineController extends Controller
 
         preg_match_all(
             '#src="('.preg_quote($prefix, '#').ImageLocaliser::FILENAME_PATTERN.'/view)"#',
-            (string) $item->content_html,
+            $html,
             $matches
         );
 

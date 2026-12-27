@@ -26,7 +26,6 @@ use App\Services\Usage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Jobs\SyncJob;
-use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -69,18 +68,7 @@ class FetchItemContent implements ShouldQueue
      */
     public function middleware(): array
     {
-        $middleware = [
-            (new WithoutOverlapping('item-'.$this->item->getKey()))
-                ->dontRelease()
-                ->expireAfter($this->timeout + 60),
-        ];
-        $limit = app(Usage::class)->limits()->concurrentFetches;
-
-        if ($limit !== null) {
-            $middleware[] = new LimitConcurrentFetches($limit);
-        }
-
-        return $middleware;
+        return LimitConcurrentFetches::forJob('item-'.$this->item->getKey(), $this->timeout);
     }
 
     public function tries(): int

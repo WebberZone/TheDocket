@@ -113,6 +113,7 @@ class Libraries
         Storage::forgetDisk(array_keys((array) config('filesystems.disks')));
         Cache::forgetDriver(array_keys((array) config('cache.stores')));
         $this->app->forgetInstance('cache.store');
+        $this->app->forgetInstance(Settings::MEMO);
         Facade::clearResolvedInstance('cache.store');
         $this->repointRateLimiter();
 

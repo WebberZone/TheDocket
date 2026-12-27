@@ -5,7 +5,8 @@ namespace App\Services;
 use App\Enums\Feature;
 use App\Enums\SettingsSection;
 use App\Models\Setting;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Contracts\Cache\Repository;
+use Illuminate\Support\Facades\DB;
 
 /**
  * DB-backed overrides for the tunable knobs in config/docket.php.
@@ -17,11 +18,13 @@ use Illuminate\Support\Facades\Cache;
  *
  * `get()` returns the DB override if one exists, otherwise falls back to
  * `config("docket.$key")`. The merged map is cached forever and invalidated
- * on every write, so callers pay one DB query per request at most.
+ * when its source rows change, with memoized reads within each request or job.
  */
 class Settings
 {
     public const CACHE_KEY = 'docket.settings.v4';
+
+    public const MEMO = 'docket.settings.cache';
 
     /** Image settings a hosted Docket decides for itself. */
     private const HOSTED_FIXED = ['images.convert_to_webp', 'images.webp_quality', ...self::HOSTED_SCREENSHOTS, 'screenshots.cloudflare_api_token'];
@@ -309,42 +312,58 @@ class Settings
      */
     private function stored(): array
     {
-        return Cache::rememberForever(
-            self::CACHE_KEY,
-            function () {
-                $rows = Setting::query()->pluck('value', 'key')->all();
+        // A rolled-back write must not leave an uncommitted map in either cache.
+        if (DB::transactionLevel() > 0) {
+            return $this->load();
+        }
 
-                $merged = [];
-                foreach (array_keys(self::fields()) as $key) {
-                    if (self::fields()[$key]['type'] === 'secret') {
-                        continue;
-                    }
-
-                    $merged[$key] = $rows[$key] ?? config("docket.$key");
-                }
-
-                // Feature switches without a field of their own are on until turned off, unless docket.features says otherwise.
-                foreach (Feature::cases() as $feature) {
-                    if (! isset($merged[$feature->key()])) {
-                        $merged[$feature->key()] = (bool) ($feature->row()
-                            ? $rows[$feature->row()]['enabled'] ?? true
-                            : $rows[$feature->key()] ?? config('docket.'.$feature->key(), true));
-                    }
-                }
-
-                return $merged;
-            }
-        );
+        return app(self::MEMO)->rememberForever(self::CACHE_KEY, $this->load(...));
     }
 
     /**
-     * Persist one override (cast to the field's type) and bust the cache.
+     * @return array<string, mixed>
+     */
+    private function load(): array
+    {
+        $rows = Setting::query()->pluck('value', 'key')->all();
+        $merged = [];
+
+        foreach (self::fields() as $key => $field) {
+            if ($field['type'] !== 'secret') {
+                $merged[$key] = $rows[$key] ?? config("docket.$key");
+            }
+        }
+
+        foreach (Feature::cases() as $feature) {
+            $key = $feature->key();
+            $row = $feature->row();
+            $merged[$key] ??= $row === null
+                ? (bool) ($rows[$key] ?? config("docket.$key", true))
+                : (bool) ($rows[$row]['enabled'] ?? true);
+        }
+
+        return $merged;
+    }
+
+    public static function forgetFor(string $key): void
+    {
+        $type = self::fields()[$key]['type'] ?? null;
+
+        if (($type !== null && $type !== 'secret')
+            || in_array($key, array_map(static fn (Feature $feature): string => $feature->row() ?? $feature->key(), Feature::cases()), true)) {
+            /** @var Repository $cache */
+            $cache = app(self::MEMO);
+            $cache->forget(self::CACHE_KEY);
+        }
+    }
+
+    /**
+     * Persist one override (cast to the field's type).
      */
     public function set(string $key, mixed $value): void
     {
         if ((self::fields()[$key]['type'] ?? null) === 'secret') {
             app(EncryptedSetting::class)->set($key, is_string($value) ? $value : null);
-            Cache::forget(self::CACHE_KEY);
 
             return;
         }
@@ -353,8 +372,6 @@ class Settings
             ['key' => $key],
             ['value' => $this->cast($key, $value)]
         );
-
-        Cache::forget(self::CACHE_KEY);
     }
 
     /**

@@ -3,18 +3,23 @@
 namespace Tests\Feature;
 
 use App\Contracts\LibraryResolver;
+use App\Enums\Feature;
 use App\Models\Item;
+use App\Models\Setting;
 use App\Models\User;
+use App\Services\Features;
 use App\Services\InstallationResetter;
 use App\Services\ItemSaver;
 use App\Services\Libraries;
 use App\Services\SchedulerHeartbeat;
+use App\Services\Settings;
 use App\Services\Trash;
 use App\Support\Library;
 use App\Support\PasskeySite;
 use Illuminate\Cache\Events\KeyWritten;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -136,8 +141,10 @@ class LibraryResolverTest extends TestCase
     {
         Http::fake(['*' => Http::response('<html><head><title>Fetched</title></head><body><article><p>'.str_repeat('Words in an article. ', 80).'</p></article></body></html>', 200, ['Content-Type' => 'text/html'])]);
 
+        app(Settings::class)->set('per_page', 11);
         app(ItemSaver::class)->save('https://example.com/alpha');
         $this->libraries()->use($this->beta);
+        app(Settings::class)->set('per_page', 22);
         app(ItemSaver::class)->save('https://example.com/beta');
 
         // Both queued on the one .env database, each naming its library.
@@ -145,9 +152,23 @@ class LibraryResolverTest extends TestCase
         $this->assertSame(['alpha', 'beta'], DB::table('jobs')->orderBy('id')->pluck('payload')
             ->map(fn (string $payload): string => json_decode($payload, true)[Libraries::PAYLOAD_KEY])->all());
 
+        $reads = [];
+        Event::listen(JobProcessing::class, function (JobProcessing $event) use (&$reads): void {
+            $key = $event->job->payload()[Libraries::PAYLOAD_KEY];
+            $library = $this->libraries()->current();
+            $reads[$key][] = settings('per_page');
+
+            $this->libraries()->use($key === 'alpha' ? $this->beta : $this->alpha);
+            $reads[$key][] = settings('per_page');
+
+            $this->libraries()->use($library);
+            $reads[$key][] = settings('per_page');
+        });
+
         // The daemon loop, so it switches back between jobs.
         Artisan::call('queue:work', ['--stop-when-empty' => true, '--sleep' => 0, '--memory' => 1024]);
 
+        $this->assertSame(['alpha' => [11, 22, 11], 'beta' => [22, 11, 22]], $reads);
         $this->assertSame(0, DB::connection('sqlite')->table('jobs')->count());
         $this->assertSame(0, DB::connection('sqlite')->table('failed_jobs')->count());
         foreach ([$this->alpha, $this->beta] as $library) {
@@ -156,6 +177,39 @@ class LibraryResolverTest extends TestCase
             $this->assertSame("https://example.com/{$library->key}", $item->url);
             $this->assertSame('fetched', $item->fetch_status->value);
         }
+    }
+
+    public function test_settings_writes_invalidate_warm_reads_in_the_current_library(): void
+    {
+        config(['docket.hosted_features' => ['ai', 'email', 'listen']]);
+        $settings = app(Settings::class);
+        $features = app(Features::class);
+
+        $settings->get('per_page');
+        $this->assertNotSame(11, $settings->get('per_page'));
+        $settings->set('per_page', 11);
+        $this->assertSame(11, $settings->get('per_page'));
+
+        foreach ([Feature::Ai, Feature::EmailCapture, Feature::Listen] as $feature) {
+            $key = $feature->row() ?? $feature->key();
+            $settings->all();
+            $settings->all();
+            $value = $feature->row() === null ? false : ['enabled' => false];
+            $row = Setting::query()->create(['key' => $key, 'value' => $value]);
+            $this->assertFalse($settings->get($feature->key()));
+            $row->delete();
+            $this->assertTrue($settings->get($feature->key()));
+        }
+
+        $this->assertTrue($features->enabled(Feature::Listen));
+        $features->set(Feature::Listen, false);
+        $this->assertFalse($features->enabled(Feature::Listen));
+
+        DB::beginTransaction();
+        $settings->set('per_page', 22);
+        $this->assertSame(22, $settings->get('per_page'));
+        DB::rollBack();
+        $this->assertSame(11, $settings->get('per_page'));
     }
 
     public function test_a_passkey_of_one_library_never_signs_in_to_another(): void

@@ -8,16 +8,12 @@ use App\Services\Email\EmailInbox;
 use App\Services\Epub\EpubBuilder;
 
 /**
- * Which features are on for this library. An instance reads the cached
- * settings once, so ask one instance when checking several.
+ * Which features are on for this library.
  *
  * @since 0.23.0
  */
 class Features
 {
-    /** @var array<string, mixed>|null */
-    private ?array $map = null;
-
     /**
      * Reads the switches from the settings.
      *
@@ -32,9 +28,7 @@ class Features
      */
     public function enabled(Feature $feature): bool
     {
-        $this->map ??= $this->settings->all();
-
-        return (bool) ($this->map[$feature->key()] ?? false) && $this->available($feature);
+        return (bool) $this->settings->get($feature->key(), false) && $this->available($feature);
     }
 
     /**
@@ -105,7 +99,5 @@ class Features
         } else {
             Setting::query()->updateOrCreate(['key' => $feature->key()], ['value' => $on]);
         }
-
-        $this->map = null;
     }
 }
