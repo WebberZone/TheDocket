@@ -16,7 +16,7 @@ Your Docket site must use HTTPS and be reachable from your iPhone or iPad. The S
 3. Add the Shortcut. The first time you run it, enter your Docket site’s HTTPS address, such as `https://read.example.com`. Include any subdirectory your Docket uses, but do not add `/share`, a query string or a fragment.
 4. In the Shortcuts app, open the Shortcut’s details and make sure **Show in Share Sheet** is enabled.
 
-The shared file contains no personal Docket address or credentials. The first-run prompt stores the address as `docket_url` in the Shortcut’s Storage. With Shortcuts iCloud sync enabled, stored values can sync across your Apple devices. If you share several links at once, the first link is opened for review.
+The shared file contains no personal Docket address or credentials. The first-run prompt stores the address as `site_url` in the Shortcut’s Storage. With Shortcuts iCloud sync enabled, stored values can sync across your Apple devices. If you share several links at once, the first link is opened for review.
 
 ![The iPhone and iPad section of Browser and phone, on a phone](images/ios-shortcut-install.png)
 
@@ -32,8 +32,8 @@ If the Shortcut remembers a valid but incorrect address, change only its saved v
 
 1. In the Shortcuts app, open the **Share Sheet** collection. On iPad it is in the sidebar; on iPhone it is on the Shortcuts screen.
 2. Tap **…** beside **Share to Docket**, then choose **Details**.
-3. In the **Details** sheet (the one with **Show in Share Sheet**), tap **Storage**, then **docket_url**.
-4. Replace the URL value with your correct HTTPS Docket address, for example `https://read.example.com`. Leave the stored name `docket_url` unchanged. Do not change the blue `docket_url` key in the **Get Stored Content** action; edit or delete the saved value in **Storage** instead. To reset it, open that entry and tap its red **Delete** button; the next run asks for the address again.
+3. In the **Details** sheet (the one with **Show in Share Sheet**), tap **Storage**, then **site_url**.
+4. Replace the URL value with your correct HTTPS Docket address, for example `https://read.example.com`. Leave the stored name `site_url` unchanged. Do not change the blue `site_url` key in the **Get Stored Content** action; edit or delete the saved value in **Storage** instead. To reset it, open that entry and tap its red **Delete** button; the next run asks for the address again.
 5. Return to Safari, tap **Share**, and choose **Share to Docket**. This Safari share sheet runs the Shortcut; the Shortcuts **Share Sheet** collection above is where you edit its saved address.
 
 You do not need to reinstall the Shortcut. If the address is invalid, the Shortcut clears it and asks again on the next run. Apple describes the [Share Sheet collection](https://support.apple.com/guide/shortcuts/intro-to-shortcuts-apdf22b0444c/10.0/ios/27) and demonstrates editing stored values in its [Shortcuts Storage session](https://developer.apple.com/videos/play/wwdc2026/310/). **Show in Share Sheet** is a landmark in **Details**; you do not need to change that toggle for address recovery.

@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Branding;
 use App\Support\SaveBookmarklet;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -12,6 +14,7 @@ class CaptureController extends Controller
     {
         return view('capture.index', [
             'bookmarklet' => SaveBookmarklet::make(route('save.bookmarklet')),
+            'shortcut' => $this->shortcutName(),
         ]);
     }
 
@@ -24,8 +27,19 @@ class CaptureController extends Controller
             static function () use ($path): void {
                 readfile($path);
             },
-            'Share to Docket.shortcut',
+            $this->shortcutName().'.shortcut',
             ['Content-Type' => 'application/octet-stream'],
         );
+    }
+
+    /**
+     * iOS names an imported shortcut after its file, so the file carries the
+     * install's name.
+     *
+     * @since 0.27.1
+     */
+    private function shortcutName(): string
+    {
+        return 'Share to '.Str::squish((string) preg_replace('#[<>:"/\\\\|?*%]+#', ' ', Branding::name()));
     }
 }

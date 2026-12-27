@@ -25,7 +25,7 @@ export function initCaptureShare(root, browser = globalThis) {
             return response.blob();
         })
         .then((blob) => {
-            const shortcutFile = new browser.File([blob], 'Share to Docket.shortcut', { type: 'application/octet-stream' });
+            const shortcutFile = new browser.File([blob], `${button.dataset.shortcutTitle}.shortcut`, { type: 'application/octet-stream' });
 
             if (!browser.navigator.canShare({ files: [shortcutFile] })) {
                 throw new Error('File sharing unavailable');
@@ -46,7 +46,7 @@ export function initCaptureShare(root, browser = globalThis) {
         }
 
         try {
-            Promise.resolve(browser.navigator.share({ files: [file], title: 'Share to Docket' }))
+            Promise.resolve(browser.navigator.share({ files: [file], title: button.dataset.shortcutTitle }))
                 .then(() => {
                     status.textContent = 'The share sheet closed. Continue in Shortcuts if you selected it.';
                 })
