@@ -125,6 +125,25 @@ class AssistantTest extends TestCase
         Auth::forgetGuards();
         $this->withToken($token)->postJson('/api/mcp', ['jsonrpc' => '2.0', 'method' => 'notifications/initialized'])->assertStatus(202);
         $this->mcp($token, 'tools/list')->assertOk()->assertJsonCount(4, 'result.tools');
+        // Discovery and subsequent calls over the current stateless protocol, using the same token.
+        $modern = function (string $method, array $params = []) use ($token): TestResponse {
+            Auth::forgetGuards();
+            $headers = ['MCP-Protocol-Version' => '2026-07-28', 'Mcp-Method' => $method];
+            if (isset($params['name'])) {
+                $headers['Mcp-Name'] = $params['name'];
+            }
+
+            return $this->withToken($token)->postJson('/api/mcp', [
+                'jsonrpc' => '2.0', 'id' => 2, 'method' => $method, 'params' => $params + ['_meta' => [
+                    'io.modelcontextprotocol/protocolVersion' => '2026-07-28',
+                    'io.modelcontextprotocol/clientCapabilities' => (object) [],
+                ]],
+            ], $headers);
+        };
+        $modern('server/discover')->assertOk()->assertJsonPath('result.supportedVersions.0', '2026-07-28');
+        $modern('tools/list')->assertOk()->assertJsonCount(4, 'result.tools')->assertJsonPath('result.tools.0.outputSchema.properties.results.type', 'array');
+        $modern('tools/call', ['name' => 'fetch', 'arguments' => ['id' => (string) $item->id]])
+            ->assertOk()->assertJsonPath('result.structuredContent.text', 'Sourdough needs a lively starter.');
 
         $this->mcp($token, 'tools/call', ['name' => 'search', 'arguments' => ['query' => "sour\0dough"]])->assertOk();
         $this->mcp($token, 'tools/call', ['name' => 'search', 'arguments' => ['query' => 'sourdough #recipes']])
