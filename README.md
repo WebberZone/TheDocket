@@ -368,8 +368,9 @@ Admin settings → Server show the exact line for your server.) It runs
 the scheduler every minute, which drains the queue and beats the heartbeat.
 Backups are scheduled only when the off-site bucket and credentials are
 configured. No systemd worker is needed. For instant fetches
-you may additionally run `php artisan queue:work` under
-systemd/supervisor and set `DOCKET_QUEUE_VIA_SCHEDULER=false` in `.env` —
+you may additionally run `php artisan queue:work`, and
+`php artisan queue:work --queue=screenshots --rest=10` for screenshot
+previews, under systemd/supervisor and set `DOCKET_QUEUE_VIA_SCHEDULER=false` in `.env` —
 entirely optional.
 
 **Option 2: no cron on your host?**

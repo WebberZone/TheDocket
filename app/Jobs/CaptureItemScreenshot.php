@@ -24,7 +24,15 @@ class CaptureItemScreenshot implements ShouldQueue
 
     public bool $deleteWhenMissingModels = true;
 
-    public function __construct(public Item $item) {}
+    /**
+     * Its own queue, so paced captures never hold up article fetches.
+     */
+    public const QUEUE = 'screenshots';
+
+    public function __construct(public Item $item)
+    {
+        $this->onQueue(self::QUEUE);
+    }
 
     /**
      * @return list<WithoutOverlapping>

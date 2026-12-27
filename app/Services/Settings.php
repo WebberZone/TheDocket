@@ -182,6 +182,13 @@ class Settings
                 'type' => 'boolean',
                 'rules' => ['required', 'boolean'],
             ],
+            'screenshots.interval' => [
+                'section' => SettingsSection::Screenshots,
+                'label' => 'Seconds between screenshot captures',
+                'help' => 'Cloudflare’s free plan takes one capture every 10 seconds. On a paid plan this can be 0.',
+                'type' => 'int',
+                'rules' => ['required', 'integer', 'min:0', 'max:300'],
+            ],
             'screenshots.cloudflare_account_id' => [
                 'section' => SettingsSection::Screenshots,
                 'label' => 'Cloudflare account ID',
@@ -195,6 +202,13 @@ class Settings
                 'help' => 'Create a token with Browser Run – Edit permission. The token is encrypted with this installation’s APP_KEY and is never displayed again.',
                 'type' => 'secret',
                 'rules' => ['nullable', 'string', 'max:4096'],
+            ],
+            'assistants.write' => [
+                'section' => SettingsSection::Assistants,
+                'label' => 'Let assistants save and organize',
+                'help' => 'Off: connected assistants can only search and read. On: an assistant you also allow when it connects can save links, organize them and move them to the Trash. A saved page could trick it into doing this, or into sending your notes away in a web address.',
+                'type' => 'boolean',
+                'rules' => ['required', 'boolean'],
             ],
             'offline.articles' => [
                 'section' => SettingsSection::Reading,

@@ -27,6 +27,13 @@
                         @endif
                         <x-input-error class="mt-2" :messages="$errors->get('screenshots_cloudflare_api_token')" />
                     </div>
+                    <div>
+                        <x-input-label for="screenshots_interval" :value="__('Seconds between captures')" />
+                        <x-text-input id="screenshots_interval" name="screenshots_interval" type="number" min="0" max="300" class="mt-1 block w-32"
+                            :value="old('screenshots_interval', $settings->forInput('screenshots.interval'))" />
+                        <p class="mt-1 text-sm text-slate-500">{{ __('Cloudflare’s free plan takes one capture every 10 seconds. On a paid plan this can be 0.') }}</p>
+                        <x-input-error class="mt-2" :messages="$errors->get('screenshots_interval')" />
+                    </div>
                     <div class="flex items-center gap-4">
                         <x-primary-button>{{ __('Save screenshot settings') }}</x-primary-button>
                     </div>

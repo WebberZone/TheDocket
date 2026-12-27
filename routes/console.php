@@ -62,6 +62,12 @@ if ($installed) {
             ->everyMinute()
             ->withoutOverlapping(10)
             ->runInBackground();
+
+        // Beside the fetches, not behind them.
+        Schedule::command('docket:screenshots')
+            ->everyMinute()
+            ->withoutOverlapping(10)
+            ->runInBackground();
     }
 
     // In-process, so it also runs from the web cron URL. It covers the current

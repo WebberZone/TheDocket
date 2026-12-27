@@ -55,16 +55,18 @@ Unless you allow more, it cannot save or change anything. It never sees links in
 
 ## Save and organize
 
-When you connect, you can tick **Also allow saving and organizing**. It is unticked to begin with. The assistant can then:
+Assistants can only read until you switch on **Let assistants save and organize** under **Settings → AI assistants**. Then, when you connect, tick **Also allow saving and organizing**. Switching the setting off stops every assistant saving at once. An allowed assistant can:
 
 - Save a link. One you already saved moves back to the top of your inbox, even from the Trash.
 - Add and remove tags, and add a link to a list you already have.
 - Archive a link or move it back, and mark or unmark it as a favorite.
 - Add to a link's note, after what is already there.
 
-It can never delete or replace a note. It cannot add to a public list, add a tag that has a public feed, or restore a shared link from the Trash. [Rules](/docs/rules/) you set up still apply to what it saves, including ones that add to a public list.
+- Move a link to the Trash, where you can restore it for 30 days.
 
-A saved page could contain hidden instructions that trick the assistant into saving a web address with your notes or highlights in it. Docket would fetch that address, sending them to someone else. Leave the box unticked if you do not need it, and keep your app's permission prompts on.
+It can never delete anything for good or replace a note. It cannot add to a public list, add a tag that has a public feed, restore a shared link from the Trash, or move a shared link to it. [Rules](/docs/rules/) you set up still apply to what it saves, including ones that add to a public list.
+
+A saved page could contain hidden instructions that trick the assistant into saving a web address with your notes or highlights in it. Docket would fetch that address, sending them to someone else. Leave saving off if you do not need it, and keep your app's permission prompts on.
 
 To give a connected assistant this, disconnect it and connect again.
 

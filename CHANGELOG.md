@@ -9,7 +9,8 @@ notes: the release workflow extracts a version's section from it
 
 ### Added
 
-- AI assistants can save and organize, if you tick **Also allow saving and organizing** when you connect: save links, add and remove tags, add to lists, archive, favorite and add to notes. They never delete, and apart from rules you set up, publish nothing. Connect an assistant again to give it this.
+- AI assistants can save and organize, if you switch on **Let assistants save and organize** under **Settings → AI assistants** and allow it when you connect: save links, add and remove tags, add to lists, archive, favorite, add to notes and move links to the Trash. They never delete for good, and apart from rules you set up, publish nothing.
+- Screenshot previews have their own queue, so they no longer hold up article fetches, and are spaced 10 seconds apart to suit Cloudflare's free plan. Change this under **Settings → Screenshots**. If you run your own queue worker, add one for `--queue=screenshots`.
 
 ### Fixed
 

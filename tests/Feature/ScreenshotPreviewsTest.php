@@ -87,6 +87,7 @@ class ScreenshotPreviewsTest extends TestCase
         $this->assertSame('pending', $item->refresh()->screenshot_status);
         $this->assertNotNull($item->screenshot_requested_at);
         Queue::assertPushed(CaptureItemScreenshot::class, 1);
+        Queue::assertPushedOn('screenshots', CaptureItemScreenshot::class);
 
         config(['docket.screenshots.enabled' => false]);
         Cache::forget(Settings::CACHE_KEY);

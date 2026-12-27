@@ -213,12 +213,19 @@ return [
         'behind_cloudflare' => false,
     ],
 
+    'assistants' => [
+        // Whether connected AI assistants may save and organize; off until the owner turns it on.
+        'write' => false,
+    ],
+
     'screenshots' => [
         'enabled' => false,
         'cloudflare_account_id' => '',
         'cloudflare_api_token' => '',
         'timeout' => 40,
         'cooldown_minutes' => 5,
+        // Seconds between queued captures. Cloudflare's free plan takes one every 10.
+        'interval' => 10,
     ],
 
     /*

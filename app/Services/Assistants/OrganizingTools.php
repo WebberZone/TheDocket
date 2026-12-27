@@ -18,8 +18,8 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
- * What an assistant the owner allowed may change: save a link and organize it.
- * Nothing is deleted or overwritten, and nothing is published.
+ * What an assistant the owner allowed may change: save a link, organize it, and
+ * move it to the Trash. Nothing is deleted for good, overwritten or published.
  *
  * @since 0.25.0
  */
@@ -35,15 +35,15 @@ class OrganizingTools
     public function __construct(private readonly ItemSaver $saver, private readonly UrlNormaliser $normaliser, private readonly Features $features, private readonly Hooks $hooks) {}
 
     /**
-     * Whether this install lets the account's assistants save and organize now.
-     * An add-on turns it off, for everyone or for a read-only account, with the
+     * Whether assistants may save and organize now: the owner switches it on under
+     * Settings, AI assistants, and an add-on can still refuse an account with the
      * `docket.assistants.write` filter.
      *
      * @since 0.25.0
      */
     public function offered(?User $user): bool
     {
-        return $this->hooks->filter('docket.assistants.write', true, $user) === true;
+        return (bool) settings('assistants.write') && $this->hooks->filter('docket.assistants.write', true, $user) === true;
     }
 
     /**
@@ -63,6 +63,7 @@ class OrganizingTools
             $this->definition('update_link', 'Organize a saved link', 'Change one saved link: add or remove tags, add it to lists, archive it or move it back to the Inbox, mark or unmark it as a favorite, or add to its note. Lists must already exist, and neither lists nor tags may be public.', [
                 'id' => ['type' => 'string'], 'add_tags' => $names, 'remove_tags' => $names, 'add_to_lists' => $names, 'archived' => ['type' => 'boolean'], 'favorite' => ['type' => 'boolean'],
             ] + $note, ['id'], destructive: true, openWorld: false),
+            $this->definition('trash_link', 'Move a link to the Trash', 'Move one saved link to the Trash, where its owner can restore it for 30 days. Links on public pages or feeds are refused.', ['id' => ['type' => 'string']], ['id'], destructive: true, openWorld: false),
         ];
     }
 
@@ -71,7 +72,7 @@ class OrganizingTools
      */
     public function has(string $name): bool
     {
-        return in_array($name, ['save_link', 'update_link'], true);
+        return in_array($name, ['save_link', 'update_link', 'trash_link'], true);
     }
 
     /**
@@ -87,7 +88,11 @@ class OrganizingTools
     public function call(string $name, array $arguments): ?array
     {
         try {
-            return $name === 'save_link' ? $this->save($arguments) : $this->update($arguments);
+            return match ($name) {
+                'save_link' => $this->save($arguments),
+                'update_link' => $this->update($arguments),
+                default => $this->trash($arguments),
+            };
         } catch (UsageLimitReached $e) {
             throw new InvalidArgumentException($e->getMessage(), previous: $e);
         } catch (ValidationException $e) {
@@ -137,13 +142,7 @@ class OrganizingTools
      */
     private function update(array $arguments): ?array
     {
-        $id = $arguments['id'] ?? null;
-
-        if (! is_string($id)) {
-            throw new InvalidArgumentException('id must be a string.');
-        }
-
-        $item = preg_match('/^[1-9]\d{0,17}\z/', $id) === 1 ? Item::query()->find((int) $id) : null;
+        $item = $this->find($arguments);
 
         if ($item === null) {
             return null;
@@ -179,6 +178,49 @@ class OrganizingTools
         });
 
         return $this->state($item);
+    }
+
+    /**
+     * @since 0.25.0
+     *
+     * @param  array<array-key, mixed>  $arguments
+     * @return array<string, mixed>|null
+     */
+    private function trash(array $arguments): ?array
+    {
+        $item = $this->find($arguments);
+
+        if ($item === null) {
+            return null;
+        }
+
+        // Trashing would take it off the public page.
+        if ($this->isShared($item)) {
+            throw new InvalidArgumentException('That link is on a public page or feed, so only its owner can move it to the Trash.');
+        }
+
+        $state = $this->state($item);
+        $item->delete();
+
+        return $state + ['trashed' => true];
+    }
+
+    /**
+     * A link by id, never one in the Trash.
+     *
+     * @since 0.25.0
+     *
+     * @param  array<array-key, mixed>  $arguments
+     */
+    private function find(array $arguments): ?Item
+    {
+        $id = $arguments['id'] ?? null;
+
+        if (! is_string($id)) {
+            throw new InvalidArgumentException('id must be a string.');
+        }
+
+        return preg_match('/^[1-9]\d{0,17}\z/', $id) === 1 ? Item::query()->find((int) $id) : null;
     }
 
     /**

@@ -70,6 +70,7 @@ class WebCronController extends Controller
                     '--max-time' => self::MAX_DRAIN_SECONDS,
                 ]);
 
+                Artisan::call('docket:screenshots');
             } catch (\Throwable $e) {
                 Log::warning('Web cron queue drain failed: '.$e->getMessage());
             } finally {
