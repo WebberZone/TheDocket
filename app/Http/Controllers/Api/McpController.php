@@ -26,7 +26,7 @@ class McpController extends Controller
         $token = $request->user()?->currentAccessToken();
         abort_unless($token instanceof PersonalAccessToken && in_array(ExtensionPairing::LIBRARY_READ, $token->abilities ?? [], true), 403, 'This token may not read the library.');
 
-        $reply = $server->handle($request->getContent(), $request->headers->get('MCP-Protocol-Version'));
+        $reply = $server->handle($request->getContent(), $request->headers->get('MCP-Protocol-Version'), in_array(ExtensionPairing::LIBRARY_WRITE, $token->abilities ?? [], true));
 
         if ($request->json('method') === 'initialize') {
             $this->nameAfterApp($token, $request->json('params.clientInfo'));
@@ -43,7 +43,7 @@ class McpController extends Controller
      * Coding apps share their kind of return address, so each is listed by the
      * name it gives itself. It is only a label.
      *
-     * @since 0.24.1
+     * @since 0.25.0
      */
     private function nameAfterApp(PersonalAccessToken $token, mixed $app): void
     {

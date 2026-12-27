@@ -7,6 +7,10 @@ notes: the release workflow extracts a version's section from it
 
 ## [Unreleased]
 
+### Added
+
+- AI assistants can save and organize, if you tick **Also allow saving and organizing** when you connect: save links, add and remove tags, add to lists, archive, favorite and add to notes. They never delete or add to a public list. Connect an assistant again to give it this.
+
 ### Fixed
 
 - A connected coding app, such as Claude Code or Codex, is listed by its own name under Settings → Security instead of as "A coding app".

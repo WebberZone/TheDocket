@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Feature;
 use App\Models\Item;
+use App\Models\ReadingList;
 use App\Models\User;
 use App\Services\ExtensionPairing;
 use App\Services\Features;
@@ -61,9 +62,9 @@ class AssistantTest extends TestCase
     /**
      * @since 0.24.0
      */
-    private function code(): string
+    private function code(bool $write = false): string
     {
-        $location = (string) $this->actingAs($this->user)->post('/assistants/authorize', $this->request() + ['allow' => '1'])->assertRedirect()->headers->get('Location');
+        $location = (string) $this->actingAs($this->user)->post('/assistants/authorize', $this->request() + ['allow' => '1'] + ($write ? ['write' => '1'] : []))->assertRedirect()->headers->get('Location');
         $this->assertStringStartsWith(self::REDIRECT.'?', $location);
         parse_str((string) parse_url($location, PHP_URL_QUERY), $answer);
         $this->assertSame(['state.value/1', url('/')], [$answer['state'], $answer['iss']]);
@@ -132,6 +133,47 @@ class AssistantTest extends TestCase
         $this->mcp($token, 'tools/call', ['name' => 'fetch', 'arguments' => ['id' => (string) $trashed->id]])->assertJsonPath('result.isError', true);
         $this->mcp($token, 'tools/call', ['name' => 'list_links', 'arguments' => ['view' => 'all']])->assertJsonCount(1, 'result.structuredContent.results');
         $this->mcp($token, 'tools/call', ['name' => 'list_tags_and_lists'])->assertJsonPath('result.structuredContent.tags.0.links', 1);
+    }
+
+    /**
+     * @since 0.25.0
+     */
+    public function test_an_assistant_saves_and_organizes_only_when_allowed_and_never_publishes(): void
+    {
+        $item = Item::factory()->fetched('Sourdough.')->create(['note' => 'Mine']);
+        $item->attachTagNames(['old']);
+        $shared = ReadingList::query()->create(['name' => 'Shared']);
+        $shared->forceFill(['share_token' => 'abc'])->save();
+        ReadingList::query()->create(['name' => 'Bake']);
+        $call = fn (string $token, string $tool, array $arguments): TestResponse => $this->mcp($token, 'tools/call', ['name' => $tool, 'arguments' => $arguments]);
+        $change = ['id' => (string) $item->id, 'add_tags' => ['new'], 'remove_tags' => ['old', 'never-made'], 'add_to_lists' => ['bake'], 'note' => 'Added', 'archived' => true];
+
+        // Asking in the address ticks nothing.
+        $this->actingAs($this->user)->get(route('assistants.connect', $this->request() + ['write' => '1']))->assertOk()->assertDontSee('checked', false);
+        $reader = $this->exchange($this->code())->assertJsonPath('scope', 'library:read')->json('access_token');
+        $this->mcp($reader, 'tools/list')->assertJsonCount(4, 'result.tools');
+        $call($reader, 'update_link', $change)->assertJsonPath('result.isError', true);
+        $this->assertSame('Mine', $item->fresh()->note);
+
+        $writer = $this->exchange($this->code(write: true))->assertJsonPath('scope', 'library:read library:write')->json('access_token');
+        $this->mcp($writer, 'tools/list')->assertJsonCount(6, 'result.tools');
+        $this->withToken($writer)->postJson('/api/items', ['url' => 'https://example.com/a'])->assertForbidden();
+
+        $call($writer, 'update_link', $change)->assertJsonPath('result.isError', false)
+            ->assertJsonPath('result.structuredContent.tags', ['new'])
+            ->assertJsonPath('result.structuredContent.lists', ['Bake'])
+            ->assertJsonPath('result.structuredContent.status', 'archived');
+        $this->assertSame("Mine\n\nAdded", $item->fresh()->note);
+        $this->assertSame('Sourdough.', $item->fresh()->content_text);
+        $this->assertDatabaseMissing('tags', ['name' => 'never-made']);
+
+        $call($writer, 'save_link', ['url' => 'https://example.com/a', 'lists' => ['Shared']])->assertJsonPath('result.isError', true);
+        $call($writer, 'save_link', ['url' => 'file:///etc/passwd'])->assertJsonPath('result.isError', true);
+        $this->assertDatabaseCount('items', 1);
+        $call($writer, 'save_link', ['url' => 'https://example.com/a', 'tags' => ['new']])->assertJsonPath('result.structuredContent.created', true);
+
+        $item->delete();
+        $call($writer, 'update_link', ['id' => (string) $item->id, 'favorite' => true])->assertJsonPath('result.isError', true);
     }
 
     /**

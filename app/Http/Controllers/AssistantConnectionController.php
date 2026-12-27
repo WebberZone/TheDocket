@@ -40,7 +40,7 @@ class AssistantConnectionController extends Controller
         $client = $data['client_id'];
 
         $answer = $request->boolean('allow')
-            ? ['code' => $pairing->approve($request->user(), $client, ExtensionPairing::ASSISTANTS[$client], $data['code_challenge'], $data['redirect_uri'])]
+            ? ['code' => $pairing->approve($request->user(), $client, ExtensionPairing::ASSISTANTS[$client], $data['code_challenge'], $data['redirect_uri'], $request->boolean('write'))]
             : ['error' => 'access_denied'];
 
         return redirect()->away($data['redirect_uri'].'?'.http_build_query($answer + ['state' => $data['state'], 'iss' => AssistantOAuth::issuer()]))

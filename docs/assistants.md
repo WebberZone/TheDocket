@@ -1,6 +1,6 @@
 ---
 title: AI assistants
-description: Let an AI assistant search and read your Docket library. It cannot change anything.
+description: Let an AI assistant search and read your Docket library, and save and organize links if you allow it.
 section: Connections
 order: 7
 ---
@@ -51,7 +51,22 @@ On a computer, open **Connectors** in Gemini, choose **+ Custom**, paste the ser
 - List the links in your inbox, archive or favorites, or all of them.
 - List your tags and lists.
 
-It cannot save, change or delete anything. It never sees links in the Trash. Your note on a link is left out while **Notes** is off.
+Unless you allow more, it cannot save or change anything. It never sees links in the Trash. Your note on a link is left out while **Notes** is off.
+
+## Save and organize
+
+When you connect, you can tick **Also allow saving and organizing**. It is unticked to begin with. The assistant can then:
+
+- Save a link. One you already saved moves back to the top of your inbox, even from the Trash.
+- Add and remove tags, and add a link to a list you already have.
+- Archive a link or move it back, and mark or unmark it as a favorite.
+- Add to a link's note, after what is already there.
+
+It can never delete, replace a note or add to a public list.
+
+A saved page could contain hidden instructions that trick the assistant into saving a web address with your notes or highlights in it. Docket would fetch that address, sending them to someone else. Leave the box unticked if you do not need it, and keep your app's permission prompts on.
+
+To give a connected assistant this, disconnect it and connect again.
 
 ## Disconnect
 

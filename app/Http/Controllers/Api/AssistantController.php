@@ -85,7 +85,7 @@ class AssistantController extends Controller
             return $this->refuse('invalid_grant');
         }
 
-        return response()->json(['access_token' => $token->plainTextToken, 'token_type' => 'Bearer', 'scope' => ExtensionPairing::LIBRARY_READ], 200, ['Cache-Control' => 'no-store']);
+        return response()->json(['access_token' => $token->plainTextToken, 'token_type' => 'Bearer', 'scope' => implode(' ', $token->accessToken->abilities ?? [])], 200, ['Cache-Control' => 'no-store']);
     }
 
     /**

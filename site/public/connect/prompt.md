@@ -1,6 +1,6 @@
 # Connect a Docket library to this app
 
-You are helping the user connect their Docket read-later library to the AI app you are running in. Docket is an MCP server over Streamable HTTP. It can only search and read: it cannot save, change or delete anything.
+You are helping the user connect their Docket read-later library to the AI app you are running in. Docket is an MCP server over Streamable HTTP. It can search and read. When they sign in, the user can also allow it to save links and organize them. It can never delete.
 
 ## Rules
 
@@ -76,7 +76,7 @@ These cannot be set up from a chat. Give the user the steps and the address.
 
 ## When you finish
 
-Tell the user what you added and where, and what they still have to do. Then check by listing the server's tools: `search`, `fetch`, `list_links` and `list_tags_and_lists`. If it needs a restart or a new session first, say so.
+Tell the user what you added and where, and what they still have to do. Then check by listing the server's tools: `search`, `fetch`, `list_links` and `list_tags_and_lists`, plus `save_link` and `update_link` if the user allowed saving. If it needs a restart or a new session first, say so.
 
 ## If it does not connect
 
