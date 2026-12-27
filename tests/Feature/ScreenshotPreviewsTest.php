@@ -64,22 +64,6 @@ class ScreenshotPreviewsTest extends TestCase
         Http::assertSentCount(1);
     }
 
-    public function test_a_busy_service_delays_captures_instead_of_failing_them(): void
-    {
-        config(['queue.default' => 'database']);
-        Queue::fake();
-        Http::fake(['api.cloudflare.com/*' => Http::response('', 429, ['Retry-After' => '30'])]);
-        $items = Item::factory()->count(2)->create(['screenshot_status' => 'pending']);
-
-        foreach ($items as $item) {
-            (new CaptureItemScreenshot($item))->handle(app(CloudflareBrowserRun::class));
-        }
-
-        Http::assertSentCount(1);
-        Queue::assertPushed(CaptureItemScreenshot::class, 2);
-        $this->assertSame(['pending', 'pending'], $items->map(fn (Item $item): string => $item->fresh()->screenshot_status)->all());
-    }
-
     public function test_cloudflare_request_refuses_private_page_addresses(): void
     {
         $this->dns->set('private.example', '127.0.0.1');
@@ -121,11 +105,8 @@ class ScreenshotPreviewsTest extends TestCase
         $renderer->shouldReceive('capture')->andThrow(new RuntimeException('renderer failed'));
         $job = new CaptureItemScreenshot($item);
 
-        try {
-            $job->handle($renderer);
-        } catch (RuntimeException) {
-            $job->failed(new RuntimeException('renderer failed'));
-        }
+        // Returning, not throwing, keeps it out of the failed jobs.
+        $job->handle($renderer);
 
         $this->assertSame(str_repeat('a', 64).'.jpg', $item->refresh()->screenshot_path);
         $this->assertSame('failed', $item->screenshot_status);
