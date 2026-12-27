@@ -154,7 +154,7 @@ class AssistantTest extends TestCase
 
         // Off until the owner switches it on.
         $this->actingAs($this->user)->get(route('assistants.connect', $this->request()))->assertDontSee('name="write"', false);
-        app(Settings::class)->set('assistants.write', true);
+        $this->actingAs($this->user)->patch(route('settings.update'), ['assistants_write' => '1'])->assertSessionHasNoErrors();
 
         // Asking in the address ticks nothing.
         $this->actingAs($this->user)->get(route('assistants.connect', $this->request() + ['write' => '1']))->assertOk()->assertDontSee('checked', false);

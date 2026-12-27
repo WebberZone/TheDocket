@@ -61,7 +61,6 @@ Assistants can only read until you switch on **Let assistants save and organize*
 - Add and remove tags, and add a link to a list you already have.
 - Archive a link or move it back, and mark or unmark it as a favorite.
 - Add to a link's note, after what is already there.
-
 - Move a link to the Trash, where you can restore it for 30 days.
 
 It can never delete anything for good or replace a note. It cannot add to a public list, add a tag that has a public feed, restore a shared link from the Trash, or move a shared link to it. [Rules](/docs/rules/) you set up still apply to what it saves, including ones that add to a public list.
