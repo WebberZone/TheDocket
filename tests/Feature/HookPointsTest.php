@@ -109,6 +109,8 @@ class HookPointsTest extends TestCase
         $pages[] = $this->get('/')->assertOk();
         $pages[] = $this->get('/unread')->assertOk();
         $pages[] = $this->get('/save?url=https://example.com/a')->assertOk()->assertSee('Save this link to Reading <Room>?');
+        $pages[] = $this->get(route('capture.index'))->assertOk()->assertSee('Connect to Reading <Room>');
+        $this->get(route('capture.shortcut.download'))->assertOk()->assertDownload('Share to Reading Room.shortcut');
 
         foreach ($pages as $page) {
             $page->assertSee('Reading <Room>')->assertSee('/brand/logo.svg')->assertSee('/brand/brand.css')

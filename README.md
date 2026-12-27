@@ -150,9 +150,9 @@ some in the URL field. HTTPS is required for the install.
 
 ### iPhone and iPad Shortcut
 
-On iPhone or iPad, open **Save to Docket** in Docket and tap **Share to Docket**. Choose **Shortcuts** from the share sheet if it is offered; otherwise use **Download Share to Docket**. The first time you run it on iOS 27 or iPadOS 27 and later, enter your Docket HTTPS address. It is stored as `docket_url` and reused on later runs. The Shortcut uses your normal Docket sign-in session and no API token. Safari opens a preview; nothing reaches Inbox until you choose **Save link**.
+On iPhone or iPad, open **Save to Docket** in Docket and tap **Share to Docket**. Choose **Shortcuts** from the share sheet if it is offered; otherwise use **Download Share to Docket**. The first time you run it on iOS 27 or iPadOS 27 and later, enter your Docket HTTPS address. It is stored as `site_url` and reused on later runs. The Shortcut uses your normal Docket sign-in session and no API token. Safari opens a preview; nothing reaches Inbox until you choose **Save link**.
 
-If it saved the wrong address, open Shortcuts → **Share Sheet** → **…** beside **Share to Docket** → **Details** → **Storage** → **docket_url**. Replace only the URL value with your correct HTTPS address, such as `https://read.example.com`, or delete that value to be asked again. Keep the stored name `docket_url` unchanged; do not edit the blue key in **Get Stored Content**. Then return to Safari and use **Share** → **Share to Docket** to try again. Reinstalling is not needed. See the [iPhone and iPad guide](https://thedocket.uk/docs/ios-shortcut/).
+If it saved the wrong address, open Shortcuts → **Share Sheet** → **…** beside **Share to Docket** → **Details** → **Storage** → **site_url**. Replace only the URL value with your correct HTTPS address, such as `https://read.example.com`, or delete that value to be asked again. Keep the stored name `site_url` unchanged; do not edit the blue key in **Get Stored Content**. Then return to Safari and use **Share** → **Share to Docket** to try again. Reinstalling is not needed. See the [iPhone and iPad guide](https://thedocket.uk/docs/ios-shortcut/).
 
 ### API
 

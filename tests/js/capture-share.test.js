@@ -5,7 +5,7 @@ import { initCaptureShare } from '../../resources/js/capture-share.js';
 function harness({ canShare = true, shareSupported = true, fetchResponse, shareResult = Promise.resolve() } = {}) {
     const handlers = {};
     const button = {
-        dataset: { shortcutUrl: '/downloads/Share%20to%20Docket.shortcut' },
+        dataset: { shortcutUrl: '/downloads/Share%20to%20Docket.shortcut', shortcutTitle: 'Share to Docket' },
         disabled: false,
         hidden: true,
         addEventListener: (name, callback) => { handlers[name] = callback; },
