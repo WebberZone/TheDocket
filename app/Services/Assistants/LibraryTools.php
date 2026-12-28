@@ -49,7 +49,27 @@ class LibraryTools
             'description' => $tool[2],
             'inputSchema' => ['type' => 'object', 'properties' => (object) $tool[3], 'required' => $tool[4]],
             'annotations' => ['readOnlyHint' => true, 'destructiveHint' => false, 'openWorldHint' => false],
-        ], $tools);
+        ] + $this->outputSchema($tool[0]), $tools);
+    }
+
+    /**
+     * Standard result shapes for ChatGPT research and company knowledge.
+     *
+     * @since 0.28.0
+     *
+     * @return array<string, mixed>
+     */
+    private function outputSchema(string $name): array
+    {
+        $string = ['type' => 'string'];
+        $summary = ['id' => $string, 'title' => $string, 'url' => $string];
+        $properties = match ($name) {
+            'search' => ['results' => ['type' => 'array', 'items' => ['type' => 'object', 'properties' => $summary, 'required' => array_keys($summary)]]],
+            'fetch' => $summary + ['text' => $string, 'metadata' => ['type' => 'object']],
+            default => [],
+        };
+
+        return $properties === [] ? [] : ['outputSchema' => ['type' => 'object', 'properties' => $properties, 'required' => array_keys($properties)]];
     }
 
     /**
