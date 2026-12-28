@@ -17,6 +17,10 @@ notes: the release workflow extracts a version's section from it
 
 - AI assistant connections now have individual write permission and a selectable expiry. Existing connections remain readable but must reconnect to gain write permission. New connections use short-lived access credentials and secure rotation, without shortening existing connection lifetimes. Owners may opt into one email notice when a connection expires.
 
+### Fixed
+
+- Saving a link no longer treats a bare search term as a web address.
+
 ## [0.27.1] - 2026-12-27
 
 ### Fixed
