@@ -43,7 +43,9 @@ class UrlNormaliser
             throw new InvalidUrlException('Enter a URL.');
         }
 
-        if (! preg_match('#^[a-z][a-z0-9+.\-]*://#i', $url)) {
+        $hasScheme = (bool) preg_match('#^[a-z][a-z0-9+.\-]*://#i', $url);
+
+        if (! $hasScheme) {
             if (preg_match('#^[a-z][a-z0-9+.\-]*:#i', $url) && ! preg_match('#^[^:/]+:\d+#', $url)) {
                 // mailto:, javascript:, data: and friends.
                 throw new InvalidUrlException('Only http and https links can be saved.');
@@ -70,6 +72,16 @@ class UrlNormaliser
 
         if (preg_match('/[\s<>"\x00-\x1f]/', $parts['host'])) {
             throw new InvalidUrlException('That does not look like a valid URL.');
+        }
+
+        // A bare word is more likely a search term than a URL. Keep explicit
+        // HTTP(S) intranet links, scheme-less domains, IPs and local host:port links.
+        if (! $hasScheme && ! isset($parts['port'])) {
+            $host = $this->normaliseHost((string) $parts['host']);
+
+            if ($host !== 'localhost' && ! str_contains($host, '.') && ! filter_var(trim($host, '[]'), FILTER_VALIDATE_IP)) {
+                throw new InvalidUrlException('That does not look like a valid URL.');
+            }
         }
 
         return $url;
