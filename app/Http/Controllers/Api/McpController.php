@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Services\Assistants\AssistantOAuth;
 use App\Services\Assistants\LibraryTools;
 use App\Services\Assistants\McpServer;
 use App\Services\Assistants\OrganizingTools;
@@ -30,6 +31,8 @@ class McpController extends Controller
         // The ability must be named: '*', which older tokens hold, is not enough.
         $token = $request->user()?->currentAccessToken();
         abort_unless($token instanceof PersonalAccessToken && in_array(ExtensionPairing::LIBRARY_READ, $token->abilities ?? [], true), 403, 'This token may not read the library.');
+
+        abort_if($token->getAttribute('assistant_resource') !== null && $token->getAttribute('assistant_resource') !== AssistantOAuth::resource(), 401);
 
         return (new ValidateMcpHeaders())->handle($request, function (Request $request) use ($token, $library, $organizing): Response {
             $transport = new HttpTransport($request);

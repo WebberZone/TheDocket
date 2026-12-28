@@ -139,7 +139,8 @@
                                                 @if (in_array(\App\Services\ExtensionPairing::LIBRARY_WRITE, $extension->abilities ?? [], true) && ! app(\App\Services\Assistants\OrganizingTools::class)->offered(auth()->user()))
                                                     {{ __('Write permission paused.') }}
                                                 @endif
-                                                {{ $extension->expires_at ? ($extension->expires_at->isPast() ? __('Expired :when', ['when' => \App\Support\DisplayDate::time($extension->expires_at)]) : __('Expires :when', ['when' => \App\Support\DisplayDate::time($extension->expires_at)])) : __('No expiry') }}
+                                                @php($expiry = $extension->assistant_resource ? ($extension->connection_expires_at ? \Illuminate\Support\Carbon::parse($extension->connection_expires_at) : null) : $extension->expires_at)
+                                                {{ $expiry ? ($expiry->isPast() ? __('Expired :when', ['when' => \App\Support\DisplayDate::time($expiry)]) : __('Expires :when', ['when' => \App\Support\DisplayDate::time($expiry)])) : __('No expiry') }}
                                             </span>
                                         @endif
                                     </span>

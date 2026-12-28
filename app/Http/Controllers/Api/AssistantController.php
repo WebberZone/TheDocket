@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Enums\Feature;
 use App\Http\Controllers\Controller;
 use App\Services\Assistants\AssistantOAuth;
+use App\Services\Assistants\ConnectionTokens;
 use App\Services\ExtensionPairing;
 use App\Services\Features;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * An assistant registers, then trades its code for a token.
@@ -49,9 +51,9 @@ class AssistantController extends Controller
             'client_name' => is_string($name) && $name !== '' ? mb_substr($name, 0, 100) : ExtensionPairing::ASSISTANTS[$client],
             'redirect_uris' => $uris,
             'token_endpoint_auth_method' => 'none',
-            'grant_types' => ['authorization_code'],
+            'grant_types' => ['authorization_code', 'refresh_token'],
             'response_types' => ['code'],
-        ], 201, ['Cache-Control' => 'no-store']);
+        ], 201, ['Cache-Control' => 'no-store', 'Pragma' => 'no-cache']);
     }
 
     /**
@@ -59,7 +61,7 @@ class AssistantController extends Controller
      *
      * @since 0.24.0
      */
-    public function token(Request $request, ExtensionPairing $pairing): JsonResponse
+    public function token(Request $request, ExtensionPairing $pairing, ConnectionTokens $connections): JsonResponse
     {
         $grant = $request->input('grant_type');
 
@@ -67,16 +69,8 @@ class AssistantController extends Controller
             return $this->refuse('invalid_request');
         }
 
-        if ($grant !== 'authorization_code') {
+        if (! in_array($grant, ['authorization_code', 'refresh_token'], true)) {
             return $this->refuse('unsupported_grant_type');
-        }
-
-        $code = $request->input('code');
-        $verifier = $request->input('code_verifier');
-        $redirectUri = $request->input('redirect_uri');
-
-        if (! is_string($code) || strlen($code) > 128 || ! is_string($verifier) || preg_match('/^[A-Za-z0-9._~-]{43,128}\z/', $verifier) !== 1 || ! is_string($redirectUri) || strlen($redirectUri) > 2048) {
-            return $this->refuse('invalid_request');
         }
 
         $clientId = $request->input('client_id');
@@ -88,18 +82,51 @@ class AssistantController extends Controller
             return $this->refuse('invalid_target');
         }
 
-        $token = $pairing->exchange($code, $verifier, $redirectUri, array_keys(ExtensionPairing::ASSISTANTS), $clientId, $resource === null ? null : AssistantOAuth::resource());
-
-        if ($token === null) {
-            return $this->refuse('invalid_grant');
+        if ($grant === 'refresh_token') {
+            return $clientId === null ? $this->refuse('invalid_request') : $this->refresh($request, $connections, $clientId);
         }
 
-        $response = ['access_token' => $token->plainTextToken, 'token_type' => 'Bearer', 'scope' => implode(' ', $token->accessToken->abilities ?? [])];
-        if ($token->accessToken->expires_at !== null) {
-            $response['expires_in'] = max(0, (int) now()->diffInSeconds($token->accessToken->expires_at));
+        $code = $request->input('code');
+        $verifier = $request->input('code_verifier');
+        $redirectUri = $request->input('redirect_uri');
+
+        if (! is_string($code) || strlen($code) > 128 || ! is_string($verifier) || preg_match('/^[A-Za-z0-9._~-]{43,128}\z/', $verifier) !== 1 || ! is_string($redirectUri) || strlen($redirectUri) > 2048) {
+            return $this->refuse('invalid_request');
         }
 
-        return response()->json($response, 200, ['Cache-Control' => 'no-store']);
+        $response = DB::transaction(function () use ($pairing, $connections, $code, $verifier, $redirectUri, $clientId): ?array {
+            $token = $pairing->exchange($code, $verifier, $redirectUri, array_keys(ExtensionPairing::ASSISTANTS), $clientId, AssistantOAuth::resource());
+
+            return $token === null ? null : $connections->start($token, AssistantOAuth::resource());
+        });
+
+        return $response === null ? $this->refuse('invalid_grant') : response()->json($response, 200, ['Cache-Control' => 'no-store', 'Pragma' => 'no-cache']);
+    }
+
+    private function refresh(Request $request, ConnectionTokens $connections, string $client): JsonResponse
+    {
+        $token = $request->input('refresh_token');
+        if (! is_string($token) || strlen($token) > 128) {
+            return $this->refuse('invalid_request');
+        }
+        // An existing grant can be renewed, not changed; changing permissions
+        // requires the owner to authorize a new connection.
+        $scope = $request->input('scope');
+        if ($scope !== null) {
+            if (! is_string($scope) || strlen($scope) > 200) {
+                return $this->refuse('invalid_scope');
+            }
+            $scopes = array_unique(explode(' ', trim($scope)));
+            sort($scopes);
+            $scope = implode(' ', $scopes);
+            if (! in_array($scope, [ExtensionPairing::LIBRARY_READ, ExtensionPairing::LIBRARY_READ.' '.ExtensionPairing::LIBRARY_WRITE], true)) {
+                return $this->refuse('invalid_scope');
+            }
+        }
+
+        $response = $connections->refresh($token, $client, AssistantOAuth::resource(), $scope);
+
+        return $response === null ? $this->refuse('invalid_grant') : response()->json($response, 200, ['Cache-Control' => 'no-store', 'Pragma' => 'no-cache']);
     }
 
     /**
@@ -109,6 +136,6 @@ class AssistantController extends Controller
      */
     private function refuse(string $error): JsonResponse
     {
-        return response()->json(['error' => $error], 400, ['Cache-Control' => 'no-store']);
+        return response()->json(['error' => $error], 400, ['Cache-Control' => 'no-store', 'Pragma' => 'no-cache']);
     }
 }

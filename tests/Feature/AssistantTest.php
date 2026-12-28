@@ -119,7 +119,8 @@ class AssistantTest extends TestCase
         $this->post('/api/assistants/token', ['grant_type' => 'authorization_code', 'code' => $code, 'code_verifier' => self::VERIFIER, 'redirect_uri' => self::REDIRECT, 'client_id' => 'chatgpt', 'resource' => url('/api/mcp')])->assertBadRequest()->assertJsonPath('error', 'invalid_grant');
 
         $code = $this->code();
-        $token = $this->exchange($code)->assertOk()->assertJsonPath('scope', 'library:read')->assertJsonPath('token_type', 'Bearer')->json('access_token');
+        $grant = $this->exchange($code)->assertOk()->assertJsonPath('scope', 'library:read')->assertJsonPath('token_type', 'Bearer')->json();
+        $token = $grant['access_token'];
         $this->exchange($code)->assertBadRequest()->assertExactJson(['error' => 'invalid_grant']);
         $this->assertSame(['library:read'], $this->user->tokens()->sole()->abilities);
         $this->actingAs($this->user)->get('/settings/assistants')->assertOk()->assertSee(url('/api/mcp'));
@@ -160,6 +161,24 @@ class AssistantTest extends TestCase
         $this->mcp($token, 'tools/call', ['name' => 'fetch', 'arguments' => ['id' => (string) $trashed->id]])->assertJsonPath('result.isError', true);
         $this->mcp($token, 'tools/call', ['name' => 'list_links', 'arguments' => ['view' => 'all']])->assertJsonCount(1, 'result.structuredContent.results');
         $this->mcp($token, 'tools/call', ['name' => 'list_tags_and_lists'])->assertJsonPath('result.structuredContent.tags.0.links', 1);
+
+        $refresh = fn (string $credential, array $fields = []): TestResponse => $this->post('/api/assistants/token', $fields + ['grant_type' => 'refresh_token', 'refresh_token' => $credential, 'client_id' => 'claude']);
+        Auth::forgetGuards();
+        $this->travel(61)->minutes();
+        $this->mcp($token, 'tools/list')->assertUnauthorized();
+        $refresh($grant['refresh_token'], ['client_id' => 'chatgpt'])->assertBadRequest();
+        $refresh($grant['refresh_token'], ['resource' => 'https://other.example/mcp'])->assertBadRequest();
+        $renewed = $refresh($grant['refresh_token'])->assertOk()->assertJsonPath('scope', 'library:read')->json();
+        $this->assertNotSame($grant['refresh_token'], $renewed['refresh_token']);
+        $this->assertSame(1, $this->user->tokens()->count());
+        $this->mcp($renewed['access_token'], 'tools/list')->assertOk()->assertJsonCount(4, 'result.tools');
+        $this->actingAs($this->user)->get('/settings/security')->assertOk()->assertViewHas('extensions', fn ($tokens): bool => $tokens->sole()->getAttribute('connection_expires_at') === null);
+        Auth::forgetGuards();
+        $refresh($grant['refresh_token'])->assertBadRequest()->assertJsonPath('error', 'invalid_grant');
+        $this->mcp($renewed['access_token'], 'tools/list')->assertUnauthorized();
+        $refresh($renewed['refresh_token'])->assertBadRequest();
+        $this->assertDatabaseCount('assistant_refresh_tokens', 0);
+        $this->travelBack();
     }
 
     /**
@@ -176,7 +195,8 @@ class AssistantTest extends TestCase
         $change = ['id' => (string) $item->id, 'add_tags' => ['new'], 'remove_tags' => ['old', 'never-made'], 'add_to_lists' => ['bake'], 'note' => 'Added', 'archived' => true];
 
         // A read-only connection never gains write permission from the global switch.
-        $reader = $this->exchange($this->code(['write' => '1']))->assertJsonPath('scope', 'library:read')->json('access_token');
+        $readerGrant = $this->exchange($this->code(['write' => '1']))->assertJsonPath('scope', 'library:read')->json();
+        $reader = $readerGrant['access_token'];
         $writer = $reader;
         $this->mcp($writer, 'tools/list')->assertJsonCount(4, 'result.tools');
         $call($writer, 'update_link', $change)->assertJsonPath('result.isError', true);
@@ -189,7 +209,8 @@ class AssistantTest extends TestCase
 
         $call($reader, 'update_link', $change)->assertJsonPath('result.isError', true);
         $this->assertSame('Mine', $item->fresh()->note);
-        $writer = $this->exchange($this->code(['write' => '1', 'duration' => '7']))->assertJsonPath('scope', 'library:read library:write')->json('access_token');
+        $writerGrant = $this->exchange($this->code(['write' => '1', 'duration' => '7']))->assertJsonPath('scope', 'library:read library:write')->json();
+        $writer = $writerGrant['access_token'];
         $this->assertNotNull($this->user->tokens()->latest('id')->first()->expires_at);
 
         $this->mcp($writer, 'tools/list')->assertJsonCount(7, 'result.tools');
@@ -234,12 +255,23 @@ class AssistantTest extends TestCase
         $this->mcp($writer, 'tools/list')->assertJsonCount(4, 'result.tools');
         $call($writer, 'update_link', ['id' => (string) $item->id, 'favorite' => true])->assertJsonPath('result.isError', true);
 
-        $this->travel(8)->days();
-        $this->mcp($writer, 'tools/list')->assertUnauthorized();
-        $this->mcp($reader, 'tools/list')->assertOk();
+        $legacy = $this->user->createToken('Legacy', ['library:read']);
+        $legacy->accessToken->forceFill(['client' => 'claude'])->save();
+        $refresh = fn (string $credential): TestResponse => $this->post('/api/assistants/token', ['grant_type' => 'refresh_token', 'refresh_token' => $credential, 'client_id' => 'claude']);
+        $this->travel(6)->days();
+        $renewedWriter = $refresh($writerGrant['refresh_token'])->assertOk()->assertJsonPath('scope', 'library:read library:write')->json();
+        $this->mcp($renewedWriter['access_token'], 'tools/list')->assertOk()->assertJsonCount(4, 'result.tools');
+        $this->travel(2)->days();
+        $this->mcp($renewedWriter['access_token'], 'tools/list')->assertUnauthorized();
+        $refresh($renewedWriter['refresh_token'])->assertBadRequest();
+        $this->mcp($legacy->plainTextToken, 'tools/list')->assertOk();
+        $renewedReader = $refresh($readerGrant['refresh_token'])->assertOk()->assertJsonPath('scope', 'library:read')->json();
+        $this->mcp($renewedReader['access_token'], 'tools/list')->assertOk();
         $this->travelBack();
-        $this->user->tokens()->where('abilities', '["library:read","library:write"]')->delete();
-        $this->mcp($writer, 'tools/list')->assertUnauthorized();
+        $writerId = $this->user->tokens()->where('abilities', '["library:read","library:write"]')->value('id');
+        $this->actingAs($this->user)->delete(route('sessions.destroy'), ['extensions' => [$writerId]])->assertRedirect();
+        Auth::forgetGuards();
+        $refresh($renewedWriter['refresh_token'])->assertBadRequest();
     }
 
     /**
