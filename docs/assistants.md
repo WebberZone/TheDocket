@@ -76,7 +76,7 @@ Remove or disconnect the app in the AI provider's own settings too. Their guides
 - [ChatGPT: connect and manage app accounts](https://help.openai.com/en/articles/20001494-connecting-and-managing-app-accounts-in-chatgpt) (disconnect an app account).
 - [Claude: custom connectors](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) (remove a custom connector).
 - [Claude Code: manage MCP servers](https://code.claude.com/docs/en/mcp#managing-your-servers).
-- [Codex: manage MCP server configuration](https://learn.chatgpt.com/docs/cli/reference).
+- [Codex: manage MCP server configuration](https://learn.chatgpt.com/docs/cli/reference#codex-mcp).
 - [VS Code: manage and troubleshoot MCP servers](https://code.visualstudio.com/docs/agents/run/manage-mcp-servers).
 
 Disconnecting does not erase information already shared in conversations or saved by the AI provider. For that, use its own data and privacy controls.
