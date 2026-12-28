@@ -361,9 +361,13 @@ class FetchItemContent implements ShouldQueue
      */
     protected function isFinalAttempt(): bool
     {
-        return $this->job === null
-            || $this->job instanceof SyncJob
-            || $this->attempts() >= $this->tries();
+        if ($this->job === null || $this->job instanceof SyncJob) {
+            return true;
+        }
+
+        $queuedTries = config('docket.hosted') ? $this->job->maxTries() : null;
+
+        return $this->attempts() >= ($queuedTries ?? $this->tries());
     }
 
     /**
