@@ -13,7 +13,7 @@ notes: the release workflow extracts a version's section from it
 
 ### Changed
 
-- AI assistants use Laravel MCP, including the current stateless protocol while retaining legacy protocol connections. Search and article results advertise their output schemas.
+- AI assistants use Laravel MCP, including the current stateless protocol while retaining legacy protocol connections. Search and article results advertise their output schemas. The server advertises the install’s own app icon, including white-label branding, to compatible assistants.
 
 - AI assistant connections now have individual write permission and a selectable expiry. Existing connections remain readable but must reconnect to gain write permission. New connections use short-lived access credentials and secure rotation, without shortening existing connection lifetimes. Owners may opt into one email notice when a connection expires.
 

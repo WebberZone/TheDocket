@@ -4,6 +4,7 @@ namespace App\Services\Assistants;
 
 use App\Support\Branding;
 use App\Support\Docket;
+use Laravel\Mcp\Schema\Icon;
 use Laravel\Mcp\Server;
 use Laravel\Mcp\Server\ServerContext;
 use Laravel\Mcp\Server\Transport\HttpTransport;
@@ -40,6 +41,23 @@ class McpServer extends Server
                 $this->tools[] = new McpTool($definition, $organizing);
             }
         }
+    }
+
+    /**
+     * Advertise the install's existing app icon in MCP server metadata.
+     *
+     * @since 0.28.0
+     *
+     * @return list<Icon>
+     */
+    protected function icons(): array
+    {
+        $src = url(Branding::icons()['app']);
+        $origin = rtrim(AssistantOAuth::issuer(), '/').'/';
+
+        return str_starts_with($origin, 'https://') && str_starts_with($src, $origin)
+            ? [new Icon($src)]
+            : [];
     }
 
     /**
