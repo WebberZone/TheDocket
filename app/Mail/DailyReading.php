@@ -22,11 +22,13 @@ class DailyReading extends Mailable
      * @param  list<array{title: string, url: string, site: string, excerpt: string, meta: string}>  $reminders
      * @param  int  $more  due reminders not listed
      * @param  list<array{title: string, url: string, site: string, excerpt: string, meta: string}>  $picks
+     * @param  list<array{title: string, url: string, site: string, excerpt: string, meta: string}>  $notices
      */
     public function __construct(
         public readonly array $reminders,
         public readonly int $more,
         public readonly array $picks,
+        public readonly array $notices = [],
     ) {}
 
     /**
@@ -39,6 +41,8 @@ class DailyReading extends Mailable
         $links = $this->picks === [] ? '' : trans_choice(':count link to read|:count links to read', count($this->picks));
 
         return new Envelope(subject: match (true) {
+            $this->notices !== [] && $due === 0 && $this->picks === [] => __('AI assistant connection expiry'),
+            $this->notices !== [] => __('Your :app daily email and connection expiry'),
             $due === 0 => __('Your :app reading for today'),
             $this->picks === [] => $reminders,
             default => __(':reminders and :links', ['reminders' => $reminders, 'links' => $links]),

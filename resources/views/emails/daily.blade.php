@@ -1,8 +1,9 @@
 @php
     $font = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;";
     $sections = array_filter([
-        ['heading' => __('Reminders'), 'color' => '#c2410c', 'links' => $reminders, 'more' => $more],
-        ['heading' => __('To read next'), 'color' => '#0f766e', 'links' => $picks, 'more' => 0],
+        ['heading' => __('Assistant connections'), 'color' => '#c2410c', 'links' => $notices, 'more' => 0, 'action' => __('Review connection')],
+        ['heading' => __('Reminders'), 'color' => '#c2410c', 'links' => $reminders, 'more' => $more, 'action' => __('Read')],
+        ['heading' => __('To read next'), 'color' => '#0f766e', 'links' => $picks, 'more' => 0, 'action' => __('Read')],
     ], fn (array $section): bool => $section['links'] !== []);
 @endphp
 <!DOCTYPE html>
@@ -28,7 +29,7 @@
     </style>
 </head>
 <body class="page" style="margin:0;padding:0;background-color:#f1f5f9;">
-    <div style="display:none;max-height:0;overflow:hidden;">{{ implode(' · ', array_column([...$reminders, ...$picks], 'title')) }}</div>
+    <div style="display:none;max-height:0;overflow:hidden;">{{ implode(' · ', array_column([...$notices, ...$reminders, ...$picks], 'title')) }}</div>
     <table role="presentation" class="page" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f1f5f9;">
         <tr>
             <td align="center" style="padding:24px 12px;">
@@ -66,7 +67,7 @@
                                                 @endif
                                                 <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:14px;">
                                                     <tr>
-                                                        <td bgcolor="#0f766e" style="background-color:#0f766e;border-radius:8px;"><a href="{{ $link['url'] }}" aria-label="{{ __('Read :title', ['title' => $link['title']]) }}" style="display:inline-block;padding:9px 18px;font-size:14px;font-weight:bold;color:#ffffff;text-decoration:none;">{{ __('Read') }}</a></td>
+                                                        <td bgcolor="#0f766e" style="background-color:#0f766e;border-radius:8px;"><a href="{{ $link['url'] }}" aria-label="{{ $section['action'] }}: {{ $link['title'] }}" style="display:inline-block;padding:9px 18px;font-size:14px;font-weight:bold;color:#ffffff;text-decoration:none;">{{ $section['action'] }}</a></td>
                                                         @if ($link['meta'] !== '')
                                                             <td class="quiet" style="padding-left:14px;font-size:13px;color:#64748b;">{{ $link['meta'] }}</td>
                                                         @endif
@@ -95,6 +96,10 @@
                             @endif
                             @if ($picks !== [])
                                 <a href="{{ route('dashboard') }}" style="color:#64748b;">{{ __('Daily digest') }}</a>
+                            @endif
+                            @if ($notices !== [])
+                                @if ($reminders !== [] || $picks !== []) &middot; @endif
+                                <a href="{{ route('settings.show', 'security') }}" style="color:#64748b;">{{ __('Connected assistants') }}</a>
                             @endif
                         </td>
                     </tr>
