@@ -79,13 +79,27 @@ class AssistantController extends Controller
             return $this->refuse('invalid_request');
         }
 
-        $token = $pairing->exchange($code, $verifier, $redirectUri, array_keys(ExtensionPairing::ASSISTANTS));
+        $clientId = $request->input('client_id');
+        $resource = $request->input('resource');
+        if ($clientId !== null && (! is_string($clientId) || ! array_key_exists($clientId, ExtensionPairing::ASSISTANTS))) {
+            return $this->refuse('invalid_client');
+        }
+        if ($resource !== null && (! is_string($resource) || ! in_array($resource, [AssistantOAuth::resource(), AssistantOAuth::resource().'/'], true))) {
+            return $this->refuse('invalid_target');
+        }
+
+        $token = $pairing->exchange($code, $verifier, $redirectUri, array_keys(ExtensionPairing::ASSISTANTS), $clientId, $resource === null ? null : AssistantOAuth::resource());
 
         if ($token === null) {
             return $this->refuse('invalid_grant');
         }
 
-        return response()->json(['access_token' => $token->plainTextToken, 'token_type' => 'Bearer', 'scope' => implode(' ', $token->accessToken->abilities ?? [])], 200, ['Cache-Control' => 'no-store']);
+        $response = ['access_token' => $token->plainTextToken, 'token_type' => 'Bearer', 'scope' => implode(' ', $token->accessToken->abilities ?? [])];
+        if ($token->accessToken->expires_at !== null) {
+            $response['expires_in'] = max(0, (int) now()->diffInSeconds($token->accessToken->expires_at));
+        }
+
+        return response()->json($response, 200, ['Cache-Control' => 'no-store']);
     }
 
     /**
