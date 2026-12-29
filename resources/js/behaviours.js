@@ -67,6 +67,7 @@ export default function behaviours(root) {
         const opener = target?.closest('[data-open-details]');
         const details = opener && document.getElementById(opener.dataset.openDetails);
         if (details) {
+            opener.closest('details[data-popover]')?.removeAttribute('open');
             details.open = true;
             details.scrollIntoView({ block: 'start' });
             details.querySelector('input:not([type="hidden"])')?.focus({ preventScroll: true });

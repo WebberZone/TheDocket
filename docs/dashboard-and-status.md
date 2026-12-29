@@ -25,7 +25,7 @@ Use the **+** button on any page to [save a link](/docs/saving-links/).
 
 Hosted Docket does not show this page or the **System health** card.
 
-Open **Admin → System status** in the menu, or choose **View status** on the Dashboard. It says **Operational** or **Needs attention**, then shows:
+Open **Admin → System status** in the menu, or choose the **System health** card on the Dashboard. It says **Operational** or **Needs attention**, then shows:
 
 - **Installation details**, such as the Docket and PHP versions, the time zone and the upload limit.
 - **Service checks**: database, full-text search, article storage, WebP conversion, fetch queue, scheduler, off-site backup and screenshot previews.

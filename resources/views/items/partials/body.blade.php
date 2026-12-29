@@ -94,7 +94,7 @@
         @include('items.partials.failed-actions')
     </div>
 @endif
-<div @class(['flex items-center text-sm', 'mt-auto justify-between gap-1 pt-3' => $grid, 'mt-3 flex-wrap gap-x-4 gap-y-2' => ! $grid])>
+<div @class(['flex items-center text-sm', 'mt-auto justify-between gap-1 pt-3' => $grid, 'mt-3 flex-wrap gap-x-1 gap-y-2 sm:gap-x-4' => ! $grid])>
     @if ($remindersOn)
         <x-remind-menu :item="$item" class="text-slate-600" />
     @endif

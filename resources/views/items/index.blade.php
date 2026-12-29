@@ -53,11 +53,11 @@
 
             <div class="flex flex-wrap items-center gap-2">
                 <form method="get" action="{{ $view === 'search' ? route('items.search') : url()->current() }}"
-                    class="flex flex-wrap items-center gap-2">
+                    class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                     <label for="q" class="sr-only">{{ __('Search') }}</label>
                     <input id="q" name="q" type="search" value="{{ $searchInput ?? $q }}"
                         placeholder="{{ $view === 'search' ? __('Search everything') : __('Search this list') }}"
-                        class="w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:w-56">
+                        class="min-w-0 flex-1 rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500 sm:w-56 sm:flex-none">
 
                     <label for="sort" class="sr-only">{{ __('Sort') }}</label>
                     <select id="sort" name="sort" data-autosubmit
@@ -158,7 +158,7 @@
 
                     {{-- Bulk actions: the checkboxes below join this form via form="bulk". --}}
                     <form id="bulk" method="post" action="{{ route('items.bulk') }}" @submit="submit($event)"
-                        class="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm shadow-sm">
+                        class="mb-3 flex min-h-16 flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm shadow-sm">
                         @csrf
                         <label class="flex cursor-pointer items-center gap-2 font-medium text-slate-700">
                             <input type="checkbox" class="rounded border-slate-300 focus:ring-teal-500"
