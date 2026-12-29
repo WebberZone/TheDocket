@@ -2,6 +2,7 @@
 
 namespace App\Services\Extraction;
 
+use App\Services\HtmlSanitiser;
 use Carbon\CarbonImmutable;
 use DOMDocument;
 use DOMElement;
@@ -23,6 +24,7 @@ class ArticleExtractor
     {
         $html = $this->toUtf8($html, $charset);
         $meta = $this->metadata($html);
+        $html = $this->withoutFurniture($html);
 
         $readability = new Readability(
             (new Configuration())
@@ -47,6 +49,10 @@ class ArticleExtractor
 
         $title = $this->clean($readability->getTitle()) ?? $meta['title'];
 
+        if ($content !== null) {
+            $content = $this->tidy($content, $url, $title);
+        }
+
         return new ExtractedArticle(
             title: $title !== null ? mb_substr($title, 0, 1000) : null,
             author: $this->limit($this->clean($readability->getAuthor()) ?? $meta['author']),
@@ -58,6 +64,129 @@ class ArticleExtractor
             publishedAt: $meta['published_at'],
             linkHeavyLandingPage: $linkHeavyLandingPage,
         );
+    }
+
+    /**
+     * Drop page furniture that readability takes for part of an article:
+     * edit links, language lists and category footers.
+     *
+     * @since 0.28.0
+     */
+    protected function withoutFurniture(string $html): string
+    {
+        $classes = ['mw-editsection', 'mw-jump-link', 'interlanguage-link', 'mw-interlanguage-selector', 'vector-menu', 'printfooter', 'catlinks', 'navbox'];
+        $ids = ['p-lang-btn', 'p-lang', 'catlinks', 'siteSub', 'contentSub', 'jump-to-nav'];
+        $markers = array_merge($classes, $ids);
+
+        if (! preg_match('/'.implode('|', array_map(preg_quote(...), $markers)).'/', $html)) {
+            return $html;
+        }
+
+        $dom = $this->load($html);
+
+        if ($dom === null) {
+            return $html;
+        }
+
+        $conditions = array_merge(
+            array_map(static fn (string $class): string => "contains(concat(' ', normalize-space(@class), ' '), ' {$class} ')", $classes),
+            array_map(static fn (string $id): string => "@id='{$id}'", $ids),
+        );
+
+        $nodes = (new DOMXPath($dom))->query('//body//*['.implode(' or ', $conditions).']');
+
+        foreach (iterator_to_array($nodes ?: []) as $node) {
+            $node->parentNode?->removeChild($node);
+        }
+
+        return str_replace('<?xml encoding="UTF-8">', '', (string) $dom->saveHTML());
+    }
+
+    /**
+     * Remove a heading that repeats the title, and point links to places in
+     * this page at the saved copy. Only those targets keep an id.
+     *
+     * @since 0.28.0
+     */
+    protected function tidy(string $content, string $url, ?string $title): string
+    {
+        $dom = $this->load('<div id="docket-root">'.$content.'</div>');
+
+        if ($dom === null) {
+            return $content;
+        }
+
+        $xpath = new DOMXPath($dom);
+        $root = $this->first($xpath, "//div[@id='docket-root']");
+
+        if (! $root instanceof DOMElement) {
+            return $content;
+        }
+
+        $heading = $this->first($xpath, "(//div[@id='docket-root']//h1 | //div[@id='docket-root']//h2)[1]");
+
+        if ($heading !== null && $title !== null && $this->clean($heading->textContent) === $this->clean($title)) {
+            $heading->parentNode?->removeChild($heading);
+        }
+
+        $targets = [];
+
+        foreach (iterator_to_array($xpath->query('.//*[@id or @name]', $root) ?: []) as $node) {
+            if ($node instanceof DOMElement) {
+                $targets[$node->getAttribute('id') ?: $node->getAttribute('name')] ??= $node;
+                $node->removeAttribute('id');
+            }
+        }
+
+        $page = strtok($url, '#');
+
+        foreach (iterator_to_array($xpath->query('.//a[@href]', $root) ?: []) as $link) {
+            if (! $link instanceof DOMElement) {
+                continue;
+            }
+
+            [$address, $fragment] = array_pad(explode('#', $link->getAttribute('href'), 2), 2, '');
+
+            if ($fragment === '' || ($address !== '' && $address !== $page)) {
+                continue;
+            }
+
+            $target = $targets[$fragment] ?? $targets[rawurldecode($fragment)] ?? null;
+
+            // The sanitizer unwraps spans, so the id goes on an element it keeps.
+            while ($target !== null && ! in_array($target->tagName, HtmlSanitiser::ANCHORS, true)) {
+                $target = $target->parentNode instanceof DOMElement && $target->parentNode !== $root ? $target->parentNode : null;
+            }
+
+            if ($target === null) {
+                continue;
+            }
+
+            if ($target->getAttribute('id') === '') {
+                $target->setAttribute('id', HtmlSanitiser::ANCHOR_PREFIX.substr(hash('sha256', $fragment), 0, 12));
+            }
+
+            $link->setAttribute('href', '#'.$target->getAttribute('id'));
+        }
+
+        $result = '';
+
+        foreach ($root->childNodes as $child) {
+            $result .= $dom->saveHTML($child);
+        }
+
+        return $result;
+    }
+
+    protected function load(string $html): ?DOMDocument
+    {
+        $dom = new DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        $loaded = $dom->loadHTML('<?xml encoding="UTF-8">'.$html, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previous);
+
+        return $loaded ? $dom : null;
     }
 
     protected function isPoorExtraction(?string $content, string $semanticContent): bool

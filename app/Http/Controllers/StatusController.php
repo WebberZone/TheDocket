@@ -14,6 +14,18 @@ class StatusController extends Controller
 {
     public function __invoke(SchedulerHeartbeat $heartbeat): View
     {
+        return view('status', $this->report($heartbeat));
+    }
+
+    /**
+     * What System status shows; the dashboard card counts its problems.
+     *
+     * @since 0.28.0
+     *
+     * @return array<string, mixed>
+     */
+    public function report(SchedulerHeartbeat $heartbeat): array
+    {
         $database = ['label' => 'Database', 'state' => 'ok', 'detail' => 'Connected'];
         $databaseDetail = match (DB::getDriverName()) {
             'sqlite' => 'SQLite',
@@ -79,7 +91,8 @@ class StatusController extends Controller
         ];
         $overallHealthy = ! $blockingRequirementFailed && ! collect($checks)->contains(fn (array $check): bool => $check['state'] === 'error');
 
-        return view('status', [
+        return [
+            'problems' => collect($checks)->where('state', 'error')->count() + collect($requirements)->filter(fn (array $requirement): bool => $requirement['blocking'] && ! $requirement['ok'])->count(),
             'overallHealthy' => $overallHealthy,
             'lastChecked' => now()->format('F j, Y H:i:s T'),
             'details' => [
@@ -102,6 +115,6 @@ class StatusController extends Controller
                 'state' => $requirement['ok'] ? 'ok' : ($requirement['blocking'] ? 'error' : 'unknown'),
                 'detail' => $requirement['ok'] ? 'Available' : $requirement['hint'],
             ], $requirements),
-        ]);
+        ];
     }
 }

@@ -13,7 +13,7 @@
                             @include('items.partials.thumbnail')
                             <div class="min-w-0 flex-1">
                                 <a href="{{ route('items.show', $item) }}" class="font-medium text-teal-800 underline underline-offset-2">{{ $item->displayTitle() }}</a>
-                                <p class="text-slate-500">{{ $item->site_name ?: $item->host() }} · {{ $item->link_error }}</p>
+                                <p class="text-slate-500">{{ $item->sourceName() }} · {{ $item->link_error }}</p>
                             </div>
                             <form method="post" action="{{ route('items.check-link', $item) }}">
                                 @csrf

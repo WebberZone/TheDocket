@@ -10,6 +10,11 @@ notes: the release workflow extracts a version's section from it
 ### Added
 
 - Install folder add-ons from ZIPs, check for updates in Tools, and opt in to automatic updates for each add-on. Docket updates preserve installed add-ons.
+- Rename lists, and add several links to a list at once.
+- Undo a bulk archive, search the Trash, and restore or delete several trashed links at once.
+- Search results show the passage that matched.
+- **Views** in the menu, tag sorting with an unused-only filter, **Retry all** on the dashboard and a not-found page.
+- Edit and delete from the reader's **More** menu, and act on a highlight where it is in the text.
 
 ### Changed
 
@@ -17,9 +22,18 @@ notes: the release workflow extracts a version's section from it
 
 - AI assistant connections now have individual write permission and a selectable expiry. Existing connections remain readable but must reconnect to gain write permission. New connections use short-lived access credentials and secure rotation, without shortening existing connection lifetimes. Owners may opt into one email notice when a connection expires.
 
+- Merging tags asks first, confirmation buttons name what they do, and deleting a rule asks first.
+- The System health card counts problems, and add-on switches save as soon as you change them.
+- Lists and the reader update by themselves when a fetch or PDF text finishes.
+- The Browser and phone page shows your address to copy, puts phone instructions first on phones and no longer lists unreleased extensions.
+
 ### Fixed
 
 - Saving a link no longer treats a bare search term as a web address.
+- Wikipedia page furniture and repeated titles are left out of saved articles, and footnote links stay in the reader. Refresh an article saved earlier to apply this.
+- Fetch failures are explained in plain words, a saved page with no article text is no longer reported as not fetched, and save messages match what happened.
+- Pages have their own browser tab titles, and going past the last page of a list returns to the last page.
+- Fixed layout problems with floating buttons, pagination in dark mode, the skip link, phone toolbars and file pickers, lost selections and filters, the tag keyboard shortcut and unclear empty or filtered views.
 
 ## [0.27.1] - 2026-12-27
 

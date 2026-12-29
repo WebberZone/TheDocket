@@ -270,6 +270,11 @@ input:not([type='hidden']), select, textarea {
     display: none !important;
 }
 
+/* The page area takes focus only as a target for the skip link; a click on it draws no ring. */
+#main-content:focus {
+    outline: none;
+}
+
 .docket-scroll-top {
     bottom: calc(max(1.25rem, env(safe-area-inset-bottom)) + 4.5rem);
     right: max(1.25rem, env(safe-area-inset-right));

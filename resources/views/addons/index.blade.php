@@ -26,7 +26,7 @@
                     @csrf
                     <div>
                         <x-input-label for="addon-archive" :value="__('Add-on ZIP')" />
-                        <input type="file" id="addon-archive" name="archive" accept=".zip,application/zip" required class="mt-2 block max-w-full text-sm text-slate-700">
+                        <input type="file" id="addon-archive" name="archive" accept=".zip,application/zip" required class="mt-2 block w-full text-sm text-slate-700 file:mr-4 file:rounded-md file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-medium hover:file:bg-slate-200">
                     </div>
                     <label class="flex items-center gap-2 text-sm text-slate-700">
                         <input type="checkbox" name="trust" value="1" required class="rounded">
@@ -53,20 +53,25 @@
                         @if (! empty($state['error']))
                             <p role="alert" class="mt-2 text-sm text-red-800">{{ __($state['error']) }}</p>
                         @endif
+                        @if ($manifest && ! $manifest->requires->allows(\App\Support\Docket::VERSION))
+                            <p class="mt-2 text-sm text-amber-800">{{ __('This add-on needs Docket :docket and PHP :php. You have Docket :version and PHP :current.', ['docket' => $manifest->requires->docket, 'php' => $manifest->requires->php, 'version' => \App\Support\Docket::VERSION, 'current' => PHP_VERSION]) }}</p>
+                        @elseif (! empty($state['error']))
+                            <p class="mt-2 text-sm text-slate-600">{{ __('The reason is in the server log, storage/logs/laravel.log.') }}</p>
+                        @endif
                         @include('addons.update', ['id' => $id, 'update' => $update, 'paused' => $paused])
                         <div class="mt-4 flex flex-wrap items-center gap-4">
                             <form method="post" action="{{ route('addons.enabled', $id, false) }}" class="flex flex-wrap items-center gap-2">
                                 @csrf
                                 <label for="enabled-{{ $id }}" class="text-sm text-slate-700">{{ __('Enabled') }}</label>
-                                <x-toggle name="enabled" id="enabled-{{ $id }}" fallback="0" :checked="$enabled" :disabled="! $enabled && ($paused || ! $manifest)" />
-                                <x-secondary-button type="submit">{{ __('Save status') }}</x-secondary-button>
+                                <x-toggle name="enabled" id="enabled-{{ $id }}" fallback="0" :checked="$enabled" :disabled="! $enabled && ($paused || ! $manifest)" data-autosubmit />
+                                <noscript><x-secondary-button type="submit">{{ __('Save status') }}</x-secondary-button></noscript>
                             </form>
                             @if ($manifest)
                                 <form method="post" action="{{ route('addons.automatic', $id, false) }}" class="flex flex-wrap items-center gap-2">
                                     @csrf
                                     <label for="automatic-{{ $id }}" class="text-sm text-slate-700">{{ __('Automatic updates') }}</label>
-                                    <x-toggle name="automatic" id="automatic-{{ $id }}" fallback="0" :checked="$state['automatic'] ?? false" />
-                                    <x-secondary-button type="submit">{{ __('Save updates preference') }}</x-secondary-button>
+                                    <x-toggle name="automatic" id="automatic-{{ $id }}" fallback="0" :checked="$state['automatic'] ?? false" data-autosubmit />
+                                    <noscript><x-secondary-button type="submit">{{ __('Save updates preference') }}</x-secondary-button></noscript>
                                 </form>
                             @endif
                             <form method="post" action="{{ route('addons.delete', $id, false) }}">

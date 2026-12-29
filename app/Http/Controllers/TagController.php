@@ -16,9 +16,17 @@ class TagController extends Controller
     {
         $q = trim((string) $request->string('q')->limit(Tag::MAX_LENGTH, ''));
 
+        $sort = in_array($request->query('sort'), ['most', 'unused'], true) ? $request->query('sort') : 'name';
+        $tags = Tag::query()->when($q !== '', fn (Builder $tags) => $tags->named($q))->withItemsCount()->orderBy('name')->get();
+
         return view('tags.index', [
             'q' => $q,
-            'tags' => Tag::query()->when($q !== '', fn (Builder $tags) => $tags->named($q))->withItemsCount()->orderBy('name')->get(),
+            'sort' => $sort,
+            'tags' => match ($sort) {
+                'most' => $tags->sortByDesc('items_count')->values(),
+                'unused' => $tags->where('items_count', 0)->values(),
+                default => $tags,
+            },
         ]);
     }
 
@@ -99,6 +107,8 @@ class TagController extends Controller
             return back()->withErrors(['name' => 'Enter a tag name.']);
         }
 
+        $filter = array_filter(['q' => (string) $request->string('q'), 'sort' => (string) $request->string('sort')]);
+
         $target = Tag::query()
             ->where('slug', Tag::slugFor($name))
             ->whereKeyNot($tag->id)
@@ -107,7 +117,16 @@ class TagController extends Controller
         if ($target === null) {
             $tag->update(['name' => $name, 'slug' => Tag::slugFor($name)]);
 
-            return redirect()->route('tags.index')->with('status', "Renamed to \"{$name}\".");
+            return redirect()->route('tags.index', $filter)->with('status', "Renamed to \"{$name}\".");
+        }
+
+        if (! $request->boolean('merge')) {
+            return redirect()->route('tags.index', $filter)->with('merge', [
+                'id' => $tag->id,
+                'from' => $tag->name,
+                'into' => $target->name,
+                'count' => $tag->items()->withTrashed()->count(),
+            ]);
         }
 
         DB::transaction(function () use ($tag, $target): void {
@@ -115,7 +134,7 @@ class TagController extends Controller
             $tag->delete();
         });
 
-        return redirect()->route('tags.index')->with('status', "Merged into \"{$target->name}\".");
+        return redirect()->route('tags.index', $filter)->with('status', "Merged into \"{$target->name}\".");
     }
 
     /**

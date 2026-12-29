@@ -45,7 +45,7 @@ class SettingsController extends Controller
      */
     public function edit(): RedirectResponse
     {
-        return Redirect::route('settings.show', SettingsSection::Reading);
+        return Redirect::route('settings.show', collect(SettingsSection::available())->first(fn (SettingsSection $tab): bool => ! $tab->isAdmin()));
     }
 
     /**
@@ -79,6 +79,7 @@ class SettingsController extends Controller
             SettingsSection::Screenshots => [
                 'settings' => $this->settings,
                 'cloudflareTokenConfigured' => app(EncryptedSetting::class)->get('screenshots.cloudflare_api_token') !== null,
+                'cloudflareTokenUnreadable' => app(EncryptedSetting::class)->unreadable('screenshots.cloudflare_api_token'),
             ],
             SettingsSection::Rules => [
                 'rules' => Rule::query()->with('readingList')->orderBy('id')->get(),

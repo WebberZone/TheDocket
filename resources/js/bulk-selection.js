@@ -24,6 +24,12 @@ export default () => ({
 
         this.confirmDelete = this.$el.dataset.confirmDelete ?? 'Delete the selected items?';
         this.action = this.$el.dataset.action || '';
+
+        try {
+            this.selected = JSON.parse(this.$el.dataset.selected || '[]').map(String);
+        } catch {
+            this.selected = [];
+        }
         this.confirmTitle = this.$el.dataset.confirmTitle || 'Delete selected links?';
     },
 
@@ -43,6 +49,10 @@ export default () => ({
         return this.action === 'tag';
     },
 
+    get listing() {
+        return this.action === 'list';
+    },
+
     clear() {
         this.selected = [];
     },
@@ -59,7 +69,7 @@ export default () => ({
         }
 
         event.preventDefault();
-        window.docketDialogs.confirm(this.confirmDelete, { destructive: true, title: this.confirmTitle }).then((confirmed) => {
+        window.docketDialogs.confirm(this.confirmDelete, { destructive: true, title: this.confirmTitle, confirmLabel: 'Delete' }).then((confirmed) => {
             if (confirmed) {
                 this.approved = true;
                 if (event.submitter instanceof HTMLElement) event.target.requestSubmit(event.submitter);

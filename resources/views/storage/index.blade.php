@@ -73,7 +73,7 @@
                         <li class="flex flex-wrap items-center gap-3 py-3">
                             <div class="min-w-0 flex-1">
                                 <a href="{{ route('items.show', $item) }}" class="font-medium text-teal-800 underline underline-offset-2">{{ $item->displayTitle() }}</a>
-                                <p class="text-slate-500">{{ $item->site_name ?: $item->host() }} · {{ $size((int) $item->total_bytes) }}</p>
+                                <p class="text-slate-500">{{ $item->sourceName() }} · {{ $size((int) $item->total_bytes) }}</p>
                             </div>
                             @if ($item->image_bytes > 0)
                                 <a href="{{ route('items.images', $item) }}" class="text-slate-600 underline underline-offset-2" aria-label="{{ __('Pictures in :title', ['title' => $item->displayTitle()]) }}">{{ __('Pictures (:size)', ['size' => $size((int) $item->image_bytes)]) }}</a>

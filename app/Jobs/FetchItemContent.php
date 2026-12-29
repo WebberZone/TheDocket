@@ -240,7 +240,14 @@ class FetchItemContent implements ShouldQueue
 
             $item->save();
             $this->applyTitleRules($item);
-            $this->recordFailure('Could not find any article text on this page. The original link still works.');
+            $noText = 'Could not find any article text on this page. The original link still works.';
+
+            // A page that was read and simply has no article is not a failed fetch.
+            if ($item->hasArticle()) {
+                $this->recordFailure($noText);
+            } else {
+                $item->forceFill(['fetch_status' => FetchStatus::NoArticle, 'fetch_error' => $noText])->save();
+            }
 
             return;
         }

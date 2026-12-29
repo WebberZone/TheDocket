@@ -7,6 +7,7 @@ use App\Models\ReadingList;
 use App\Services\Rules;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ReadingListController extends Controller
@@ -44,6 +45,21 @@ class ReadingListController extends Controller
     }
 
     /**
+     * @since 0.28.0
+     */
+    public function update(Request $request, ReadingList $list): RedirectResponse
+    {
+        $request->merge(['name' => trim($request->string('name')->toString())]);
+        $data = $request->validateWithBag('rename', [
+            'name' => ['required', 'string', 'max:100', Rule::unique('reading_lists', 'name')->ignore($list)],
+        ]);
+
+        $list->update(['name' => $data['name']]);
+
+        return redirect()->route('lists.index')->with('status', "Renamed to \"{$list->name}\".");
+    }
+
+    /**
      * Delete the selected lists. Their saved links are kept.
      */
     public function bulkDestroy(Request $request, Rules $rules): RedirectResponse
@@ -58,7 +74,7 @@ class ReadingListController extends Controller
         return redirect()->route('lists.index')->with('status', trans_choice('Deleted :count list. Your saved links were kept.|Deleted :count lists. Your saved links were kept.', $deleted['lists']).$this->ruleNote($deleted));
     }
 
-    public function show(Request $request, ReadingList $list): View
+    public function show(Request $request, ReadingList $list): View|RedirectResponse
     {
         $q = trim($request->string('q')->toString());
         $sort = $request->query('sort');
@@ -75,8 +91,14 @@ class ReadingListController extends Controller
             $query->sorted($sort);
         }
 
+        $items = $query->paginate(max(1, (int) settings('per_page')))->withQueryString();
+
+        if ($items->currentPage() > $items->lastPage()) {
+            return redirect()->to($items->url($items->lastPage()));
+        }
+
         return view('items.index', [
-            'items' => $query->paginate(max(1, (int) settings('per_page')))->withQueryString(),
+            'items' => $items,
             'view' => 'list',
             'list' => $list,
             'lists' => ReadingList::query()->orderBy('name')->get(),

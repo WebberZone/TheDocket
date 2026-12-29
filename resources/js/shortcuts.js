@@ -72,6 +72,21 @@ export function nextIndex(current, step, count) {
 /** The tag picker hides the input it replaces, so it is asked to take focus. */
 const focusTags = (field) => (field?.tomselect ?? field)?.focus();
 
+/** The bulk tag box appears, and becomes a picker, a moment after the row is ticked. */
+const focusBulkTags = (root, tries = 40) => {
+    const field = root.getElementById('bulk-tags');
+    const target = field?.tomselect?.control_input ?? field;
+
+    if (target?.offsetParent) {
+        focusTags(field);
+        target.scrollIntoView({ block: 'center' });
+    }
+
+    if (tries > 0 && root.activeElement !== target) {
+        window.setTimeout(() => focusBulkTags(root, tries - 1), 50);
+    }
+};
+
 export default function shortcuts(root) {
     const rows = () => [...root.querySelectorAll('[data-shortcut-row]')];
     let cursor = -1;
@@ -130,7 +145,7 @@ export default function shortcuts(root) {
                 if (select) {
                     select.value = 'tag';
                     select.dispatchEvent(new Event('change', { bubbles: true }));
-                    window.setTimeout(() => focusTags(root.getElementById('bulk-tags')), 0);
+                    focusBulkTags(root);
                 }
             }, 0);
 

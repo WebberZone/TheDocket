@@ -56,9 +56,13 @@ class HighlightController extends Controller
     /**
      * @since 0.22.0
      */
-    public function destroy(Item $item, Highlight $highlight): RedirectResponse
+    public function destroy(Request $request, Item $item, Highlight $highlight): JsonResponse|RedirectResponse
     {
         $highlight->delete();
+
+        if ($request->expectsJson()) {
+            return response()->json(['id' => $highlight->id]);
+        }
 
         return redirect()->to(route('items.show', $item).'#highlights')->with('status', 'Highlight deleted.');
     }

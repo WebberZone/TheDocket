@@ -64,6 +64,24 @@ export default function behaviours(root) {
             selectable.select();
         }
 
+        const opener = target?.closest('[data-open-details]');
+        const details = opener && document.getElementById(opener.dataset.openDetails);
+        if (details) {
+            details.open = true;
+            details.scrollIntoView({ block: 'start' });
+            details.querySelector('input:not([type="hidden"])')?.focus({ preventScroll: true });
+        }
+
+        const focuser = target?.closest('[data-focus]');
+        if (focuser) {
+            // The field is shown by the same click, so wait for it.
+            window.setTimeout(() => {
+                const field = document.getElementById(focuser.dataset.focus);
+                field?.focus();
+                field?.select();
+            }, 50);
+        }
+
         const switchAll = target?.closest('[data-switch-all]');
         if (switchAll) {
             switchAll.form?.querySelectorAll('input[type="checkbox"]').forEach((box) => {
