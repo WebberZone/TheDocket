@@ -15,6 +15,7 @@ use App\Support\MediaBudget;
  *  - images.max_total_kb:  bytes downloaded across all attempts
  *  - images.time_budget:   seconds spent downloading
  *  - images.enabled:       master switch, lead image included
+ *  - images.save:          the owner's switch; off keeps what is already saved
  *
  * Each URL is tried once; a lead image that also appears inline reuses the
  * inline copy.
@@ -34,14 +35,23 @@ class ImageDownloads
      */
     protected array $results = [];
 
+    private bool $saving;
+
+    private ?string $keptLead = null;
+
     public function __construct(
         protected ImageLocaliser $localiser,
         protected Item $item,
         protected MediaBudget $budget,
     ) {
-        $this->attemptsLeft = config('docket.images.enabled') ? max(0, (int) settings('images.max_per_item')) : 0;
+        $this->saving = (bool) settings('images.save');
+        $this->attemptsLeft = $this->saving && config('docket.images.enabled') ? max(0, (int) settings('images.max_per_item')) : 0;
         $this->bytesLeft = max(0, (int) config('docket.images.max_total_kb')) * 1024;
         $this->deadline = microtime(true) + max(0, (int) config('docket.images.time_budget'));
+
+        if (! $this->saving) {
+            $this->keepStored();
+        }
     }
 
     public function localise(string $html): string
@@ -62,7 +72,9 @@ class ImageDownloads
      */
     public function lead(?string $url): ?string
     {
-        return $url === null ? null : $this->download($url);
+        $stored = $url === null ? null : $this->download($url);
+
+        return $this->saving ? $stored : ($stored ?? $this->keptLead);
     }
 
     /**
@@ -79,6 +91,30 @@ class ImageDownloads
     public function attemptsLeft(): int
     {
         return $this->attemptsLeft;
+    }
+
+    /**
+     * Lets a refresh with downloads off keep the pictures the article already has.
+     *
+     * @since 0.29.0
+     */
+    private function keepStored(): void
+    {
+        $this->keptLead = $this->item->getOriginal('lead_image_path');
+        $leadUrl = $this->item->getOriginal('lead_image_url');
+
+        if ($this->keptLead !== null && $leadUrl !== null) {
+            $this->results[$leadUrl] = $this->keptLead;
+        }
+
+        preg_match_all('#<img\b[^>]*>#i', (string) $this->item->getOriginal('content_html'), $images);
+        $local = '#\ssrc="/items/'.$this->item->getKey().'/images/('.ImageLocaliser::FILENAME_PATTERN.')/view"#';
+
+        foreach ($images[0] as $image) {
+            if (preg_match($local, $image, $src) && preg_match('#\s'.ImageLocaliser::ORIGINAL.'="([^"]*)"#', $image, $original)) {
+                $this->results[html_entity_decode($original[1], ENT_QUOTES | ENT_HTML5)] = $src[1];
+            }
+        }
     }
 
     protected function download(string $url): ?string

@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Enums\FetchStatus;
 use App\Models\Item;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Masterminds\HTML5;
+use Throwable;
 
 class ItemImageManager
 {
@@ -78,6 +80,43 @@ class ItemImageManager
         return $success;
     }
 
+    /**
+     * Remove every image the Media library shows, stopping after a while so the
+     * request cannot time out. Articles still being fetched are left alone.
+     *
+     * @since 0.29.0
+     *
+     * @return array{removed: int, remaining: int}
+     */
+    public function removeAll(int $seconds = 20): array
+    {
+        $deadline = microtime(true) + $seconds;
+        $removed = 0;
+        $items = Item::query()->select('id')
+            ->whereIn('id', DB::table('media_images')->select('item_id'))
+            ->where('fetch_status', '!=', FetchStatus::Pending->value);
+
+        foreach ($items->lazyById(100) as $item) {
+            $count = DB::table('media_images')->where('item_id', $item->id)->count();
+
+            try {
+                $removed += $this->remove($item, null) ? $count : 0;
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+
+            if (microtime(true) >= $deadline) {
+                break;
+            }
+        }
+
+        $remaining = DB::table('media_images')
+            ->whereNotIn('item_id', DB::table('items')->whereNotNull('deleted_at')->select('id'))
+            ->count();
+
+        return ['removed' => $removed, 'remaining' => $remaining];
+    }
+
     private function removeFiles(Item $item, array $names): bool
     {
         if (! $names) {
@@ -91,20 +130,25 @@ class ItemImageManager
             $paths[] = $item->storageDirectory().'/'.$name;
         }
 
-        if (in_array($item->lead_image_path, $names, true)) {
-            $item->lead_image_path = null;
-            $item->lead_image_url = null;
-        }
-        if (in_array($item->screenshot_path, $names, true)) {
-            $item->screenshot_path = null;
-            $item->screenshot_status = null;
-            $item->screenshot_at = null;
-        }
+        // Read again under the write lock, so a fetch that just finished is not overwritten.
+        DB::transaction(function () use ($item, $names): void {
+            $item->refresh();
 
-        $this->removeInlineImages($item, $names);
-        if ($item->isDirty()) {
-            $item->saveOrFail();
-        }
+            if (in_array($item->lead_image_path, $names, true)) {
+                $item->lead_image_path = null;
+                $item->lead_image_url = null;
+            }
+            if (in_array($item->screenshot_path, $names, true)) {
+                $item->screenshot_path = null;
+                $item->screenshot_status = null;
+                $item->screenshot_at = null;
+            }
+
+            $this->removeInlineImages($item, $names);
+            if ($item->isDirty()) {
+                $item->saveOrFail();
+            }
+        });
 
         if (! Storage::disk(Item::disk())->delete($paths)) {
             $this->index->syncItem($item);
@@ -140,13 +184,6 @@ class ItemImageManager
                 while ($parent instanceof \DOMElement && $parent !== $root) {
                     if ($parent->getElementsByTagName('img')->length > 0) {
                         break;
-                    }
-                    if ($parent->tagName === 'figure') {
-                        foreach (iterator_to_array($parent->childNodes) as $child) {
-                            if ($child->nodeName === 'figcaption') {
-                                $parent->removeChild($child);
-                            }
-                        }
                     }
                     $next = $parent->parentNode;
                     if (trim($parent->textContent) === '' && in_array($parent->tagName, ['a', 'span', 'picture', 'p', 'figure'], true)) {

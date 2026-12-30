@@ -36,7 +36,7 @@ The choice is kept in that browser, so each device can have its own. It applies 
 
 Choose **More → Manage images** in the reader to see the images saved for this article and how much space they take up. The total includes list thumbnails. A file used in more than one place counts once.
 
-Remove an individual image or choose **Remove all images** and confirm. Removing a file removes every use of it in this article, including its thumbnail. Your article text, reading position, tags and lists stay in place. Other articles keep their own copies.
+Remove an individual image or choose **Remove all images** and confirm. **More → Remove all images** does the same from the reader. Removing a file removes every use of it in this article, including its thumbnail. Your article text, image captions, reading position, tags and lists stay in place. Other articles keep their own copies.
 
 Each device drops deleted images the next time it synchronizes. Refreshing the article or capturing another screenshot can save images again.
 

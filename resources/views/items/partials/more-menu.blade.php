@@ -13,6 +13,14 @@
             @if ($manage)
                 <a href="{{ route('items.images', $item) }}" class="{{ $row }}">{{ __('Manage images') }}</a>
             @endif
+            @if (! $pending && ($hasImages ?? false))
+                <form method="post" action="{{ route('items.images.destroy', $item) }}" class="m-0" data-confirm="{{ __('Remove all images from this article? The text, highlights and notes stay. This cannot be undone.') }}">
+                    @csrf
+                    @method('delete')
+                    <input type="hidden" name="return" value="reader">
+                    <button type="submit" class="{{ $row }}">{{ __('Remove all images') }}</button>
+                </form>
+            @endif
             @if (! $pending && ! $item->hasNoPage())
                 <form method="post" action="{{ route('items.retry', $item) }}" class="m-0">
                     @csrf
