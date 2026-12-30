@@ -20,6 +20,7 @@ notes: the release workflow extracts a version's section from it
 ### Fixed
 
 - Removing an article’s last image no longer removes its caption.
+- Long articles with many headings and links, such as many on Wikipedia, are no longer saved without their text.
 
 ## [0.28.1] - 2026-12-30
 

@@ -225,7 +225,8 @@ class ArticleExtractor
             $linkedWords += $this->wordCount($link->textContent);
         }
 
-        return $words >= 200 && $headings >= 15 && $linkedWords >= (int) ($words * 0.2);
+        // Long reference articles are also full of headings and links, but have far more text under each heading.
+        return $words >= 200 && $headings >= 15 && $words < $headings * 100 && $linkedWords >= (int) ($words * 0.2);
     }
 
     protected function semanticContent(string $html, string $url): ?string
