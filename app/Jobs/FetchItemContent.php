@@ -272,6 +272,7 @@ class FetchItemContent implements ShouldQueue
         $html = $downloads->localise($html);
 
         if ($downloads->wouldLose($html)) {
+            $item->refresh();
             $this->recordFailure('Not refreshed, so its saved pictures are kept. To refresh it, turn on Save pictures with articles under Settings → Reading.');
 
             return;
