@@ -1,6 +1,6 @@
 @props(['place' => 'page'])
 @if ($logo = \App\Support\Branding::logo($place))
-<img src="{{ $logo }}" alt="" {{ $attributes->class('object-contain') }}>
+<img src="{{ $logo }}" alt="" {{ $attributes->class(['object-contain', 'brand-plate rounded-lg' => $place !== 'menu']) }}>
 @else
 <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" {{ $attributes }}>
     <rect width="512" height="512" rx="96" fill="#f7f2e9" />

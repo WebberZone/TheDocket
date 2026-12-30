@@ -42,7 +42,7 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   and every item list has bulk actions.
 - **Search**: SQLite FTS5 over title, site name, notes and article text, ranked
   with title hits first. Triggers keep the index in step with every write.
-- **Reader**: serif or sans, adjustable size, light, sepia or dark;
+- **Reader**: serif or sans, adjustable size, light, sepia or dark themes for the whole app, or follow the device;
   remembered per browser. Your scroll position is saved as you read and
   restored when you come back, on any device.
 - **Trash**: deleted links can be undone straight away or restored from the
@@ -653,11 +653,11 @@ the current value and returns the new one; `App\Support\Branding` reads them.
 | --- | --- | --- |
 | `docket.brand.name` | text | The product name in the menu, page titles, messages, emails, two-factor codes and the installed app. Starts as `APP_NAME`. |
 | `docket.brand.tagline` | text or null | The line under the sign-in form. |
-| `docket.brand.logo` | address or null | The square logo. Also receives the place: `menu` (dark background), `login` or `page` (light). |
+| `docket.brand.logo` | address or null | The square logo. Also receives the place: `menu` (dark background), `login` or `page` (light). In the dark theme, the login logo and wordmark sit on a light panel. |
 | `docket.brand.wordmark` | address or null | A wide logo shown instead of the square one and the name. Also receives the place: `menu` or `login`. |
 | `docket.brand.icons` | addresses keyed `icon`, `icon_dark`, `touch`, `app` (512 px) and `maskable` (512 px) | Browser tab and home screen icons. If `icon` changes, any other left alone uses it too. |
 | `docket.brand.theme_color` | a color such as `#0f3d3e` | The browser's own bars and the installed app's window. |
-| `docket.brand.stylesheets` | list of addresses | Stylesheets loaded after Docket's. Set `--docket-menu` for the menu background and `--color-teal-50` to `--color-teal-950` for buttons, links and highlights. |
+| `docket.brand.stylesheets` | list of addresses | Stylesheets loaded after Docket's. Set `--docket-menu` for the menu background and `--color-teal-50` to `--color-teal-950` for buttons, links and highlights. The dark theme takes the hue of its links and focus rings from `--color-teal-600`. |
 | `docket.brand.guide_url` | address or null | The **Guide** links. Also receives the page's slug. Null hides them. |
 | `docket.brand.setup_prompt_url` | address or null | The instructions an AI app follows to connect itself, shown in the setup prompt. The default is this install's own `/connect/prompt.md`. Null hides the prompt. |
 | `docket.brand.support_url` | address or null | **Report a problem**. Null hides it. |

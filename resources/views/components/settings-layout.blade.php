@@ -10,7 +10,7 @@
     <div class="py-8">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8 lg:px-8">
             {{-- One list: wrapped rows on a small screen, a column beside the page on a large one. --}}
-            <nav aria-label="{{ $section->isAdmin() ? __('Admin settings sections') : __('Settings sections') }}" class="mb-6 flex gap-1 overflow-x-auto pb-1 lg:mb-0 lg:block lg:space-y-5 lg:overflow-visible lg:pb-0">
+            <nav aria-label="{{ $section->isAdmin() ? __('Admin settings sections') : __('Settings sections') }}" class="relative mb-6 flex gap-1 overflow-x-auto pb-1 lg:mb-0 lg:block lg:space-y-5 lg:overflow-visible lg:pb-0">
                 @foreach ($groups as $group => $tabs)
                     <div class="shrink-0">
                         <h2 class="max-lg:sr-only px-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __($group) }}</h2>

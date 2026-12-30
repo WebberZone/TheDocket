@@ -21,6 +21,7 @@ import releaseDetails from './release-details';
 import scrollToTop from './scroll-to-top';
 import shortcuts from './shortcuts';
 import tagInputs from './tag-inputs';
+import theme from './theme';
 import updateProgress from './update-progress';
 
 window.Alpine = Alpine;
@@ -31,6 +32,7 @@ Alpine.data('navigation', navigation);
 Alpine.data('reader', reader);
 Alpine.data('scrollToTop', scrollToTop);
 
+theme(document, window);
 behaviours(document);
 importProgress(document);
 dialogs(document);
