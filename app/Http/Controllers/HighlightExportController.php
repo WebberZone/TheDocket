@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Item;
 use App\Services\HighlightsMarkdown;
+use App\Support\DisplayDate;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -32,7 +33,7 @@ class HighlightExportController extends Controller
      */
     public function all(HighlightsMarkdown $markdown): StreamedResponse
     {
-        return $this->download('docket-highlights-'.now()->format('Y-m-d').'.md', fn ($handle) => $markdown->writeAll($handle));
+        return $this->download('docket-highlights-'.DisplayDate::local()->format('Y-m-d').'.md', fn ($handle) => $markdown->writeAll($handle));
     }
 
     /**

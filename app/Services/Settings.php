@@ -80,6 +80,13 @@ class Settings
                 'type' => 'int',
                 'rules' => ['required', 'integer', 'min:50', 'max:2000'],
             ],
+            'timezone' => [
+                'section' => SettingsSection::Reading,
+                'label' => 'Time zone',
+                'help' => 'Dates, reminders, the daily email and backups follow this zone.',
+                'type' => 'timezone',
+                'rules' => ['required', 'string', 'timezone'],
+            ],
             'per_page' => [
                 'section' => SettingsSection::Reading,
                 'label' => 'Items per page',
@@ -403,7 +410,7 @@ class Settings
             return '';
         }
 
-        $value = $this->all()[$key] ?? null;
+        $value = $this->get($key);
 
         if (is_array($value)) {
             return implode(', ', $value);

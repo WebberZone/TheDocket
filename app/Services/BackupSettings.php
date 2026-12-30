@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Setting;
+use App\Support\DisplayDate;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Validation\ValidationException;
 use Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumAgeInDays;
@@ -41,7 +42,7 @@ class BackupSettings
         }
 
         ['day' => $day, 'hour' => $hour] = $this->schedule();
-        $changes['docket.backup'] = ['day' => $day, 'hour' => $hour];
+        $changes['docket.backup'] = ['day' => $day, 'hour' => $hour, 'timezone' => DisplayDate::zone()];
 
         // The check runs six hours after each backup, so a missed one is always older than this.
         foreach (array_keys((array) config('backup.monitor_backups')) as $index) {

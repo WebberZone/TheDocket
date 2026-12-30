@@ -6,5 +6,5 @@
             <option value="{{ $value }}" @selected($hour === $value)>{{ sprintf('%02d:00', $value) }}</option>
         @endforeach
     </select>
-    <span class="mt-1 block text-xs text-slate-500">{{ __('Server time (:zone). One email covers reminders and the daily digest.', ['zone' => config('app.timezone')]) }}</span>
+    <span class="mt-1 block text-xs text-slate-500">{{ __('Time in :zone. One email covers reminders and the daily digest.', ['zone' => \App\Support\DisplayDate::zone()]) }}</span>
 </label>

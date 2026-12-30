@@ -196,7 +196,7 @@ class ToolsController extends Controller
         }
 
         try {
-            return DisplayDate::long(Carbon::parse($publishedAt)->timezone((string) config('app.timezone')));
+            return DisplayDate::long(Carbon::parse($publishedAt));
         } catch (Throwable) {
             return '';
         }

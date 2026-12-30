@@ -61,5 +61,6 @@ Open **Settings → Reading**.
 | Setting | Default | What it does |
 | --- | --- | --- |
 | **Reading speed (words per minute)** | 230 | Estimates reading time, for articles fetched after a change. 50 to 2000. |
+| **Time zone** | Set at install | Dates, reminders, the daily email and backups follow it. Change it when you move: saved times then show in the new zone. |
 | **Items per page** | 30 | Links shown on each page of a list. 5 to 200. |
 | **Articles kept for offline reading** | 30 | Copies kept on each device. 0 to 200; 0 keeps none. |

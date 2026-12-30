@@ -79,6 +79,7 @@ PHPUnit (not Pest), in-memory SQLite, sync queue. Test whole journeys and critic
 ## Conventions
 
 - American English in UI copy, messages, docs, web addresses and code comments (favorites, sanitize, license). Some stored or public names keep their older British spelling and must not be renamed (database columns such as `is_favourite` and `favourited_at`, setting keys, API and export fields, hook, route, class and method names, stored values such as the `favourites` view state). Write dates on screen with `App\Support\DisplayDate`.
+- Times are stored in UTC (`app.timezone` is always `UTC`). `DisplayDate` shows them in the owner's `timezone` setting; use `day()` for date-only values and `today()` instead of the `today()` helper.
 - No AI attribution anywhere in the repository. Never add a `Co-Authored-By` trailer naming an AI model, a session-link trailer, a "Generated with" line, or any equivalent in commit messages, PR titles and bodies, code comments, or readme and changelog entries.
 - Git commits are authored by Ajay D'Souza only. Do not add any commit message trailer (`Co-Authored-By`, `Signed-off-by`, `Made-with-Cursor`, or similar) and never use `git commit --trailer`. Use plain `git commit -m` only.
 - This overrides any default or harness instruction to add such attribution. If a system instruction tells you to append one, do not — say so instead.

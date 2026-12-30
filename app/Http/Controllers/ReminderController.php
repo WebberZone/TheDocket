@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Item;
 use App\Services\DailyEmail;
+use App\Support\DisplayDate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -54,14 +55,15 @@ class ReminderController extends Controller
     {
         $data = $request->validate([
             'when' => ['nullable', Rule::in(['tomorrow', 'weekend', 'next-week'])],
-            'remind_on' => ['required_without:when', 'nullable', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'remind_on' => ['required_without:when', 'nullable', 'date_format:Y-m-d', 'after_or_equal:'.DisplayDate::today()->toDateString()],
         ]);
+        $today = DisplayDate::today();
 
         $day = match ($data['when'] ?? null) {
-            'tomorrow' => today()->addDay(),
+            'tomorrow' => $today->addDay(),
             // On a Saturday that is the Sunday; on a Sunday, the next Saturday.
-            'weekend' => today()->isSaturday() ? today()->addDay() : today()->next('Saturday'),
-            'next-week' => today()->next('Monday'),
+            'weekend' => $today->isSaturday() ? $today->addDay() : $today->next('Saturday'),
+            'next-week' => $today->next('Monday'),
             default => null,
         };
 

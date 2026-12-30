@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Services\Export\PdfExports;
 use App\Services\Export\PdfZipBuilder;
+use App\Support\DisplayDate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Storage;
 use RuntimeException;
@@ -40,6 +41,6 @@ class PdfExportController extends Controller
         $path = $exports->file();
         abort_if($path === null, 404);
 
-        return Storage::disk('local')->download($path, 'docket-pdfs-'.now()->format('Y-m-d').'.zip', ['Content-Type' => 'application/zip']);
+        return Storage::disk('local')->download($path, 'docket-pdfs-'.DisplayDate::local()->format('Y-m-d').'.zip', ['Content-Type' => 'application/zip']);
     }
 }

@@ -278,6 +278,12 @@ return [
     'per_page' => 30,
 
     /*
+    | The zone dates are shown in until one is chosen in Settings. Times are
+    | stored in UTC.
+    */
+    'timezone' => env('APP_TIMEZONE', 'UTC'),
+
+    /*
     | Pocket import: extraction jobs are spaced this many seconds apart so a
     | few thousand saved links don't hammer the sites (or the queue worker)
     | all at once.

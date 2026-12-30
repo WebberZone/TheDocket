@@ -450,7 +450,7 @@ Configure an S3-compatible off-site bucket in **Settings → Off-site backups**
 credentials and the optional archive password encrypted with `APP_KEY`; keep
 a secure copy of the key because the saved values cannot be decrypted without
 it. When a bucket, access key and secret are configured, daily at
-02:00 in APP_TIMEZONE the SQLite database is dumped, zipped with
+02:00 in your time zone the SQLite database is dumped, zipped with
 `storage/app/private` (the saved article images), verified and shipped to
 the `offsite` disk, an S3-compatible bucket with a different provider from
 the server (Backblaze B2 or Cloudflare R2). `backup:monitor` emails

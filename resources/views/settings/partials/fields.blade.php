@@ -10,6 +10,12 @@
             <x-input-label for="{{ $name }}" :value="__($field['label'])" />
             @if ($field['type'] === 'boolean')
                 <x-toggle class="mt-2 block" :name="$name" fallback="0" :checked="old($name, $settings->forInput($key)) === '1'" />
+            @elseif ($field['type'] === 'timezone')
+                <select id="{{ $name }}" name="{{ $name }}" class="mt-1 block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                    @foreach (timezone_identifiers_list() as $zone)
+                        <option value="{{ $zone }}" @selected(old($name, $settings->forInput($key)) === $zone)>{{ $zone }}</option>
+                    @endforeach
+                </select>
             @else
                 <x-text-input id="{{ $name }}" name="{{ $name }}" type="{{ $field['type'] === 'int' ? 'number' : 'text' }}" class="mt-1 block w-full"
                     :value="old($name, $settings->forInput($key))" :required="$field['type'] === 'int' || $field['type'] === 'list_int'" />
