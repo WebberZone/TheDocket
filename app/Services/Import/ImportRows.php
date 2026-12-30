@@ -2,6 +2,7 @@
 
 namespace App\Services\Import;
 
+use App\Support\DisplayDate;
 use Illuminate\Support\Carbon;
 use RuntimeException;
 use Throwable;
@@ -130,7 +131,8 @@ class ImportRows
         }
 
         try {
-            $seconds = Carbon::parse($value)->getTimestamp();
+            // A date written without a zone is the owner's local time.
+            $seconds = Carbon::parse($value, DisplayDate::zone())->getTimestamp();
         } catch (Throwable) {
             return '';
         }
