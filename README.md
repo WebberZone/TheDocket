@@ -12,9 +12,8 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
 
 - **Saving links** from the bookmarklet, Android PWA share target, iPhone/iPad
   Shortcut, API (`POST /api/items`) or by pasting a URL into the app. The
-  bookmarklet and share sheet ask for confirmation. The [browser add-on](docs/browser-add-ons.md)
-  saves in one click. It lives in [its own repository](https://github.com/WebberZone/thedocket-extensions)
-  and is built from source while store listings are pending.
+  bookmarklet and share sheet ask for confirmation. A [browser add-on](docs/browser-add-ons.md)
+  is coming to the browser stores.
 - **Saved views** keep a search, its filters and sort order under a name. Open
   or save one from **Views** beside the search box.
 - **List or grid**: every list of links can be shown either way.

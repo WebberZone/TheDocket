@@ -7,9 +7,9 @@ notes: the release workflow extracts a version's section from it
 
 ## [Unreleased]
 
-### Changed
+### Removed
 
-- The browser add-on is now **Save to ISentThis**, one add-on for Docket and ISentThis, with its source in [its own repository](https://github.com/WebberZone/thedocket-extensions). Load it from there and connect it again.
+- The browser add-on’s source is no longer part of Docket. It is coming to the browser stores for Chrome, Edge and Firefox.
 
 ## [0.28.1] - 2026-12-30
 

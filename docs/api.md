@@ -40,4 +40,4 @@ The bookmarklet and Android PWA share target use your signed-in session and show
 
 ## Browser add-on
 
-The [browser add-on guide](/docs/browser-add-ons/) explains how to build the add-on for Chrome, Edge or Firefox from source and connect it to your Docket site. The add-on uses this API endpoint and a dedicated token.
+The [browser add-on](/docs/browser-add-ons/), which is not available yet, will use this API endpoint and a token that can only save.
