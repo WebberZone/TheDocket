@@ -74,7 +74,10 @@ if ($installed) {
     // library only: running the schedule for each one is the add-on's job.
     Schedule::call(fn () => app(FeedPoller::class)->dispatchDue())->name('docket:poll-feeds')->everyFifteenMinutes();
     Schedule::call(fn () => app(LinkChecker::class)->dispatchDue())->name('docket:check-links')->hourly();
-    Schedule::call(fn () => app(DailyEmail::class)->sendDue())->name('docket:daily-email')->hourly();
+    // The scheduler reads a returned false as a failure, and "nothing to send" is not one.
+    Schedule::call(function (): void {
+        app(DailyEmail::class)->sendDue();
+    })->name('docket:daily-email')->hourly();
     Schedule::call(function (): void {
         if (app(Features::class)->enabled(Feature::HighlightSync) && app(Destinations::class)->sending() !== []) {
             SyncHighlights::dispatch();
