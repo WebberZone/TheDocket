@@ -839,6 +839,7 @@ class ComposerStaticInit0ef515146f8f1e7cee3af48db0112b3e
         'App\\Http\\Controllers\\DigestController' => __DIR__ . '/../..' . '/app/Http/Controllers/DigestController.php',
         'App\\Http\\Controllers\\EmailCaptureController' => __DIR__ . '/../..' . '/app/Http/Controllers/EmailCaptureController.php',
         'App\\Http\\Controllers\\EmailInboundController' => __DIR__ . '/../..' . '/app/Http/Controllers/EmailInboundController.php',
+        'App\\Http\\Controllers\\EmptyMediaController' => __DIR__ . '/../..' . '/app/Http/Controllers/EmptyMediaController.php',
         'App\\Http\\Controllers\\EpubController' => __DIR__ . '/../..' . '/app/Http/Controllers/EpubController.php',
         'App\\Http\\Controllers\\ExportController' => __DIR__ . '/../..' . '/app/Http/Controllers/ExportController.php',
         'App\\Http\\Controllers\\ExtensionConnectionController' => __DIR__ . '/../..' . '/app/Http/Controllers/ExtensionConnectionController.php',

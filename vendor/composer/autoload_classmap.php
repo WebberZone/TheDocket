@@ -100,6 +100,7 @@ return array(
     'App\\Http\\Controllers\\DigestController' => $baseDir . '/app/Http/Controllers/DigestController.php',
     'App\\Http\\Controllers\\EmailCaptureController' => $baseDir . '/app/Http/Controllers/EmailCaptureController.php',
     'App\\Http\\Controllers\\EmailInboundController' => $baseDir . '/app/Http/Controllers/EmailInboundController.php',
+    'App\\Http\\Controllers\\EmptyMediaController' => $baseDir . '/app/Http/Controllers/EmptyMediaController.php',
     'App\\Http\\Controllers\\EpubController' => $baseDir . '/app/Http/Controllers/EpubController.php',
     'App\\Http\\Controllers\\ExportController' => $baseDir . '/app/Http/Controllers/ExportController.php',
     'App\\Http\\Controllers\\ExtensionConnectionController' => $baseDir . '/app/Http/Controllers/ExtensionConnectionController.php',

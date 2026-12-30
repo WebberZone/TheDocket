@@ -131,6 +131,9 @@
         @if (session('status'))
             <div class="font-sans" role="status"><x-alert /></div>
         @endif
+        @if (session('error'))
+            <div class="font-sans"><x-alert type="error" :message="session('error')" /></div>
+        @endif
 
         @if ($pending && $item->hasArticle() && ! session('status'))
             <p class="reader-panel reader-muted mb-6 rounded-lg border p-4 font-sans text-sm" role="status">

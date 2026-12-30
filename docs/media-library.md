@@ -23,4 +23,12 @@ An image used in several places in one article appears once, with each of its ro
 
 Select the images you want to remove on the current page and confirm the removal. This removes the selected files and their thumbnails from the articles shown. Other articles keep their own copies.
 
-Removing images cannot be undone. Refreshing an article downloads its images again.
+Removing images cannot be undone. Refreshing an article downloads its images again, unless **Save pictures with articles** is off.
+
+## Empty the media library
+
+Choose **Empty media library (images)** at the foot of the page, enter your password and confirm. This removes every saved image, whatever filter is set. Articles, their text, highlights, notes and lists stay, as do PDFs and page copies. Links in the Trash keep their images. A very large library may need a second run, and the page says how many images are left. Existing backups and offline copies on other devices are not changed at once.
+
+## Stop saving pictures
+
+Turn off **Save pictures with articles** under **Settings → Reading**. New articles are then saved without their pictures. Pictures already saved stay, and refreshing an article keeps the ones it has. If a refresh cannot keep them all, the article is left as it was and says so.

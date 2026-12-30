@@ -11,6 +11,7 @@ use App\Models\Tag;
 use App\Services\ItemSaver;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -181,6 +182,7 @@ class ItemController extends Controller
         return view('items.show', [
             'item' => $item,
             'lists' => ReadingList::query()->orderBy('name')->get(),
+            'hasImages' => DB::table('media_images')->where('item_id', $item->id)->exists(),
         ]);
     }
 

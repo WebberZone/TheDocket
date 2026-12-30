@@ -94,6 +94,13 @@ class Settings
                 'type' => 'int',
                 'rules' => ['required', 'integer', 'min:5', 'max:200'],
             ],
+            'images.save' => [
+                'section' => SettingsSection::Reading,
+                'label' => 'Save pictures with articles',
+                'help' => 'Turn off to save space. New articles are then saved without their pictures. Pictures already saved stay.',
+                'type' => 'boolean',
+                'rules' => ['required', 'boolean'],
+            ],
             'fetch.timeout' => [
                 'section' => SettingsSection::Fetching,
                 'label' => 'Fetch timeout (seconds)',
