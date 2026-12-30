@@ -82,7 +82,7 @@ class ExtensionConnectionTest extends TestCase
     public function test_approval_names_the_extension_and_gives_a_token_that_only_saves(): void
     {
         $user = User::factory()->create();
-        $this->confirmed($user)->get(route('extensions.connect', $this->request()))->assertOk()->assertSee('Save to Docket for Chrome')->assertSee('Save the pages you choose');
+        $this->confirmed($user)->get(route('extensions.connect', $this->request()))->assertOk()->assertSee('Save to ISentThis for Chrome')->assertSee('Save the pages you choose');
         // Enter in the name field presses the form's first submit button.
         $page = new \DOMDocument();
         @$page->loadHTML((string) $this->get(route('extensions.connect', $this->request()))->getContent());

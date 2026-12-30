@@ -38,6 +38,6 @@ A token with **Can read highlights and notes** ticked (**Can read highlights** w
 
 The bookmarklet and Android PWA share target use your signed-in session and show a confirmation before saving. On iPhone and iPad, use the [Share to Docket guide](/docs/ios-shortcut/); it opens the same confirmation page in your browser and does not use an API token.
 
-## Chrome and Firefox add-ons
+## Browser add-on
 
-The [browser add-on guide](/docs/browser-add-ons/) explains how to build the Chrome or Firefox add-on from source and connect it to your Docket site. The add-on uses this API endpoint and a dedicated token.
+The [browser add-on guide](/docs/browser-add-ons/) explains how to build the add-on for Chrome, Edge or Firefox from source and connect it to your Docket site. The add-on uses this API endpoint and a dedicated token.
