@@ -33,6 +33,7 @@ notes: the release workflow extracts a version's section from it
 
 - Muted and error text is darker in the light theme, to meet WCAG AA contrast.
 - Settings and public lists no longer scroll sideways on a phone.
+- Error pages other than “not found” are no longer unstyled.
 - Saving a link no longer treats a bare search term as a web address.
 - Wikipedia page furniture and repeated titles are left out of saved articles, and footnote links stay in the reader. Refresh an article saved earlier to apply this.
 - Fetch failures are explained in plain words, a saved page with no article text is no longer reported as not fetched, and save messages match what happened.

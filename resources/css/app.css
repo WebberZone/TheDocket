@@ -291,6 +291,11 @@ input:not([type='hidden']), select, textarea {
     --docket-menu: oklch(20.8% 0.042 265.755);
 }
 
+/* A custom logo drawn for light pages gets a light panel in the dark theme. */
+.brand-plate {
+    background-color: light-dark(transparent, #fff);
+}
+
 /* Alpine: hide x-cloak elements until Alpine boots. */
 [x-cloak] {
     display: none !important;
@@ -341,7 +346,7 @@ input:not([type='hidden']), select, textarea {
     --reader-fg: light-dark(#1e293b, #d6d9de);
     --reader-muted: light-dark(#64748b, #9ba2ad);
     --reader-rule: light-dark(#e2e8f0, #2a2f36);
-    --reader-link: light-dark(var(--color-teal-700), var(--color-teal-300));
+    --reader-link: light-dark(var(--color-teal-700), oklch(from var(--color-teal-600) 0.82 c h));
     --reader-code-bg: light-dark(#f1f5f9, #1e2228);
     --reader-bar-bg: light-dark(rgb(255 255 255 / 0.92), rgb(18 20 23 / 0.92));
 }

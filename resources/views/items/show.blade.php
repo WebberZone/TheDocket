@@ -24,6 +24,9 @@
             var p = { family: 'serif', size: 20 };
             try { Object.assign(p, JSON.parse(localStorage.getItem('docket.reader') || '{}')); } catch (e) {}
             var r = document.documentElement;
+            {{-- An offline copy may carry the theme of the day it was saved. --}}
+            var t = document.cookie.match(/(?:^|; )docket_theme=(system|light|sepia|dark)/);
+            if (t) { r.classList.remove('theme-system', 'theme-light', 'theme-sepia', 'theme-dark'); r.classList.add('theme-' + t[1]); }
             r.classList.remove('font-family-serif');
             r.classList.add('font-family-' + p.family);
             r.style.setProperty('--reader-size', p.size + 'px');
