@@ -178,6 +178,7 @@ return array(
     'App\\Models\\Rule' => $baseDir . '/app/Models/Rule.php',
     'App\\Models\\SavedView' => $baseDir . '/app/Models/SavedView.php',
     'App\\Models\\Setting' => $baseDir . '/app/Models/Setting.php',
+    'App\\Models\\SignIn' => $baseDir . '/app/Models/SignIn.php',
     'App\\Models\\Tag' => $baseDir . '/app/Models/Tag.php',
     'App\\Models\\User' => $baseDir . '/app/Models/User.php',
     'App\\Notifications\\BackupNotifiable' => $baseDir . '/app/Notifications/BackupNotifiable.php',

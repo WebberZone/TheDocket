@@ -917,6 +917,7 @@ class ComposerStaticInit0ef515146f8f1e7cee3af48db0112b3e
         'App\\Models\\Rule' => __DIR__ . '/../..' . '/app/Models/Rule.php',
         'App\\Models\\SavedView' => __DIR__ . '/../..' . '/app/Models/SavedView.php',
         'App\\Models\\Setting' => __DIR__ . '/../..' . '/app/Models/Setting.php',
+        'App\\Models\\SignIn' => __DIR__ . '/../..' . '/app/Models/SignIn.php',
         'App\\Models\\Tag' => __DIR__ . '/../..' . '/app/Models/Tag.php',
         'App\\Models\\User' => __DIR__ . '/../..' . '/app/Models/User.php',
         'App\\Notifications\\BackupNotifiable' => __DIR__ . '/../..' . '/app/Notifications/BackupNotifiable.php',

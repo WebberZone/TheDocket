@@ -3,6 +3,7 @@
 use App\Enums\Feature;
 use App\Jobs\SyncHighlights;
 use App\Models\EmailCapture;
+use App\Models\SignIn;
 use App\Services\BackupSettings;
 use App\Services\DailyEmail;
 use App\Services\Export\Exports;
@@ -84,6 +85,7 @@ if ($installed) {
         }
     })->name('docket:sync-highlights')->hourly();
     Schedule::call(fn () => app(Trash::class)->purgeExpired())->name('docket:empty-trash')->hourly();
+    Schedule::call(fn () => SignIn::prune())->name('docket:prune-sign-ins')->daily();
     Schedule::call(fn () => app(ImportStatus::class)->discardPending(ImportStatus::PENDING_HOURS))->name('docket:purge-uploads')->hourly();
     Schedule::call(fn () => app(Exports::class)->purge())->name('docket:purge-exports')->hourly();
     Schedule::call(function (): void {

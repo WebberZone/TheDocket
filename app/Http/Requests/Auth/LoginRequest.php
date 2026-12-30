@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Auth;
 
+use App\Models\SignIn;
 use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -47,6 +48,11 @@ class LoginRequest extends FormRequest
         $credentials = $this->only('email', 'password');
         if (! $guard->validate($credentials)) {
             RateLimiter::hit($this->throttleKey());
+
+            // Only the owner's address: any other would let a stranger fill the history.
+            if (User::where('email', $this->string('email'))->exists()) {
+                SignIn::record('password', false);
+            }
 
             throw ValidationException::withMessages([
                 'email' => trans('auth.failed'),

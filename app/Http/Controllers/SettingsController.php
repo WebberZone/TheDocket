@@ -9,6 +9,7 @@ use App\Http\Requests\SettingsRequest;
 use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Rule;
+use App\Models\SignIn;
 use App\Notifications\BackupNotifiable;
 use App\Services\Ai\AiSettings;
 use App\Services\Ai\Providers;
@@ -113,6 +114,7 @@ class SettingsController extends Controller
                 'tokens' => $request->user()->tokens()->whereNull('client')->latest()->get(),
                 'extensions' => app(DeviceSessions::class)->extensions($request->user()),
                 'webSessions' => app(DeviceSessions::class)->web($request->user(), $request->session()->getId()),
+                'signIns' => SignIn::where('created_at', '>=', now()->subDays(SignIn::KEPT_DAYS))->latest('id')->limit(50)->get(),
                 'sessionsListable' => app(DeviceSessions::class)->listable(),
                 'passkeys' => $request->user()->passkeys()->latest()->get(),
                 'plainToken' => $request->session()->get('plain_token'),
