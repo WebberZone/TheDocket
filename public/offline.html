@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en-US">
+<html lang="en-US" class="theme-system">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -15,6 +15,22 @@
         li a:hover strong { text-decoration: underline; }
         li span { display: block; margin-top: 0.25rem; font-size: 0.875rem; color: #64748b; }
         .muted { font-size: 0.875rem; color: #64748b; }
+        html.theme-sepia body { background: #f1e8d3; color: #534330; }
+        html.theme-sepia :is(h1, li a) { color: #382a1d; }
+        html.theme-sepia li { border-color: #e5d9bd; }
+        html.theme-sepia :is(li span, .muted) { color: #6e5c44; }
+        html.theme-dark { color-scheme: dark; }
+        html.theme-dark body { background: #121417; color: #c9ced6; }
+        html.theme-dark :is(h1, li a) { color: #eceef1; }
+        html.theme-dark li { border-color: #2c313a; }
+        html.theme-dark :is(li span, .muted) { color: #9ba2ad; }
+        @media (prefers-color-scheme: dark) {
+            html.theme-system { color-scheme: dark; }
+            html.theme-system body { background: #121417; color: #c9ced6; }
+            html.theme-system :is(h1, li a) { color: #eceef1; }
+            html.theme-system li { border-color: #2c313a; }
+            html.theme-system :is(li span, .muted) { color: #9ba2ad; }
+        }
     </style>
 </head>
 <body>

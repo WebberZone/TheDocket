@@ -23,6 +23,8 @@ return [
     */
     'hosted' => (bool) env('DOCKET_HOSTED', false),
 
+    'addons_disabled' => (bool) env('DOCKET_ADDONS_DISABLED', false),
+
     /*
     | What a hosted Docket offers, by App\Enums\Feature value: the operator's
     | switch, which a hosted add-on may set at runtime. A feature not listed
@@ -274,6 +276,12 @@ return [
     | Items per page on the lists.
     */
     'per_page' => 30,
+
+    /*
+    | The zone dates are shown in until one is chosen in Settings. Times are
+    | stored in UTC.
+    */
+    'timezone' => env('APP_TIMEZONE', 'UTC'),
 
     /*
     | Pocket import: extraction jobs are spaced this many seconds apart so a

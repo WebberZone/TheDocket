@@ -75,12 +75,14 @@
                 </div>
             @endif
 
-            @if ($syncQueue && ! config('docket.hosted') && auth()->user()->can('manage-server'))
-                <p class="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ __('Fetching is deferred: articles wait for a queue worker. Set QUEUE_CONNECTION=database and set up the cron line.') }}</p>
+            @if (($syncQueue || ! $schedulerHealthy) && ! config('docket.hosted') && auth()->user()->can('manage-server'))
+                <p class="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                    {{ $syncQueue
+                        ? __('Imported articles will not be fetched yet. Set QUEUE_CONNECTION=database and set up the cron line.')
+                        : __('Imported articles will not be fetched while background tasks are not running. Set up the cron line.') }}
+                    <a href="{{ route('settings.admin', 'server') }}" class="font-medium underline">{{ __('Server settings') }}</a>
+                </p>
             @endif
-            @unless ($schedulerHealthy || config('docket.hosted') || ! auth()->user()->can('manage-server'))
-                <p class="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">{{ __('Heads up: background tasks are not running, so imported articles will not be fetched. Check Admin settings, Server.') }}</p>
-            @endunless
 
             <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 class="text-lg font-medium text-slate-900">{{ __('Your :app') }}</h2>

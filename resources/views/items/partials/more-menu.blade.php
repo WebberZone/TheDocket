@@ -7,8 +7,7 @@
     $manage = ! $pending || $screenshotsOn;
     $row = 'block w-full cursor-pointer rounded px-2 py-1.5 text-left hover:underline focus-visible:outline-2 focus-visible:outline-teal-600';
 @endphp
-@if ($manage || $books)
-    <details data-popover class="relative">
+<details data-popover class="relative">
         <summary class="cursor-pointer list-none rounded-md px-2.5 py-1.5 hover:underline focus-visible:outline-2 focus-visible:outline-teal-600 [&::-webkit-details-marker]:hidden">{{ __('More') }}</summary>
         <div class="reader-panel absolute right-0 z-20 mt-2 w-64 rounded-lg border p-2 shadow-lg">
             @if ($manage)
@@ -53,6 +52,11 @@
                     <a href="{{ route('settings.show', \App\Enums\SettingsSection::Kindle) }}" class="{{ $row }}">{{ __('Set up Send to Kindle') }}</a>
                 @endif
             @endif
+            <button type="button" class="{{ $row }}" data-open-details="edit-details">{{ __('Edit title, tags and lists') }}</button>
+            <form method="post" action="{{ route('items.destroy', $item) }}" class="m-0">
+                @csrf
+                @method('delete')
+                <button type="submit" class="{{ $row }}">{{ __('Delete') }}</button>
+            </form>
         </div>
     </details>
-@endif

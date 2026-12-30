@@ -8,6 +8,7 @@ use App\Models\Item;
 use App\Models\Setting;
 use App\Services\Libraries;
 use App\Services\Usage;
+use App\Support\DisplayDate;
 use Closure;
 use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
@@ -100,7 +101,7 @@ class FeedLimits
     {
         $value = Setting::query()->where('key', self::DAY)->value('value');
 
-        return is_array($value) && ($value['date'] ?? null) === today()->toDateString() ? (int) $value['saved'] : 0;
+        return is_array($value) && ($value['date'] ?? null) === DisplayDate::today()->toDateString() ? (int) $value['saved'] : 0;
     }
 
     /**
@@ -111,7 +112,7 @@ class FeedLimits
      */
     public function recordSave(): void
     {
-        Setting::query()->updateOrCreate(['key' => self::DAY], ['value' => ['date' => today()->toDateString(), 'saved' => $this->savedToday() + 1]]);
+        Setting::query()->updateOrCreate(['key' => self::DAY], ['value' => ['date' => DisplayDate::today()->toDateString(), 'saved' => $this->savedToday() + 1]]);
     }
 
     /**

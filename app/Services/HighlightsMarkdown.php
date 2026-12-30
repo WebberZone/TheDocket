@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Highlight;
 use App\Models\Item;
+use App\Support\DisplayDate;
 
 /**
  * Highlights and notes as Markdown for notes apps. Everything taken from a
@@ -31,7 +32,7 @@ class HighlightsMarkdown
         $lines = [
             '# '.$this->escape($this->oneLine($item->displayTitle())),
             '',
-            '- Saved: '.$item->added_at?->format('Y-m-d'),
+            '- Saved: '.($item->added_at === null ? '' : DisplayDate::local($item->added_at)->format('Y-m-d')),
             '',
         ];
 

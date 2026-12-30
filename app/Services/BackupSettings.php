@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Setting;
+use App\Support\DisplayDate;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Validation\ValidationException;
 use Spatie\Backup\Tasks\Monitor\HealthChecks\MaximumAgeInDays;
@@ -24,7 +25,12 @@ class BackupSettings
 
     public function apply(): void
     {
-        $changes = [];
+        $changes = [
+            'backup.backup.source.files.include' => array_values(array_filter(
+                (array) config('backup.backup.source.files.include'),
+                fn (string $path): bool => ! in_array($path, [base_path('addons'), storage_path('app/addon-state')], true) || is_dir($path),
+            )),
+        ];
         $encrypted = app(EncryptedSetting::class);
 
         foreach (self::KEYS as $key => $configPath) {
@@ -36,7 +42,7 @@ class BackupSettings
         }
 
         ['day' => $day, 'hour' => $hour] = $this->schedule();
-        $changes['docket.backup'] = ['day' => $day, 'hour' => $hour];
+        $changes['docket.backup'] = ['day' => $day, 'hour' => $hour, 'timezone' => DisplayDate::zone()];
 
         // The check runs six hours after each backup, so a missed one is always older than this.
         foreach (array_keys((array) config('backup.monitor_backups')) as $index) {

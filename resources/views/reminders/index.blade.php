@@ -32,11 +32,12 @@
                             @include('items.partials.thumbnail')
                             <div class="min-w-0 flex-1">
                                 <a href="{{ route('items.show', $item) }}" class="font-medium text-teal-800 underline underline-offset-2">{{ $item->displayTitle() }}</a>
-                                <p class="text-slate-500">{{ $item->site_name ?: $item->host() }}</p>
-                                <p class="{{ $item->remind_on?->lte(today()) ? 'font-semibold text-slate-900' : 'text-slate-500' }}">
-                                    {{ $item->remind_on?->lte(today()) ? __('Due') : __('Due on') }} {{ \App\Support\DisplayDate::long($item->remind_on) }}
+                                <p class="text-slate-500">{{ $item->sourceName() }}</p>
+                                <p class="{{ $item->remind_on?->lte(\App\Support\DisplayDate::today()) ? 'font-semibold text-slate-900' : 'text-slate-500' }}">
+                                    {{ $item->remind_on?->lte(\App\Support\DisplayDate::today()) ? __('Due') : __('Due on') }} {{ \App\Support\DisplayDate::day($item->remind_on) }}
                                 </p>
                             </div>
+                            <x-remind-menu :item="$item" align="right-0" class="text-slate-600" />
                             <form method="post" action="{{ route('items.unremind', $item) }}">
                                 @csrf
                                 @method('delete')

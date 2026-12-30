@@ -30,6 +30,8 @@ return [
                 // storage/app/private.
                 'include' => [
                     storage_path('app/private'),
+                    base_path('addons'),
+                    storage_path('app/addon-state'),
                 ],
 
                 /*
@@ -38,7 +40,13 @@ return [
                  * Directories used by the backup process will automatically be excluded.
                  */
                 // Working files: an export is a copy of what is already here.
-                'exclude' => [storage_path('app/private/exports'), storage_path('app/private/imports')],
+                'exclude' => [
+                    storage_path('app/private/exports'),
+                    storage_path('app/private/imports'),
+                    storage_path('app/addon-state/.publish.lock'),
+                    base_path('addons/.work/stage-*'),
+                    base_path('addons/.work/delete-*'),
+                ],
 
                 /*
                  * Determines if symlinks should be followed.

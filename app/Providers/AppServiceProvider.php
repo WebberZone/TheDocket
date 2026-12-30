@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Console\DocketConfigCacheCommand;
+use App\Console\DocketRouteCacheCommand;
 use App\Enums\Permission;
 use App\Http\Middleware\RequirePassword;
 use App\Models\User;
@@ -14,17 +16,23 @@ use App\Services\GdWebpEncoder;
 use App\Services\Libraries;
 use App\Services\MailSettings;
 use App\Services\Permissions;
+use App\Services\Settings;
 use App\Services\WebpEncoder;
 use App\Support\Branding;
 use App\Support\BrandTranslator;
 use App\Support\PasskeySite;
 use App\Support\UsageLimits;
+use Illuminate\Cache\MemoizedStore;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Cache\Repository;
 use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Foundation\Console\ConfigCacheCommand;
+use Illuminate\Foundation\Console\RouteCacheCommand;
 use Illuminate\Http\Request;
 use Illuminate\Queue\Events\JobAttempted;
 use Illuminate\Queue\Events\JobProcessing;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -48,6 +56,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->extend(ConfigCacheCommand::class, fn ($command, $app) => new DocketConfigCacheCommand($app['files']));
+        $this->app->extend(RouteCacheCommand::class, fn ($command, $app) => new DocketRouteCacheCommand($app['files']));
         $this->app->when(Exports::class)->needs(ZipExport::class)->give(ExportBuilder::class);
 
         $this->app->extend('translator', function (Translator $translator, $app): BrandTranslator {
@@ -60,6 +70,13 @@ class AppServiceProvider extends ServiceProvider
         // One resolver per process; tests swap it for a fixed host map.
         $this->app->singleton(HostResolver::class);
         $this->app->singleton(Libraries::class);
+        $this->app->scoped(Settings::MEMO, function () {
+            $cache = Cache::store();
+
+            return $cache instanceof Repository
+                ? Cache::repository(new MemoizedStore(Cache::getDefaultDriver(), $cache), ['events' => false])
+                : $cache;
+        });
         // Unlimited unless a hosted add-on has bound its own or gives each library its own.
         $this->app->bindIf(UsageLimits::class, fn () => new UsageLimits());
         $this->app->bind(WebpEncoder::class, GdWebpEncoder::class);

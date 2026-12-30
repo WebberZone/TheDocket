@@ -126,6 +126,7 @@
 
                 <h3 class="mt-4 text-sm font-semibold text-slate-800">{{ __('Connected extensions and assistants') }}</h3>
                 @if ($extensions->isNotEmpty())
+                    @php($expiryEmailAvailable = app(\App\Services\DailyEmail::class)->canSend())
                     <ul class="mt-2 divide-y divide-slate-200 rounded-md border border-slate-200">
                         @foreach ($extensions as $extension)
                             <li class="flex items-center justify-between gap-3 px-4 py-2 text-sm">
@@ -133,7 +134,29 @@
                                     <input type="checkbox" name="extensions[]" value="{{ $extension->id }}" form="revoke-selected" class="rounded border-slate-300">
                                     <span>
                                         <span class="font-medium text-slate-900">{{ $extension->name }}</span>
-                                        <span class="ml-2 text-slate-500">{{ array_key_exists($extension->client, \App\Services\ExtensionPairing::ASSISTANTS) ? (app(\App\Services\Assistants\OrganizingTools::class)->offered(auth()->user()) ? __('AI assistant, can read, save and organize') : __('AI assistant, can read your library')) : __(':browser extension', ['browser' => \App\Services\ExtensionPairing::CLIENTS[$extension->client] ?? $extension->client]) }}, {{ $extension->last_used_at ? __('last active :when', ['when' => $extension->last_used_at->diffForHumans()]) : __('never used') }}</span>
+                                        <span class="ml-2 text-slate-500">{{ array_key_exists($extension->client, \App\Services\ExtensionPairing::ASSISTANTS) ? (app(\App\Services\Assistants\OrganizingTools::class)->granted(auth()->user(), $extension) ? __('AI assistant, can read, save and organize') : __('AI assistant, can read your library')) : __(':browser extension', ['browser' => \App\Services\ExtensionPairing::CLIENTS[$extension->client] ?? $extension->client]) }}, {{ $extension->last_used_at ? __('last active :when', ['when' => $extension->last_used_at->diffForHumans()]) : __('never used') }}</span>
+                                        @if (array_key_exists($extension->client, \App\Services\ExtensionPairing::ASSISTANTS))
+                                            <span class="block text-slate-500">
+                                                @if (in_array(\App\Services\ExtensionPairing::LIBRARY_WRITE, $extension->abilities ?? [], true) && ! app(\App\Services\Assistants\OrganizingTools::class)->offered(auth()->user()))
+                                                    {{ __('Write permission paused.') }}
+                                                @endif
+                                                @php($expiry = $extension->assistant_resource ? ($extension->connection_expires_at ? \Illuminate\Support\Carbon::parse($extension->connection_expires_at) : null) : $extension->expires_at)
+                                                {{ $expiry ? ($expiry->isPast() ? __('Expired :when', ['when' => \App\Support\DisplayDate::time($expiry)]) : __('Expires :when', ['when' => \App\Support\DisplayDate::time($expiry)])) : __('No expiry') }}
+                                                @if ($expiry)
+                                                    <span class="block">
+                                                        @if (! $extension->assistant_expiry_notice)
+                                                            {{ __('Expiry email not requested.') }}
+                                                        @elseif ($extension->assistant_expiry_noticed_at)
+                                                            {{ __('Expiry notice processed.') }}
+                                                        @elseif (! $expiryEmailAvailable)
+                                                            {{ __('Expiry email unavailable.') }}
+                                                        @else
+                                                            {{ __('Expiry email requested.') }}
+                                                        @endif
+                                                    </span>
+                                                @endif
+                                            </span>
+                                        @endif
                                     </span>
                                 </label>
                                 <form method="post" action="{{ route('sessions.destroy') }}">

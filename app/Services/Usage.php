@@ -163,7 +163,7 @@ class Usage
 
     private static function total(): int
     {
-        return array_sum(self::measure(DB::connection())['bytes']);
+        return array_sum(self::bytes(DB::connection()));
     }
 
     /**
@@ -176,17 +176,23 @@ class Usage
      */
     public static function measure(ConnectionInterface $db): array
     {
-        $files = $db->table('items')->selectRaw('sum(page_copy_bytes) as copies, sum(pdf_bytes) as pdfs')->first();
-
         return [
             'links' => $db->table('items')->count(),
             'trashed' => $db->table('items')->whereNotNull('deleted_at')->count(),
-            'bytes' => [
-                'database' => (int) $db->scalar('select (p.page_count - f.freelist_count) * s.page_size from pragma_page_count p, pragma_freelist_count f, pragma_page_size s'),
-                'images' => (int) $db->table('media_images')->sum('bytes'),
-                'copies' => (int) $files->copies,
-                'pdfs' => (int) $files->pdfs,
-            ],
+            'bytes' => self::bytes($db),
+        ];
+    }
+
+    /** @return array{database: int, images: int, copies: int, pdfs: int} */
+    private static function bytes(ConnectionInterface $db): array
+    {
+        $files = $db->table('items')->selectRaw('sum(page_copy_bytes) as copies, sum(pdf_bytes) as pdfs')->first();
+
+        return [
+            'database' => (int) $db->scalar('select (p.page_count - f.freelist_count) * s.page_size from pragma_page_count p, pragma_freelist_count f, pragma_page_size s'),
+            'images' => (int) $db->table('media_images')->sum('bytes'),
+            'copies' => (int) $files->copies,
+            'pdfs' => (int) $files->pdfs,
         ];
     }
 

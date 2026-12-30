@@ -6,7 +6,7 @@
 import { forgetProgress, pendingProgress, postProgress, queueProgress } from './offline';
 
 export const STORAGE_KEY = 'docket.reader';
-export const DEFAULTS = { theme: 'light', family: 'serif', size: 20 };
+export const DEFAULTS = { family: 'serif', size: 20 };
 export const SIZES = { min: 14, max: 32, step: 2 };
 
 export function loadPreferences() {
@@ -24,8 +24,8 @@ export function loadPreferences() {
  * page head so the right theme is there before first paint.
  */
 export function applyPreferences(prefs, root = document.documentElement) {
-    root.classList.remove('theme-light', 'theme-sepia', 'theme-dark', 'font-family-serif', 'font-family-sans');
-    root.classList.add(`theme-${prefs.theme}`, `font-family-${prefs.family}`);
+    root.classList.remove('font-family-serif', 'font-family-sans');
+    root.classList.add(`font-family-${prefs.family}`);
     root.style.setProperty('--reader-size', `${prefs.size}px`);
 }
 

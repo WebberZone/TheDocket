@@ -46,14 +46,15 @@
                     <h2 id="updates-heading" class="text-lg font-medium text-slate-900">{{ __('Docket updates') }}</h2>
                     <p class="mt-1 text-sm text-slate-600">{{ __('Check GitHub for a stable release and install it without replacing your links, account, settings or stored images. Back up Docket before updating.') }}</p>
 
-                    @if ($updaterSupported)
+                    @if ($updaterSupported || $addonUpdates || is_dir(base_path('addons')))
                         <form method="post" action="{{ route('tools.updates.check', [], false) }}" class="mt-4">
                             @csrf
                             <x-secondary-button type="submit">{{ __('Check for updates') }}</x-secondary-button>
                         </form>
-                    @else
-                        <p class="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{{ __('The in-app updater supports writable release ZIP installations only. Git checkouts and read-only hosts must use the manual update steps.') }}</p>
                     @endif
+                    @unless ($updaterSupported)
+                        <p class="mt-3 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{{ __('The in-app updater supports writable release ZIP installations only. Git checkouts and read-only hosts must use the manual update steps.') }}</p>
+                    @endunless
 
                     @if (session('release_update_error'))
                         <p class="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-900" role="alert">{{ session('release_update_error') }}</p>
@@ -171,6 +172,21 @@
                     @endif
                 </div>
             </section>
+            @endif
+
+            @if ($addonUpdates || session('addon_check_errors'))
+                <section aria-labelledby="addon-updates-heading" class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">
+                    <h2 id="addon-updates-heading" class="text-lg font-medium text-slate-900">{{ __('Add-on updates') }}</h2>
+                    @foreach (session('addon_check_errors', []) as $id)
+                        <p class="mt-2 text-sm text-red-800">{{ __('Could not check :id for updates.', ['id' => $id]) }}</p>
+                    @endforeach
+                    @foreach ($addonUpdates as $id => ['name' => $name, 'update' => $update])
+                        <article class="mt-4">
+                            <h3 class="break-words font-medium text-slate-900">{{ $name }}</h3>
+                            @include('addons.update', ['id' => $id, 'update' => $update, 'paused' => $addonsPaused])
+                        </article>
+                    @endforeach
+                </section>
             @endif
 
             <div class="p-4 sm:p-8 bg-white shadow sm:rounded-lg">

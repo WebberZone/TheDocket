@@ -1,3 +1,13 @@
+@if ($notices !== [])
+{!! __('Assistant connections') !!}
+
+@foreach ($notices as $notice)
+- {!! $notice['title'] !!} ({!! $notice['meta'] !!})
+  {!! $notice['excerpt'] !!}
+  {!! $notice['url'] !!}
+@endforeach
+
+@endif
 @if ($reminders !== [])
 {!! __('Reminders') !!}
 
@@ -26,4 +36,7 @@
 @endif
 @if ($picks !== [])
 {!! route('dashboard') !!}
+@endif
+@if ($notices !== [])
+{!! route('settings.show', 'security') !!}
 @endif

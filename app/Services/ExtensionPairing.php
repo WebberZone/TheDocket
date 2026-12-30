@@ -30,6 +30,10 @@ class ExtensionPairing
      */
     public const LIBRARY_READ = 'library:read';
 
+    public const LIBRARY_WRITE = 'library:write';
+
+    public const CONNECTION_DURATIONS = [0, 7, 30, 90, 365];
+
     private const MINUTES = 2;
 
     /**
@@ -56,13 +60,34 @@ class ExtensionPairing
     }
 
     /**
+     * Keep the same code issuer, including the hosted library prefix, and bind the
+     * consent to the one-time code before it leaves this request.
+     *
+     * @since 0.28.0
+     */
+    public function approveAssistant(User $user, string $client, string $name, string $challenge, string $redirectUri, string $resource, bool $write, int $days, bool $expiryNotice = false): string
+    {
+        return DB::transaction(function () use ($user, $client, $name, $challenge, $redirectUri, $resource, $write, $days, $expiryNotice): string {
+            $code = $this->approve($user, $client, $name, $challenge, $redirectUri);
+            DB::table('extension_codes')->where('code_hash', hash('sha256', $code))->update([
+                'assistant_write' => $write,
+                'assistant_days' => $days,
+                'assistant_expiry_notice' => $days > 0 && $expiryNotice,
+                'resource' => $resource,
+            ]);
+
+            return $code;
+        });
+    }
+
+    /**
      * A token for the code, or null. Any attempt uses the code up.
      *
      * @since 0.22.0
      *
      * @param  list<string>|null  $clients  the kinds of client this caller serves; extensions when null
      */
-    public function exchange(string $code, string $verifier, string $redirectUri, ?array $clients = null): ?NewAccessToken
+    public function exchange(string $code, string $verifier, string $redirectUri, ?array $clients = null, ?string $clientId = null, ?string $resource = null): ?NewAccessToken
     {
         $row = DB::table('extension_codes')->where('code_hash', hash('sha256', $code))->first();
 
@@ -82,8 +107,18 @@ class ExtensionPairing
             return null;
         }
 
-        $token = $user->createToken($row->name, array_key_exists($row->client, self::ASSISTANTS) ? [self::LIBRARY_READ] : self::ABILITIES);
-        $token->accessToken->forceFill(['client' => $row->client])->save();
+        $assistant = array_key_exists($row->client, self::ASSISTANTS);
+        if ($assistant && (($clientId !== null && $clientId !== $row->client) || ($resource !== null && $row->resource !== null && $resource !== $row->resource))) {
+            return null;
+        }
+
+        $abilities = $assistant ? [self::LIBRARY_READ, ...($row->assistant_write ? [self::LIBRARY_WRITE] : [])] : self::ABILITIES;
+        $expires = $assistant && $row->assistant_days > 0 ? now()->addDays((int) $row->assistant_days) : null;
+        $token = $user->createToken($row->name, $abilities, $expires);
+        $token->accessToken->forceFill([
+            'client' => $row->client,
+            'assistant_expiry_notice' => $assistant && $expires !== null && $row->assistant_expiry_notice,
+        ])->save();
 
         return $token;
     }

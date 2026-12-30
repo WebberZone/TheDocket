@@ -99,6 +99,8 @@ return array(
     'Laravel\\Sanctum\\' => array($vendorDir . '/laravel/sanctum/src'),
     'Laravel\\Prompts\\' => array($vendorDir . '/laravel/prompts/src'),
     'Laravel\\Passkeys\\' => array($vendorDir . '/laravel/passkeys/src'),
+    'Laravel\\Mcp\\Server\\' => array($vendorDir . '/laravel/mcp/src/Server'),
+    'Laravel\\Mcp\\' => array($vendorDir . '/laravel/mcp/src'),
     'Laravel\\Fortify\\' => array($vendorDir . '/laravel/fortify/src'),
     'Laravel\\Ai\\' => array($vendorDir . '/laravel/ai/src'),
     'JmesPath\\' => array($vendorDir . '/mtdowling/jmespath.php/src'),

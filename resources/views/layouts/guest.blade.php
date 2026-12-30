@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="{{ \App\Support\Theme::htmlClass() }}">
 
 <head>
     <meta charset="utf-8">
@@ -19,7 +19,7 @@
     <main class="flex min-h-screen flex-col items-center bg-slate-100 pt-6 sm:justify-center sm:pt-0">
         <a href="/" class="flex flex-col items-center gap-3">
             @if ($wordmark = \App\Support\Branding::wordmark('login'))
-                <img src="{{ $wordmark }}" alt="{{ \App\Support\Branding::name() }}" class="h-14 max-w-xs object-contain">
+                <img src="{{ $wordmark }}" alt="{{ \App\Support\Branding::name() }}" class="brand-plate h-14 max-w-xs rounded-lg object-contain">
             @else
                 <x-application-logo place="login" class="h-14 w-14" />
                 <span class="text-2xl font-bold tracking-tight text-slate-900">{{ \App\Support\Branding::name() }}</span>

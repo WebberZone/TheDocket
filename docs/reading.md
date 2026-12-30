@@ -16,12 +16,21 @@ Choose a link in your Inbox, Archive, Favorites, a tag or a list. The original a
 - **Back** returns to the list you came from.
 - **Archive this** moves a link out of the Inbox. On an archived article, **Move to Inbox** puts it back.
 - The star is **Add to favorites** or **Remove from favorites**.
-- **Appearance** changes **Text size**, **Typeface** (**Serif** or **Sans**) and **Theme** (**Light**, **Sepia** or **Dark**). The choice is kept in that browser and applies to the reader only.
+- **Appearance** changes **Text size**, **Typeface** (**Serif** or **Sans**) and **Theme** ([see below](#light-sepia-and-dark)). Text size and typeface apply to the reader only. All three are kept in that browser.
 - **Edit title, tags and lists** changes how the link is organized.
 - **Add a note** or **Edit note** keeps [your own note on the link](/docs/highlights/#add-a-note-to-a-link).
-- **More** holds **Manage images**, **Refresh article** and, when those features are on, page copies, screenshots, **Download EPUB** and **Send to Kindle**.
+- **More** holds **Edit title, tags and lists**, **Delete**, **Manage images**, **Refresh article** and, when those features are on, page copies, screenshots, **Download EPUB** and **Send to Kindle**.
 
 With [AI](/docs/ai/) set up, **Generate summary** and **Suggest tags** appear too.
+
+## Light, sepia and dark
+
+One theme covers every screen, the reader included. Choose it under **Appearance** in the reader or under **Settings → Reading**:
+
+- **System** follows your device, switching between light and dark with it. This is the default.
+- **Light**, **Sepia** and **Dark** stay as chosen.
+
+The choice is kept in that browser, so each device can have its own. It applies to the sign-in page and public lists you open in the same browser. The installer and the page shown during an update follow your device.
 
 ## Manage images
 
@@ -56,10 +65,11 @@ Turn **Listen** off under [**Settings → Features**](/docs/features/).
 
 ## Reading settings
 
-Open **Settings → Reading**.
+Open **Settings → Reading**. **Theme** takes effect as soon as you choose it.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
 | **Reading speed (words per minute)** | 230 | Estimates reading time, for articles fetched after a change. 50 to 2000. |
+| **Time zone** | Set at install | Dates, reminders, the daily email and backups follow it. Change it when you move: saved times then show in the new zone. |
 | **Items per page** | 30 | Links shown on each page of a list. 5 to 200. |
 | **Articles kept for offline reading** | 30 | Copies kept on each device. 0 to 200; 0 keeps none. |

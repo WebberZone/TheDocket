@@ -27,7 +27,7 @@
         </form>
         <x-input-error class="mt-2" :messages="$errors->get('to')" />
         @if ($tested = $mail->tested())
-            <p class="mt-2 text-sm text-slate-600">{{ __('Last successful test: :date, to :address.', ['date' => $tested['at'], 'address' => $tested['to']]) }}</p>
+            <p class="mt-2 text-sm text-slate-600">{{ __('Last successful test: :date, to :address.', ['date' => \App\Support\DisplayDate::time(\Illuminate\Support\Carbon::parse($tested['at'])), 'address' => $tested['to']]) }}</p>
         @endif
     </section>
 

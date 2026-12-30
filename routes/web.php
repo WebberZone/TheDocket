@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AddonController;
 use App\Http\Controllers\AiController;
 use App\Http\Controllers\ApiTokenController;
 use App\Http\Controllers\AssistantConnectionController;
@@ -80,6 +81,9 @@ Route::middleware('auth')->group(
         Route::delete('trash', [TrashController::class, 'empty'])
             ->middleware('throttle:5,1,trash-empty')
             ->name('trash.empty');
+        Route::post('trash/delete', [TrashController::class, 'bulkDestroy'])
+            ->middleware('throttle:10,1,trash-bulk')
+            ->name('trash.bulk-destroy');
         Route::delete('trash/{item}', [TrashController::class, 'destroy'])
             ->whereNumber('item')
             ->middleware('throttle:60,1,trash-destroy')
@@ -167,6 +171,7 @@ Route::middleware('auth')->group(
         Route::post('lists', [ReadingListController::class, 'store'])->name('lists.store');
         Route::post('lists/bulk-delete', [ReadingListController::class, 'bulkDestroy'])->name('lists.bulk-destroy');
         Route::get('lists/{list}', [ReadingListController::class, 'show'])->whereNumber('list')->name('lists.show');
+        Route::patch('lists/{list}', [ReadingListController::class, 'update'])->whereNumber('list')->name('lists.update');
         Route::delete('lists/{list}', [ReadingListController::class, 'destroy'])->whereNumber('list')->name('lists.destroy');
 
         Route::controller(EmailCaptureController::class)->prefix('email-capture')->name('email.')->middleware('feature:email')->group(function (): void {
@@ -230,6 +235,17 @@ Route::middleware('auth')->group(
 
         // Maintenance tools: {tool} is a key into ToolsController::tools(),
         // never a raw command; unknown keys 404.
+        Route::prefix('addons')->name('addons.')->middleware(['self-hosted', 'permission:install-updates'])->group(function (): void {
+            Route::get('/', [AddonController::class, 'index'])->name('index');
+            Route::middleware(['password.confirm', 'throttle:10,1'])->group(function (): void {
+                Route::post('/', [AddonController::class, 'install'])->name('install');
+                Route::post('{addon}/enabled', [AddonController::class, 'enabled'])->name('enabled');
+                Route::post('{addon}/automatic', [AddonController::class, 'automatic'])->name('automatic');
+                Route::post('{addon}/update', [AddonController::class, 'update'])->name('update');
+                Route::delete('{addon}', [AddonController::class, 'delete'])->name('delete');
+            });
+        });
+
         Route::get('tools', [ToolsController::class, 'index'])->name('tools.index')->middleware('permission:run-tools');
         Route::post('tools/{tool}', [ToolsController::class, 'run'])->name('tools.run')->middleware('permission:run-tools');
         Route::post('tools/updates/check', [ToolsController::class, 'checkRelease'])

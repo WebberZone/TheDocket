@@ -7,6 +7,7 @@ use App\Enums\FetchStatus;
 use App\Enums\ItemSource;
 use App\Enums\ItemStatus;
 use App\Services\Features;
+use App\Support\DisplayDate;
 use Closure;
 use Database\Factories\ItemFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,6 +20,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\HtmlString;
 
 /**
  * A saved link and, once the fetch job has run, its extracted article.
@@ -393,7 +395,14 @@ class Item extends Model
     {
         $title = trim((string) $this->title);
 
-        return $title !== '' ? $title : ($this->host() ?: $this->url);
+        if ($title !== '') {
+            return $title;
+        }
+
+        $host = $this->host();
+        $path = $this->hasNoPage() ? '' : rtrim((string) parse_url($this->resolved_url ?: $this->url, PHP_URL_PATH), '/');
+
+        return $host !== '' ? mb_strimwidth($host.$path, 0, 100, '…') : $this->url;
     }
 
     /**
@@ -409,6 +418,41 @@ class Item extends Model
         $host = (string) parse_url($this->resolved_url ?: $this->url, PHP_URL_HOST);
 
         return (string) preg_replace('/^www\./i', '', $host);
+    }
+
+    /**
+     * Where the link is from: the site's own name, unless it gives an address for one.
+     *
+     * @since 0.28.0
+     */
+    public function sourceName(): string
+    {
+        $name = trim((string) $this->site_name);
+
+        return $name === '' || preg_match('#^(https?://|www\.)#i', $name) === 1 ? $this->host() : $name;
+    }
+
+    /**
+     * The fetch error in plain words; the recorded message keeps the detail.
+     *
+     * @since 0.28.0
+     */
+    public function fetchProblem(): ?string
+    {
+        $error = (string) $this->fetch_error;
+
+        if ($error === '') {
+            return null;
+        }
+
+        return match (true) {
+            str_contains($error, 'cURL error 6:') => __('The site’s address could not be found.'),
+            str_contains($error, 'cURL error 28:') => __('The site took too long to answer.'),
+            str_contains($error, 'cURL error 60:'), str_contains($error, 'cURL error 35:') => __('The site’s security certificate could not be verified.'),
+            str_contains($error, 'cURL error 52:') => __('The site closed the connection without sending anything.'),
+            str_contains($error, 'cURL error') => __('The site could not be reached.'),
+            default => $error,
+        };
     }
 
     /**
@@ -599,7 +643,7 @@ class Item extends Model
      */
     public static function dueReminders(): Builder
     {
-        return static::withTrashed()->whereRaw('items.remind_on < ? and +items.deleted_at is null', [today()->addDay()->toDateTimeString()]);
+        return static::withTrashed()->whereRaw('items.remind_on < ? and +items.deleted_at is null', [DisplayDate::today()->addDay()->toDateTimeString()]);
     }
 
     /**
@@ -702,6 +746,46 @@ class Item extends Model
         if ($orderByRelevance) {
             $query->orderBy('matches.found_rank')->orderByDesc('items.added_at')->orderByDesc('items.id');
         }
+    }
+
+    /**
+     * The passage of each link's text that matched, with the words marked.
+     *
+     * @since 0.28.0
+     *
+     * @param  list<int>  $ids
+     * @return array<int, HtmlString>
+     */
+    public static function searchSnippets(string $term, array $ids): array
+    {
+        $match = self::ftsQuery(self::parseSearch($term)['words']);
+
+        if ($match === null || $ids === []) {
+            return [];
+        }
+
+        $notes = app(Features::class)->enabled(Feature::Notes);
+
+        if (! $notes) {
+            $match = '{title site_name content_text highlight_notes} : ( '.$match.' )';
+        }
+
+        // -1 lets SQLite pick the column that matched, notes included.
+        $rows = DB::table('items_fts')
+            ->selectRaw("rowid AS item_id, snippet(items_fts, -1, char(2), char(3), '…', 20) AS passage")
+            ->whereRaw('items_fts MATCH ?', [$match])
+            ->whereIn('rowid', $ids)
+            ->get();
+
+        $snippets = [];
+
+        foreach ($rows as $row) {
+            if (str_contains((string) $row->passage, "\x02")) {
+                $snippets[(int) $row->item_id] = new HtmlString(str_replace(["\x02", "\x03"], ['<mark>', '</mark>'], e($row->passage)));
+            }
+        }
+
+        return $snippets;
     }
 
     /**

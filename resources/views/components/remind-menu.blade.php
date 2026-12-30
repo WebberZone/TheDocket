@@ -22,7 +22,7 @@
             @method('put')
             <label for="remind-{{ $item->id }}" class="mb-1 block">{{ __('Pick a date') }}</label>
             <span class="flex items-center gap-2">
-                <input id="remind-{{ $item->id }}" name="remind_on" type="date" required min="{{ today()->toDateString() }}" value="{{ $item->remind_on?->toDateString() }}" class="w-full min-w-0 rounded-md border-slate-300 py-1 text-sm text-slate-900">
+                <input id="remind-{{ $item->id }}" name="remind_on" type="date" required min="{{ \App\Support\DisplayDate::today()->toDateString() }}" value="{{ $item->remind_on?->toDateString() }}" class="w-full min-w-0 rounded-md border-slate-300 py-1 text-sm text-slate-900">
                 <button type="submit" class="cursor-pointer font-medium underline underline-offset-2">{{ __('Set') }}</button>
             </span>
         </form>

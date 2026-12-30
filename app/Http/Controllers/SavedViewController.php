@@ -21,7 +21,7 @@ class SavedViewController extends Controller
         return $this->form(null);
     }
 
-    public function show(Request $request, SavedView $savedView): View
+    public function show(Request $request, SavedView $savedView): View|RedirectResponse
     {
         $query = Item::query()->withoutBodies()->with('tags');
         $filters = array_merge([
@@ -71,8 +71,14 @@ class SavedViewController extends Controller
             $query->sorted($sort === 'relevance' ? 'newest' : $sort);
         }
 
+        $items = $query->paginate(max(1, (int) settings('per_page')))->withQueryString();
+
+        if ($items->currentPage() > $items->lastPage()) {
+            return redirect()->to($items->url($items->lastPage()));
+        }
+
         return view('items.index', [
-            'items' => $query->paginate(max(1, (int) settings('per_page')))->withQueryString(),
+            'items' => $items,
             'view' => 'saved',
             'tag' => null,
             'list' => null,

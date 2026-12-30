@@ -76,7 +76,7 @@
                                 @csrf
                                 <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-1.5">{{ __('Apply to saved links') }}</button>
                             </form>
-                            <form method="post" action="{{ route('rules.destroy', $rule) }}">
+                            <form method="post" action="{{ route('rules.destroy', $rule) }}" data-confirm="{{ __('Delete this rule? Tags and lists it added stay.') }}" data-confirm-label="{{ __('Delete rule') }}">
                                 @csrf
                                 @method('delete')
                                 <button type="submit" class="rounded-md border border-slate-300 bg-white px-3 py-1.5">{{ __('Delete') }}</button>

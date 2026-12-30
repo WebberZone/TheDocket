@@ -10,6 +10,7 @@ use App\Models\Rule;
 use App\Models\SavedView;
 use App\Models\Tag;
 use App\Services\Export\Preferences;
+use App\Support\DisplayDate;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\LazyCollection;
 
@@ -61,7 +62,7 @@ class Exporter
             $row = [
                 $item->title ?? '',
                 $item->url,
-                (string) ($forSpreadsheets ? $item->added_at?->format('Y-m-d H:i:s') : $item->added_at?->getTimestamp()),
+                (string) ($forSpreadsheets ? ($item->added_at === null ? '' : DisplayDate::local($item->added_at)->format('Y-m-d H:i:s')) : $item->added_at?->getTimestamp()),
                 $item->tags->pluck('name')->implode('|'),
                 $item->status->pocketName(),
             ];

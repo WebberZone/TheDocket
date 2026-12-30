@@ -26,7 +26,6 @@ use App\Services\Usage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\Jobs\SyncJob;
-use Illuminate\Queue\Middleware\WithoutOverlapping;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -69,18 +68,7 @@ class FetchItemContent implements ShouldQueue
      */
     public function middleware(): array
     {
-        $middleware = [
-            (new WithoutOverlapping('item-'.$this->item->getKey()))
-                ->dontRelease()
-                ->expireAfter($this->timeout + 60),
-        ];
-        $limit = app(Usage::class)->limits()->concurrentFetches;
-
-        if ($limit !== null) {
-            $middleware[] = new LimitConcurrentFetches($limit);
-        }
-
-        return $middleware;
+        return LimitConcurrentFetches::forJob('item-'.$this->item->getKey(), $this->timeout);
     }
 
     public function tries(): int
@@ -252,7 +240,14 @@ class FetchItemContent implements ShouldQueue
 
             $item->save();
             $this->applyTitleRules($item);
-            $this->recordFailure('Could not find any article text on this page. The original link still works.');
+            $noText = 'Could not find any article text on this page. The original link still works.';
+
+            // A page that was read and simply has no article is not a failed fetch.
+            if ($item->hasArticle()) {
+                $this->recordFailure($noText);
+            } else {
+                $item->forceFill(['fetch_status' => FetchStatus::NoArticle, 'fetch_error' => $noText])->save();
+            }
 
             return;
         }
@@ -373,9 +368,13 @@ class FetchItemContent implements ShouldQueue
      */
     protected function isFinalAttempt(): bool
     {
-        return $this->job === null
-            || $this->job instanceof SyncJob
-            || $this->attempts() >= $this->tries();
+        if ($this->job === null || $this->job instanceof SyncJob) {
+            return true;
+        }
+
+        $queuedTries = config('docket.hosted') ? $this->job->maxTries() : null;
+
+        return $this->attempts() >= ($queuedTries ?? $this->tries());
     }
 
     /**

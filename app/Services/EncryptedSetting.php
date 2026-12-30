@@ -24,6 +24,16 @@ class EncryptedSetting
         }
     }
 
+    /**
+     * A value was saved but the current APP_KEY cannot read it.
+     *
+     * @since 0.28.0
+     */
+    public function unreadable(string $key): bool
+    {
+        return Setting::query()->where('key', $key)->exists() && $this->get($key) === null;
+    }
+
     public function set(string $key, ?string $value): void
     {
         if ($value === null || trim($value) === '') {

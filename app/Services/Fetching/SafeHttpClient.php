@@ -58,14 +58,32 @@ class SafeHttpClient
      *
      * @throws FetchFailedException
      */
-    public function get(string $url, int $maxBytes, string $accept = '*/*', ?int $timeout = null, array $headers = []): FetchedResponse
+    public function get(string $url, int $maxBytes, string $accept = '*/*', ?int $timeout = null, array $headers = [], bool $httpsOnly = false): FetchedResponse
     {
         $maxRedirects = (int) config('docket.fetch.max_redirects', 5);
+        $deadline = $timeout !== null && config('docket.hosted') ? microtime(true) + max(1, $timeout) : null;
 
         for ($hop = 0; ; $hop++) {
+            if ($httpsOnly) {
+                $parts = parse_url($url);
+                if (($parts['scheme'] ?? null) !== 'https' || isset($parts['user']) || isset($parts['pass'])) {
+                    throw new UnsafeUrlException('This request requires HTTPS without URL credentials on every hop.');
+                }
+            }
             [$host, $port, $address] = $this->vet($url);
 
-            $response = $this->send($url, $host, $port, $address, $accept, $maxBytes, $timeout ?? (int) settings('fetch.timeout'), $headers);
+            $seconds = $timeout ?? (int) settings('fetch.timeout');
+
+            if ($deadline !== null) {
+                $remaining = $deadline - microtime(true);
+                if ($remaining <= 0) {
+                    throw new FetchFailedException('The download timed out.');
+                }
+
+                $seconds = min($seconds, (int) ceil($remaining));
+            }
+
+            $response = $this->send($url, $host, $port, $address, $accept, $maxBytes, $seconds, $headers);
             $status = $response->status();
             $location = $response->header('Location');
 

@@ -24,6 +24,10 @@
                         <p class="mt-1 text-sm text-slate-500">{{ __('Create a token with Browser Run – Edit permission. The token is encrypted with this installation’s APP_KEY and is never shown again.') }}</p>
                         @if ($cloudflareTokenConfigured)
                             <p class="mt-1 text-sm font-medium text-emerald-700">{{ __('A token is saved securely. Enter a new token to replace it.') }}</p>
+                        @elseif ($cloudflareTokenUnreadable)
+                            <p class="mt-1 text-sm font-medium text-amber-800">{{ __('The saved token cannot be read, usually because APP_KEY changed. Enter it again.') }}</p>
+                        @else
+                            <p class="mt-1 text-sm font-medium text-slate-600">{{ __('No token saved yet.') }}</p>
                         @endif
                         <x-input-error class="mt-2" :messages="$errors->get('screenshots_cloudflare_api_token')" />
                     </div>

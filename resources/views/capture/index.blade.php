@@ -24,7 +24,7 @@
                 <form method="post" action="{{ route('pdfs.store') }}" enctype="multipart/form-data" class="mt-4 flex flex-wrap items-center gap-3">
                     @csrf
                     @php($pdfLimit = (int) \App\Support\Uploads::limitKb((int) config('docket.pdf.max_kb')))
-                    <input name="pdf" type="file" accept="application/pdf,.pdf" required aria-label="{{ __('PDF file') }}" class="text-sm"
+                    <input name="pdf" type="file" accept="application/pdf,.pdf" required aria-label="{{ __('PDF file') }}" class="max-w-full text-sm text-slate-700 file:mr-4 file:rounded-md file:border-0 file:bg-slate-100 file:px-4 file:py-2 file:text-sm file:font-medium hover:file:bg-slate-200"
                         data-max-bytes="{{ $pdfLimit * 1024 }}" data-too-large="{{ __('That file is larger than :size.', ['size' => \App\Support\Uploads::format($pdfLimit)]) }}">
                     <x-primary-button>{{ __('Upload') }}</x-primary-button>
                 </form>
@@ -37,18 +37,18 @@
 
             <section aria-labelledby="extensions-heading" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 id="extensions-heading" class="text-lg font-semibold text-slate-900">{{ __('Browser extensions') }}</h2>
-                <p class="mt-2 text-sm text-slate-600">{{ __('These extensions are being developed. There are no official store versions to install yet.') }}</p>
+                <p class="mt-2 text-sm text-slate-600">{{ __('There are no official store versions to install yet.') }}</p>
                 <p class="mt-2 text-sm text-slate-600">{{ __('To connect one, open its settings, enter this site’s address and choose Connect to :app, then Allow. Disconnect it in Settings → Security.') }}</p>
-                <ul class="mt-4 space-y-3 text-sm">
-                    <li><span class="font-medium text-slate-800">{{ __('Chrome') }}</span> <span class="text-slate-600">— {{ __('In development; not available from the Chrome Web Store yet.') }}</span></li>
-                    <li><span class="font-medium text-slate-800">{{ __('Firefox') }}</span> <span class="text-slate-600">— {{ __('In development; not available from Firefox Add-ons yet.') }}</span></li>
-                    <li><span class="font-medium text-slate-800">{{ __('Safari') }}</span> <span class="text-slate-600">— {{ __('In development; no Safari extension is available to install yet.') }}</span></li>
-                </ul>
             </section>
 
-            <section aria-labelledby="ios-heading" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+            <section aria-labelledby="ios-heading" class="max-lg:order-first rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 id="ios-heading" class="text-lg font-semibold text-slate-900">{{ __('iPhone and iPad: Shortcut') }}</h2>
                 <p class="mt-2 text-sm text-slate-600">{{ __('Add Share to :app, then share a page from Safari. The first time it asks for your :app HTTPS address (iOS 27 or iPadOS 27 and later). It opens a confirmation page; nothing is saved until you press Save link.') }}</p>
+                <div class="mt-4 flex flex-wrap items-center gap-2 text-sm">
+                    <span class="text-slate-600">{{ __('Your address:') }}</span>
+                    <code id="site-address" class="break-all rounded bg-slate-100 px-2 py-1 text-slate-800">{{ url('/') }}</code>
+                    <button type="button" class="rounded-md border border-slate-300 px-3 py-1 text-slate-800 hover:bg-slate-50" data-copy-target="#site-address">{{ __('Copy') }}</button>
+                </div>
                 <ol class="mt-4 list-decimal space-y-2 pl-5 text-sm text-slate-700">
                     <li>{{ __('Tap Share to :app and choose Shortcuts in the share sheet. If Shortcuts is not offered, use Download Share to :app instead and open the file in Shortcuts.') }}</li>
                     <li>{{ __('The first time you run it, enter your :app HTTPS address. It is saved in the Shortcut’s storage; no API token is used.') }}</li>
@@ -73,7 +73,7 @@
                 </div>
             </section>
 
-            <section aria-labelledby="android-heading" class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+            <section aria-labelledby="android-heading" class="max-lg:order-first rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 id="android-heading" class="text-lg font-semibold text-slate-900">{{ __('Android: installed :app app') }}</h2>
                 <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-700">
                     <li>{{ __('Open your :app site in Chrome and choose Install app or Add to Home screen.') }}</li>

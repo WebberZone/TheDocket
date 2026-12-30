@@ -94,6 +94,10 @@ class Navigation
             'tags' => $this->item(Area::Tags, 'Tags', 'tags.index', ['tags.*', 'items.tagged']),
         ];
 
+        if ($on(Feature::SavedViews)) {
+            $library['views'] = $this->item(Area::SavedViews, 'Views', 'saved-views.index', ['saved-views.*']);
+        }
+
         if ($on(Feature::Reminders)) {
             $library['reminders'] = $this->item(Area::Reminders, 'Reminders', 'reminders.index', ['reminders.*'], Item::dueReminders()->count());
         }
@@ -137,6 +141,10 @@ class Navigation
 
         if ($permissions->allows(Permission::RunTools)) {
             $admin['tools'] = $this->item(Area::Tools, 'Tools', 'tools.index', ['tools.*']);
+        }
+
+        if (! config('docket.hosted') && $permissions->allows(Permission::InstallUpdates)) {
+            $admin['addons'] = $this->item(Area::Addons, 'Add-ons', 'addons.index', ['addons.*']);
         }
 
         if ($permissions->allows(Permission::ViewStatus)) {

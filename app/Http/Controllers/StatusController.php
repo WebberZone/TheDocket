@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\CloudflareBrowserRun;
 use App\Services\Installer;
 use App\Services\SchedulerHeartbeat;
+use App\Support\DisplayDate;
 use App\Support\Docket;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -13,6 +14,18 @@ use Illuminate\View\View;
 class StatusController extends Controller
 {
     public function __invoke(SchedulerHeartbeat $heartbeat): View
+    {
+        return view('status', $this->report($heartbeat));
+    }
+
+    /**
+     * What System status shows; the dashboard card counts its problems.
+     *
+     * @since 0.28.0
+     *
+     * @return array<string, mixed>
+     */
+    public function report(SchedulerHeartbeat $heartbeat): array
     {
         $database = ['label' => 'Database', 'state' => 'ok', 'detail' => 'Connected'];
         $databaseDetail = match (DB::getDriverName()) {
@@ -79,15 +92,16 @@ class StatusController extends Controller
         ];
         $overallHealthy = ! $blockingRequirementFailed && ! collect($checks)->contains(fn (array $check): bool => $check['state'] === 'error');
 
-        return view('status', [
+        return [
+            'problems' => collect($checks)->where('state', 'error')->count() + collect($requirements)->filter(fn (array $requirement): bool => $requirement['blocking'] && ! $requirement['ok'])->count(),
             'overallHealthy' => $overallHealthy,
-            'lastChecked' => now()->format('F j, Y H:i:s T'),
+            'lastChecked' => DisplayDate::local()->format('F j, Y H:i:s T'),
             'details' => [
                 ['label' => __(':app version'), 'value' => Docket::VERSION],
                 ['label' => 'Laravel version', 'value' => app()->version()],
                 ['label' => 'Environment', 'value' => app()->environment()],
-                ['label' => 'Date and time', 'value' => now()->format('F j, Y H:i:s')],
-                ['label' => 'Timezone', 'value' => config('app.timezone')],
+                ['label' => 'Date and time', 'value' => DisplayDate::local()->format('F j, Y H:i:s')],
+                ['label' => 'Timezone', 'value' => DisplayDate::zone()],
                 ['label' => 'Protocol', 'value' => request()->isSecure() ? 'HTTPS' : 'HTTP'],
                 ['label' => 'Database engine', 'value' => $databaseDetail],
                 ['label' => 'PHP version', 'value' => PHP_VERSION],
@@ -102,6 +116,6 @@ class StatusController extends Controller
                 'state' => $requirement['ok'] ? 'ok' : ($requirement['blocking'] ? 'error' : 'unknown'),
                 'detail' => $requirement['ok'] ? 'Available' : $requirement['hint'],
             ], $requirements),
-        ]);
+        ];
     }
 }
