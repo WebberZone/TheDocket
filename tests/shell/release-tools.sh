@@ -124,15 +124,6 @@ if (cd "$work" && tools/verify-release.sh 1.2.3 release.zip); then
 fi
 rm -rf "$root/tools"
 
-mkdir -p "$root/browser-extension"
-touch "$root/browser-extension/manifest.json"
-rebuild_release_zip
-if (cd "$work" && tools/verify-release.sh 1.2.3 release.zip); then
-    echo 'Release verifier accepted browser add-on files.' >&2
-    exit 1
-fi
-rm -rf "$root/browser-extension"
-
 mkdir -p "$root/brand-assets"
 touch "$root/brand-assets/wordmark.svg"
 rebuild_release_zip

@@ -105,9 +105,6 @@ jobs:
       - name: Test service worker
         run: pnpm run test:offline
 
-      - name: Test browser add-on
-        run: pnpm run test:extension
-
       - name: Test release scripts
         run: bash tests/shell/release-tools.sh
 

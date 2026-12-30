@@ -6,8 +6,7 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "test:offline": "node --test tests/js/*.test.js",
-        "test:extension": "node --test browser-extension/tests/*.test.js && bash browser-extension/tests/build.sh"
+        "test:offline": "node --test tests/js/*.test.js"
     },
     "devDependencies": {
         "@alpinejs/csp": "^3.17.4",

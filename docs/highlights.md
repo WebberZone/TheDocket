@@ -9,7 +9,7 @@ order: 2
 
 ## Add a note to a link
 
-A note is your own text about a whole link, apart from the notes on highlights. In the reader, choose **Add a note** or **Edit note**, then **Save note**. You can also type one as you save: in the **+** dialog, under **Add a note** on a list page, on the page the bookmarklet and phone sharing open, in the [browser add-on](/docs/browser-add-ons/) or through the [API](/docs/api/).
+A note is your own text about a whole link, apart from the notes on highlights. In the reader, choose **Add a note** or **Edit note**, then **Save note**. You can also type one as you save: in the **+** dialog, under **Add a note** on a list page, on the page the bookmarklet and phone sharing open or through the [API](/docs/api/).
 
 Search looks through notes, and a link with a note shows a **Note** label in lists. A note holds up to 10,000 characters. Saving a link you already have adds the new note after the old one and never replaces it. If the two together would be too long, nothing is saved and you are told.
 
