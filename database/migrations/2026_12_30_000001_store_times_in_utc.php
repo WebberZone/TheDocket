@@ -19,7 +19,12 @@ return new class() extends Migration
     {
         $zone = (string) config('docket.timezone');
 
-        if (in_array($zone, ['', 'UTC'], true)) {
+        // A stale config cache must not record this as done with nothing converted.
+        if ($zone === '') {
+            throw new RuntimeException('docket.timezone is not set. Run "php artisan config:clear", then migrate again.');
+        }
+
+        if ($zone === 'UTC') {
             return;
         }
 
