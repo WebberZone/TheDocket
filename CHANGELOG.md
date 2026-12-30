@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Fixed
+
+- The scheduler no longer logs a failure every hour when there is no daily email to send.
+
 ## [0.28.0] - 2026-12-30
 
 ### Added
