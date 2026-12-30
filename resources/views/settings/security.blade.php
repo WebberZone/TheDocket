@@ -186,6 +186,30 @@
 
             <section>
                 <header>
+                    <h2 class="text-lg font-medium text-slate-900">{{ __('Sign-in history') }}</h2>
+                    <p class="mt-1 text-sm text-slate-600">{{ __('The last 50 sign-ins to :app, and wrong passwords or codes, from the past 30 days. Change your password if you do not recognize one.') }}</p>
+                </header>
+
+                @if ($signIns->isNotEmpty())
+                    <ul class="mt-4 max-h-80 divide-y divide-slate-200 overflow-y-auto rounded-md border border-slate-200" tabindex="0" aria-label="{{ __('Sign-in history') }}">
+                        @foreach ($signIns as $signIn)
+                            <li class="px-4 py-2 text-sm">
+                                @if ($signIn->succeeded)
+                                    <span class="font-medium text-slate-900">{{ match ($signIn->method) { 'passkey' => __('Signed in with a passkey'), 'two-factor' => __('Signed in with password and code'), 'remembered' => __('Signed back in by Remember me'), default => __('Signed in with password') } }}</span>
+                                @else
+                                    <span class="font-medium text-red-700">{{ $signIn->method === 'two-factor' ? __('Wrong code') : __('Wrong password') }}</span>
+                                @endif
+                                <span class="block text-slate-500">{{ \App\Support\DisplayDate::time($signIn->created_at) }} · {{ $signIn->ip_address }} · {{ app(\App\Services\DeviceSessions::class)->describe((string) $signIn->user_agent) }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
+                    <p class="mt-2 text-sm text-slate-600">{{ __('Nothing yet. It starts with your next sign-in.') }}</p>
+                @endif
+            </section>
+
+            <section>
+                <header>
                     <h2 class="text-lg font-medium text-slate-900">{{ __('API tokens') }}</h2>
                     <p class="mt-1 text-sm text-slate-600">
                         {{ __('Create revocable tokens for scripts and integrations that send links to the :app API. The iPhone Shortcut uses your signed-in session and does not need a token.') }}

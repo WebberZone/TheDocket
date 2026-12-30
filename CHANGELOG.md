@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Added
+
+- Settings → Security shows a sign-in history: sign-ins and wrong passwords or codes from the past 30 days.
+
 ## [0.29.1] - 2026-12-30
 
 ### Security

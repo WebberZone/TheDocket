@@ -123,7 +123,7 @@ class DeviceSessions
     }
 
     // Browser family and system, from the user agent; nothing is guessed beyond that.
-    private function describe(string $agent): string
+    public function describe(string $agent): string
     {
         $browser = '';
         $system = '';

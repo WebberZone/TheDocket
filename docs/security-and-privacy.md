@@ -46,6 +46,10 @@ If you lose your authenticator and all recovery codes, the instance owner can re
 
 Two-factor authentication applies to password sign-ins. Password reset changes the password but does not disable the authenticator requirement.
 
+## Sign-in history
+
+**Settings → Security → Sign-in history** lists the last 50 sign-ins and wrong passwords or codes from the past 30 days, with their time, network address, browser and system. Older entries are deleted. If you do not recognize one, change your password and use **Sign out everywhere**.
+
 ## Devices and sessions
 
 **Settings → Security → Devices & sessions** lists the browsers signed in to Docket, with their browser, system, network address and when they were last active, and the extensions and [AI assistants](/docs/assistants/) you have connected. End or disconnect one, tick several and choose **End selected**, or choose **Sign out everywhere**, which also signs out the browser you are using and disconnects every extension and assistant. API tokens you created yourself are listed separately and are not revoked. An assistant can only read unless you [switched saving on and allowed it](/docs/assistants/) when you connected it. Changing or resetting your password does not disconnect extensions or assistants, so disconnect any you do not recognize here. See [how to disconnect an AI assistant](/docs/assistants/#disconnect) for links to the provider’s own controls.
