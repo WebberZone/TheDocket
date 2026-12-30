@@ -192,6 +192,33 @@
                     </div>
                 </div>
             @endif
+
+            @if ($totalImages > 0)
+                <section aria-labelledby="empty-media-heading" class="flex flex-col gap-4 rounded-xl border-2 border-red-300 bg-red-50 p-5 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h2 id="empty-media-heading" class="font-semibold text-red-950">{{ __('Danger zone') }}</h2>
+                        <p class="mt-1 text-sm text-red-900">{{ __('Remove every saved image to free the space they use.') }}</p>
+                    </div>
+                    <button type="button" data-dialog-open="empty-media-dialog" aria-haspopup="dialog"
+                        class="shrink-0 cursor-pointer rounded-md bg-red-800 px-4 py-2 text-sm font-semibold text-white hover:bg-red-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-800">{{ __('Empty media library (images)') }}</button>
+                </section>
+
+                <dialog id="empty-media-dialog" class="docket-dialog" aria-labelledby="empty-media-title" @if ($errors->emptyMedia->isNotEmpty()) data-open-on-load @endif>
+                    <form method="post" action="{{ route('media.empty') }}" class="space-y-3">
+                        @csrf
+                        <h2 id="empty-media-title" class="text-lg font-semibold text-slate-900">{{ __('Empty media library (images)') }}</h2>
+                        <p class="text-sm text-slate-700">{{ __('This permanently removes every saved image. Images: :count. Space used: :size.', ['count' => number_format($totalImages), 'size' => $formatBytes($totalBytes)]) }}</p>
+                        <p class="text-sm text-slate-600">{{ __('Articles, their text, highlights, notes and lists stay, as do PDFs and page copies. Links in the Trash keep their images. Backups and offline copies on other devices are not changed now.') }}</p>
+                        <label for="empty-media-password" class="block text-sm font-medium text-slate-700">{{ __('Current password') }}</label>
+                        <input id="empty-media-password" name="password" type="password" autocomplete="current-password" required autofocus class="block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-red-500 focus:ring-red-500">
+                        <x-input-error :messages="$errors->emptyMedia->get('password')" />
+                        <div class="flex items-center justify-between gap-3">
+                            <button type="button" data-dialog-close class="text-sm text-slate-600 underline underline-offset-2">{{ __('Cancel') }}</button>
+                            <button type="submit" class="rounded-md bg-red-800 px-4 py-2 text-sm font-semibold text-white hover:bg-red-900">{{ __('Remove all images') }}</button>
+                        </div>
+                    </form>
+                </dialog>
+            @endif
         </div>
     </div>
 </x-app-layout>

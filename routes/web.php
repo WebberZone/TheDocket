@@ -14,6 +14,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceSessionController;
 use App\Http\Controllers\DigestController;
 use App\Http\Controllers\EmailCaptureController;
+use App\Http\Controllers\EmptyMediaController;
 use App\Http\Controllers\EpubController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ExtensionConnectionController;
@@ -62,6 +63,7 @@ Route::middleware('auth')->group(
         Route::post('media/optimize/all', [MediaOptimizationController::class, 'store'])->name('media.optimize.all')->middleware('feature:media');
         Route::post('media/optimize/retry', [MediaOptimizationController::class, 'store'])->name('media.optimize.retry')->middleware('feature:media');
         Route::post('media/remove', MediaDeletionController::class)->name('media.destroy')->middleware('feature:media');
+        Route::post('media/empty', EmptyMediaController::class)->name('media.empty')->middleware(['feature:media', 'throttle:6,1,empty-media']);
         Route::post('layout', LayoutController::class)->name('layout.update');
         Route::get('capture', CaptureController::class)->name('capture.index');
         Route::get('downloads/Share to Docket.shortcut', [CaptureController::class, 'download'])->name('capture.shortcut.download');

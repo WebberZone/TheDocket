@@ -22,7 +22,7 @@ class Preferences
 {
     private const FIELDS = [
         'words_per_minute', 'timezone', 'per_page', 'fetch.timeout', 'fetch.max_kb', 'fetch.tries', 'fetch.backoff', 'page_copy.automatic',
-        'images.max_per_item', 'images.convert_to_webp', 'images.webp_quality', 'offline.articles',
+        'images.save', 'images.max_per_item', 'images.convert_to_webp', 'images.webp_quality', 'offline.articles',
         'import.spacing_seconds', 'feeds.max', 'feeds.items_per_day', 'feeds.max_items',
     ];
 

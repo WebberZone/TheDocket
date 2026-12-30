@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Item;
 use App\Services\ItemImageManager;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class ItemImageManagementController extends Controller
@@ -20,11 +21,13 @@ class ItemImageManagementController extends Controller
         ]);
     }
 
-    public function destroy(Item $item, ItemImageManager $manager, ?string $filename = null): RedirectResponse
+    public function destroy(Request $request, Item $item, ItemImageManager $manager, ?string $filename = null): RedirectResponse
     {
         $removed = $manager->remove($item, $filename);
 
-        return redirect()->route('items.images', $item)->with(
+        $back = $request->input('return') === 'reader' ? 'items.show' : 'items.images';
+
+        return redirect()->route($back, $item)->with(
             $removed ? 'status' : 'error',
             $removed
                 ? ($filename === null ? __('All images removed.') : __('Image removed.'))

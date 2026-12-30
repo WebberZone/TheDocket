@@ -7,9 +7,19 @@ notes: the release workflow extracts a version's section from it
 
 ## [Unreleased]
 
+### Added
+
+- Settings → Reading has a **Save pictures with articles** switch. Turning it off keeps the pictures already saved.
+- The reader’s More menu can remove all of an article’s images.
+- The Media library can be emptied of images, after you enter your password.
+
 ### Removed
 
 - The browser add-on’s source is no longer part of Docket. It is coming to the browser stores for Chrome, Edge and Firefox.
+
+### Fixed
+
+- Removing an article’s last image no longer removes its caption.
 
 ## [0.28.1] - 2026-12-30
 

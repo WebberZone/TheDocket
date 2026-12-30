@@ -194,6 +194,8 @@ return [
     */
     'images' => [
         'enabled' => true,
+        // The owner's own switch for pictures, under Settings → Reading.
+        'save' => true,
         'convert_to_webp' => true,
         'webp_quality' => 80,
         // Per image, in kilobytes (5 MB).
