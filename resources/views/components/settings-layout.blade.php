@@ -10,11 +10,11 @@
     <div class="py-8">
         <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-8 lg:px-8">
             {{-- One list: wrapped rows on a small screen, a column beside the page on a large one. --}}
-            <nav aria-label="{{ $section->isAdmin() ? __('Admin settings sections') : __('Settings sections') }}" class="mb-6 space-y-3 lg:mb-0 lg:space-y-5">
+            <nav aria-label="{{ $section->isAdmin() ? __('Admin settings sections') : __('Settings sections') }}" class="mb-6 flex gap-1 overflow-x-auto pb-1 lg:mb-0 lg:block lg:space-y-5 lg:overflow-visible lg:pb-0">
                 @foreach ($groups as $group => $tabs)
-                    <div>
-                        <h2 class="px-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __($group) }}</h2>
-                        <ul class="mt-1 flex flex-wrap gap-1 lg:flex-col">
+                    <div class="shrink-0">
+                        <h2 class="max-lg:sr-only px-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{{ __($group) }}</h2>
+                        <ul class="flex gap-1 whitespace-nowrap lg:mt-1 lg:flex-col">
                             @foreach ($tabs as $tab)
                                 <li>
                                     <a href="{{ route('settings.show', $tab) }}" @if ($tab === $section) aria-current="page" @endif

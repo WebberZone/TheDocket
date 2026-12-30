@@ -13,7 +13,7 @@
             @endif
             <x-dashboard-card :area="\App\Enums\Area::Fetching" :href="route('items.index', ['fetch' => 'pending'])" :label="__('Waiting to fetch')" :value="$pendingCount" />
             @can('view-status')
-                <x-dashboard-card :area="\App\Enums\Area::Status" :href="route('status')" :label="__('System health')" :value="__('View status')" />
+                <x-dashboard-card :area="\App\Enums\Area::Status" :href="route('status')" :label="__('System health')" :value="$problemCount === 0 ? __('OK') : trans_choice(':count problem|:count problems', $problemCount)" />
             @endcan
         </section>
 
@@ -25,7 +25,7 @@
 
             <x-dashboard-panel :area="\App\Enums\Area::Inbox" heading-id="inbox-title" :title="__('Inbox')" :href="route('items.index')" :link="__('View all')">
                 @forelse ($newestUnread as $item)
-                    <x-dashboard-row :href="route('items.show', $item)" :title="$item->displayTitle()">{{ $item->site_name ?: ($item->hasNoPage() ? $item->host() : $item->url) }}</x-dashboard-row>
+                    <x-dashboard-row :href="route('items.show', $item)" :title="$item->displayTitle()">{{ $item->sourceName() }}</x-dashboard-row>
                 @empty
                     <x-empty-state :area="\App\Enums\Area::Inbox" :message="__('All caught up. Save a link to read it here.')" />
                 @endforelse
@@ -65,7 +65,15 @@
                         <h2 id="fetch-failures-heading" class="text-base font-semibold text-slate-800">Fetch errors</h2>
                         <p class="mt-1 text-sm text-slate-600">These pages could not be fetched. Link-only pages are kept out of this list.</p>
                     </div>
-                    <a class="shrink-0 text-sm font-medium text-teal-800 underline" href="{{ route('items.index', ['fetch' => 'failed']) }}">View all ({{ $failedCount }})</a>
+                    <div class="flex shrink-0 items-center gap-4">
+                        @can('run-tools')
+                            <form method="post" action="{{ route('tools.run', 'refetch') }}" data-confirm="{{ __('Try fetching every failed or waiting link again?') }}">
+                                @csrf
+                                <button type="submit" class="text-sm font-medium text-teal-800 underline">{{ __('Retry all') }}</button>
+                            </form>
+                        @endcan
+                        <a class="text-sm font-medium text-teal-800 underline" href="{{ route('items.index', ['fetch' => 'failed']) }}">View all ({{ $failedCount }})</a>
+                    </div>
                 </div>
                 @foreach ($failedItems as $item)
                     <div class="flex items-center justify-between gap-3 border-t border-amber-200 py-3">

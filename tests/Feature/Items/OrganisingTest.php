@@ -57,7 +57,7 @@ class OrganisingTest extends TestCase
         $b->attachTagNames(['JavaScript']);
 
         $js = Tag::query()->where('slug', 'js')->sole();
-        $this->actingAs($this->user)->patch("/tags/{$js->id}", ['name' => 'javascript'])->assertRedirect('/tags');
+        $this->actingAs($this->user)->patch("/tags/{$js->id}", ['name' => 'javascript', 'merge' => '1'])->assertRedirect('/tags');
 
         $this->assertModelMissing($js);
         $merged = Tag::query()->where('slug', 'javascript')->sole();

@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
-    <title>{{ \App\Support\Branding::name() }}</title>
+    <title>@stack('page-title'){{ \App\Support\Branding::name() }}</title>
 
     @include('partials.pwa')
     @stack('head')
@@ -17,13 +17,13 @@
 </head>
 
 <body class="h-full font-sans antialiased bg-slate-100 text-slate-900" @include('partials.tag-picker-text')>
-    <a href="#main-content" class="sr-only fixed left-4 top-4 z-50 rounded-md bg-white px-4 py-3 font-semibold text-slate-900 shadow focus:not-sr-only focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-teal-700">{{ __('Skip to main content') }}</a>
+    <a href="#main-content" class="sr-only fixed left-4 top-4 z-50 rounded-md bg-white px-4 py-3 font-semibold text-slate-900 shadow focus:not-sr-only focus:fixed focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-teal-700">{{ __('Skip to main content') }}</a>
     <div x-data="navigation" class="min-h-full">
         <x-app-navigation />
 
         {{-- Main column --}}
-        {{-- Room below, so the round add button never covers the last row. --}}
-        <div class="pb-20 lg:pl-60">
+        {{-- Room below, so neither round button covers the pagination. --}}
+        <div class="pb-36 lg:pl-60">
             @isset($header)
                 <header class="border-b border-slate-200 bg-white">
                     <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8">

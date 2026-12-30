@@ -73,9 +73,15 @@ class ItemStateController extends Controller
 
         app(FetchDispatcher::class)->dispatch($item);
 
-        return $this->respond($request, $item, $item->hasArticle()
-            ? 'Refresh started. Your saved copy remains available. Check back in about a minute; some sites take longer.'
-            : __('Your link is saved. :app is trying to fetch the article again.'));
+        $item->refresh();
+
+        return $this->respond($request, $item, match ($item->fetch_status) {
+            FetchStatus::Failed => 'The article still could not be fetched.',
+            FetchStatus::Fetched => 'Article fetched.',
+            default => $item->hasArticle()
+                ? 'Refresh started. Your saved copy remains available. Check back in about a minute; some sites take longer.'
+                : __('Your link is saved. :app is trying to fetch the article again.'),
+        });
     }
 
     public function screenshot(Request $request, Item $item, ScreenshotDispatcher $screenshots): JsonResponse|RedirectResponse

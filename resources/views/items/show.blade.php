@@ -42,7 +42,7 @@
     @include('partials.tag-picker-text')
     data-progress-url="{{ route('items.progress', $item) }}" data-progress="{{ (float) $item->read_progress }}">
 
-    <a href="#main-content" class="sr-only fixed left-4 top-4 z-50 rounded-md bg-white px-4 py-3 font-semibold text-slate-900 shadow focus:not-sr-only focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-teal-700">{{ __('Skip to main content') }}</a>
+    <a href="#main-content" class="sr-only fixed left-4 top-4 z-50 rounded-md bg-white px-4 py-3 font-semibold text-slate-900 shadow focus:not-sr-only focus:fixed focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-teal-700">{{ __('Skip to main content') }}</a>
 
     {{-- Top bar --}}
     <div x-data="navigation" class="min-h-full">
@@ -133,7 +133,7 @@
 
     <main id="main-content" tabindex="-1" class="mx-auto max-w-3xl px-5 pb-24 pt-8 sm:px-6">
         @if (session('status'))
-            <p class="reader-muted mb-6 font-sans text-sm" role="status">{{ session('status') }}</p>
+            <div class="font-sans" role="status"><x-alert /></div>
         @endif
 
         @if ($pending && $item->hasArticle() && ! session('status'))
@@ -155,7 +155,7 @@
                         <span>{{ $item->isEmailArticle() ? $item->site_name : __('Uploaded PDF') }}</span>
                     @else
                         <a href="{{ $item->originalUrl() }}" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:opacity-80">
-                            {{ $item->site_name ?: $item->host() }} ↗
+                            {{ $item->sourceName() }} ↗
                         </a>
                     @endif
                     @if ($item->author)
@@ -251,7 +251,7 @@
             @if ($pdfs && $item->pdf_bytes > 0 && $item->pdf_text_note !== null)
                 <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status">{{ $item->pdf_text_note }}</p>
             @elseif ($pdfs && $item->pdf_bytes > 0 && ! $item->hasArticle() && $item->pdf_hash !== $item->pdf_text_hash)
-                <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status">{{ __('The text of this PDF is being read. Reload this page in about a minute.') }}</p>
+                <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status" data-poll-reload>{{ __('The text of this PDF is being read. This page updates when it is ready.') }}</p>
             @endif
 
             @if ($item->isMissingPdf())
@@ -264,7 +264,7 @@
                 @if ($item->refreshFailed())
                     <p class="reader-panel reader-muted mb-8 rounded-lg border p-4 font-sans text-sm" role="status">
                         {{ __('Could not refresh this article: :error You are reading the copy saved on :date.', [
-                            'error' => rtrim((string) $item->fetch_error, '.').'.',
+                            'error' => rtrim((string) $item->fetchProblem(), '.').'.',
                             'date' => \App\Support\DisplayDate::long($item->fetched_at) ?? __('an earlier visit'),
                         ]) }}
                     </p>
@@ -275,14 +275,16 @@
             @elseif ($item->pdf_bytes === 0 && ! $item->isMissingPdf())
                 <div class="reader-panel rounded-lg border p-6 font-sans">
                     @if ($pending)
-                        <p>{{ __(':app is fetching this article. Reload this page in about a minute to check for it; some sites take longer.') }}</p>
+                        <p data-poll-reload>{{ __(':app is fetching this article. This page updates when it is ready; some sites take longer.') }}</p>
                     @elseif ($failed)
                         <p>{{ __('Your link is saved.') }}</p>
-                        <p>{{ $item->fetch_error ?: __('The article could not be fetched.') }}</p>
+                        <p>{{ $item->fetchProblem() ?: __('The article could not be fetched.') }}</p>
                         <form method="post" action="{{ route('items.keep-link', $item) }}" class="my-3">
                             @csrf
                             <button type="submit" class="reader-action rounded-md border px-3 py-2 text-sm font-medium">{{ __('Keep as link') }}</button>
                         </form>
+                    @elseif ($noArticle && $item->fetch_error)
+                        <p>{{ $item->fetch_error }}</p>
                     @elseif ($noArticle)
                         <p>{{ __(':app saved this link without an article. Choose Refresh article to try fetching it later.') }}</p>
                     @endif
@@ -312,7 +314,7 @@
                     @endif
                 </p>
 
-                <details class="mt-6">
+                <details class="mt-6" id="edit-details">
                     <summary class="reader-muted cursor-pointer">{{ __('Edit title, tags and lists') }}</summary>
                     <form method="post" action="{{ route('items.update', $item) }}" class="mt-4 space-y-3">
                         @csrf

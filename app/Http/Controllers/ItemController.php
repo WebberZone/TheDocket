@@ -33,7 +33,7 @@ class ItemController extends Controller
      * search results. ?sort= picks newest/oldest/longest; search results
      * default to relevance.
      */
-    public function index(Request $request, string $view = 'unread'): View
+    public function index(Request $request, string $view = 'unread'): View|RedirectResponse
     {
         return $this->list($request, $view);
     }
@@ -43,12 +43,12 @@ class ItemController extends Controller
      * parameters reach the controller positionally, so one signature can't
      * serve both.
      */
-    public function tagged(Request $request, Tag $tag): View
+    public function tagged(Request $request, Tag $tag): View|RedirectResponse
     {
         return $this->list($request, 'tag', $tag);
     }
 
-    protected function list(Request $request, string $view, ?Tag $tag = null): View
+    protected function list(Request $request, string $view, ?Tag $tag = null): View|RedirectResponse
     {
         $view = array_key_exists($view, self::VIEWS) ? $view : 'unread';
         $q = trim($request->string('q')->toString());
@@ -81,16 +81,31 @@ class ItemController extends Controller
             $query->sorted($sort);
         }
 
+        $items = $query->paginate(max(1, (int) settings('per_page')))->withQueryString();
+
+        if ($items->currentPage() > $items->lastPage()) {
+            return redirect()->to($items->url($items->lastPage()));
+        }
+
         return view('items.index', [
-            'items' => $query->paginate(max(1, (int) settings('per_page')))->withQueryString(),
+            'items' => $items,
             'view' => $view,
             'tag' => $tag,
             'list' => null,
             'lists' => ReadingList::query()->orderBy('name')->get(),
             'q' => $q,
+            'snippets' => $q !== '' ? Item::searchSnippets($q, $items->pluck('id')->all()) : [],
             'sort' => $sort ?? ($q !== '' ? 'relevance' : 'newest'),
-            'heading' => $view === 'tag' && $tag !== null ? $tag->name : self::VIEWS[$view],
-            'description' => match ($view) {
+            'fetch' => $fetch,
+            'heading' => match (true) {
+                $fetch === 'failed' => 'Fetch errors',
+                $fetch === 'pending' => 'Waiting to fetch',
+                $view === 'tag' && $tag !== null => $tag->name,
+                default => self::VIEWS[$view],
+            },
+            'description' => match ($fetch ?? $view) {
+                'failed' => 'Links whose article could not be fetched.',
+                'pending' => 'Links still waiting to be fetched.',
                 'unread' => 'Links you save appear here and stay until you archive them. Reading a link does not remove it from your Inbox.',
                 'archive' => 'Links you have finished with or moved out of your Inbox. You can move any link back to the Inbox.',
                 'favourites' => 'Links you have marked as favorites. Favorites can be in your Inbox or Archive.',
@@ -131,7 +146,7 @@ class ItemController extends Controller
             return $this->saveRedirect($request)->withErrors($e->errors())->withInput();
         }
 
-        return $this->saveRedirect($request)->with('status', $result->message());
+        return $this->saveRedirect($request)->with('status', $result->message())->with('saved_item', $result->item->id);
     }
 
     protected function saveRedirect(Request $request): RedirectResponse
@@ -192,9 +207,11 @@ class ItemController extends Controller
             'lists_submitted' => ['sometimes', 'boolean'],
         ]);
 
-        if ($request->has('title')) {
-            $title = trim((string) ($data['title'] ?? ''));
-            $item->title = $title !== '' ? $title : null;
+        $title = trim((string) ($data['title'] ?? ''));
+        $keptTitle = $request->has('title') && $title === '' && trim((string) $item->title) !== '';
+
+        if ($title !== '') {
+            $item->title = $title;
             $item->save();
         }
 
@@ -206,7 +223,7 @@ class ItemController extends Controller
             $item->readingLists()->sync($data['lists'] ?? []);
         }
 
-        return back()->with('status', 'Saved your changes.');
+        return back()->with('status', $keptTitle ? 'Saved your changes. A title cannot be empty, so the old one was kept.' : 'Saved your changes.');
     }
 
     /**

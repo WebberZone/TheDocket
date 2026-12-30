@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\AnchorId;
 use App\Support\OriginalImageAddress;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizer;
 use Symfony\Component\HtmlSanitizer\HtmlSanitizerAction;
@@ -19,6 +20,13 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
  */
 class HtmlSanitiser
 {
+    /**
+     * Elements a same-page link may point at, and what their ids start with.
+     */
+    public const ANCHORS = ['a', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'li', 'p', 'sup'];
+
+    public const ANCHOR_PREFIX = 'ref-';
+
     /**
      * Allowed elements and the attributes each may keep.
      */
@@ -93,7 +101,12 @@ class HtmlSanitiser
     {
         $this->sanitizer ??= new HtmlSanitizer($this->config());
 
-        return trim($this->sanitizer->sanitize($html));
+        // A link within the article stays in this tab.
+        return trim((string) preg_replace_callback(
+            '/<a\s[^>]*href="#'.self::ANCHOR_PREFIX.'[^"]*"[^>]*>/',
+            static fn (array $match): string => (string) preg_replace('/\s(?:target|rel)="[^"]*"/', '', $match[0]),
+            $this->sanitizer->sanitize($html)
+        ));
     }
 
     /**
@@ -145,7 +158,13 @@ class HtmlSanitiser
             // The sanitizer checks addresses only in the attributes it knows.
             ->withAttributeSanitizer(new OriginalImageAddress());
 
+        $config = $config->withAttributeSanitizer(new AnchorId());
+
         foreach (self::ALLOWED as $element => $attributes) {
+            if (in_array($element, self::ANCHORS, true)) {
+                $attributes[] = 'id';
+            }
+
             $config = $config->allowElement($element, $attributes);
         }
 

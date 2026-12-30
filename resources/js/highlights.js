@@ -223,15 +223,108 @@ export default function highlights(root) {
         return;
     }
 
+    let popover = null;
+
+    const closePopover = () => {
+        popover?.remove();
+        popover = null;
+    };
+
+    // Beside the passage, so the reader keeps their place.
     const openEntry = (event) => {
         const found = event.target.closest?.('mark[data-highlight-mark]');
 
-        if (found && !event.target.closest('a') && window.getSelection()?.isCollapsed !== false) {
-            const entry = root.getElementById(`highlight-${found.dataset.highlightMark}`);
-            entry?.scrollIntoView({ block: 'center' });
-            entry?.focus({ preventScroll: true });
+        if (!found || event.target.closest('a') || window.getSelection()?.isCollapsed === false) {
+            return;
         }
+
+        const entry = root.getElementById(`highlight-${found.dataset.highlightMark}`);
+
+        if (!entry) {
+            return;
+        }
+
+        closePopover();
+        popover = root.createElement('div');
+        popover.className = 'reader-panel absolute z-20 w-64 space-y-2 rounded-lg border p-3 font-sans text-sm shadow-lg';
+        popover.setAttribute('role', 'group');
+        popover.setAttribute('aria-label', 'Highlight');
+
+        const note = entry.querySelector('[data-highlight-note]');
+        if (note) {
+            const text = root.createElement('p');
+            text.className = 'whitespace-pre-line';
+            text.textContent = note.textContent;
+            popover.append(text);
+        }
+
+        const actions = root.createElement('div');
+        actions.className = 'flex gap-4';
+
+        const button = (label, action) => {
+            const element = root.createElement('button');
+            element.type = 'button';
+            element.className = 'underline underline-offset-2';
+            element.textContent = label;
+            element.addEventListener('click', action);
+            actions.append(element);
+
+            return element;
+        };
+
+        button('Note', () => {
+            closePopover();
+            const details = entry.querySelector('details');
+            details.open = true;
+            entry.scrollIntoView({ block: 'center' });
+            details.querySelector('textarea').focus({ preventScroll: true });
+        });
+        const remove = button('Delete', () => entry.querySelector('[data-highlight-delete]').requestSubmit());
+
+        popover.append(actions);
+        root.body.append(popover);
+
+        const box = found.getBoundingClientRect();
+        popover.style.top = `${window.scrollY + box.bottom + 6}px`;
+        popover.style.left = `${Math.max(8, Math.min(window.scrollX + box.left, window.innerWidth - popover.offsetWidth - 8))}px`;
+        remove.focus({ preventScroll: true });
     };
+
+    root.addEventListener('click', (event) => {
+        if (popover && !popover.contains(event.target) && !event.target.closest?.('mark[data-highlight-mark], dialog')) {
+            closePopover();
+        }
+    });
+    root.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            closePopover();
+        }
+    });
+
+    // The dialog asks first; the confirmed submit arrives here.
+    list.addEventListener('submit', async (event) => {
+        const form = event.target.closest('[data-highlight-delete]');
+
+        if (!form) {
+            return;
+        }
+
+        event.preventDefault();
+
+        const response = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json' }, body: new FormData(form) }).catch(() => null);
+
+        if (!response?.ok) {
+            form.submit();
+
+            return;
+        }
+
+        const entry = form.closest('[data-highlight]');
+        closePopover();
+        unmark(content, entry.dataset.highlight);
+        entry.remove();
+        section.hidden = list.children.length === 0;
+    });
 
     content.addEventListener('click', openEntry);
     content.addEventListener('keydown', (event) => {

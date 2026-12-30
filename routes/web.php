@@ -81,6 +81,9 @@ Route::middleware('auth')->group(
         Route::delete('trash', [TrashController::class, 'empty'])
             ->middleware('throttle:5,1,trash-empty')
             ->name('trash.empty');
+        Route::post('trash/delete', [TrashController::class, 'bulkDestroy'])
+            ->middleware('throttle:10,1,trash-bulk')
+            ->name('trash.bulk-destroy');
         Route::delete('trash/{item}', [TrashController::class, 'destroy'])
             ->whereNumber('item')
             ->middleware('throttle:60,1,trash-destroy')
@@ -168,6 +171,7 @@ Route::middleware('auth')->group(
         Route::post('lists', [ReadingListController::class, 'store'])->name('lists.store');
         Route::post('lists/bulk-delete', [ReadingListController::class, 'bulkDestroy'])->name('lists.bulk-destroy');
         Route::get('lists/{list}', [ReadingListController::class, 'show'])->whereNumber('list')->name('lists.show');
+        Route::patch('lists/{list}', [ReadingListController::class, 'update'])->whereNumber('list')->name('lists.update');
         Route::delete('lists/{list}', [ReadingListController::class, 'destroy'])->whereNumber('list')->name('lists.destroy');
 
         Route::controller(EmailCaptureController::class)->prefix('email-capture')->name('email.')->middleware('feature:email')->group(function (): void {

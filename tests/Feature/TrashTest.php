@@ -84,7 +84,7 @@ class TrashTest extends TestCase
         $ids = [$this->item()->id, $this->item()->id];
 
         $this->actingAs($this->user)->from('/unread')->post('/items/bulk', ['action' => 'delete', 'ids' => $ids])
-            ->assertSessionHas('status', 'Moved to Trash: 2 items.')
+            ->assertSessionHas('status', '2 links moved to Trash.')
             ->assertSessionHas('undo', $ids);
         $this->assertSame(0, Item::query()->count());
 
@@ -211,7 +211,7 @@ class TrashTest extends TestCase
         $target = Tag::query()->findOrFail(Tag::idsForNames(['other'])[0]);
         $source = Tag::query()->where('name', 'keep')->firstOrFail();
 
-        $this->actingAs($this->user)->patch("/tags/{$source->id}", ['name' => $target->name])->assertRedirect();
+        $this->actingAs($this->user)->patch("/tags/{$source->id}", ['name' => $target->name, 'merge' => '1'])->assertRedirect();
 
         $item->restore();
         $this->assertSame(['other'], $item->tags()->pluck('name')->all());

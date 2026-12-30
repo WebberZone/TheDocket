@@ -60,7 +60,7 @@ export default function dialogs(root) {
 
     root.addEventListener('submit', async (event) => {
         const form = event.target;
-        if (!(form instanceof HTMLFormElement) || !form.dataset.confirm) return;
+        if (!(form instanceof HTMLFormElement) || !(form.dataset.confirm || event.submitter?.dataset.confirm)) return;
         if (approvedForms.has(form)) {
             approvedForms.delete(form);
             return;
@@ -69,7 +69,11 @@ export default function dialogs(root) {
         event.preventDefault();
         event.stopImmediatePropagation();
         const submitter = event.submitter;
-        if (await confirm(submitter?.dataset.confirm || form.dataset.confirm, { destructive: true, title: 'Are you sure?' })) {
+        if (await confirm(submitter?.dataset.confirm || form.dataset.confirm, {
+            destructive: true,
+            title: 'Are you sure?',
+            confirmLabel: submitter?.dataset.confirmLabel || form.dataset.confirmLabel || submitter?.textContent.trim(),
+        })) {
             approvedForms.add(form);
             if (submitter instanceof HTMLElement) form.requestSubmit(submitter);
             else form.requestSubmit();

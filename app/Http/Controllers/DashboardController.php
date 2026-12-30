@@ -4,12 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Enums\Feature;
 use App\Enums\FetchStatus;
+use App\Enums\Permission;
 use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Tag;
 use App\Services\DailyEmail;
 use App\Services\Digest;
 use App\Services\Features;
+use App\Services\SchedulerHeartbeat;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -25,6 +28,9 @@ class DashboardController extends Controller
             'digestEmail' => $digest?->emailAllowed(),
             'emailHour' => $digest === null ? null : app(DailyEmail::class)->preferences()['hour'],
             'allTags' => $digest === null ? collect() : Tag::query()->orderBy('name')->get(['id', 'name']),
+            'problemCount' => Gate::allows(Permission::ViewStatus->value)
+                ? app(StatusController::class)->report(app(SchedulerHeartbeat::class))['problems']
+                : 0,
             'dueCount' => $features->enabled(Feature::Reminders) ? Item::dueReminders()->count() : 0,
             'unreadCount' => Item::query()->unread()->count(),
             'pendingCount' => Item::query()->where('fetch_status', FetchStatus::Pending)->count(),

@@ -17,7 +17,7 @@
         @endif
     </div>
 
-    <div @class(['min-w-0 flex-1', 'flex flex-col p-4' => $grid])>
+    <div @class(['min-w-0 flex-1', 'flex flex-col p-4' => $grid]) data-item="{{ $item->id }}" @if ($item->fetch_status === \App\Enums\FetchStatus::Pending) data-fetching @endif>
         @include('items.partials.body')
     </div>
 

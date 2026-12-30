@@ -94,6 +94,10 @@ class Navigation
             'tags' => $this->item(Area::Tags, 'Tags', 'tags.index', ['tags.*', 'items.tagged']),
         ];
 
+        if ($on(Feature::SavedViews)) {
+            $library['views'] = $this->item(Area::SavedViews, 'Views', 'saved-views.index', ['saved-views.*']);
+        }
+
         if ($on(Feature::Reminders)) {
             $library['reminders'] = $this->item(Area::Reminders, 'Reminders', 'reminders.index', ['reminders.*'], Item::dueReminders()->count());
         }

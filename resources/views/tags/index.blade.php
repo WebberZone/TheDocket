@@ -17,17 +17,41 @@
             </form>
             <x-input-error class="mb-4" :messages="$errors->get('name')" />
 
-            @if ($q !== '' || $tags->isNotEmpty())
+            @if ($merge = session('merge'))
+                <div class="mb-4 rounded-md border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+                    <p>{{ trans_choice('Merge “:from” (:count link) into “:into”? This cannot be undone.|Merge “:from” (:count links) into “:into”? This cannot be undone.', $merge['count'], ['from' => $merge['from'], 'into' => $merge['into']]) }}</p>
+                    <form method="post" action="{{ route('tags.update', $merge['id']) }}" class="mt-3 flex items-center gap-4">
+                        @csrf
+                        @method('patch')
+                        <input type="hidden" name="name" value="{{ $merge['into'] }}">
+                        <input type="hidden" name="merge" value="1">
+                        <input type="hidden" name="q" value="{{ $q }}">
+                        <input type="hidden" name="sort" value="{{ $sort }}">
+                        <x-danger-button>{{ __('Merge tags') }}</x-danger-button>
+                        <a href="{{ route('tags.index', array_filter(['q' => $q])) }}" class="underline underline-offset-2">{{ __('Cancel') }}</a>
+                    </form>
+                </div>
+            @endif
+
+            @if ($q !== '' || $sort !== 'name' || $tags->isNotEmpty())
                 <form method="get" action="{{ route('tags.index') }}" class="mb-4 flex flex-wrap items-center gap-2" role="search">
                     <label for="tag-q" class="sr-only">{{ __('Find a tag') }}</label>
                     <input id="tag-q" name="q" type="search" maxlength="100" value="{{ $q }}" placeholder="{{ __('Find a tag') }}"
                         class="w-56 rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                    <label for="tag-sort" class="sr-only">{{ __('Sort') }}</label>
+                    <select id="tag-sort" name="sort" data-autosubmit class="rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
+                        <option value="name" @selected($sort === 'name')>{{ __('A to Z') }}</option>
+                        <option value="most" @selected($sort === 'most')>{{ __('Most used') }}</option>
+                        <option value="unused" @selected($sort === 'unused')>{{ __('Unused only') }}</option>
+                    </select>
                     <x-secondary-button type="submit">{{ __('Find') }}</x-secondary-button>
                 </form>
             @endif
 
             @if ($tags->isEmpty() && $q !== '')
                 <p class="text-slate-500">{{ __('No tags match “:q”.', ['q' => $q]) }}</p>
+            @elseif ($tags->isEmpty() && $sort === 'unused')
+                <p class="text-slate-500">{{ __('Every tag is on at least one link.') }}</p>
             @elseif ($tags->isEmpty())
                 <div class="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-slate-500">
                     {{ __('No tags yet. Add them when you save a link, in the reader, or with the bulk actions.') }}
@@ -35,7 +59,7 @@
             @else
 <div x-data="bulkSelection" data-action="delete" data-ids="{{ $tags->pluck('id')->map(fn ($id) => (string) $id)->values()->toJson() }}"
                     data-confirm-delete="{{ __('Delete the selected tags? The items stay; only the tags are removed.') }}" data-confirm-title="{{ __('Delete selected tags?') }}">
-                    <form id="bulk" method="post" action="{{ route('tags.bulk-destroy') }}" @submit="submit($event)" class="mb-3 flex flex-wrap items-center gap-3 text-sm">
+                    <form id="bulk" method="post" action="{{ route('tags.bulk-destroy') }}" @submit="submit($event)" class="mb-3 flex min-h-9 flex-wrap items-center gap-3 text-sm">
                         @csrf
                         <label class="flex items-center gap-2 text-slate-600">
                             <input type="checkbox" class="rounded border-slate-300 focus:ring-teal-500" :checked="all" @change="toggleAll()">
@@ -63,6 +87,8 @@
                             <form x-show="editing" x-cloak method="post" action="{{ route('tags.update', $tag) }}" class="flex flex-1 items-center gap-2">
                                 @csrf
                                 @method('patch')
+                                <input type="hidden" name="q" value="{{ $q }}">
+                                <input type="hidden" name="sort" value="{{ $sort }}">
                                 <label for="tag-{{ $tag->id }}" class="sr-only">{{ __('New name') }}</label>
                                 <input id="tag-{{ $tag->id }}" name="name" type="text" value="{{ $tag->name }}" required
                                     class="block w-full rounded-md border-slate-300 text-sm shadow-sm focus:border-teal-500 focus:ring-teal-500">
@@ -70,15 +96,15 @@
                             </form>
 
                             <div class="flex items-center gap-4 text-sm">
-                                <button type="button" @click="editing = ! editing" class="text-slate-600 hover:text-teal-800">
+                                <button type="button" @click="editing = ! editing" data-focus="tag-{{ $tag->id }}" class="text-slate-700 hover:text-teal-800">
                                     <span x-show="! editing">{{ __('Rename') }}</span>
                                     <span x-show="editing" x-cloak>{{ __('Cancel') }}</span>
                                 </button>
                                 <form method="post" action="{{ route('tags.destroy', $tag) }}"
-                                    data-confirm="{{ __('Delete this tag? The items stay; only the tag is removed.') }}">
+                                    data-confirm="{{ __('Delete this tag? The items stay; only the tag is removed.') }}" data-confirm-label="{{ __('Delete tag') }}">
                                     @csrf
                                     @method('delete')
-                                    <button type="submit" class="text-slate-500 hover:text-red-700">{{ __('Delete') }}</button>
+                                    <button type="submit" class="text-slate-700 hover:text-red-700">{{ __('Delete') }}</button>
                                 </form>
                             </div>
                         </li>

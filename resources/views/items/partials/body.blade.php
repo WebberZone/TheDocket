@@ -10,8 +10,12 @@
     {{ $item->displayTitle() }}
 </a>
 
+@isset($snippets[$item->id])
+    <p class="mt-1 text-sm text-slate-600">{{ $snippets[$item->id] }}</p>
+@endisset
+
 <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
-    <span>{{ $item->site_name ?: $item->host() }}</span>
+    <span>{{ $item->sourceName() }}</span>
     @if ($item->reading_time > 0)
         <span aria-hidden="true">·</span>
         <span>{{ trans_choice(':count min|:count min', $item->reading_time) }}</span>
@@ -27,11 +31,11 @@
     @if ($pending)
         <span class="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600">{{ __('Fetching…') }}</span>
     @elseif ($failed)
-        <span class="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-800" title="{{ $item->fetch_error }}">
+        <span class="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-800" title="{{ $item->fetchProblem() }}">
             {{ $refreshFailed ? __('Refresh failed') : __('Could not fetch') }}
         </span>
     @elseif ($noArticle)
-        <span class="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600">{{ __('Link only') }}</span>
+        <span class="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600">{{ $item->fetch_error ? __('No article text') : __('Link only') }}</span>
     @endif
     @if ($item->isArchived())
         <span class="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-600">{{ __('Archived') }}</span>
@@ -63,7 +67,13 @@
 @endif
 
 @if ($failed && $item->fetch_error)
-    <p class="mt-2 text-sm text-amber-800">{{ $refreshFailed ? __('Your saved copy is still available.') : __('Your link is saved.') }} {{ $item->fetch_error }}</p>
+    <p class="mt-2 text-sm text-amber-800">{{ $refreshFailed ? __('Your saved copy is still available.') : __('Your link is saved.') }} {{ $item->fetchProblem() }}</p>
+    @if ($item->fetchProblem() !== $item->fetch_error)
+        <details class="mt-1 text-xs text-slate-600">
+            <summary>{{ __('Details') }}</summary>
+            <p class="mt-1 break-all">{{ $item->fetch_error }}</p>
+        </details>
+    @endif
 @endif
 
 @if ($item->tags->isNotEmpty())
@@ -84,7 +94,7 @@
         @include('items.partials.failed-actions')
     </div>
 @endif
-<div @class(['flex items-center text-sm', 'mt-auto justify-between gap-1 pt-3' => $grid, 'mt-3 flex-wrap gap-x-4 gap-y-2' => ! $grid])>
+<div @class(['flex items-center text-sm', 'mt-auto justify-between gap-1 pt-3' => $grid, 'mt-3 flex-wrap gap-x-1 gap-y-2 sm:gap-x-4' => ! $grid])>
     @if ($remindersOn)
         <x-remind-menu :item="$item" class="text-slate-600" />
     @endif
@@ -99,7 +109,7 @@
             @if ($grid)
                 <x-icon :name="$item->isArchived() ? \App\Enums\Area::Inbox->icon() : 'archive-box'" /><span class="sr-only">{{ $archiveLabel }}</span>
             @else
-                {{ $archiveLabel }}
+                <x-icon :name="$item->isArchived() ? \App\Enums\Area::Inbox->icon() : 'archive-box'" class="h-5 w-5 sm:hidden" /><span class="max-sm:sr-only">{{ $archiveLabel }}</span>
             @endif
         </button>
     </form>
@@ -114,7 +124,7 @@
             @if ($grid)
                 <x-icon name="star" @class(['h-5 w-5', 'fill-current' => $item->is_favourite]) /><span class="sr-only">{{ __('Favorite') }}</span>
             @else
-                {{ $item->is_favourite ? __('★ Favorite') : __('☆ Favorite') }}
+                <x-icon name="star" @class(['h-5 w-5 sm:hidden', 'fill-current' => $item->is_favourite]) /><span class="max-sm:sr-only">{{ $item->is_favourite ? __('★ Favorite') : __('☆ Favorite') }}</span>
             @endif
         </button>
     </form>
@@ -129,7 +139,7 @@
             @if ($grid)
                 <x-icon name="arrow-top-right-on-square" /><span class="sr-only">{{ __('Original') }}</span>
             @else
-                {{ __('Original') }} ↗
+                <x-icon name="arrow-top-right-on-square" class="h-5 w-5 sm:hidden" /><span class="max-sm:sr-only">{{ __('Original') }} ↗</span>
             @endif
         </a>
     @endunless
@@ -141,7 +151,7 @@
             @if ($grid)
                 <x-icon name="trash" /><span class="sr-only">{{ __('Delete') }}</span>
             @else
-                {{ __('Delete') }}
+                <x-icon name="trash" class="h-5 w-5 sm:hidden" /><span class="max-sm:sr-only">{{ __('Delete') }}</span>
             @endif
         </button>
     </form>

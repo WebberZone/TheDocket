@@ -23,6 +23,7 @@ class BulkItemController extends Controller
         'favourite' => 'Favorite',
         'unfavourite' => 'Unfavorite',
         'tag' => 'Add tags',
+        'list' => 'Add to list',
         'retry' => 'Fetch again',
         'delete' => 'Delete',
     ];
@@ -34,7 +35,9 @@ class BulkItemController extends Controller
             'ids' => ['required', 'array', 'max:1000'],
             'ids.*' => ['integer'],
             'tags' => ['nullable', 'string', 'max:1000', 'required_if:action,tag'],
+            'list_id' => ['nullable', 'integer', 'exists:reading_lists,id', 'required_if:action,list'],
         ], [
+            'list_id.required_if' => 'Choose a list.',
             'ids.required' => 'Tick at least one item first.',
             'tags.required_if' => 'Enter the tags to add.',
         ]);
@@ -42,6 +45,7 @@ class BulkItemController extends Controller
         $tags = Tag::parseList($data['tags'] ?? null);
         $count = 0;
         $trashed = [];
+        $archived = [];
         $spacing = max(0, (int) settings('import.spacing_seconds'));
 
         // In batches, without the article bodies: a thousand ticked items
@@ -49,12 +53,15 @@ class BulkItemController extends Controller
         Item::query()
             ->withoutBodies()
             ->whereIn('items.id', $data['ids'])
-            ->chunkById(100, function ($items) use ($data, $tags, $spacing, &$count, &$trashed): void {
+            ->chunkById(100, function ($items) use ($data, $tags, $spacing, &$count, &$trashed, &$archived): void {
                 foreach ($items as $item) {
                     $count++;
 
                     switch ($data['action']) {
                         case 'archive':
+                            if (! $item->isArchived()) {
+                                $archived[] = $item->id;
+                            }
                             $item->archive();
                             break;
                         case 'unarchive':
@@ -69,6 +76,9 @@ class BulkItemController extends Controller
                         case 'tag':
                             $item->attachTagNames($tags);
                             break;
+                        case 'list':
+                            $item->readingLists()->syncWithoutDetaching([(int) $data['list_id']]);
+                            break;
                         case 'retry':
                             $this->retry($item, ($count - 1) * $spacing);
                             break;
@@ -80,12 +90,16 @@ class BulkItemController extends Controller
                 }
             }, 'items.id', 'id');
 
-        $status = sprintf(
-            '%s: %d %s.',
-            $data['action'] === 'delete' ? 'Moved to Trash' : self::ACTIONS[$data['action']],
-            $count,
-            $count === 1 ? 'item' : 'items'
-        );
+        $status = trans_choice(match ($data['action']) {
+            'archive' => ':count link archived.|:count links archived.',
+            'unarchive' => ':count link moved to the Inbox.|:count links moved to the Inbox.',
+            'favourite' => ':count link added to favorites.|:count links added to favorites.',
+            'unfavourite' => ':count link removed from favorites.|:count links removed from favorites.',
+            'tag' => 'Tags added to :count link.|Tags added to :count links.',
+            'list' => ':count link added to the list.|:count links added to the list.',
+            'retry' => 'Fetching :count link again.|Fetching :count links again.',
+            default => ':count link moved to Trash.|:count links moved to Trash.',
+        }, $count);
 
         $runsServer = ! config('docket.hosted') && $request->user()->can('manage-server');
 
@@ -96,6 +110,10 @@ class BulkItemController extends Controller
         }
 
         $response = back()->with('status', $status);
+
+        if ($archived !== []) {
+            $response = $response->with('undo_archive', $archived);
+        }
 
         return $trashed === [] ? $response : $response->with('undo', $trashed);
     }

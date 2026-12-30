@@ -7,6 +7,29 @@
     @php($selectedTags = session()->hasOldInput() ? (array) old('tag_ids', []) : ($filters['tag_ids'] ?? []))
     <div class="py-8">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+            @unless ($editing)
+            <section aria-labelledby="saved-view-list-heading">
+                <h2 id="saved-view-list-heading" class="mb-3 text-lg font-semibold text-slate-900">{{ __('Your views') }}</h2>
+                @if ($views->isEmpty())
+                    <p class="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-slate-600">{{ __('No views yet.') }}</p>
+                @else
+                    <ul class="divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+                        @foreach ($views as $savedView)
+                            <li class="flex flex-wrap items-center gap-3 p-4">
+                                <a href="{{ route('saved-views.show', $savedView) }}" class="min-w-0 flex-1 font-semibold text-teal-800 underline underline-offset-2">{{ $savedView->name }}</a>
+                                <a href="{{ route('saved-views.edit', $savedView) }}" class="text-sm text-slate-700 underline underline-offset-2">{{ __('Edit') }}</a>
+                                <form method="post" action="{{ route('saved-views.destroy', $savedView) }}" data-confirm="{{ __('Delete this view? Links will not be changed.') }}" data-confirm-label="{{ __('Delete view') }}">
+                                    @csrf
+                                    @method('delete')
+                                    <button type="submit" class="text-sm text-red-700 underline underline-offset-2">{{ __('Delete') }}</button>
+                                </form>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
+            @endunless
+
             <form method="post" action="{{ $formAction }}" class="space-y-4 rounded-lg border border-slate-200 bg-white p-5 shadow-sm">
                 @csrf
                 @if ($editing)
@@ -56,7 +79,7 @@
                         <select id="view-source" name="source" class="mt-1 block w-full rounded-md border-slate-300 text-sm shadow-sm">
                             <option value="">{{ __('Any source') }}</option>
                             @foreach ($sources as $source)
-                                <option value="{{ $source->value }}" @selected(old('source', $filters['source'] ?? '') === $source->value)>{{ __(ucfirst($source->value)) }}</option>
+                                <option value="{{ $source->value }}" @selected(old('source', $filters['source'] ?? '') === $source->value)>{{ $source->value === 'api' ? 'API' : __(ucfirst($source->value)) }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -77,7 +100,7 @@
                     @if ($tags->isEmpty())
                         <p class="mt-1 text-sm text-slate-500">{{ __('Add tags to links to filter by tag.') }}</p>
                     @else
-                        <div class="mt-2 flex flex-wrap gap-x-5 gap-y-2">
+                        <div class="mt-2 flex max-h-48 flex-wrap gap-x-5 gap-y-2 overflow-y-auto rounded-md border border-slate-200 p-3">
                             @foreach ($tags as $tag)
                                 <label class="inline-flex items-center gap-2 text-sm text-slate-700">
                                     <input type="checkbox" name="tag_ids[]" value="{{ $tag->id }}" @checked(in_array($tag->id, $selectedTags)) class="rounded border-slate-300 focus:ring-teal-500">
@@ -104,26 +127,6 @@
                 </div>
             </form>
 
-            <section aria-labelledby="saved-view-list-heading">
-                <h2 id="saved-view-list-heading" class="mb-3 text-lg font-semibold text-slate-900">{{ __('Your views') }}</h2>
-                @if ($views->isEmpty())
-                    <p class="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-10 text-center text-slate-600">{{ __('No views yet.') }}</p>
-                @else
-                    <ul class="divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-                        @foreach ($views as $savedView)
-                            <li class="flex flex-wrap items-center gap-3 p-4">
-                                <a href="{{ route('saved-views.show', $savedView) }}" class="min-w-0 flex-1 font-semibold text-teal-800 underline underline-offset-2">{{ $savedView->name }}</a>
-                                <a href="{{ route('saved-views.edit', $savedView) }}" class="text-sm text-slate-700 underline underline-offset-2">{{ __('Edit') }}</a>
-                                <form method="post" action="{{ route('saved-views.destroy', $savedView) }}" data-confirm="{{ __('Delete this view? Links will not be changed.') }}">
-                                    @csrf
-                                    @method('delete')
-                                    <button type="submit" class="text-sm text-red-700 underline underline-offset-2">{{ __('Delete') }}</button>
-                                </form>
-                            </li>
-                        @endforeach
-                    </ul>
-                @endif
-            </section>
         </div>
     </div>
 </x-app-layout>
