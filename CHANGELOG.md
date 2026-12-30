@@ -9,36 +9,37 @@ notes: the release workflow extracts a version's section from it
 
 ### Added
 
-- Light, sepia and dark themes for the whole app, or follow your device. Choose one in the reader or under **Settings → Reading**; it replaces the reader’s own theme.
-- Install folder add-ons from ZIPs, check for updates in Tools, and opt in to automatic updates for each add-on. Docket updates preserve installed add-ons.
+- Light, sepia and dark themes for the whole app. By default Docket follows your device; choose one in the reader or under **Settings → Reading**. This replaces the reader’s separate theme.
+- A **Time zone** setting under **Settings → Reading**.
+- Install folder add-ons from ZIP files, check for their updates in Tools, and turn on automatic updates for each one. Docket updates keep installed add-ons.
 - Rename lists, and add several links to a list at once.
 - Undo a bulk archive, search the Trash, and restore or delete several trashed links at once.
 - Search results show the passage that matched.
-- A **Time zone** setting under **Settings → Reading**. Times are stored in UTC and shown in the zone you choose; updating converts existing times from `APP_TIMEZONE`.
-- **Views** in the menu, tag sorting with an unused-only filter, **Retry all** on the dashboard and a not-found page.
-- Edit and delete from the reader's **More** menu, and act on a highlight where it is in the text.
+- **Views** in the menu, tag sorting with an unused-only filter, **Retry all** on the dashboard and a “page not found” screen.
+- Edit and delete from the reader’s **More** menu, and act on a highlight where it is in the text.
 
 ### Changed
 
-- AI assistants use Laravel MCP, including the current stateless protocol while retaining legacy protocol connections. Search and article results advertise their output schemas. The server advertises the install’s own app icon, including white-label branding, to compatible assistants.
-
-- AI assistant connections now have individual write permission and a selectable expiry. Existing connections remain readable but must reconnect to gain write permission. New connections use short-lived access credentials and secure rotation, without shortening existing connection lifetimes. Owners may opt into one email notice when a connection expires.
-
-- Merging tags asks first, confirmation buttons name what they do, and deleting a rule asks first.
+- Times are now stored in UTC. Updating converts your existing times once, from the `APP_TIMEZONE` value in `.env`, so leave that value alone until the update is done.
+- Dates, reminders, the daily email, backups and spreadsheet exports follow your chosen time zone, and imported dates with no time zone are read in it.
+- AI assistant connections have their own write permission and a choice of expiry, with short-lived credentials that renew securely. Existing connections keep reading, but must reconnect to gain write permission. You can ask for an email when a connection expires.
+- AI assistants connect through Laravel MCP, which supports the current protocol and older clients, and shows your install’s name and icon.
+- Merging tags and deleting a rule ask first, and confirmation buttons say what they do.
 - The System health card counts problems, and add-on switches save as soon as you change them.
 - Lists and the reader update by themselves when a fetch or PDF text finishes.
-- The Browser and phone page shows your address to copy, puts phone instructions first on phones and no longer lists unreleased extensions.
+- The Browser and phone page shows your address to copy, puts phone instructions first on a phone and no longer lists unreleased extensions.
+- Settings and usage limit checks use fewer database queries.
 
 ### Fixed
 
-- Muted and error text is darker in the light theme, to meet WCAG AA contrast.
+- Muted and error text is darker in the light theme and now meets WCAG AA contrast.
 - Settings and public lists no longer scroll sideways on a phone.
-- Error pages other than “not found” are no longer unstyled.
+- The “forbidden”, “page expired”, “too many requests” and “server error” screens are now styled like the rest of the app.
 - Saving a link no longer treats a bare search term as a web address.
-- Wikipedia page furniture and repeated titles are left out of saved articles, and footnote links stay in the reader. Refresh an article saved earlier to apply this.
+- Wikipedia page furniture and repeated titles are left out of saved articles, and footnote links stay in the reader. Use **Refresh article** on one you saved earlier to apply this.
 - Fetch failures are explained in plain words, a saved page with no article text is no longer reported as not fetched, and save messages match what happened.
-- Pages have their own browser tab titles, and going past the last page of a list returns to the last page.
-- Fixed layout problems with floating buttons, pagination in dark mode, the skip link, phone toolbars and file pickers, lost selections and filters, the tag keyboard shortcut and unclear empty or filtered views.
+- Every page has its own browser tab title, and going past the end of a list returns to its last page.
+- Layout problems with floating buttons, the skip link, phone toolbars and file pickers, lost selections and filters, the tag keyboard shortcut and unclear empty or filtered views.
 
 ## [0.27.1] - 2026-12-27
 
