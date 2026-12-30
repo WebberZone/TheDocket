@@ -4,6 +4,7 @@ namespace App\Services\Sync;
 
 use App\Models\Setting;
 use App\Support\DisplayDate;
+use Illuminate\Support\Carbon;
 
 /**
  * Which highlight destinations are connected, and how each last run went.
@@ -58,7 +59,7 @@ class SyncSettings
      */
     public function record(string $service, string $message, bool $failed = false): void
     {
-        $this->put(self::STATUS, [$service => ['message' => DisplayDate::time(now()).': '.$message, 'failed' => $failed]] + $this->read(self::STATUS));
+        $this->put(self::STATUS, [$service => ['message' => $message, 'at' => now()->toIso8601String(), 'failed' => $failed]] + $this->read(self::STATUS));
     }
 
     /**
@@ -66,7 +67,9 @@ class SyncSettings
      */
     public function lastResult(string $service): ?string
     {
-        return $this->read(self::STATUS)[$service]['message'] ?? null;
+        $status = $this->read(self::STATUS)[$service] ?? null;
+
+        return isset($status['at'], $status['message']) ? DisplayDate::time(Carbon::parse($status['at'])).': '.$status['message'] : null;
     }
 
     /**

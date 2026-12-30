@@ -163,7 +163,7 @@
                     @endif
                     @if ($item->published_at)
                         <span aria-hidden="true">·</span>
-                        <time datetime="{{ $item->published_at->toIso8601String() }}">{{ \App\Support\DisplayDate::long($item->published_at) }}</time>
+                        <time datetime="{{ $item->published_at->toIso8601String() }}">{{ \App\Support\DisplayDate::day($item->published_at) }}</time>
                     @endif
                     @if ($item->reading_time > 0)
                         <span aria-hidden="true">·</span><span>{{ trans_choice(':count min read|:count min read', $item->reading_time) }}</span>

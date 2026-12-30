@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\Export\ExportBuilder;
 use App\Services\Export\Exports;
 use App\Services\Exporter;
+use App\Support\DisplayDate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -32,7 +33,7 @@ class ExportController extends Controller
                     fclose($handle);
                 }
             },
-            'docket-export-'.now()->format('Y-m-d').($forSpreadsheets ? '-spreadsheet' : '').'.csv',
+            'docket-export-'.DisplayDate::local()->format('Y-m-d').($forSpreadsheets ? '-spreadsheet' : '').'.csv',
             ['Content-Type' => 'text/csv; charset=UTF-8']
         );
     }
@@ -69,7 +70,7 @@ class ExportController extends Controller
                     File::deleteDirectory($folder);
                 }
             },
-            'docket-links-'.now()->format('Y-m-d').'.zip',
+            'docket-links-'.DisplayDate::local()->format('Y-m-d').'.zip',
             ['Content-Type' => 'application/zip']
         );
     }
@@ -98,6 +99,6 @@ class ExportController extends Controller
         $path = $exports->file();
         abort_if($path === null, 404);
 
-        return Storage::disk('local')->download($path, 'docket-full-'.now()->format('Y-m-d').'.zip', ['Content-Type' => 'application/zip']);
+        return Storage::disk('local')->download($path, 'docket-full-'.DisplayDate::local()->format('Y-m-d').'.zip', ['Content-Type' => 'application/zip']);
     }
 }

@@ -50,7 +50,7 @@
         <span class="inline-flex items-center gap-1 rounded bg-orange-50 px-1.5 py-0.5 font-medium text-orange-800">
             <x-icon name="bell" class="h-3.5 w-3.5" />
             <span class="sr-only">{{ __('Reminder:') }}</span>
-            <time datetime="{{ $item->remind_on->toDateString() }}">{{ $item->remind_on->isToday() ? __('Today') : $item->remind_on->format('M j') }}</time>
+            <time datetime="{{ $item->remind_on->toDateString() }}">{{ $item->remind_on->isSameDay(\App\Support\DisplayDate::today()) ? __('Today') : $item->remind_on->format('M j') }}</time>
             <form method="post" action="{{ route('items.unremind', $item) }}" class="flex">
                 @csrf
                 @method('delete')

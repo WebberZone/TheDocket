@@ -7,6 +7,7 @@ use App\Enums\FetchStatus;
 use App\Enums\ItemSource;
 use App\Enums\ItemStatus;
 use App\Services\Features;
+use App\Support\DisplayDate;
 use Closure;
 use Database\Factories\ItemFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -642,7 +643,7 @@ class Item extends Model
      */
     public static function dueReminders(): Builder
     {
-        return static::withTrashed()->whereRaw('items.remind_on < ? and +items.deleted_at is null', [today()->addDay()->toDateTimeString()]);
+        return static::withTrashed()->whereRaw('items.remind_on < ? and +items.deleted_at is null', [DisplayDate::today()->addDay()->toDateTimeString()]);
     }
 
     /**

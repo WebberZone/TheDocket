@@ -23,7 +23,7 @@ On the **Reminders** page, switch on **Email me when reminders are due**, choose
 - Each reminder is emailed once, on its day. If the email could not go then, it is in the next one.
 - Docket sends at most one email a day. If you also email the [daily digest](/docs/digest/), both arrive together.
 - The email lists up to 20 reminders, then says how many more there are.
-- The hour is in the server's time zone and starts at 7:00.
+- The hour is in your [time zone](/docs/reading/) and starts at 7:00.
 - It needs the [scheduler](/docs/backups-and-scheduler/) and [email](/docs/email/).
 
 Choose **Done** or **Clear reminder** to remove one. Switching **Reminders** off under [**Settings → Features**](/docs/features/) hides them and keeps the dates.

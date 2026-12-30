@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Schedule;
 | Driven by one system cron on the server:
 |   * * * * * cd /var/www/docket && php artisan schedule:run >> /dev/null 2>&1
 |
-| Times are in APP_TIMEZONE. The heartbeat is touched every minute so the
+| Backups run in the owner's time zone, everything else in UTC. The heartbeat is touched every minute so the
 | dashboard can warn when this cron stops running.
 |
 | Queue and backup events are only registered once installation has
@@ -100,8 +100,10 @@ if ($installed) {
         && filled($offsite['secret'] ?? null);
 
     if ($backupsConfigured) {
-        Schedule::command('backup:clean')->cron(BackupSettings::cron(-30))->withoutOverlapping(1440);
-        Schedule::command('backup:run')->cron(BackupSettings::cron())->withoutOverlapping(1440);
-        Schedule::command('backup:monitor')->cron(BackupSettings::cron(360))->withoutOverlapping(1440);
+        $zone = (string) config('docket.backup.timezone', config('docket.timezone'));
+
+        Schedule::command('backup:clean')->cron(BackupSettings::cron(-30))->timezone($zone)->withoutOverlapping(1440);
+        Schedule::command('backup:run')->cron(BackupSettings::cron())->timezone($zone)->withoutOverlapping(1440);
+        Schedule::command('backup:monitor')->cron(BackupSettings::cron(360))->timezone($zone)->withoutOverlapping(1440);
     }
 }

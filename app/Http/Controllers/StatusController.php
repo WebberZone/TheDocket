@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\CloudflareBrowserRun;
 use App\Services\Installer;
 use App\Services\SchedulerHeartbeat;
+use App\Support\DisplayDate;
 use App\Support\Docket;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -94,13 +95,13 @@ class StatusController extends Controller
         return [
             'problems' => collect($checks)->where('state', 'error')->count() + collect($requirements)->filter(fn (array $requirement): bool => $requirement['blocking'] && ! $requirement['ok'])->count(),
             'overallHealthy' => $overallHealthy,
-            'lastChecked' => now()->format('F j, Y H:i:s T'),
+            'lastChecked' => DisplayDate::local()->format('F j, Y H:i:s T'),
             'details' => [
                 ['label' => __(':app version'), 'value' => Docket::VERSION],
                 ['label' => 'Laravel version', 'value' => app()->version()],
                 ['label' => 'Environment', 'value' => app()->environment()],
-                ['label' => 'Date and time', 'value' => now()->format('F j, Y H:i:s')],
-                ['label' => 'Timezone', 'value' => config('app.timezone')],
+                ['label' => 'Date and time', 'value' => DisplayDate::local()->format('F j, Y H:i:s')],
+                ['label' => 'Timezone', 'value' => DisplayDate::zone()],
                 ['label' => 'Protocol', 'value' => request()->isSecure() ? 'HTTPS' : 'HTTP'],
                 ['label' => 'Database engine', 'value' => $databaseDetail],
                 ['label' => 'PHP version', 'value' => PHP_VERSION],

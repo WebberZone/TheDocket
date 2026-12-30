@@ -13,6 +13,7 @@ notes: the release workflow extracts a version's section from it
 - Rename lists, and add several links to a list at once.
 - Undo a bulk archive, search the Trash, and restore or delete several trashed links at once.
 - Search results show the passage that matched.
+- A **Time zone** setting under **Settings → Reading**. Times are stored in UTC and shown in the zone you choose; updating converts existing times from `APP_TIMEZONE`.
 - **Views** in the menu, tag sorting with an unused-only filter, **Retry all** on the dashboard and a not-found page.
 - Edit and delete from the reader's **More** menu, and act on a highlight where it is in the text.
 

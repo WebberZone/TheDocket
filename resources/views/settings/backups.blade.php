@@ -79,7 +79,7 @@
                                 @endforeach
                             </select>
                         </div>
-                        <p class="mt-1 text-sm text-slate-500">{{ __('Server time (:zone).', ['zone' => config('app.timezone')]) }}</p>
+                        <p class="mt-1 text-sm text-slate-500">{{ __('Time in :zone.', ['zone' => \App\Support\DisplayDate::zone()]) }}</p>
                         <x-input-error class="mt-2" :messages="[...$errors->get('day'), ...$errors->get('hour')]" />
                     </fieldset>
                     <p class="text-sm text-slate-500">{{ __('Credentials and the archive password are encrypted in the database with this installation’s APP_KEY. Keep a secure copy of APP_KEY: without it, saved credentials cannot be decrypted. Server BACKUP_* environment settings remain supported.') }}</p>

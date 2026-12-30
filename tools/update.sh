@@ -115,8 +115,8 @@ if [ "$branch" != "dist" ]; then
     fi
 fi
 
-php artisan migrate --force
 php artisan optimize:clear
+php artisan migrate --force
 
 if grep -q '^APP_ENV=production' .env 2>/dev/null; then
     php artisan config:cache

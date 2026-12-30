@@ -95,7 +95,7 @@ class DailyEmail
     {
         $preferences = $this->preferences();
 
-        if (! $this->canSend() || now()->hour < $preferences['hour']) {
+        if (! $this->canSend() || DisplayDate::local()->hour < $preferences['hour']) {
             return false;
         }
 
@@ -200,8 +200,8 @@ class DailyEmail
     private function entry(Item $item): array
     {
         $title = $this->line($item->displayTitle());
-        $due = $item->remind_on !== null && $item->remind_on->isBefore(today())
-            ? __('Due :date', ['date' => DisplayDate::long($item->remind_on)])
+        $due = $item->remind_on !== null && $item->remind_on->isBefore(DisplayDate::today())
+            ? __('Due :date', ['date' => DisplayDate::day($item->remind_on)])
             : '';
 
         return [
@@ -227,7 +227,7 @@ class DailyEmail
     private function claimToday(): bool
     {
         return (bool) Cache::lock('docket:daily-email', 30)->get(function (): bool {
-            $today = today()->toDateString();
+            $today = DisplayDate::today()->toDateString();
 
             if (Setting::query()->where('key', self::SENT)->value('value') === $today) {
                 return false;
