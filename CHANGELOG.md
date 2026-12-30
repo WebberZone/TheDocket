@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Security
+
+- Updated four bundled libraries with published security advisories: masterminds/html5, egulias/email-validator, league/commonmark and nette/utils.
+
 ## [0.29.0] - 2026-12-30
 
 ### Added
