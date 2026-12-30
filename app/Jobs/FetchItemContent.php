@@ -270,6 +270,13 @@ class FetchItemContent implements ShouldQueue
         // One budget for the inline images and the lead image.
         $downloads = $images->forItem($item);
         $html = $downloads->localise($html);
+
+        if ($downloads->wouldLose($html)) {
+            $this->recordFailure('Not refreshed, so its saved pictures are kept. To refresh it, turn on Save pictures with articles under Settings → Reading.');
+
+            return;
+        }
+
         $text = HtmlSanitiser::toText($html);
         $words = HtmlSanitiser::wordCount($text);
         $wordsPerMinute = max(1, (int) settings('words_per_minute'));

@@ -30,7 +30,7 @@ class EmptyMediaController extends Controller
 
         return $remaining === 0
             ? $back->with('status', __('Media library emptied. Images removed: :count.', ['count' => number_format($removed)]))
-            : $back->with('error', __('Images removed: :removed. Still saved: :remaining. Empty the library again to finish.', [
+            : $back->with('error', __('Images removed: :removed. Still saved: :remaining. Articles still being fetched are skipped. Empty the library again to finish.', [
                 'removed' => number_format($removed), 'remaining' => number_format($remaining),
             ]));
     }

@@ -31,4 +31,4 @@ Choose **Empty media library (images)** at the foot of the page, enter your pass
 
 ## Stop saving pictures
 
-Turn off **Save pictures with articles** under **Settings → Reading**. New articles are then saved without their pictures. Pictures already saved stay, and refreshing an article keeps the ones it has.
+Turn off **Save pictures with articles** under **Settings → Reading**. New articles are then saved without their pictures. Pictures already saved stay, and refreshing an article keeps the ones it has. If a refresh cannot keep them all, the article is left as it was and says so.

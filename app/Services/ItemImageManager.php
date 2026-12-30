@@ -97,6 +97,11 @@ class ItemImageManager
             ->where('fetch_status', '!=', FetchStatus::Pending->value);
 
         foreach ($items->lazyById(100) as $item) {
+            // A refresh may have started since this batch was read.
+            if (! Item::query()->whereKey($item->id)->where('fetch_status', '!=', FetchStatus::Pending->value)->exists()) {
+                continue;
+            }
+
             $count = DB::table('media_images')->where('item_id', $item->id)->count();
 
             try {

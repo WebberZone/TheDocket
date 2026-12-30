@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Item;
 use App\Support\MediaBudget;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * One article's image-download budget, shared by its inline images and its
@@ -94,27 +95,60 @@ class ImageDownloads
     }
 
     /**
+     * Whether, with downloads off, this text would drop a picture the article has saved.
+     * Older articles did not record an image's address, so not every one can be matched.
+     *
+     * @since 0.29.0
+     */
+    public function wouldLose(string $html): bool
+    {
+        return ! $this->saving && array_diff($this->storedIn((string) $this->item->getOriginal('content_html')), $this->storedIn($html)) !== [];
+    }
+
+    /**
      * Lets a refresh with downloads off keep the pictures the article already has.
      *
      * @since 0.29.0
      */
     private function keepStored(): void
     {
-        $this->keptLead = $this->item->getOriginal('lead_image_path');
+        $lead = $this->item->getOriginal('lead_image_path');
+        $this->keptLead = $lead !== null && $this->exists($lead) ? $lead : null;
         $leadUrl = $this->item->getOriginal('lead_image_url');
 
         if ($this->keptLead !== null && $leadUrl !== null) {
             $this->results[$leadUrl] = $this->keptLead;
         }
 
-        preg_match_all('#<img\b[^>]*>#i', (string) $this->item->getOriginal('content_html'), $images);
-        $local = '#\ssrc="/items/'.$this->item->getKey().'/images/('.ImageLocaliser::FILENAME_PATTERN.')/view"#';
+        // Quoted values may hold ">".
+        preg_match_all('#<img\b(?:[^>"]|"[^"]*")*>#i', (string) $this->item->getOriginal('content_html'), $images);
 
         foreach ($images[0] as $image) {
-            if (preg_match($local, $image, $src) && preg_match('#\s'.ImageLocaliser::ORIGINAL.'="([^"]*)"#', $image, $original)) {
-                $this->results[html_entity_decode($original[1], ENT_QUOTES | ENT_HTML5)] = $src[1];
+            $filename = $this->storedIn($image)[0] ?? null;
+
+            if ($filename !== null && preg_match('#\s'.ImageLocaliser::ORIGINAL.'="([^"]*)"#', $image, $original)) {
+                $this->results[html_entity_decode($original[1], ENT_QUOTES | ENT_HTML5)] = $filename;
             }
         }
+    }
+
+    /**
+     * The article's saved pictures that this HTML shows and that are still on disk.
+     *
+     * @since 0.29.0
+     *
+     * @return list<string>
+     */
+    private function storedIn(string $html): array
+    {
+        preg_match_all('#\ssrc="/items/'.$this->item->getKey().'/images/('.ImageLocaliser::FILENAME_PATTERN.')/view"#', $html, $matches);
+
+        return array_values(array_filter(array_unique($matches[1]), $this->exists(...)));
+    }
+
+    private function exists(string $filename): bool
+    {
+        return Storage::disk(Item::disk())->exists($this->item->storageDirectory().'/'.$filename);
     }
 
     protected function download(string $url): ?string
