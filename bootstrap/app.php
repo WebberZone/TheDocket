@@ -15,6 +15,7 @@ use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\TrustCloudflare;
 use App\Services\Libraries;
 use App\Support\AddonApplication;
+use App\Support\Theme;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -76,6 +77,9 @@ return AddonApplication::configure(basePath: dirname(__DIR__))
         }
     })
     ->withMiddleware(function (Middleware $middleware): void {
+        // Set by the browser, and read by pages that have no session.
+        $middleware->encryptCookies(except: [Theme::COOKIE]);
+
         // Which proxies to trust is config/trustedproxy.php
         // (DOCKET_TRUSTED_PROXIES), plus Cloudflare's edges when the
         // "behind Cloudflare" setting is on (TrustCloudflare). From them,

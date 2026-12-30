@@ -80,3 +80,24 @@ footer a { color: inherit; }
 .features legend { padding: 0; font-weight: 600; }
 .features .checkbox-row { margin-top: 0.75rem; }
 .features .checkbox-row span { font-weight: 400; }
+
+/* No choice is stored before an install, so follow the device. */
+@media (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; }
+    body { background: #121417; color: #eceef1; }
+    .brand p, .hint, footer { color: #9ba2ad; }
+    .card { background: #1b1e23; border-color: #2c313a; }
+    .card p, .checkbox-row span { color: #c9ced6; }
+    ul.checks li { border-color: #2c313a; }
+    .badge.ok { background: #14321f; color: #86efac; }
+    .badge.fail, .banner.error { background: #3a1a1a; color: #fca5a5; border-color: #6b2b2b; }
+    .badge.warn, .banner.notice { background: #38290f; color: #fcd34d; border-color: #6b4e17; }
+    input[type=text], input[type=email], input[type=password], input[type=url], select { background: #1b1e23; border-color: #7d8591; }
+    input:focus { outline-color: #5eead4; }
+    .field-error { color: #fca5a5; }
+    .button { background: #eceef1; color: #121417; }
+    .button:hover { background: #c9ced6; }
+    code { background: #22262d; }
+    .copy-button { background: #2c313a; color: #eceef1; }
+    .copy-button:hover { background: #3b424d; }
+}

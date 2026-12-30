@@ -3,6 +3,11 @@
 // file rather than an inline script, so it runs under any
 // Content-Security-Policy.
 (function () {
+    var theme = document.cookie.match(/(?:^|; )docket_theme=(system|light|sepia|dark)/);
+    if (theme) {
+        document.documentElement.className = 'theme-' + theme[1];
+    }
+
     var list = document.getElementById('articles');
     var summary = document.getElementById('summary');
     var synced = document.getElementById('synced');

@@ -3,7 +3,7 @@
     a successful save when it was opened as a popup.
 --}}
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="{{ \App\Support\Theme::htmlClass() }}">
 
 <head>
     <meta charset="utf-8">

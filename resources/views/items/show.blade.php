@@ -8,7 +8,7 @@
     $kindle = app(\App\Services\Epub\Kindle::class);
 @endphp
 <!DOCTYPE html>
-<html lang="{{ $item->language ?: str_replace('_', '-', app()->getLocale()) }}" class="reader theme-light font-family-serif">
+<html lang="{{ $item->language ?: str_replace('_', '-', app()->getLocale()) }}" class="reader {{ \App\Support\Theme::htmlClass() }} font-family-serif">
 
 <head>
     <meta charset="utf-8">
@@ -18,14 +18,14 @@
 
     <title>{{ $item->displayTitle() }} — {{ \App\Support\Branding::name() }}</title>
 
-    {{-- Appearance before first paint, so a dark-theme reader never flashes white. Mirrors resources/js/reader.js. --}}
+    {{-- Font and size before first paint. Mirrors resources/js/reader.js. --}}
     <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         (function () {
-            var p = { theme: 'light', family: 'serif', size: 20 };
+            var p = { family: 'serif', size: 20 };
             try { Object.assign(p, JSON.parse(localStorage.getItem('docket.reader') || '{}')); } catch (e) {}
             var r = document.documentElement;
-            r.classList.remove('theme-light', 'font-family-serif');
-            r.classList.add('theme-' + p.theme, 'font-family-' + p.family);
+            r.classList.remove('font-family-serif');
+            r.classList.add('font-family-' + p.family);
             r.style.setProperty('--reader-size', p.size + 'px');
         })();
     </script>
@@ -114,14 +114,7 @@
                         </div>
                         <div>
                             <p class="reader-muted mb-2 text-xs font-semibold uppercase tracking-wide">{{ __('Theme') }}</p>
-                            <div class="grid grid-cols-3 gap-2">
-                                <button type="button" @click="prefs.theme = 'light'" :aria-pressed="prefs.theme === 'light'" class="reader-control rounded-md border bg-white px-2 py-1.5 text-sm text-slate-900"
-                                    :class="prefs.theme === 'light' && 'ring-2 ring-teal-600'">{{ __('Light') }}</button>
-                                <button type="button" @click="prefs.theme = 'sepia'" :aria-pressed="prefs.theme === 'sepia'" class="reader-control reader-swatch-sepia rounded-md border px-2 py-1.5 text-sm"
-                                    :class="prefs.theme === 'sepia' && 'ring-2 ring-teal-600'">{{ __('Sepia') }}</button>
-                                <button type="button" @click="prefs.theme = 'dark'" :aria-pressed="prefs.theme === 'dark'" class="reader-control reader-swatch-dark rounded-md border px-2 py-1.5 text-sm"
-                                    :class="prefs.theme === 'dark' && 'ring-2 ring-teal-600'">{{ __('Dark') }}</button>
-                            </div>
+                            <x-theme-picker grid="grid grid-cols-2 gap-2" button="reader-control rounded-md border px-2 py-1.5 text-sm" />
                         </div>
                     </div>
                 </div>

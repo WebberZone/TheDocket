@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="{{ \App\Support\Theme::htmlClass() }}">
 
 <head>
     <meta charset="utf-8">
@@ -20,7 +20,7 @@
                 @foreach ($items as $item)
                     @if (preg_match('~^https?://~i', (string) $item->originalUrl()) === 1)
                         <li class="p-4">
-                            <a href="{{ $item->originalUrl() }}" rel="noopener noreferrer nofollow" class="font-medium text-teal-800 underline underline-offset-2">{{ $item->displayTitle() }}</a>
+                            <a href="{{ $item->originalUrl() }}" rel="noopener noreferrer nofollow" class="break-words font-medium text-teal-800 underline underline-offset-2">{{ $item->displayTitle() }}</a>
                             <span class="mt-1 block text-sm text-slate-500">{{ $item->host() }}</span>
                         </li>
                     @endif

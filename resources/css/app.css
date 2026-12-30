@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/figtree';
+@import './themes.css';
 
 @plugin '@tailwindcss/forms';
 
@@ -7,9 +8,10 @@
     width: min(28rem, calc(100vw - 2rem));
     margin: auto;
     padding: 1.5rem;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--color-slate-300);
     border-radius: 0.75rem;
-    color: #0f172a;
+    background: var(--background-color-white);
+    color: var(--color-slate-900);
     box-shadow: 0 24px 64px rgb(15 23 42 / 0.24);
 }
 
@@ -86,13 +88,16 @@ dialog[open] {
 @source '../../storage/framework/views/*.php';
 @source '../views';
 
+/* Themes recolor every screen; no utility should follow the device on its own. */
+@custom-variant dark (&:where(.never-dark, .never-dark *));
+
 a[href], button:not(:disabled), summary {
     cursor: pointer;
 }
 
 .release-notes :where(h1, h2, h3, h4) {
     margin-block: 0.8em 0.35em;
-    color: #334155;
+    color: var(--color-slate-700);
     font-weight: 600;
 }
 
@@ -111,7 +116,7 @@ a[href], button:not(:disabled), summary {
 }
 
 .release-notes a {
-    color: var(--color-teal-700);
+    color: var(--text-color-teal-700);
     text-decoration: underline;
     text-underline-offset: 0.15em;
     overflow-wrap: anywhere;
@@ -145,7 +150,7 @@ button:disabled {
 }
 
 :where(a[href], button:not(:disabled), summary, input:not([type='hidden']), select, textarea):focus-visible {
-    outline: 2px solid var(--color-teal-700);
+    outline: 2px solid var(--outline-color-teal-700);
     outline-offset: 2px;
 }
 
@@ -186,6 +191,27 @@ input:not([type='hidden']), select, textarea {
     }
 
     /* A ticked box is filled with its text color, which the forms plugin makes blue. */
+    /* :is() lends the others the input's weight, which outranks the forms plugin's white. */
+    :is(input:not([type='checkbox'], [type='radio'], [type='submit'], [type='file']), textarea, select) {
+        background-color: var(--background-color-white);
+        color: var(--color-slate-900);
+    }
+
+    html input::placeholder,
+    html textarea::placeholder {
+        color: var(--color-slate-500);
+    }
+
+    input[type='checkbox']:not(:checked, :indeterminate),
+    input[type='radio']:not(:checked) {
+        background-color: var(--background-color-white);
+    }
+
+    mark {
+        background-color: light-dark(#fef08a, #5c3a0c);
+        color: inherit;
+    }
+
     input[type='checkbox'],
     input[type='radio'] {
         color: var(--color-teal-700);
@@ -262,7 +288,7 @@ input:not([type='hidden']), select, textarea {
 
 /* A brand's stylesheet can change this and the --color-teal-* shades. */
 :root {
-    --docket-menu: var(--color-slate-900);
+    --docket-menu: oklch(20.8% 0.042 265.755);
 }
 
 /* Alpine: hide x-cloak elements until Alpine boots. */
@@ -303,21 +329,21 @@ input:not([type='hidden']), select, textarea {
 .reader.theme-sepia {
     --reader-bg: #f6efe0;
     --reader-fg: #4a3b2a;
-    --reader-muted: #7b6852;
+    --reader-muted: #6f5d47;
     --reader-rule: #e4d8bf;
     --reader-link: #8a4b14;
     --reader-code-bg: #eee3cb;
     --reader-bar-bg: rgb(246 239 224 / 0.92);
 }
 
-.reader.theme-dark {
-    --reader-bg: #121417;
-    --reader-fg: #d6d9de;
-    --reader-muted: #8b929c;
-    --reader-rule: #2a2f36;
-    --reader-link: #5eead4;
-    --reader-code-bg: #1e2228;
-    --reader-bar-bg: rgb(18 20 23 / 0.92);
+.reader:is(.theme-dark, .theme-system) {
+    --reader-bg: light-dark(#ffffff, #121417);
+    --reader-fg: light-dark(#1e293b, #d6d9de);
+    --reader-muted: light-dark(#64748b, #9ba2ad);
+    --reader-rule: light-dark(#e2e8f0, #2a2f36);
+    --reader-link: light-dark(var(--color-teal-700), var(--color-teal-300));
+    --reader-code-bg: light-dark(#f1f5f9, #1e2228);
+    --reader-bar-bg: light-dark(rgb(255 255 255 / 0.92), rgb(18 20 23 / 0.92));
 }
 
 .reader.font-family-sans {
@@ -494,16 +520,6 @@ input:not([type='hidden']), select, textarea {
     border-color: var(--reader-muted);
 }
 
-.reader-swatch-sepia {
-    background: #f6efe0;
-    color: #4a3b2a;
-}
-
-.reader-swatch-dark {
-    background: #121417;
-    color: #d6d9de;
-}
-
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -517,7 +533,7 @@ input:not([type='hidden']), select, textarea {
 
 /* The row the j and k shortcuts are on. */
 [data-shortcut-row][data-cursor] {
-    background-color: #f0fdfa;
+    background-color: var(--background-color-teal-50);
     box-shadow: inset 3px 0 0 var(--color-teal-700);
 }
 
@@ -547,8 +563,8 @@ input:not([type='hidden']), select, textarea {
     padding: 0.4375rem 0.75rem;
     border: 1px solid #64748b;
     border-radius: 0.375rem;
-    background: #fff;
-    color: #0f172a;
+    background: var(--background-color-white);
+    color: var(--color-slate-900);
     font-size: 0.875rem;
     line-height: 1.5rem;
     cursor: text;
@@ -587,7 +603,7 @@ input:not([type='hidden']), select, textarea {
     gap: 0.25rem;
     padding: 0 0.25rem 0 0.625rem;
     border-radius: 9999px;
-    background: #f1f5f9;
+    background: var(--color-slate-100);
     overflow-wrap: anywhere;
 }
 
@@ -596,12 +612,12 @@ input:not([type='hidden']), select, textarea {
 }
 
 .ts-control .item.active {
-    background: #ccfbf1;
+    background: var(--background-color-teal-100);
 }
 
 .ts-control .remove {
     padding: 0 0.375rem;
-    color: #475569;
+    color: var(--color-slate-600);
     cursor: pointer;
 }
 
@@ -612,10 +628,10 @@ input:not([type='hidden']), select, textarea {
     left: 0;
     width: 100%;
     margin-top: 0.25rem;
-    border: 1px solid #cbd5e1;
+    border: 1px solid var(--color-slate-300);
     border-radius: 0.375rem;
-    background: #fff;
-    color: #0f172a;
+    background: var(--background-color-white);
+    color: var(--color-slate-900);
     box-shadow: 0 10px 25px rgb(15 23 42 / 0.16);
     font-size: 0.875rem;
     text-align: left;
@@ -637,7 +653,7 @@ dialog .ts-dropdown {
 }
 
 .ts-dropdown .active {
-    background: #ccfbf1;
+    background: var(--background-color-teal-100);
 }
 
 .ts-hidden-accessible {
