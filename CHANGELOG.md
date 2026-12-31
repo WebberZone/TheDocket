@@ -9,6 +9,8 @@ notes: the release workflow extracts a version's section from it
 
 ### Added
 
+- An article starts loading when the pointer rests on its link or a finger touches it, so it opens sooner. It counts as read only once you open it.
+- Saved images carry their size, so the reader returns to your place more accurately. Articles saved earlier gain it when next opened.
 - Archive, favorite and delete in the lists happen at once, without reloading the page, with Undo for archive and delete.
 - Archiving a single link now offers Undo.
 - Press `u` to undo an archive or delete.

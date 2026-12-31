@@ -43,7 +43,7 @@
 
 <body class="min-h-full antialiased" x-data="reader"
     @include('partials.tag-picker-text')
-    data-progress-url="{{ route('items.progress', $item) }}" data-progress="{{ (float) $item->read_progress }}">
+    data-progress-url="{{ route('items.progress', $item) }}" data-progress="{{ (float) $item->read_progress }}" @if ($prefetched ?? false) data-prefetched @endif>
 
     <a href="#main-content" class="sr-only fixed left-4 top-4 z-50 rounded-md bg-white px-4 py-3 font-semibold text-slate-900 shadow focus:not-sr-only focus:fixed focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-teal-700">{{ __('Skip to main content') }}</a>
 

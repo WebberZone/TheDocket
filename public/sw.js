@@ -24,6 +24,12 @@ const LIST_URL = '/offline/articles';
 // Never requested from the server.
 const INDEX_KEY = '/__docket/offline-index';
 
+// An article fetched ahead of a click: used once, soon or not at all.
+const ARTICLE = /^\/items\/\d+$/;
+const PREFETCH_TTL = 30 * 1000;
+const PREFETCH_LIMIT = 5;
+const prefetched = new Map();
+
 const IMAGE = /^\/items\/\d+\/images\/[a-f0-9]{40}(?:[a-f0-9]{24})?\.(?:jpg|png|gif|webp|avif)\/view$/;
 const ASSET = /\/build\/assets\/[^"'\s)]+/g;
 
@@ -51,7 +57,14 @@ self.addEventListener('fetch', (event) => {
     const request = event.request;
     const url = new URL(request.url);
 
-    if (request.method !== 'GET' || url.origin !== self.location.origin) {
+    if (url.origin !== self.location.origin) {
+        return;
+    }
+
+    if (request.method !== 'GET') {
+        // Something may change, so a page fetched earlier could be out of date.
+        prefetched.clear();
+
         return;
     }
 
@@ -71,12 +84,54 @@ self.addEventListener('message', (event) => {
 
     if (type === 'sync') {
         event.waitUntil(sync());
+    } else if (type === 'prefetch') {
+        event.waitUntil(prefetch(event.data.path));
     } else if (type === 'clear') {
+        prefetched.clear();
         event.waitUntil(clear());
     }
 });
 
+function prefetch(path) {
+    if (!ARTICLE.test(path)) {
+        return Promise.resolve();
+    }
+
+    const held = prefetched.get(path);
+
+    if (held && Date.now() - held.at < PREFETCH_TTL) {
+        return held.response;
+    }
+
+    // The header tells the server this is not a read yet.
+    const response = fetch(path, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'text/html', Purpose: 'prefetch' } })
+        .then((result) => (result.ok && !result.redirected ? result : null))
+        .catch(() => null);
+
+    prefetched.delete(path);
+    prefetched.set(path, { at: Date.now(), response });
+
+    if (prefetched.size > PREFETCH_LIMIT) {
+        prefetched.delete(prefetched.keys().next().value);
+    }
+
+    return response;
+}
+
+function takePrefetched(url) {
+    const held = url.search === '' ? prefetched.get(url.pathname) : undefined;
+    prefetched.delete(url.pathname);
+
+    return held && Date.now() - held.at < PREFETCH_TTL ? held.response : null;
+}
+
 async function navigate(request, url) {
+    const ready = await takePrefetched(url);
+
+    if (ready) {
+        return ready;
+    }
+
     try {
         return await fetch(request);
     } catch (error) {
