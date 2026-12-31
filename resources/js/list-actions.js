@@ -296,7 +296,7 @@ export default function listActions(root, win, { data = (element) => win.Alpine.
             headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         });
 
-        if (!response.ok) {
+        if (!response.ok || response.redirected) {
             throw new Error(String(response.status));
         }
     };
