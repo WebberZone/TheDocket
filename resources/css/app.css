@@ -703,3 +703,25 @@ summary:active,
 [data-shortcuts-off] [data-key-hint] {
     display: none;
 }
+
+.docket-dialog.docket-command {
+    width: min(36rem, calc(100vw - 2rem));
+    margin-top: 10vh;
+    padding: 0.75rem;
+}
+
+.docket-command-option {
+    display: flex;
+    width: 100%;
+    cursor: pointer;
+    align-items: center;
+    gap: 0.75rem;
+    border-radius: 0.375rem;
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    font-size: 0.875rem;
+}
+
+.docket-command-option[aria-selected="true"] {
+    background: var(--color-slate-100);
+}

@@ -12,6 +12,7 @@ notes: the release workflow extracts a version's section from it
 - Archive, favorite and delete in the lists happen at once, without reloading the page, with Undo for archive and delete.
 - Archiving a single link now offers Undo.
 - Press `u` to undo an archive or delete.
+- A command palette, opened with Cmd+K or Ctrl+K, goes to any page and runs the actions of the current screen. Add-ons change it with the `docket.commands` filter.
 - Buttons show when they are pressed, a form cannot be sent twice, and a thin bar appears when a page is slow to load.
 
 ## [0.30.1] - 2026-12-31
