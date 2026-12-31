@@ -77,7 +77,7 @@
                     <x-primary-button>{{ __('Import') }}</x-primary-button>
                 </form>
                 <p class="mt-2 text-sm text-slate-500">{{ __('The feeds are added. Articles they published before today are not saved, and folders in the file are ignored.') }}</p>
-                <p class="mt-4 text-sm"><a href="{{ route('feeds.export') }}" class="text-teal-700 underline">{{ __('Download your feeds as OPML') }}</a></p>
+                <p class="mt-4 text-sm"><a href="{{ route('feeds.export') }}" data-no-progress class="text-teal-700 underline">{{ __('Download your feeds as OPML') }}</a></p>
             </section>
         </div>
     </div>

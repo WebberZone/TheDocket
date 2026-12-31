@@ -9,6 +9,7 @@ use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Tag;
 use App\Services\ItemSaver;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -256,8 +257,14 @@ class ItemController extends Controller
         return $reader->with('status', 'Saved your note.');
     }
 
-    public function destroy(Request $request, Item $item): RedirectResponse
+    public function destroy(Request $request, Item $item): JsonResponse|RedirectResponse
     {
+        if ($request->expectsJson()) {
+            $item->delete();
+
+            return response()->json(['message' => 'Moved to Trash.']);
+        }
+
         $fromReader = url()->previous() === route('items.show', $item);
 
         $item->delete();

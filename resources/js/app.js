@@ -5,11 +5,13 @@
 import Alpine from '@alpinejs/csp';
 import behaviours from './behaviours';
 import bulkSelection from './bulk-selection';
+import busy from './busy';
 import { initCaptureShare } from './capture-share';
 import dialogs from './dialogs';
 import highlights from './highlights';
 import importProgress from './import-progress';
 import listen from './listen';
+import listActions from './list-actions';
 import mediaProgress from './media-progress';
 import navigation from './navigation';
 import navGroups from './nav-groups';
@@ -45,6 +47,8 @@ initCaptureShare(document, window);
 initPasskeys(document, window);
 poll(document);
 shortcuts(document);
+listActions(document, window);
+busy(document, window);
 tagInputs(document);
 navGroups(document, () => window.localStorage);
 

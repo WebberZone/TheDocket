@@ -5,7 +5,7 @@
         <h2 class="font-semibold">{{ __('Note') }}</h2>
         <p class="mt-1 whitespace-pre-line">{{ $item->note }}</p>
         @if ($item->highlights->isEmpty())
-            <a href="{{ route('items.highlights.export', $item) }}" class="mt-2 inline-block underline underline-offset-2">{{ __('Download as Markdown') }}</a>
+            <a href="{{ route('items.highlights.export', $item) }}" data-no-progress class="mt-2 inline-block underline underline-offset-2">{{ __('Download as Markdown') }}</a>
         @endif
     @endif
     <details @class(['mt-3' => $item->note !== null]) @if ($noteErrors->any()) open @endif>

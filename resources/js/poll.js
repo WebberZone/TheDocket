@@ -6,9 +6,12 @@
  */
 export default function poll(root, { every = 5000, tries = 36 } = {}) {
     const waiting = () => root.querySelector('[data-fetching], [data-poll-reload]');
+    let running = false;
 
     const check = async (left) => {
         if (left < 1 || !waiting()) {
+            running = false;
+
             return;
         }
 
@@ -37,7 +40,14 @@ export default function poll(root, { every = 5000, tries = 36 } = {}) {
         window.setTimeout(() => check(left - 1), every);
     };
 
-    if (waiting()) {
-        window.setTimeout(() => check(tries), every);
-    }
+    const start = () => {
+        if (!running && waiting()) {
+            running = true;
+            window.setTimeout(() => check(tries), every);
+        }
+    };
+
+    // A link still being fetched can move up into the list from the next page.
+    root.addEventListener('docket:rows', start);
+    start();
 }
