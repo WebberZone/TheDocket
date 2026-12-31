@@ -1,6 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 359 128" role="img" aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 16 324 96" role="img" aria-labelledby="title">
   <title id="title">Docket</title>
-  <rect width="359" height="128" rx="24" fill="#10272a"/>
   <g transform="translate(-2 0) scale(.25)">
     <path fill="#f7f2e9" d="M80 64h150c133 0 218 79 218 184v16c0 105-85 184-218 184H80V64Z"/>
     <path fill="#10272a" d="M160 144h136l48 48v64c0 63-42 112-112 112h-72V144Z"/>
