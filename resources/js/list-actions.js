@@ -112,17 +112,6 @@ export default function listActions(root, win, { data = (element) => win.Alpine.
             return undefined;
         }
 
-        // The menu counts what is left, too.
-        root.querySelectorAll('[data-nav-count]').forEach((badge) => {
-            const latest = fresh.querySelector(`[data-nav-count="${badge.dataset.navCount}"]`);
-
-            if (latest) {
-                badge.textContent = latest.textContent;
-            } else {
-                badge.remove();
-            }
-        });
-
         const current = list();
         const next = fresh.querySelector('[data-list]');
 
@@ -133,6 +122,16 @@ export default function listActions(root, win, { data = (element) => win.Alpine.
         if (!current || !next) {
             return undefined;
         }
+
+        // The menu counts what is left, too.
+        root.querySelectorAll('[data-nav-count]').forEach((badge) => {
+            const latest = fresh.querySelector(`[data-nav-count="${badge.dataset.navCount}"]`);
+
+            if (latest) {
+                badge.textContent = latest.textContent;
+                badge.hidden = latest.hidden;
+            }
+        });
 
         const count = root.querySelector('[data-list-count]');
 
