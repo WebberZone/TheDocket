@@ -129,8 +129,8 @@ export default function commandPalette(root, win, shortcuts) {
     const render = () => {
         const title = row?.querySelector('[data-shortcut-open]')?.textContent.trim();
         // Tags go to every ticked link, so then they are not this link's alone.
-        const ticked = root.querySelectorAll('[data-shortcut-row] input[type="checkbox"]:checked').length;
-        const own = ['open', 'archive', 'favourite', 'delete', ...(ticked > 1 ? [] : ['tag'])];
+        const shared = [...root.querySelectorAll('[data-shortcut-row] input[type="checkbox"]:checked')].some((box) => !row?.contains(box));
+        const own = ['open', 'archive', 'favourite', 'delete', ...(shared ? [] : ['tag'])];
         const available = (commands ?? [])
             .filter((command) => command.url || can[command.action]?.())
             .map((command) => (title && own.includes(command.action)
