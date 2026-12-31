@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Fixed
+
+- With **Save pictures with articles** off, articles no longer show broken image boxes where pictures would be.
+
 ## [0.30.0] - 2026-12-31
 
 ### Added

@@ -57,7 +57,7 @@ class ImageDownloads
 
     public function localise(string $html): string
     {
-        return $this->localiser->rewrite($this->item, $html, fn (string $url): ?string => $this->download($url));
+        return $this->localiser->rewrite($this->item, $html, fn (string $url): ?string => $this->download($url), ! $this->saving);
     }
 
     /**
