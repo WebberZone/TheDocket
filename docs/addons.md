@@ -79,6 +79,22 @@ final class BrandServiceProvider extends ServiceProvider
 }
 ```
 
+## Command palette
+
+Pages in the menu appear in the command palette too. To add or remove other entries, filter `docket.commands`. Entries are keyed by name, and each has a `group`, a `label` and a `url`.
+
+```php
+$hooks->addFilter('docket.commands', function (array $commands): array {
+    $commands['example-brand-help'] = [
+        'group' => 'Example Brand',
+        'label' => 'Brand help',
+        'url' => route('example-brand.index'),
+    ];
+
+    return $commands;
+});
+```
+
 ## Publish updates
 
 For a public GitHub repository, attach an `update.json` file and the packaged ZIP as assets on the latest stable release. Use the uploaded ZIP asset's HTTPS download URL. GitHub's generated source archives typically have a different top-level folder.
