@@ -18,7 +18,8 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   or save one from **Views** beside the search box.
 - **List or grid**: every list of links can be shown either way.
 - **Devices and sessions**: connect the browser add-on by approving it on your
-  own site, and end any sign-in or connection from Settings.
+  own site, and end any sign-in or connection from Settings, which also shows
+  the last 30 days of sign-ins and wrong passwords.
 - **Passkeys** (optional): sign in with your fingerprint, face, device PIN or
   security key. Needs HTTPS at a domain name.
 - **Optional two-factor authentication** protects sign-ins with an
@@ -46,9 +47,15 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   restored when you come back, on any device.
 - **Trash**: deleted links can be undone straight away or restored from the
   Trash. They are removed for good after 30 days, or when you empty it.
+- **Quick actions**: archive, favorite and delete in a list happen without
+  reloading the page, and archive and delete can be undone.
 - **Keyboard shortcuts**: `j`/`k` to move through a list, `o` to open, `e`
-  to archive, `f` to favorite, `t` to tag, `#` to delete, `/` to search.
-  Press `?` for the full list, or to turn them off.
+  to archive, `f` to favorite, `t` to tag, `#` to delete, `u` to undo, `/` to
+  search. Press `?` for the full list, or to turn them off.
+- **Command palette**: `Cmd+K` or `Ctrl+K` goes to any page, list, tag, saved
+  view or settings tab, and runs what you can do on the current screen.
+- **Dashboard**: your Inbox, recently opened links, tags, lists, and links that
+  could not be fetched, with a system status page for the installation.
 - **Listen**: the reader reads an article aloud with the voices installed on
   your device. Online voices are offered too, clearly marked, and send the
   text to your browser's maker if you choose one.
@@ -97,6 +104,11 @@ Laravel 13 · PHP 8.3 · SQLite · Breeze (Blade) · Tailwind · Alpine.
   API key for Anthropic, OpenAI, OpenRouter or xAI (Grok). Off by default;
   suggested tags wait for your approval. On a Docket you host yourself you can
   use your ChatGPT plan instead (beta).
+- **AI assistants (optional, beta)**: connect Claude, ChatGPT or a coding app
+  over MCP to search and read your library, and to save and organize links if
+  you allow it. Off by default; see [docs/assistants.md](docs/assistants.md).
+- **Add-ons**: a self-hosted Docket can be extended with add-on packages; see
+  [docs/addons.md](docs/addons.md).
 - **Send highlights to other apps (optional, beta)**: Readwise and Notion from
   the server, with your own tokens. For Obsidian, create an API token with "Can read highlights and notes", then
   run `clients/obsidian-sync.mjs` on the computer that holds your vault. It writes
