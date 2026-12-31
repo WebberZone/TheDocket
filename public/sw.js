@@ -38,8 +38,17 @@ const MIN_INTERVAL = 30 * 1000;
 const IMAGE_CONCURRENCY = 4;
 
 self.addEventListener('install', (event) => {
+    // Asked for under this worker's own ?v=, past any copy a proxy still holds.
     event.waitUntil(
-        caches.open(SHELL).then((cache) => cache.addAll(SHELL_FILES))
+        caches.open(SHELL).then((cache) => Promise.all(SHELL_FILES.map(async (file) => {
+            const response = await fetch(file + self.location.search, { cache: 'no-store' });
+
+            if (!response.ok) {
+                throw new Error(`Could not fetch ${file}`);
+            }
+
+            await cache.put(file, response);
+        })))
     );
     self.skipWaiting();
 });

@@ -5,6 +5,12 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Fixed
+
+- A new service worker now reaches the browser after an update, even behind Cloudflare or another proxy that keeps the old file.
+
 ## [0.31.0] - 2026-12-31
 
 ### Added
