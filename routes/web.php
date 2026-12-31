@@ -9,6 +9,7 @@ use App\Http\Controllers\BrokenLinkController;
 use App\Http\Controllers\BulkItemController;
 use App\Http\Controllers\CaptureController;
 use App\Http\Controllers\ChatGptController;
+use App\Http\Controllers\CommandController;
 use App\Http\Controllers\ConnectionController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceSessionController;
@@ -74,6 +75,7 @@ Route::middleware('auth')->group(
         Route::get('archive', [ItemController::class, 'index'])->defaults('view', 'archive')->name('items.archive');
         Route::get('favorites', [ItemController::class, 'index'])->defaults('view', 'favourites')->name('items.favourites');
         Route::get('search', [ItemController::class, 'index'])->defaults('view', 'search')->name('items.search');
+        Route::get('commands', CommandController::class)->name('commands');
         Route::get('tags/{tag}', [ItemController::class, 'tagged'])->whereNumber('tag')->name('items.tagged');
 
         Route::get('storage', [StorageController::class, 'index'])->name('storage.index');

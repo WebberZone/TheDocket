@@ -19,15 +19,21 @@ class ItemStateController extends Controller
 {
     public function archive(Request $request, Item $item): JsonResponse|RedirectResponse
     {
+        // Nothing to undo if it was archived already.
+        $undo = $item->isArchived() ? [] : [$item->id];
         $item->archive();
 
         // Archiving from the reader means "done with this one": go back to
         // the list rather than staying on the article.
-        if ($request->input('then') === 'list') {
-            return redirect()->route('items.index')->with('status', 'Archived.');
+        $response = $request->input('then') === 'list' && ! $request->expectsJson()
+            ? redirect()->route('items.index')->with('status', 'Archived.')
+            : $this->respond($request, $item, 'Archived.');
+
+        if ($undo !== [] && $response instanceof RedirectResponse) {
+            $response->with('undo_archive', $undo);
         }
 
-        return $this->respond($request, $item, 'Archived.');
+        return $response;
     }
 
     public function unarchive(Request $request, Item $item): JsonResponse|RedirectResponse
@@ -103,18 +109,20 @@ class ItemStateController extends Controller
     }
 
     /**
-     * Reader scroll position, sent while reading and on leaving the page.
+     * Reader scroll position, sent while reading and on leaving the page. A
+     * page that was fetched ahead sends no position, only that it was opened.
      */
     public function progress(Request $request, Item $item): Response
     {
         $data = $request->validate([
-            'progress' => ['required', 'numeric', 'min:0', 'max:1'],
+            'progress' => ['sometimes', 'required', 'numeric', 'min:0', 'max:1'],
         ]);
 
-        $item->forceFill([
-            'read_progress' => round((float) $data['progress'], 4),
-            'last_read_at' => now(),
-        ])->saveQuietly();
+        if (isset($data['progress'])) {
+            $item->read_progress = round((float) $data['progress'], 4);
+        }
+
+        $item->forceFill(['last_read_at' => now()])->saveQuietly();
 
         return response()->noContent();
     }

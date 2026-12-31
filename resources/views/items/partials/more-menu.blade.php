@@ -50,7 +50,7 @@
                 </form>
             @endif
             @if ($books)
-                <a href="{{ route('items.epub', $item) }}" class="{{ $row }}">{{ __('Download EPUB') }}</a>
+                <a href="{{ route('items.epub', $item) }}" data-no-progress class="{{ $row }}">{{ __('Download EPUB') }}</a>
                 @if ($kindle->available() && $kindle->address())
                     <form method="post" action="{{ route('items.kindle', $item) }}" class="m-0">
                         @csrf

@@ -20,6 +20,7 @@ const KEYS = {
     f: 'favourite',
     t: 'tag',
     h: 'highlight',
+    u: 'undo',
     '#': 'delete',
     Delete: 'delete',
     '/': 'search',
@@ -99,6 +100,10 @@ export default function shortcuts(root) {
         }
     };
 
+    // Buttons stop naming their key while the keys are turned off.
+    const hints = () => root.documentElement.toggleAttribute('data-shortcuts-off', !enabled());
+    hints();
+
     const moveTo = (index) => {
         const list = rows();
         cursor = Math.min(index, list.length - 1);
@@ -110,8 +115,7 @@ export default function shortcuts(root) {
     // The row holding focus wins, so Tab and j/k never disagree.
     const currentRow = () => root.activeElement?.closest('[data-shortcut-row]') ?? rows()[cursor] ?? null;
 
-    const submit = (action) => {
-        const row = currentRow();
+    const submit = (action, row) => {
         const scope = row ?? (rows().length === 0 ? root : null);
         const form = scope?.querySelector(`form[data-shortcut="${action}"]`);
 
@@ -130,9 +134,7 @@ export default function shortcuts(root) {
         form.requestSubmit();
     };
 
-    const tag = () => {
-        const row = currentRow();
-
+    const tag = (row) => {
         if (row) {
             const box = row.querySelector('input[type="checkbox"]');
             if (box && !box.checked) {
@@ -175,6 +177,25 @@ export default function shortcuts(root) {
         }
     };
 
+    const run = (action, row = currentRow()) => {
+        if (action === 'open') {
+            row?.querySelector('[data-shortcut-open]')?.click();
+        } else if (action === 'tag') {
+            tag(row);
+        } else if (action === 'highlight') {
+            root.querySelector('[data-highlight-toolbar]:not([hidden]) [data-highlight-add]')?.click();
+        } else if (action === 'search') {
+            search();
+        } else if (action === 'undo') {
+            // The list's own notice comes after the page's message, so the newest Undo wins.
+            [...root.querySelectorAll('[data-undo]')].at(-1)?.click();
+        } else if (action === 'help') {
+            root.getElementById('shortcuts-dialog')?.showModal();
+        } else {
+            submit(action, row);
+        }
+    };
+
     root.addEventListener('keydown', (event) => {
         const action = actionFor(event, { dialogOpen: root.querySelector('dialog[open]') !== null, enabled: enabled() });
 
@@ -193,20 +214,7 @@ export default function shortcuts(root) {
         }
 
         event.preventDefault();
-
-        if (action === 'open') {
-            currentRow()?.querySelector('[data-shortcut-open]')?.click();
-        } else if (action === 'tag') {
-            tag();
-        } else if (action === 'highlight') {
-            root.querySelector('[data-highlight-toolbar]:not([hidden]) [data-highlight-add]')?.click();
-        } else if (action === 'search') {
-            search();
-        } else if (action === 'help') {
-            root.getElementById('shortcuts-dialog')?.showModal();
-        } else {
-            submit(action);
-        }
+        run(action);
     });
 
     const toggle = root.querySelector('[data-shortcuts-toggle]');
@@ -218,6 +226,7 @@ export default function shortcuts(root) {
             } catch {
                 // Private browsing: the choice cannot be remembered.
             }
+            hints();
         });
     }
 
@@ -230,4 +239,7 @@ export default function shortcuts(root) {
     } catch {
         // Nothing to restore.
     }
+
+    // The command palette runs the same actions.
+    return { run, current: currentRow };
 }

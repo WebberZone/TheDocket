@@ -30,7 +30,7 @@
                 @if ($features->enabled(\App\Enums\Feature::Epub) && $items->total() > 0 && (($view === 'list' && isset($list)) || ($view === 'tag' && isset($tag))))
                     @php($group = $view === 'list' ? ['lists', $list] : ['tags', $tag])
                     <div class="mt-2 flex flex-wrap items-center gap-3 text-sm">
-                        <a href="{{ route($group[0].'.epub', $group[1]) }}" class="text-teal-800 underline underline-offset-2">{{ __('Download as EPUB') }}</a>
+                        <a href="{{ route($group[0].'.epub', $group[1]) }}" data-no-progress class="text-teal-800 underline underline-offset-2">{{ __('Download as EPUB') }}</a>
                         @php($kindle = app(\App\Services\Epub\Kindle::class))
                         @if ($kindle->available() && $kindle->address())
                             <form method="post" action="{{ route($group[0].'.kindle', $group[1]) }}">
@@ -42,7 +42,7 @@
                         @endif
                     </div>
                 @endif
-                <p class="mt-1 text-sm text-slate-500">
+                <p class="mt-1 text-sm text-slate-500" data-list-count>
                     @if ($q !== '')
                         {{ trans_choice(':count result for “:q”|:count results for “:q”', $items->total(), ['q' => $q]) }}
                     @else
@@ -134,8 +134,11 @@
             </form>
             @endunless
 
+            {{-- What a row has to be to stay here, so the script knows which leave. --}}
+            @php($viewState = ($fetch ?? null) !== null ? null : ['unread' => 'inbox', 'archive' => 'archive', 'favourites' => 'favourites', 'saved' => isset($savedView) ? ($savedView->filters['state'] ?? 'inbox') : null][$view] ?? null)
+            <div class="space-y-6" data-list data-view-state="{{ $viewState }}">
             @if ($items->isEmpty())
-                <div class="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-slate-500">
+                <div data-list-empty class="rounded-lg border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-slate-500">
                     @if ($q !== '')
                         {{ __('Nothing matches that search.') }}
                     @elseif ($view === 'unread')
@@ -202,17 +205,20 @@
 
                     @php($remindersOn = $features->enabled(\App\Enums\Feature::Reminders))
                     @php($notesOn = $features->enabled(\App\Enums\Feature::Notes))
-                    <ul class="{{ $grid ? 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4' : 'divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white shadow-sm' }}">
+                    <ul data-rows class="{{ $grid ? 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4' : 'divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white shadow-sm' }}">
                         @foreach ($items as $item)
                             @include('items.partials.row', ['item' => $item])
                         @endforeach
                     </ul>
                 </div>
 
-                <div>
+                <div data-pages>
                     {{ $items->links() }}
                 </div>
             @endif
+            </div>
+
+            @include('items.partials.notices')
         </div>
     </div>
 </x-app-layout>

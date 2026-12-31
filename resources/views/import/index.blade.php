@@ -92,7 +92,7 @@
                     <div data-progress="export">
                         <h3 class="font-medium text-slate-900">{{ __('Export') }}</h3>
                         <div class="mt-3 flex flex-wrap items-center gap-3">
-                            <a href="{{ route('export.links') }}" class="{{ $button }}"><x-icon name="list-bullet" />{{ __('Links only') }}</a>
+                            <a href="{{ route('export.links') }}" data-no-progress class="{{ $button }}"><x-icon name="list-bullet" />{{ __('Links only') }}</a>
                             <form method="post" action="{{ route('export.start') }}">
                                 @csrf
                                 <button type="submit" class="{{ $button }}" @disabled($building)><x-icon name="archive-box" />{{ __('Full library') }}</button>
@@ -106,7 +106,7 @@
                                 <p class="text-sm text-slate-600">{{ __('Keep this page open until it finishes.') }}</p>
                             @endif
                         @elseif ($exportReady)
-                            <p class="mt-3 text-sm"><a href="{{ route('export.download') }}" class="font-medium text-teal-800 underline">{{ __('Download your export (:size MB)', ['size' => number_format($export['size'] / 1048576, 1)]) }}</a></p>
+                            <p class="mt-3 text-sm"><a href="{{ route('export.download') }}" data-no-progress class="font-medium text-teal-800 underline">{{ __('Download your export (:size MB)', ['size' => number_format($export['size'] / 1048576, 1)]) }}</a></p>
                             @if ($export['message'] ?? null)
                                 <p class="mt-2 text-sm text-amber-800" role="status">{{ $export['message'] }}</p>
                             @endif
@@ -184,11 +184,11 @@
             <section class="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
                 <h2 class="text-lg font-medium text-slate-900">{{ __('Other formats') }}</h2>
                 <div class="mt-4 flex flex-wrap gap-3">
-                    <a href="{{ route('export.csv') }}" class="{{ $button }}"><x-icon name="arrow-down-tray" />{{ __('CSV') }}</a>
-                    <a href="{{ route('export.csv', ['for' => 'spreadsheet']) }}" class="{{ $button }}"><x-icon name="arrow-down-tray" />{{ __('Spreadsheet CSV') }}</a>
-                    <a href="{{ route('export.highlights') }}" class="{{ $button }}"><x-icon name="arrow-down-tray" />{{ app(\App\Services\Features::class)->enabled(\App\Enums\Feature::Notes) ? __('Highlights and notes (Markdown)') : __('Highlights (Markdown)') }}</a>
+                    <a href="{{ route('export.csv') }}" data-no-progress class="{{ $button }}"><x-icon name="arrow-down-tray" />{{ __('CSV') }}</a>
+                    <a href="{{ route('export.csv', ['for' => 'spreadsheet']) }}" data-no-progress class="{{ $button }}"><x-icon name="arrow-down-tray" />{{ __('Spreadsheet CSV') }}</a>
+                    <a href="{{ route('export.highlights') }}" data-no-progress class="{{ $button }}"><x-icon name="arrow-down-tray" />{{ app(\App\Services\Features::class)->enabled(\App\Enums\Feature::Notes) ? __('Highlights and notes (Markdown)') : __('Highlights (Markdown)') }}</a>
                     @if ($feedsOn)
-                        <a href="{{ route('feeds.export') }}" class="{{ $button }}"><x-icon name="rss" />{{ __('Feeds (OPML)') }}</a>
+                        <a href="{{ route('feeds.export') }}" data-no-progress class="{{ $button }}"><x-icon name="rss" />{{ __('Feeds (OPML)') }}</a>
                     @endif
                 </div>
                 @if ($feedsOn)

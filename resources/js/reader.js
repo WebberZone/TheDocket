@@ -53,6 +53,13 @@ export default () => ({
 
         applyPreferences(this.prefs);
 
+        // The server did not count a page fetched ahead of the click as read.
+        if (this.$el.dataset.prefetched !== undefined && this.progressUrl) {
+            const body = new FormData();
+            body.append('_token', document.querySelector('meta[name="csrf-token"]')?.content ?? '');
+            fetch(this.progressUrl, { method: 'POST', body, keepalive: true }).catch(() => {});
+        }
+
         this.$watch('prefs', (prefs) => {
             applyPreferences(prefs);
 

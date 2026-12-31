@@ -9,8 +9,10 @@
             't' => __('Add tags'),
             'h' => __('Highlight the selected text in the reader'),
             '# / Delete' => __('Delete'),
+            'u' => __('Undo an archive or delete'),
             '/' => __('Search'),
             '?' => __('Show this help'),
+            '⌘K / Ctrl+K' => __('Find a page or action'),
             'Esc' => __('Close a panel or dialog'),
         ] as $key => $description)
             <dt><kbd class="rounded border border-slate-300 bg-slate-50 px-1.5 py-0.5 font-mono text-xs">{{ $key }}</kbd></dt>
@@ -25,3 +27,4 @@
         <button type="button" data-dialog-close class="rounded-md border border-slate-300 px-4 py-2 text-sm">{{ __('Close') }}</button>
     </div>
 </dialog>
+@include('partials.command-palette')
