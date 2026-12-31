@@ -33,6 +33,7 @@ export default function listActions(root, win, { data = (element) => win.Alpine.
     const gone = new Set();
     const changed = new Set();
     let timer = null;
+    let changes = 0;
 
     const list = () => root.querySelector('[data-list]');
     const rowId = (row) => row.querySelector('[data-item]')?.dataset.item;
@@ -56,7 +57,8 @@ export default function listActions(root, win, { data = (element) => win.Alpine.
             return;
         }
 
-        const shown = holder.querySelector('[data-shown]');
+        // The error has its own place, so it never takes an Undo away.
+        const shown = holder.querySelector(kind === 'error' ? '[data-shown="error"]' : '[data-shown]:not([data-shown="error"])');
         const same = shown?.dataset.shown === kind ? shown : null;
         const element = same ?? template.content.firstElementChild.cloneNode(true);
 
@@ -68,7 +70,7 @@ export default function listActions(root, win, { data = (element) => win.Alpine.
 
         const form = element.querySelector('form');
 
-        if (form && id) {
+        if (form && id && !form.querySelector(`input[name="ids[]"][value="${id}"]`)) {
             const input = root.createElement('input');
             input.type = 'hidden';
             input.name = 'ids[]';
@@ -91,6 +93,7 @@ export default function listActions(root, win, { data = (element) => win.Alpine.
         }
 
         const url = win.location.href;
+        const asked = changes;
         let fresh;
 
         try {
@@ -109,11 +112,26 @@ export default function listActions(root, win, { data = (element) => win.Alpine.
             return undefined;
         }
 
+        // The menu counts what is left, too.
+        root.querySelectorAll('[data-nav-count]').forEach((badge) => {
+            const latest = fresh.querySelector(`[data-nav-count="${badge.dataset.navCount}"]`);
+
+            if (latest) {
+                badge.textContent = latest.textContent;
+            } else {
+                badge.remove();
+            }
+        });
+
         const current = list();
         const next = fresh.querySelector('[data-list]');
 
-        if (busy.size > 0 || !current || !next) {
-            return busy.size > 0 ? schedule() : undefined;
+        if (busy.size > 0 || changes !== asked) {
+            return schedule();
+        }
+
+        if (!current || !next) {
+            return undefined;
         }
 
         const count = root.querySelector('[data-list-count]');
@@ -140,12 +158,18 @@ export default function listActions(root, win, { data = (element) => win.Alpine.
 
             if (here) {
                 if (changed.has(id)) {
-                    const focused = here.contains(root.activeElement) ? root.activeElement.closest('form')?.dataset.shortcut : null;
+                    let focused = null;
+
+                    if (here.contains(root.activeElement)) {
+                        const action = root.activeElement.closest('form[data-shortcut]')?.dataset.shortcut;
+                        focused = action ? `form[data-shortcut="${action}"] button` : '[data-shortcut-open]';
+                    }
+
                     const body = root.adoptNode(row.querySelector('[data-item]'));
                     here.replaceWith(body);
 
                     if (focused) {
-                        body.querySelector(`form[data-shortcut="${focused}"] button`)?.focus({ preventScroll: true });
+                        body.querySelector(focused)?.focus({ preventScroll: true });
                     }
                 }
             } else if (!gone.has(id)) {
@@ -155,6 +179,7 @@ export default function listActions(root, win, { data = (element) => win.Alpine.
         });
 
         changed.clear();
+        root.dispatchEvent(new win.CustomEvent('docket:rows'));
 
         const pages = current.querySelector('[data-pages]');
         const freshPages = next.querySelector('[data-pages]');
@@ -193,8 +218,15 @@ export default function listActions(root, win, { data = (element) => win.Alpine.
         }
 
         return () => {
+            const moved = keyboard && neighbour?.contains(root.activeElement);
             neighbour?.removeAttribute('data-cursor');
             marker.replaceWith(row);
+
+            if (moved) {
+                row.toggleAttribute('data-cursor', cursor);
+                row.querySelector('[data-shortcut-open]')?.focus({ preventScroll: true });
+            }
+
             gone.delete(id);
             syncIds();
 
@@ -282,8 +314,10 @@ export default function listActions(root, win, { data = (element) => win.Alpine.
         event.preventDefault();
 
         const id = rowId(row);
+        // Per action: archiving must not wait for a favorite still being saved.
+        const key = `${id}:${action}`;
 
-        if (busy.has(id)) {
+        if (busy.has(key)) {
             return;
         }
 
@@ -299,7 +333,8 @@ export default function listActions(root, win, { data = (element) => win.Alpine.
 
         const undo = leaves ? removeRow(row, id) : flip(form);
 
-        busy.add(id);
+        busy.add(key);
+        changes++;
 
         try {
             await send(form, body);
@@ -317,7 +352,7 @@ export default function listActions(root, win, { data = (element) => win.Alpine.
             undo();
             notice('error');
         } finally {
-            busy.delete(id);
+            busy.delete(key);
         }
     });
 

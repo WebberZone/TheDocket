@@ -25,7 +25,7 @@ class ItemStateController extends Controller
 
         // Archiving from the reader means "done with this one": go back to
         // the list rather than staying on the article.
-        $response = $request->input('then') === 'list'
+        $response = $request->input('then') === 'list' && ! $request->expectsJson()
             ? redirect()->route('items.index')->with('status', 'Archived.')
             : $this->respond($request, $item, 'Archived.');
 
