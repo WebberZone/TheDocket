@@ -7,6 +7,10 @@ notes: the release workflow extracts a version's section from it
 
 ## [Unreleased]
 
+### Changed
+
+- Settings → Reading says that articles kept for offline reading use data, and links to the guide.
+
 ### Fixed
 
 - A new service worker now reaches the browser after an update, even behind Cloudflare or another proxy that keeps the old file.

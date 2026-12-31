@@ -20,7 +20,12 @@
                 <x-text-input id="{{ $name }}" name="{{ $name }}" type="{{ $field['type'] === 'int' ? 'number' : 'text' }}" class="mt-1 block w-full"
                     :value="old($name, $settings->forInput($key))" :required="$field['type'] === 'int' || $field['type'] === 'list_int'" />
             @endif
-            <p class="mt-1 text-sm text-slate-500">{{ __($field['help']) }}</p>
+            <p class="mt-1 text-sm text-slate-500">
+                {{ __($field['help']) }}
+                @isset($field['guide'])
+                    <x-guide-link :slug="$field['guide']">{{ __($field['guide_label']) }}</x-guide-link>
+                @endisset
+            </p>
             <x-input-error class="mt-2" :messages="$errors->get($name)" />
         </div>
     @endforeach
