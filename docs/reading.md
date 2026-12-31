@@ -14,7 +14,7 @@ Choose a link in your Inbox, Archive, Favorites, a tag or a list. The original a
 ## Reader controls
 
 - **Back** returns to the list you came from.
-- **Archive this** moves a link out of the Inbox. On an archived article, **Move to Inbox** puts it back.
+- **Archive this** moves a link out of the Inbox. On an archived article, **Move to Inbox** puts it back. After archiving, **Undo** brings it back. In the lists, archiving, favoriting and deleting happen without reloading the page.
 - The star is **Add to favorites** or **Remove from favorites**.
 - **Appearance** changes **Text size**, **Typeface** (**Serif** or **Sans**) and **Theme** ([see below](#light-sepia-and-dark)). Text size and typeface apply to the reader only. All three are kept in that browser.
 - **Edit title, tags and lists** changes how the link is organized.
