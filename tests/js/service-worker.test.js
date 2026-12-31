@@ -71,3 +71,44 @@ test('offline sync fetches the read-only copy and caches it at the reader URL', 
 function pathOf(key) {
     return new URL(typeof key === 'string' ? key : key.url, 'https://app.test').pathname;
 }
+
+test('an article fetched ahead is used once, and not after anything is posted', async () => {
+    const listeners = new Map();
+    const requests = [];
+    const self = { location: new URL('https://app.test'), clients: { claim() {} }, skipWaiting() {}, addEventListener(name, callback) { listeners.set(name, callback); } };
+    const fetch = async (input, options) => {
+        requests.push([pathOf(input), options?.headers?.Purpose ?? 'open']);
+        return new Response('Article', { status: 200 });
+    };
+    vm.runInNewContext(await readFile(new URL('../../public/sw.js', import.meta.url), 'utf8'), { self, fetch, caches: {}, Request, Response, URL, Map, Set, Date, Promise });
+
+    const prefetch = async (path) => {
+        let done;
+        listeners.get('message')({ data: { type: 'prefetch', path }, waitUntil(promise) { done = promise; } });
+        await done;
+    };
+    const request = async (method, path, mode = 'navigate') => {
+        let response;
+        listeners.get('fetch')({ request: { method, mode, url: `https://app.test${path}` }, respondWith(promise) { response = promise; } });
+        await response;
+    };
+
+    await prefetch('/logout');
+    await prefetch('/items/1');
+    await request('GET', '/items/1');
+    await request('GET', '/items/1');
+    await prefetch('/items/2');
+    await request('POST', '/items/2/favorite');
+    await request('GET', '/items/2');
+
+    assert.deepEqual(requests, [['/items/1', 'prefetch'], ['/items/1', 'open'], ['/items/2', 'prefetch'], ['/items/2', 'open']]);
+    requests.length = 0;
+
+    // Fetched while a background action was still on its way.
+    const posted = request('POST', '/items/3/favorite', 'cors');
+    await prefetch('/items/3');
+    await posted;
+    await request('GET', '/items/3');
+
+    assert.deepEqual(requests, [['/items/3/favorite', 'open'], ['/items/3', 'prefetch'], ['/items/3', 'open']]);
+});

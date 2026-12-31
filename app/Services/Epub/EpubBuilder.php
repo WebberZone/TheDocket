@@ -143,7 +143,7 @@ class EpubBuilder
             $image->setAttribute('src', $name);
             $image->setAttribute('alt', $image->getAttribute('alt'));
 
-            foreach (['srcset', 'sizes', 'loading', 'decoding', ImageLocaliser::ORIGINAL] as $attribute) {
+            foreach (['height', 'srcset', 'sizes', 'loading', 'decoding', ImageLocaliser::ORIGINAL] as $attribute) {
                 $image->removeAttribute($attribute);
             }
         }

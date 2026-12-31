@@ -104,6 +104,8 @@ class ImageLocaliser
                 $img->removeAttribute('src');
             }
 
+            $this->size($item, $img);
+
             if ($dropUnstored && ! $img->hasAttribute('src')) {
                 $img->parentNode?->removeChild($img);
             }
@@ -128,9 +130,115 @@ class ImageLocaliser
 
                 if ($filename !== null) {
                     $img->setAttribute('src', $this->url($item, $filename));
+                    $this->size($item, $img);
                 }
             }
         });
+    }
+
+    /**
+     * Give an article saved earlier the image sizes it lacks, so the page
+     * keeps its height while lazy images load.
+     *
+     * @since 0.31.0
+     */
+    public function fillSizes(Item $item): void
+    {
+        $original = (string) $item->content_html;
+        $changed = false;
+
+        preg_match_all('#<img\b(?:[^>"]|"[^"]*")*>#i', $original, $images);
+        $unsized = array_filter($images[0], fn (string $image): bool => preg_match('#\swidth="\d+"#', $image) !== 1 || preg_match('#\sheight="\d+"#', $image) !== 1);
+
+        if ($unsized === []) {
+            return;
+        }
+
+        $html = $this->eachImage($original, function (DOMElement $img) use ($item, &$changed): void {
+            if (! ctype_digit($img->getAttribute('width')) || ! ctype_digit($img->getAttribute('height'))) {
+                $changed = $this->size($item, $img) || $changed;
+            }
+        });
+
+        if (! $changed) {
+            return;
+        }
+
+        // Only over the text just read: a refresh meanwhile wins. Not an edit, so updated_at stays.
+        Item::query()->whereKey($item->getKey())->toBase()->where('content_html', $original)->update(['content_html' => $html]);
+        $item->setAttribute('content_html', $html);
+        $item->syncOriginalAttribute('content_html');
+    }
+
+    /**
+     * Put a stored image's size on its tag. A width the page chose is kept and
+     * the height follows the picture's shape.
+     *
+     * @return bool whether the tag changed
+     */
+    private function size(Item $item, DOMElement $img): bool
+    {
+        if (preg_match('#^/items/'.$item->getKey().'/images/('.self::FILENAME_PATTERN.')/view$#', $img->getAttribute('src'), $match) !== 1) {
+            return false;
+        }
+
+        $given = $img->getAttribute('width');
+
+        // A percentage or other unit still decides the display, so leave it.
+        if ($given !== '' && ! ctype_digit($given)) {
+            return false;
+        }
+
+        $dimensions = $this->dimensions($item->storageDirectory().'/'.$match[1]);
+
+        if ($dimensions === null) {
+            return false;
+        }
+
+        [$naturalWidth, $naturalHeight] = $dimensions;
+        $width = (int) $given > 0 ? (int) $given : $naturalWidth;
+        $height = (string) max(1, (int) round($width * $naturalHeight / $naturalWidth));
+        $changed = $given !== (string) $width || $img->getAttribute('height') !== $height;
+
+        $img->setAttribute('width', (string) $width);
+        $img->setAttribute('height', $height);
+
+        return $changed;
+    }
+
+    /**
+     * @return array{0: int, 1: int}|null width and height as a browser shows them
+     */
+    private function dimensions(string $path): ?array
+    {
+        try {
+            $body = Storage::disk(Item::disk())->get($path);
+        } catch (Throwable $e) {
+            report($e);
+
+            return null;
+        }
+
+        $size = $body === null ? false : @getimagesizefromstring($body);
+
+        if ($size === false || $size[0] < 1 || $size[1] < 1) {
+            return null;
+        }
+
+        // Browsers turn a JPEG as its EXIF orientation says; 5 to 8 swap the sides.
+        if ($size[2] === IMAGETYPE_JPEG && function_exists('exif_read_data')) {
+            $stream = fopen('php://temp', 'r+b');
+            fwrite($stream, $body);
+            rewind($stream);
+            $exif = @exif_read_data($stream);
+            fclose($stream);
+
+            if (($exif['Orientation'] ?? 1) >= 5) {
+                return [$size[1], $size[0]];
+            }
+        }
+
+        return [$size[0], $size[1]];
     }
 
     /**

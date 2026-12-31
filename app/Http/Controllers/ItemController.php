@@ -8,6 +8,7 @@ use App\Exceptions\UsageLimitReached;
 use App\Models\Item;
 use App\Models\ReadingList;
 use App\Models\Tag;
+use App\Services\ImageLocaliser;
 use App\Services\ItemSaver;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -175,21 +176,31 @@ class ItemController extends Controller
     /**
      * The reader.
      */
-    public function show(Item $item): View
+    public function show(Request $request, Item $item, ImageLocaliser $images): View
     {
         $item->load(['tags', 'readingLists', 'highlights']);
-        $item->forceFill(['last_read_at' => now()])->saveQuietly();
+        $images->fillSizes($item);
+        $prefetched = $request->prefetch();
+
+        // Fetched ahead of a click: not read yet, and any message waits for a page that is seen.
+        if ($prefetched) {
+            $request->session()->reflash();
+        } else {
+            $item->forceFill(['last_read_at' => now()])->saveQuietly();
+        }
 
         return view('items.show', [
             'item' => $item,
+            'prefetched' => $prefetched,
             'lists' => ReadingList::query()->orderBy('name')->get(),
             'hasImages' => DB::table('media_images')->where('item_id', $item->id)->exists(),
         ]);
     }
 
-    public function offline(Item $item): View
+    public function offline(Item $item, ImageLocaliser $images): View
     {
         $item->load(['tags', 'readingLists', 'highlights']);
+        $images->fillSizes($item);
 
         return view('items.show', [
             'item' => $item,

@@ -19,6 +19,7 @@ import navGroups from './nav-groups';
 import { initPasskeys } from './passkeys';
 import offline from './offline';
 import poll from './poll';
+import prefetch from './prefetch';
 import reader from './reader';
 import releaseDetails from './release-details';
 import scrollToTop from './scroll-to-top';
@@ -51,6 +52,7 @@ commandPalette(document, window, shortcuts(document));
 listActions(document, window);
 busy(document, window);
 tagInputs(document);
+prefetch(document, window);
 navGroups(document, () => window.localStorage);
 
 Alpine.start();
