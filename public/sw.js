@@ -65,6 +65,12 @@ self.addEventListener('fetch', (event) => {
         // Something may change, so a page fetched earlier could be out of date.
         prefetched.clear();
 
+        // And again once it has, for anything fetched while it was still on its way.
+        // A form that loads a page needs no help: that page load clears them.
+        if (request.mode !== 'navigate') {
+            event.respondWith(fetch(request).finally(() => prefetched.clear()));
+        }
+
         return;
     }
 
@@ -120,7 +126,8 @@ function prefetch(path) {
 
 function takePrefetched(url) {
     const held = url.search === '' ? prefetched.get(url.pathname) : undefined;
-    prefetched.delete(url.pathname);
+    // Whatever else was fetched is from before this page load.
+    prefetched.clear();
 
     return held && Date.now() - held.at < PREFETCH_TTL ? held.response : null;
 }

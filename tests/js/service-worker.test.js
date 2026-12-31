@@ -87,9 +87,9 @@ test('an article fetched ahead is used once, and not after anything is posted', 
         listeners.get('message')({ data: { type: 'prefetch', path }, waitUntil(promise) { done = promise; } });
         await done;
     };
-    const request = async (method, path) => {
+    const request = async (method, path, mode = 'navigate') => {
         let response;
-        listeners.get('fetch')({ request: { method, mode: 'navigate', url: `https://app.test${path}` }, respondWith(promise) { response = promise; } });
+        listeners.get('fetch')({ request: { method, mode, url: `https://app.test${path}` }, respondWith(promise) { response = promise; } });
         await response;
     };
 
@@ -100,6 +100,13 @@ test('an article fetched ahead is used once, and not after anything is posted', 
     await prefetch('/items/2');
     await request('POST', '/items/2/favorite');
     await request('GET', '/items/2');
+    requests.length = 0;
 
-    assert.deepEqual(requests, [['/items/1', 'prefetch'], ['/items/1', 'open'], ['/items/2', 'prefetch'], ['/items/2', 'open']]);
+    // Fetched while a background action was still on its way.
+    const posted = request('POST', '/items/3/favorite', 'cors');
+    await prefetch('/items/3');
+    await posted;
+    await request('GET', '/items/3');
+
+    assert.deepEqual(requests.map(([path, kind]) => [path, kind]).filter(([, kind]) => kind === 'prefetch' || kind === 'open'), [['/items/3/favorite', 'open'], ['/items/3', 'prefetch'], ['/items/3', 'open']]);
 });

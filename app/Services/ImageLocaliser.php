@@ -182,13 +182,6 @@ class ImageLocaliser
             return false;
         }
 
-        $dimensions = $this->dimensions($item->storageDirectory().'/'.$match[1]);
-
-        if ($dimensions === null) {
-            return false;
-        }
-
-        [$naturalWidth, $naturalHeight] = $dimensions;
         $given = $img->getAttribute('width');
 
         // A percentage or other unit still decides the display, so leave it.
@@ -196,6 +189,13 @@ class ImageLocaliser
             return false;
         }
 
+        $dimensions = $this->dimensions($item->storageDirectory().'/'.$match[1]);
+
+        if ($dimensions === null) {
+            return false;
+        }
+
+        [$naturalWidth, $naturalHeight] = $dimensions;
         $width = (int) $given > 0 ? (int) $given : $naturalWidth;
         $height = (string) max(1, (int) round($width * $naturalHeight / $naturalWidth));
         $changed = $given !== (string) $width || $img->getAttribute('height') !== $height;

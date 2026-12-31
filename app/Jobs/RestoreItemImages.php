@@ -62,6 +62,8 @@ class RestoreItemImages implements ShouldQueue
         }
 
         $item = $this->item->refresh();
+        // Now, so that opening the article meanwhile has no sizes left to write under this job.
+        $images->fillSizes($item);
         $original = $item->content_html;
         $downloads = $images->forItem($item);
         $html = $downloads->restore((string) $original);
