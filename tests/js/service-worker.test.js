@@ -100,6 +100,8 @@ test('an article fetched ahead is used once, and not after anything is posted', 
     await prefetch('/items/2');
     await request('POST', '/items/2/favorite');
     await request('GET', '/items/2');
+
+    assert.deepEqual(requests, [['/items/1', 'prefetch'], ['/items/1', 'open'], ['/items/2', 'prefetch'], ['/items/2', 'open']]);
     requests.length = 0;
 
     // Fetched while a background action was still on its way.
@@ -108,5 +110,5 @@ test('an article fetched ahead is used once, and not after anything is posted', 
     await posted;
     await request('GET', '/items/3');
 
-    assert.deepEqual(requests.map(([path, kind]) => [path, kind]).filter(([, kind]) => kind === 'prefetch' || kind === 'open'), [['/items/3/favorite', 'open'], ['/items/3', 'prefetch'], ['/items/3', 'open']]);
+    assert.deepEqual(requests, [['/items/3/favorite', 'open'], ['/items/3', 'prefetch'], ['/items/3', 'open']]);
 });
