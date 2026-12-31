@@ -100,7 +100,7 @@
     @endif
 
     @php($archiveLabel = $item->isArchived() ? __('Move to Inbox') : __('Archive this'))
-    <form method="post" action="{{ $item->isArchived() ? route('items.archive.destroy', $item) : route('items.archive.store', $item) }}" data-shortcut="archive">
+    <form method="post" action="{{ $item->isArchived() ? route('items.archive.destroy', $item) : route('items.archive.store', $item) }}" data-shortcut="archive" data-other-label="{{ $item->isArchived() ? __('Archive this') : __('Move to Inbox') }}">
         @csrf
         @if ($item->isArchived())
             @method('delete')
@@ -114,7 +114,7 @@
         </button>
     </form>
 
-    <form method="post" action="{{ $item->is_favourite ? route('items.favourite.destroy', $item) : route('items.favourite.store', $item) }}" data-shortcut="favourite">
+    <form method="post" action="{{ $item->is_favourite ? route('items.favourite.destroy', $item) : route('items.favourite.store', $item) }}" data-shortcut="favourite" data-other-label="{{ $grid ? __('Favorite') : ($item->is_favourite ? __('☆ Favorite') : __('★ Favorite')) }}">
         @csrf
         @if ($item->is_favourite)
             @method('delete')

@@ -19,15 +19,21 @@ class ItemStateController extends Controller
 {
     public function archive(Request $request, Item $item): JsonResponse|RedirectResponse
     {
+        // Nothing to undo if it was archived already.
+        $undo = $item->isArchived() ? [] : [$item->id];
         $item->archive();
 
         // Archiving from the reader means "done with this one": go back to
         // the list rather than staying on the article.
-        if ($request->input('then') === 'list') {
-            return redirect()->route('items.index')->with('status', 'Archived.');
+        $response = $request->input('then') === 'list'
+            ? redirect()->route('items.index')->with('status', 'Archived.')
+            : $this->respond($request, $item, 'Archived.');
+
+        if ($undo !== [] && $response instanceof RedirectResponse) {
+            $response->with('undo_archive', $undo);
         }
 
-        return $this->respond($request, $item, 'Archived.');
+        return $response;
     }
 
     public function unarchive(Request $request, Item $item): JsonResponse|RedirectResponse
