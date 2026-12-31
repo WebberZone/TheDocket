@@ -7,7 +7,9 @@ order: 5
 
 Under **Settings → Reading**, set **Articles kept for offline reading** to the number of recent Inbox articles you want on each device. The default is 30. Set it to 0 to turn off offline copies.
 
-Install Docket from your browser with **Install app** or **Add to Home screen**, then open it while signed in and online. Each device automatically saves the newest Inbox articles that have a readable copy. Docket downloads up to four missing images at a time and skips images already stored on that device. The offline page lists the articles available to read.
+Sign in from a browser, or install Docket with **Install app** or **Add to Home screen**, and open it while online. Each one automatically saves the newest Inbox articles that have a readable copy. Docket downloads up to four missing images at a time and skips images already stored on that device. The offline page lists the articles available to read.
+
+The first download starts as soon as you sign in on a new browser or device, and later ones fetch only new or changed articles. It uses data, including on a mobile connection. A lower number uses less.
 
 ![The offline page on a phone, listing saved articles](images/offline-reading-list.png)
 

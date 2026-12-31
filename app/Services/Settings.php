@@ -68,7 +68,7 @@ class Settings
      *  - rules:  Laravel validation rules for the form input
      *  - feature: set for an on/off switch that only the Features tab shows
      *
-     * @return array<string, array{section: SettingsSection, label: string, help: string, type: string, rules: list<mixed>, feature?: bool}>
+     * @return array<string, array{section: SettingsSection, label: string, help: string, type: string, rules: list<mixed>, feature?: bool, guide?: string, guide_label?: string}>
      */
     public static function fields(): array
     {
@@ -240,7 +240,9 @@ class Settings
             'offline.articles' => [
                 'section' => SettingsSection::Reading,
                 'label' => 'Articles kept for offline reading',
-                'help' => 'The installed app keeps this many of the newest Inbox articles on each device, refreshed whenever it is opened online. Set to 0 to keep none.',
+                'help' => 'Each browser or installed app you sign in on downloads this many of the newest Inbox articles, with their pictures, and refreshes them when opened online. This uses data, including on a mobile connection. Set to 0 to keep none.',
+                'guide' => 'offline-reading',
+                'guide_label' => 'How offline reading works',
                 'type' => 'int',
                 'rules' => ['required', 'integer', 'min:0', 'max:200'],
             ],
@@ -257,7 +259,7 @@ class Settings
     /**
      * The editable fields shown on one settings tab, in display order.
      *
-     * @return array<string, array{section: SettingsSection, label: string, help: string, type: string, rules: list<mixed>, feature?: bool}>
+     * @return array<string, array{section: SettingsSection, label: string, help: string, type: string, rules: list<mixed>, feature?: bool, guide?: string, guide_label?: string}>
      */
     public static function fieldsFor(SettingsSection $section): array
     {
