@@ -9,6 +9,8 @@ order: 1
 
 Choose a link in your Inbox, Archive, Favorites, a tag or a list. The original address stays near the title. Use **Open the original** when you need the live page.
 
+Over HTTPS, Docket can start loading an article when the pointer rests on its link or a finger touches it, so it opens sooner. It counts as read only once you open it.
+
 ![An article open in the reader](images/reading-reader.png)
 
 ## Reader controls
