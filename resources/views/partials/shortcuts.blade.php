@@ -9,6 +9,7 @@
             't' => __('Add tags'),
             'h' => __('Highlight the selected text in the reader'),
             '# / Delete' => __('Delete'),
+            'u' => __('Undo an archive or delete'),
             '/' => __('Search'),
             '?' => __('Show this help'),
             'Esc' => __('Close a panel or dialog'),

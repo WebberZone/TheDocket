@@ -14,7 +14,7 @@
                         @if ($kind === 'archive')
                             <input type="hidden" name="action" value="unarchive">
                         @endif
-                        <button type="submit" class="cursor-pointer font-semibold underline underline-offset-2">{{ __('Undo') }}</button>
+                        <button type="submit" data-undo aria-keyshortcuts="u" class="cursor-pointer font-semibold underline underline-offset-2">{{ __('Undo') }} <span data-key-hint aria-hidden="true" class="font-normal pointer-coarse:hidden">(U)</span></button>
                     </form>
                 @endif
                 <button type="button" data-notice-close class="cursor-pointer" aria-label="{{ __('Dismiss') }}"><x-icon name="x-mark" class="h-4 w-4" /></button>

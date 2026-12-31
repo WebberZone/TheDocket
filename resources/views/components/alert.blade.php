@@ -36,7 +36,7 @@
                 @foreach (session('undo_archive') as $id)
                     <input type="hidden" name="ids[]" value="{{ $id }}">
                 @endforeach
-                <button type="submit" class="cursor-pointer text-sm font-semibold text-green-900 underline underline-offset-2">{{ __('Undo') }}</button>
+                <button type="submit" data-undo aria-keyshortcuts="u" class="cursor-pointer text-sm font-semibold text-green-900 underline underline-offset-2">{{ __('Undo') }} <span data-key-hint aria-hidden="true" class="font-normal pointer-coarse:hidden">(U)</span></button>
             </form>
         @endif
         @if (! $message && session('undo'))
@@ -45,7 +45,7 @@
                 @foreach (session('undo') as $id)
                     <input type="hidden" name="ids[]" value="{{ $id }}">
                 @endforeach
-                <button type="submit" class="cursor-pointer text-sm font-semibold text-green-900 underline underline-offset-2">{{ __('Undo') }}</button>
+                <button type="submit" data-undo aria-keyshortcuts="u" class="cursor-pointer text-sm font-semibold text-green-900 underline underline-offset-2">{{ __('Undo') }} <span data-key-hint aria-hidden="true" class="font-normal pointer-coarse:hidden">(U)</span></button>
             </form>
         @endif
     </div>

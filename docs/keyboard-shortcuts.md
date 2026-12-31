@@ -14,6 +14,7 @@ order: 2
 | `t` | Add tags |
 | `h` | Highlight the selected text in the reader |
 | `#` or `Delete` | Delete |
+| `u` | Undo an archive or delete |
 | `/` | Search |
 | `?` | Show this help |
 | `Esc` | Close a panel or dialog |

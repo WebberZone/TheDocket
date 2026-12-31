@@ -20,6 +20,7 @@ const KEYS = {
     f: 'favourite',
     t: 'tag',
     h: 'highlight',
+    u: 'undo',
     '#': 'delete',
     Delete: 'delete',
     '/': 'search',
@@ -98,6 +99,10 @@ export default function shortcuts(root) {
             return true;
         }
     };
+
+    // Buttons stop naming their key while the keys are turned off.
+    const hints = () => root.documentElement.toggleAttribute('data-shortcuts-off', !enabled());
+    hints();
 
     const moveTo = (index) => {
         const list = rows();
@@ -202,6 +207,9 @@ export default function shortcuts(root) {
             root.querySelector('[data-highlight-toolbar]:not([hidden]) [data-highlight-add]')?.click();
         } else if (action === 'search') {
             search();
+        } else if (action === 'undo') {
+            // The list's own notice comes after the page's message, so the newest Undo wins.
+            [...root.querySelectorAll('[data-undo]')].at(-1)?.click();
         } else if (action === 'help') {
             root.getElementById('shortcuts-dialog')?.showModal();
         } else {
@@ -218,6 +226,7 @@ export default function shortcuts(root) {
             } catch {
                 // Private browsing: the choice cannot be remembered.
             }
+            hints();
         });
     }
 
