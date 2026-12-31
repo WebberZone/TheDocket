@@ -556,6 +556,7 @@ register callbacks in `register()` or `boot()`.
 | Hook | Kind | Arguments | Where |
 | --- | --- | --- | --- |
 | `docket.navigation` | filter | the menu groups (below) | Sidebar and mobile menu, after hosted-mode and feature filtering. |
+| `docket.commands` | filter | the command palette's entries, keyed by name, and the user | Each has a `group`, a `label` and a `url` or `action`. |
 | `docket.brand.*` | filters | see [Your own branding](#your-own-branding) | Name, logo, icons and colors. |
 | `docket.permissions` | filter | permission names, the `User` | [Permissions](#permissions). |
 | `docket.ai.providers` | filter | AI providers keyed by ID | Settings → AI. Implement `App\Services\Ai\Provider` (extend `BaseProvider`). |

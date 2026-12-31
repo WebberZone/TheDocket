@@ -128,9 +128,12 @@ export default function commandPalette(root, win, shortcuts) {
 
     const render = () => {
         const title = row?.querySelector('[data-shortcut-open]')?.textContent.trim();
+        // Tags go to every ticked link, so then they are not this link's alone.
+        const ticked = root.querySelectorAll('[data-shortcut-row] input[type="checkbox"]:checked').length;
+        const own = ['open', 'archive', 'favourite', 'delete', ...(ticked > 1 ? [] : ['tag'])];
         const available = (commands ?? [])
             .filter((command) => command.url || can[command.action]?.())
-            .map((command) => (title && ['open', 'archive', 'favourite', 'tag', 'delete'].includes(command.action)
+            .map((command) => (title && own.includes(command.action)
                 ? { ...command, group: `${dialog.dataset.linkGroup}: ${title}` }
                 : command));
         const query = input.value.trim();
@@ -174,6 +177,13 @@ export default function commandPalette(root, win, shortcuts) {
 
     root.addEventListener('keydown', (event) => {
         if (!isOpenKey(event, mac) || event.defaultPrevented) {
+            return;
+        }
+
+        // A held key must not open and close it over and over.
+        if (event.repeat) {
+            event.preventDefault();
+
             return;
         }
 

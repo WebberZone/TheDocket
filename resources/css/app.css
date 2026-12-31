@@ -724,4 +724,8 @@ summary:active,
 
 .docket-command-option[aria-selected="true"] {
     background: var(--color-slate-100);
+    box-shadow: inset 3px 0 0 var(--color-teal-600);
+    /* Forced colors drop the background and the bar, but keep an outline. */
+    outline: 2px solid transparent;
+    outline-offset: -2px;
 }
