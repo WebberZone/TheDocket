@@ -75,10 +75,11 @@ class ImageLocaliser
      * Rewrite every <img> src that $download stores to the local copy.
      *
      * @param  callable(string): ?string  $download  URL in, stored filename (or null) out
+     * @param  bool  $dropUnstored  Remove an image that has no stored copy, leaving no gap.
      */
-    public function rewrite(Item $item, string $html, callable $download): string
+    public function rewrite(Item $item, string $html, callable $download, bool $dropUnstored = false): string
     {
-        return $this->eachImage($html, function (DOMElement $img) use ($item, $download): void {
+        return $this->eachImage($html, function (DOMElement $img) use ($item, $download, $dropUnstored): void {
             $src = $img->getAttribute('src');
             $local = preg_match('#^/items/\d+/images/'.self::FILENAME_PATTERN.'/view$#', $src) === 1;
 
@@ -101,6 +102,10 @@ class ImageLocaliser
                 }
             } elseif (! $local) {
                 $img->removeAttribute('src');
+            }
+
+            if ($dropUnstored && ! $img->hasAttribute('src')) {
+                $img->parentNode?->removeChild($img);
             }
         });
     }
