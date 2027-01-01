@@ -72,8 +72,14 @@ import BrandWordmark from '../components/BrandWordmark.astro';
                 <a href="https://github.com/WebberZone/TheDocket">GitHub repository</a>
             </nav>
             <span class="version">Free and open source, MIT license, by <a href="https://webberzone.com">WebberZone</a></span>
+            <p class="copyright">&copy; <span data-copyright-year></span> <a href="https://webberzone.com">WebberZone</a></p>
         </div>
     </footer>
+    <script is:inline>
+        document.querySelectorAll('[data-copyright-year]').forEach((el) => {
+            el.textContent = String(new Date().getFullYear());
+        });
+    </script>
 </Base>
 
 <style>

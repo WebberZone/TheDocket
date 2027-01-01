@@ -1,0 +1,28 @@
+---
+import BrandWordmark from './BrandWordmark.astro';
+---
+
+<footer class="footer">
+    <div class="container">
+        <span class="brand">
+            <BrandWordmark variant="dark" />
+        </span>
+        <nav class="footer-links" aria-label="Footer">
+            <a href="/docs/">Documentation</a>
+            <a href="/browser-add-ons/">Browser add-ons</a>
+            <a href="https://github.com/WebberZone/TheDocket">GitHub repository</a>
+            <a href="https://github.com/WebberZone/TheDocket/releases">Releases</a>
+            <a href="/docs/installation/">Installation guide</a>
+            <a href="https://isentthis.com">Hosted version</a>
+        </nav>
+        <p class="version">
+            Free and open source, MIT license, by <a href="https://webberzone.com">WebberZone</a>
+        </p>
+        <p class="copyright">&copy; <span data-copyright-year></span> <a href="https://webberzone.com">WebberZone</a></p>
+    </div>
+</footer>
+<script is:inline>
+    document.querySelectorAll('[data-copyright-year]').forEach((el) => {
+        el.textContent = String(new Date().getFullYear());
+    });
+</script>

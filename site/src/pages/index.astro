@@ -1,7 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import SiteHeader from '../components/SiteHeader.astro';
-import BrandWordmark from '../components/BrandWordmark.astro';
+import SiteFooter from '../components/SiteFooter.astro';
 ---
 
 <Base
@@ -395,20 +395,5 @@ saved    example.com/article   → 214 KB, sanitized, 3 images kept</code></pre>
         </div>
     </section>
 
-    <footer class="footer">
-        <div class="container">
-            <span class="brand">
-                <BrandWordmark variant="dark" />
-            </span>
-            <nav class="footer-links" aria-label="Footer">
-                <a href="/docs/">Documentation</a>
-                <a href="/browser-add-ons/">Browser add-ons</a>
-                <a href="https://github.com/WebberZone/TheDocket">GitHub repository</a>
-                <a href="https://github.com/WebberZone/TheDocket/releases">Releases</a>
-                <a href="/docs/installation/">Installation guide</a>
-                <a href="https://isentthis.com">Hosted version</a>
-            </nav>
-            <span class="version">Free and open source, MIT license, by <a href="https://webberzone.com">WebberZone</a></span>
-        </div>
-    </footer>
+    <SiteFooter />
 </Base>

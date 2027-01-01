@@ -906,8 +906,13 @@ mark::before {
     gap: var(--s6);
 }
 
-.footer .version {
+.footer .version,
+.footer .copyright {
     color: var(--slate-ink);
+}
+
+.footer .copyright {
+    font-size: 0.875rem;
 }
 
 /* ------------------------------------------------------------------
