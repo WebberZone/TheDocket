@@ -32,11 +32,12 @@ class ArticleExtractorTest extends TestCase
 
         $semantic = $this->saved('lazy-semantic.html');
 
-        foreach (['harbor.jpg', 'bridge.jpg', 'tower.jpg', 'quay,w_1600.jpg', 'pier.jpg', 'dock.jpg'] as $name) {
+        foreach (['harbor.jpg', 'bridge.jpg', 'tower.jpg', 'quay,w_1600.jpg', 'pier.jpg', 'dock.jpg', 'matomo-dashboard.png'] as $name) {
             $this->assertSame(1, substr_count($semantic, '/photos/'.$name.'"'), $name);
         }
-        // Six photos and no tracking pixel.
-        $this->assertSame(6, substr_count($semantic, '<img'));
+        $this->assertStringContainsString('/photos/mole.jpg?w', $semantic);
+        // Eight photos and no tracking pixel.
+        $this->assertSame(8, substr_count($semantic, '<img'));
         $this->assertSame(2, substr_count($semantic, '<a href="https://example.com/post"'));
         $this->assertSame(1, substr_count($semantic, '<svg'));
     }
@@ -50,8 +51,9 @@ class ArticleExtractorTest extends TestCase
         $this->assertStringNotContainsString('<polyline', $html);
         $this->assertStringContainsString('viewBox="0 0 400 200"', $html);
         // Two drawn figures, the group-styled SVG, the labelled canvas, the Datawrapper
-        // frame, the Highcharts wrapper and two canvases beside a photo.
-        $this->assertSame(8, substr_count($html, '<a href="https://example.com/post"'));
+        // frame, the Highcharts wrapper, two canvases beside a photo and one pair of
+        // layered canvases in a wrapper Readability would discard.
+        $this->assertSame(9, substr_count($html, '<a href="https://example.com/post"'));
         $this->assertSame(2, substr_count($html, '<table>'));
         $this->assertSame($html, (new HtmlSanitiser())->sanitise($html));
         $this->assertStringNotContainsString('Quarterly', HtmlSanitiser::toText($html));
@@ -86,9 +88,13 @@ class ArticleExtractorTest extends TestCase
             '<svg viewBox="0 0 200 100" role="img"><polyline style="fill:none" stroke="#000" points="0,0 9,9"/></svg>',
             '<svg viewBox="0 0 200 100" role="img"><g class="line"><path d="M0 0L9 9"/></g></svg>',
             '<svg viewBox="0 0 200 100" role="img" class="chart"><path d="M0 0L9 9" stroke="#000"/></svg>',
+            '<svg viewBox="0 0 200 100" role="img"><path d="M0 0L9 9" stroke="#000"/></svg>',
         ] as $styled) {
             $this->assertSame('', $sanitiser->sanitise($styled), $styled);
         }
+
+        // Transparent only until it fades in.
+        $this->assertStringContainsString('<rect', $sanitiser->sanitise('<figure><svg viewBox="0 0 200 100" style="opacity:0" opacity="0"><rect width="9" height="9" fill="#000"/></svg></figure>'));
     }
 
     public function test_hostile_inline_svg_cannot_carry_anything_active(): void

@@ -116,7 +116,7 @@ class SvgSanitiser
         $source = $this->attributes($svg);
         $viewBox = $this->viewBox($source);
 
-        if ($viewBox === null || $this->isIcon($svg) || $this->isHidden($svg) || ! $this->isChartLike($svg, $source)) {
+        if ($viewBox === null || $this->isIcon($svg) || $this->isRemoved($svg) || ! $this->isChartLike($svg, $source)) {
             return null;
         }
 
@@ -137,7 +137,9 @@ class SvgSanitiser
             $attributes['aria-label'] = mb_substr($label, 0, 500);
         }
 
-        $presentation = $this->presentation($source, ['width', 'height', 'x', 'y', 'transform']);
+        // A drawing that starts transparent is waiting to fade in.
+        $faded = is_numeric($source['opacity'] ?? null) && (float) $source['opacity'] === 0.0;
+        $presentation = $this->presentation($source, ['width', 'height', 'x', 'y', 'transform', ...($faded ? ['opacity'] : [])]);
         $attributes += $presentation + ['fill' => 'currentColor'];
 
         $styled = isset($source['class']) || isset($source['style']);
@@ -177,6 +179,19 @@ class SvgSanitiser
         }
 
         return max($sizes) <= self::ICON_SIZE;
+    }
+
+    /**
+     * Whether the element is taken out of the page altogether.
+     *
+     * @since 0.32.0
+     */
+    public function isRemoved(DOMElement $element): bool
+    {
+        $source = $this->attributes($element);
+
+        return strtolower(trim($source['display'] ?? '')) === 'none'
+            || preg_match('/(?:^|;)\s*display\s*:\s*none\s*(?:!|;|$)/i', $source['style'] ?? '') === 1;
     }
 
     /**
@@ -489,7 +504,11 @@ class SvgSanitiser
                 // Without a fill of its own a shape is painted solid, whatever its stroke.
                 $complete = $name === 'line' ? $stroked : isset($paint['fill']) && ($filled || $stroked);
 
-                if ($css && ! $complete) {
+                // A lone stroke on an open path is a line chart; ancestor CSS we cannot
+                // see usually turns its fill off, and without that it paints solid.
+                $open = in_array($name, ['path', 'polyline'], true) && $stroked && ! isset($paint['fill']);
+
+                if ($open || ($css && ! $complete)) {
                     $this->refused = true;
 
                     return '';

@@ -29,6 +29,14 @@ class LazyImages
     private const LAZY_ATTRIBUTES = ['data-src', 'data-lazy-src', 'data-srcset', 'data-lazy-srcset', 'srcset', 'sizes'];
 
     /**
+     * Addresses that only count visits: Matomo and Piwik, Facebook, Google
+     * Analytics and WordPress.com.
+     *
+     * @since 0.32.0
+     */
+    private const TRACKERS = '#/(?:matomo|piwik)\.php(?:$|\?)|facebook\.com/tr/?\?|google-analytics\.com/(?:[a-z]/)?collect\?|pixel\.wp\.com/[a-z]\.gif#i';
+
+    /**
      * Addresses of the images under each parent of a noscript, read once.
      *
      * @since 0.32.0
@@ -301,15 +309,10 @@ class LazyImages
      */
     private function isTrackingPixel(DOMElement $img): bool
     {
-        $src = $img->getAttribute('src');
-
         return in_array($img->getAttribute('width'), ['0', '1'], true)
             || in_array($img->getAttribute('height'), ['0', '1'], true)
             || preg_match('/display\s*:\s*none/i', $img->getAttribute('style')) === 1
-            || preg_match('/matomo|piwik/i', $src) === 1
-            // No description, size or picture file name: nothing says it is a picture.
-            || ($img->getAttribute('alt') === '' && ! $img->hasAttribute('width') && ! $img->hasAttribute('height')
-                && preg_match('/\.(?:jpe?g|png|gif|webp|avif|svg)\b/i', $src) !== 1);
+            || preg_match(self::TRACKERS, $img->getAttribute('src')) === 1;
     }
 
     /**

@@ -27,6 +27,20 @@ class Drawings
     private const FRAMES = '#^(?:https?:)?//(?:[a-z0-9\-]+\.)*(?:datawrapper\.de|datawrapper\.dwcdn\.net|flourish\.studio|flo\.uri\.sh)(?:[/?\#]|$)#i';
 
     /**
+     * Most notes one page gets.
+     *
+     * @since 0.32.0
+     */
+    private const MAX_NOTES = 10;
+
+    /**
+     * Class names of wrappers a note stays inside.
+     *
+     * @since 0.32.0
+     */
+    private const ASIDE_CLASS = '/comment|sidebar|footer|masthead|menu/i';
+
+    /**
      * Class names that mark a chart, whole or as a hyphenated part.
      *
      * @since 0.32.0
@@ -66,7 +80,7 @@ class Drawings
 
             $dropped[] = $svg;
 
-            if (! $sanitiser->isIcon($svg) && ! $sanitiser->isHidden($svg) && $this->container($svg) !== null) {
+            if (! $sanitiser->isIcon($svg) && ! $sanitiser->isRemoved($svg) && $this->container($svg) !== null) {
                 $charts[] = $svg;
             }
         }
@@ -107,11 +121,30 @@ class Drawings
 
         $figures = $this->figuresWithPictures($xpath, $kept);
         $note = $this->note($url);
+        $layered = [];
+        $paragraphs = [];
 
         // Outermost first, so a note is not removed along with its wrapper.
         foreach ([...$styled, ...$charts] as $index => $chart) {
             // Already inside a drawing that was replaced, or shown by a picture.
             if (! $this->isAttached($chart) || $this->hasPicture($chart, $figures, $kept)) {
+                continue;
+            }
+
+            // Canvases stacked in one element are layers of one chart.
+            if ($chart->tagName === 'canvas' && $chart->parentNode instanceof DOMElement) {
+                $key = spl_object_id($chart->parentNode);
+
+                if (isset($layered[$key])) {
+                    $chart->parentNode->removeChild($chart);
+
+                    continue;
+                }
+
+                $layered[$key] = $chart->parentNode;
+            }
+
+            if (count($paragraphs) === self::MAX_NOTES) {
                 continue;
             }
 
@@ -121,7 +154,13 @@ class Drawings
             $paragraph = $dom->createElement('p');
             $paragraph->appendChild($dom->createTextNode($token));
             $chart->parentNode?->replaceChild($paragraph, $chart);
+            $paragraphs[] = $paragraph;
             $changed = true;
+        }
+
+        // Only now: a wrapper is bare once every layer in it has gone.
+        foreach ($paragraphs as $paragraph) {
+            $this->hoist($paragraph);
         }
 
         foreach ($dropped as $svg) {
@@ -132,6 +171,33 @@ class Drawings
         }
 
         return [$changed, $tokens];
+    }
+
+    /**
+     * Take a note out of wrappers that hold nothing else: extraction judges
+     * them by their class names and would throw the note away with them.
+     *
+     * @since 0.32.0
+     */
+    private function hoist(DOMElement $note): void
+    {
+        while (($wrapper = $note->parentNode) instanceof DOMElement && $wrapper->parentNode !== null) {
+            $names = trim($wrapper->getAttribute('class').' '.$wrapper->getAttribute('id'));
+
+            if (! in_array($wrapper->tagName, ['div', 'section', 'span'], true)
+                || ($names !== '' && ! preg_match(self::CHART_CLASS, $names))
+                || preg_match(self::ASIDE_CLASS, $names)) {
+                return;
+            }
+
+            foreach ($wrapper->childNodes as $child) {
+                if ($child !== $note && ($child instanceof DOMElement || ($child instanceof DOMText && trim($child->data) !== ''))) {
+                    return;
+                }
+            }
+
+            $wrapper->parentNode->replaceChild($note, $wrapper);
+        }
     }
 
     /**
