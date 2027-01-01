@@ -440,12 +440,17 @@ input:not([type='hidden']), select, textarea {
     border-radius: 0.25rem;
 }
 
+/* Charts are drawn for light pages, so their black lines and labels need one in every theme. */
 .reader-content svg {
     display: block;
     height: auto;
     max-width: 100%;
     margin-left: auto;
     margin-right: auto;
+    padding: 0.5rem;
+    border-radius: 0.25rem;
+    background-color: #fff;
+    color: #1f2937;
 }
 
 .reader-content figure {
