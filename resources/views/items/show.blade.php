@@ -170,12 +170,13 @@
                 </p>
 
                 @if ($item->screenshot_path)
-                    <figure class="mt-6">
+                    {{-- Closed above an article, so the text starts on the first screen. --}}
+                    <details class="mt-6" @if (! $item->hasArticle()) open @endif>
+                        <summary class="reader-muted cursor-pointer font-sans text-sm">{{ __('Page screenshot preview') }}</summary>
                         <img src="{{ route('items.image', ['item' => $item, 'filename' => $item->screenshot_path], false) }}"
                             alt="{{ __('Browser screenshot preview of :title', ['title' => $item->displayTitle()]) }}"
-                            class="max-h-[32rem] w-full rounded-lg border border-slate-200 object-cover object-top">
-                        <figcaption class="reader-muted mt-1 text-xs">{{ __('Page screenshot preview') }}</figcaption>
-                    </figure>
+                            class="mt-2 max-h-[32rem] w-full rounded-lg border border-slate-200 object-cover object-top">
+                    </details>
                 @endif
 
                 @if ($item->tags->isNotEmpty())

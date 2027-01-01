@@ -14,6 +14,9 @@ notes: the release workflow extracts a version's section from it
 ### Fixed
 
 - Pictures that a page loads late are now saved with the article.
+- A link that finishes fetching after a few minutes now updates in the list, picture included, without a reload.
+- Screenshot thumbnails show the top of the page.
+- The screenshot preview in the reader is closed above an article, so the text starts on the first screen.
 
 ## [0.31.1] - 2026-12-31
 

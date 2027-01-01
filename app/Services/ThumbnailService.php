@@ -85,7 +85,8 @@ class ThumbnailService
             $cropWidth = min($width, (int) round(224 / $scale));
             $cropHeight = min($height, (int) round(160 / $scale));
             $sourceX = (int) floor(($width - $cropWidth) / 2);
-            $sourceY = (int) floor(($height - $cropHeight) / 2);
+            // A screenshot's heading is at the top of the page, not in its middle.
+            $sourceY = $filename === $item->screenshot_path ? 0 : (int) floor(($height - $cropHeight) / 2);
 
             imagecopyresampled($target, $source, 0, 0, $sourceX, $sourceY, 224, 160, $cropWidth, $cropHeight);
 
