@@ -12,7 +12,9 @@ use Symfony\Component\HtmlSanitizer\HtmlSanitizerConfig;
  * Allow-list sanitizer for stored article HTML. Article markup comes from
  * arbitrary third-party pages and is rendered unescaped in the reader, so
  * everything not listed here goes: scripts, styles, event handlers, forms,
- * frames, embeds, inline SVG and every attribute that isn't named below.
+ * frames, embeds and every attribute that isn't named below. Inline SVG never
+ * reaches this allow-list: SvgSanitiser rebuilds the drawings that stand on
+ * their own, and they go back in afterwards.
  *
  * Unknown wrapper elements (div, span, section...) are unwrapped rather
  * than dropped, so their text survives; the explicitly dropped elements go
@@ -101,12 +103,16 @@ class HtmlSanitiser
     {
         $this->sanitizer ??= new HtmlSanitizer($this->config());
 
+        [$html, $drawings] = (new SvgSanitiser())->extract($html);
+
         // A link within the article stays in this tab.
-        return trim((string) preg_replace_callback(
+        $clean = (string) preg_replace_callback(
             '/<a\s[^>]*href="#'.self::ANCHOR_PREFIX.'[^"]*"[^>]*>/',
             static fn (array $match): string => (string) preg_replace('/\s(?:target|rel)="[^"]*"/', '', $match[0]),
             $this->sanitizer->sanitize($html)
-        ));
+        );
+
+        return trim(strtr($clean, $drawings));
     }
 
     /**
@@ -115,6 +121,8 @@ class HtmlSanitiser
      */
     public static function toText(string $html): string
     {
+        // Chart labels are not prose.
+        $html = (string) preg_replace('~<svg\b[^>]*>.*?</svg>~is', ' ', $html);
         $html = (string) preg_replace('/<(br|hr)\b[^>]*>/i', "\n", $html);
         $html = (string) preg_replace(
             '/<\/(p|div|h[1-6]|li|dt|dd|blockquote|pre|tr|figure|figcaption|table|section|article|ul|ol)>/i',

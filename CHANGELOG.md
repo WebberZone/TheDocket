@@ -5,6 +5,16 @@ Keep a Changelog format. This file is the single source for release
 notes: the release workflow extracts a version's section from it
 (`tools/release-notes.sh`). It never ships in the release zip.
 
+## [Unreleased]
+
+### Added
+
+- Charts and diagrams drawn as self-contained inline SVG are kept in the reading copy. Where a chart cannot be shown, a note links to the original page.
+
+### Fixed
+
+- Pictures that a page loads late are now saved with the article.
+
 ## [0.31.1] - 2026-12-31
 
 ### Changed

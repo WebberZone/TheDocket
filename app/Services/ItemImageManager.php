@@ -187,7 +187,7 @@ class ItemImageManager
                 $parent = $image->parentNode;
                 $parent->removeChild($image);
                 while ($parent instanceof \DOMElement && $parent !== $root) {
-                    if ($parent->getElementsByTagName('img')->length > 0) {
+                    if ($parent->getElementsByTagName('img')->length > 0 || $parent->getElementsByTagName('svg')->length > 0) {
                         break;
                     }
                     $next = $parent->parentNode;

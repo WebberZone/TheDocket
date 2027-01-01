@@ -218,6 +218,10 @@ export function readPieces(containers) {
                 }
                 continue;
             }
+            // Chart labels are not read aloud.
+            if (node.parentElement.namespaceURI === 'http://www.w3.org/2000/svg') {
+                continue;
+            }
             const nearest = node.parentElement.closest(BLOCKS);
             const owner = nearest && container.contains(nearest) ? nearest : container;
             if (owner !== block) {

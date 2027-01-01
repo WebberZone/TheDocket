@@ -440,6 +440,14 @@ input:not([type='hidden']), select, textarea {
     border-radius: 0.25rem;
 }
 
+.reader-content svg {
+    display: block;
+    height: auto;
+    max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+}
+
 .reader-content figure {
     margin-left: 0;
     margin-right: 0;
