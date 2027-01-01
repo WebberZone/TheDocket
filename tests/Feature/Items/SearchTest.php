@@ -35,6 +35,7 @@ class SearchTest extends TestCase
         $this->actingAs($this->user)->get('/search?q=gardening')->assertSee('Gardening for beginners')->assertDontSee('Bread notes');
         $this->actingAs($this->user)->get('/search?q=sourdough')->assertSee('Bread notes')->assertDontSee('Gardening');
         $this->actingAs($this->user)->get('/search?q=allotment')->assertSee('Unrelated');
+        $this->actingAs($this->user)->get('/search?q=gardning')->assertSee('Gardening for beginners')->assertViewHas('corrected', 'gardening');
     }
 
     /**

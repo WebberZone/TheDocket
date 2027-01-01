@@ -10,6 +10,8 @@
 export default () => ({
     selected: [],
     ids: [],
+    allIds: [],
+    everything: false,
     action: '',
     confirmDelete: '',
     confirmTitle: '',
@@ -20,6 +22,12 @@ export default () => ({
             this.ids = JSON.parse(this.$el.dataset.ids || '[]').map(String);
         } catch {
             this.ids = [];
+        }
+
+        try {
+            this.allIds = JSON.parse(this.$el.dataset.allIds || '[]').map(String);
+        } catch {
+            this.allIds = [];
         }
 
         this.confirmDelete = this.$el.dataset.confirmDelete ?? 'Delete the selected items?';
@@ -37,12 +45,25 @@ export default () => ({
         return this.ids.length > 0 && this.selected.length === this.ids.length;
     },
 
+    // Unticking anything on the page goes back to just the ticks.
+    get selectingAll() {
+        return this.everything && this.all;
+    },
+
+    get canSelectMore() {
+        return this.all && !this.everything && this.allIds.length > this.ids.length;
+    },
+
+    get more() {
+        return this.selectingAll ? this.allIds.filter((id) => !this.ids.includes(id)).join(',') : '';
+    },
+
     get count() {
-        return this.selected.length;
+        return this.selectingAll ? new Set([...this.allIds, ...this.selected]).size : this.selected.length;
     },
 
     get countLabel() {
-        return `${this.selected.length} selected`;
+        return `${this.count} selected`;
     },
 
     get tagging() {
@@ -55,10 +76,16 @@ export default () => ({
 
     clear() {
         this.selected = [];
+        this.everything = false;
+    },
+
+    selectMore() {
+        this.everything = true;
     },
 
     toggleAll() {
         this.selected = this.all ? [] : [...this.ids];
+        this.everything = false;
     },
 
     submit(event) {

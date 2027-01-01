@@ -6,7 +6,7 @@
 import { forgetProgress, pendingProgress, postProgress, queueProgress } from './offline';
 
 export const STORAGE_KEY = 'docket.reader';
-export const DEFAULTS = { family: 'serif', size: 20 };
+export const DEFAULTS = { family: 'serif', size: 20, width: 'normal', spacing: 'normal' };
 export const SIZES = { min: 14, max: 32, step: 2 };
 
 export function loadPreferences() {
@@ -27,6 +27,8 @@ export function applyPreferences(prefs, root = document.documentElement) {
     root.classList.remove('font-family-serif', 'font-family-sans');
     root.classList.add(`font-family-${prefs.family}`);
     root.style.setProperty('--reader-size', `${prefs.size}px`);
+    root.classList.remove('reader-width-narrow', 'reader-width-normal', 'reader-width-wide', 'reader-spacing-tight', 'reader-spacing-normal', 'reader-spacing-relaxed');
+    root.classList.add(`reader-width-${prefs.width}`, `reader-spacing-${prefs.spacing}`);
 }
 
 /**

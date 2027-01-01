@@ -9,6 +9,9 @@ notes: the release workflow extracts a version's section from it
 
 ### Added
 
+- A search that finds nothing tries close spellings of the words it did not know.
+- “Select all matching” in lists applies a bulk action to up to 900 links across pages.
+- Line width and line spacing controls in the reader.
 - Charts and diagrams drawn as self-contained inline SVG are kept in the reading copy. Where a chart cannot be shown, a note links to the original page.
 
 ### Fixed
@@ -16,6 +19,8 @@ notes: the release workflow extracts a version's section from it
 - Pictures that a page loads late are now saved with the article.
 - A link that finishes fetching after a few minutes now updates in the list, picture included, without a reload.
 - Screenshot thumbnails show the top of the page.
+- New thumbnails of pictures show the whole picture.
+- Delete sits apart from the other actions.
 - The screenshot preview in the reader is closed above an article, so the text starts on the first screen.
 
 ## [0.31.1] - 2026-12-31

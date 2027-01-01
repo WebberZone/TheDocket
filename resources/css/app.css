@@ -355,6 +355,11 @@ input:not([type='hidden']), select, textarea {
     --reader-font: var(--font-sans);
 }
 
+.reader.reader-width-narrow #main-content { max-width: 36rem; }
+.reader.reader-width-wide #main-content { max-width: 64rem; }
+.reader.reader-spacing-tight .reader-content { line-height: 1.45; }
+.reader.reader-spacing-relaxed .reader-content { line-height: 2.05; }
+
 .reader-muted {
     color: var(--reader-muted);
 }

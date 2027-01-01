@@ -42,6 +42,9 @@
                         @endif
                     </div>
                 @endif
+                @if (($corrected ?? null) !== null)
+                    <p class="mt-1 text-sm text-slate-600" role="status">{{ __('Nothing matches “:q”. Showing results for “:corrected”.', ['q' => $q, 'corrected' => $corrected]) }}</p>
+                @endif
                 <p class="mt-1 text-sm text-slate-500" data-list-count>
                     @if ($q !== '')
                         {{ trans_choice(':count result for “:q”|:count results for “:q”', $items->total(), ['q' => $q]) }}
@@ -157,6 +160,7 @@
                 <div x-data="bulkSelection"
                     data-ids="{{ $items->pluck('id')->map(fn ($id) => (string) $id)->values()->toJson() }}"
                     data-confirm-delete="" data-action="{{ old('action') }}"
+                    data-all-ids="{{ json_encode($allIds ?? []) }}"
                     data-selected="{{ json_encode(array_map('strval', (array) old('ids', []))) }}">
 
                     {{-- Bulk actions: the checkboxes below join this form via form="bulk". --}}
@@ -168,6 +172,14 @@
                                 :checked="all" @change="toggleAll()">
                             {{ __('Select all on this page') }}
                         </label>
+
+                        @if ($items->hasPages())
+                            @php($matching = min($items->total(), \App\Models\Item::MAX_BULK))
+                            <button type="button" x-show="canSelectMore" x-cloak @click="selectMore()" class="cursor-pointer text-teal-800 underline underline-offset-2">
+                                {{ $items->total() > $matching ? __('Select the first :count matching', ['count' => $matching]) : __('Select all :count matching', ['count' => $matching]) }}
+                            </button>
+                            <input type="hidden" name="more" :value="more">
+                        @endif
 
                         <template x-if="count > 0">
                             <div class="flex flex-wrap items-center gap-2">

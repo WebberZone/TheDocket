@@ -144,7 +144,7 @@
         </a>
     @endunless
 
-    <form method="post" action="{{ route('items.destroy', $item) }}" data-shortcut="delete">
+    <form method="post" action="{{ route('items.destroy', $item) }}" class="{{ $grid ? '' : 'ml-auto' }}" data-shortcut="delete">
         @csrf
         @method('delete')
         <button type="submit" class="{{ $action }} text-slate-600 hover:text-red-700" @if ($grid) title="{{ __('Delete') }}" @endif>

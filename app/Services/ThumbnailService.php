@@ -81,14 +81,21 @@ class ThumbnailService
                 imagefill($target, 0, 0, $transparent);
             }
 
-            $scale = max(224 / $width, 160 / $height);
-            $cropWidth = min($width, (int) round(224 / $scale));
-            $cropHeight = min($height, (int) round(160 / $scale));
-            $sourceX = (int) floor(($width - $cropWidth) / 2);
-            // A screenshot's heading is at the top of the page, not in its middle.
-            $sourceY = $filename === $item->screenshot_path ? 0 : (int) floor(($height - $cropHeight) / 2);
+            if ($filename === $item->screenshot_path) {
+                // A screenshot fills the frame from the top, where its heading is.
+                $scale = max(224 / $width, 160 / $height);
+                $cropWidth = min($width, (int) round(224 / $scale));
+                $cropHeight = min($height, (int) round(160 / $scale));
 
-            imagecopyresampled($target, $source, 0, 0, $sourceX, $sourceY, 224, 160, $cropWidth, $cropHeight);
+                imagecopyresampled($target, $source, 0, 0, (int) floor(($width - $cropWidth) / 2), 0, 224, 160, $cropWidth, $cropHeight);
+            } else {
+                // Any other picture is shown whole: cropping cuts the words off wide ones.
+                $scale = min(224 / $width, 160 / $height);
+                $fitWidth = max(1, (int) round($width * $scale));
+                $fitHeight = max(1, (int) round($height * $scale));
+
+                imagecopyresampled($target, $source, intdiv(224 - $fitWidth, 2), intdiv(160 - $fitHeight, 2), 0, 0, $fitWidth, $fitHeight, $width, $height);
+            }
 
             $thumbnail = $this->encoder->encodeImage($target, (int) settings('images.webp_quality'));
             if ($thumbnail === null || strlen($thumbnail) >= strlen($bytes) || (new \finfo(FILEINFO_MIME_TYPE))->buffer($thumbnail) !== 'image/webp') {

@@ -21,7 +21,7 @@
     {{-- Font and size before first paint. Mirrors resources/js/reader.js. --}}
     <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         (function () {
-            var p = { family: 'serif', size: 20 };
+            var p = { family: 'serif', size: 20, width: 'normal', spacing: 'normal' };
             try { Object.assign(p, JSON.parse(localStorage.getItem('docket.reader') || '{}')); } catch (e) {}
             var r = document.documentElement;
             {{-- An offline copy may carry the theme of the day it was saved. --}}
@@ -30,6 +30,7 @@
             r.classList.remove('font-family-serif');
             r.classList.add('font-family-' + p.family);
             r.style.setProperty('--reader-size', p.size + 'px');
+            r.classList.add('reader-width-' + p.width, 'reader-spacing-' + p.spacing);
         })();
     </script>
 
@@ -113,6 +114,22 @@
                                     :class="prefs.family === 'serif' && 'ring-2 ring-teal-600'">{{ __('Serif') }}</button>
                                 <button type="button" @click="prefs.family = 'sans'" :aria-pressed="prefs.family === 'sans'" class="reader-control rounded-md border px-3 py-1.5 font-sans text-sm"
                                     :class="prefs.family === 'sans' && 'ring-2 ring-teal-600'">{{ __('Sans') }}</button>
+                            </div>
+                        </div>
+                        <div>
+                            <p class="reader-muted mb-2 text-xs font-semibold uppercase tracking-wide">{{ __('Line width') }}</p>
+                            <div class="grid grid-cols-3 gap-2">
+                                @foreach (['narrow' => __('Narrow'), 'normal' => __('Normal'), 'wide' => __('Wide')] as $value => $label)
+                                    <button type="button" @click="prefs.width = '{{ $value }}'" :aria-pressed="prefs.width === '{{ $value }}'" :class="prefs.width === '{{ $value }}' && 'ring-2 ring-teal-600'" class="reader-control rounded-md border px-2 py-1.5 text-sm">{{ $label }}</button>
+                                @endforeach
+                            </div>
+                        </div>
+                        <div>
+                            <p class="reader-muted mb-2 text-xs font-semibold uppercase tracking-wide">{{ __('Line spacing') }}</p>
+                            <div class="grid grid-cols-3 gap-2">
+                                @foreach (['tight' => __('Tight'), 'normal' => __('Normal'), 'relaxed' => __('Relaxed')] as $value => $label)
+                                    <button type="button" @click="prefs.spacing = '{{ $value }}'" :aria-pressed="prefs.spacing === '{{ $value }}'" :class="prefs.spacing === '{{ $value }}' && 'ring-2 ring-teal-600'" class="reader-control rounded-md border px-2 py-1.5 text-sm">{{ $label }}</button>
+                                @endforeach
                             </div>
                         </div>
                         <div>

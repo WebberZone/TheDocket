@@ -34,6 +34,10 @@ One theme covers every screen, the reader included. Choose it under **Appearance
 
 The choice is kept in that browser, so each device can have its own. It applies to the sign-in page and public lists you open in the same browser. The installer and the page shown during an update follow your device.
 
+## Text and layout
+
+Choose **Aa** in the reader to set the text size, typeface, line width, line spacing and theme. The choices stay in that browser.
+
 ## Pictures and charts
 
 Docket saves pictures that a page loads as you scroll, and keeps charts drawn as self-contained SVG. A chart that depends on the page's scripts or styles is replaced by a note with **See it on the original page**. To apply this to an article you saved earlier, choose **More → Refresh article**.

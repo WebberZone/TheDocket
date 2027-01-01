@@ -121,5 +121,9 @@ class OrganisingTest extends TestCase
 
         $this->actingAs($this->user)->post('/items/bulk', ['action' => 'unarchive', 'ids' => $ids]);
         $this->assertSame(0, Item::query()->archived()->count());
+
+        // "Select all" sends the links of the other pages in one field.
+        $this->actingAs($this->user)->post('/items/bulk', ['action' => 'archive', 'ids' => [$ids[0]], 'more' => $items->pluck('id')->implode(',')]);
+        $this->assertSame(3, Item::query()->archived()->count());
     }
 }

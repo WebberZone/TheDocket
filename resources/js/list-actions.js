@@ -46,6 +46,8 @@ export default function listActions(root, win, { data = (element) => win.Alpine.
             const state = data(element);
             state.ids = [...element.querySelectorAll('[data-shortcut-row] [data-item]')].map((item) => item.dataset.item);
             state.selected = state.selected.filter((id) => state.ids.includes(id));
+            // A row that has left the list must not come back through "select all".
+            state.allIds = (state.allIds ?? []).filter((id) => !gone.has(id));
         }
     };
 

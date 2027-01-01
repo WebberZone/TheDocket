@@ -61,7 +61,7 @@
                 @endif
             @endif
             <button type="button" class="{{ $row }}" data-open-details="edit-details">{{ __('Edit title, tags and lists') }}</button>
-            <form method="post" action="{{ route('items.destroy', $item) }}" class="m-0">
+            <form method="post" action="{{ route('items.destroy', $item) }}" class="reader-border mt-2 border-t pt-2">
                 @csrf
                 @method('delete')
                 <button type="submit" class="{{ $row }}">{{ __('Delete') }}</button>

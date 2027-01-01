@@ -79,6 +79,7 @@ class SavedViewController extends Controller
 
         return view('items.index', [
             'items' => $items,
+            'allIds' => $items->hasPages() ? Item::selectableIds($query) : [],
             'view' => 'saved',
             'tag' => null,
             'list' => null,

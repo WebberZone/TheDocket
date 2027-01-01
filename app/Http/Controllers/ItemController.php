@@ -10,6 +10,7 @@ use App\Models\ReadingList;
 use App\Models\Tag;
 use App\Services\ImageLocaliser;
 use App\Services\ItemSaver;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -76,15 +77,15 @@ class ItemController extends Controller
             $query->where('fetch_status', $fetch);
         }
 
-        if ($q !== '') {
-            $query->search($q, $sort === null);
-        }
-
-        if ($q === '' || $sort !== null) {
-            $query->sorted($sort);
-        }
-
+        $unsearched = clone $query;
+        $this->searched($query, $q, $q, $sort);
         $items = $query->paginate(max(1, (int) settings('per_page')))->withQueryString();
+        $corrected = $q !== '' && $items->total() === 0 ? Item::correctSearch($q) : null;
+
+        if ($corrected !== null) {
+            $query = $this->searched($unsearched, $q, $corrected, $sort);
+            $items = $query->paginate(max(1, (int) settings('per_page')))->withQueryString();
+        }
 
         if ($items->currentPage() > $items->lastPage()) {
             return redirect()->to($items->url($items->lastPage()));
@@ -97,7 +98,9 @@ class ItemController extends Controller
             'list' => null,
             'lists' => ReadingList::query()->orderBy('name')->get(),
             'q' => $q,
-            'snippets' => $q !== '' ? Item::searchSnippets($q, $items->pluck('id')->all()) : [],
+            'snippets' => $q !== '' ? Item::searchSnippets($corrected ?? $q, $items->pluck('id')->all()) : [],
+            'corrected' => $items->total() > 0 ? $corrected : null,
+            'allIds' => $items->hasPages() ? Item::selectableIds($query) : [],
             'sort' => $sort ?? ($q !== '' ? 'relevance' : 'newest'),
             'fetch' => $fetch,
             'heading' => match (true) {
@@ -116,6 +119,27 @@ class ItemController extends Controller
                 default => 'Links carrying this tag. A link can have several tags.',
             },
         ]);
+    }
+
+    /**
+     * Apply the search and the order to a list's query.
+     *
+     * @since 0.32.0
+     *
+     * @param  Builder<Item>  $query
+     * @return Builder<Item>
+     */
+    private function searched(Builder $query, string $q, string $term, ?string $sort): Builder
+    {
+        if ($q !== '') {
+            $query->search($term, $sort === null);
+        }
+
+        if ($q === '' || $sort !== null) {
+            $query->sorted($sort);
+        }
+
+        return $query;
     }
 
     /**

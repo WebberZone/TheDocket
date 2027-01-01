@@ -99,6 +99,7 @@ class ReadingListController extends Controller
 
         return view('items.index', [
             'items' => $items,
+            'allIds' => $items->hasPages() ? Item::selectableIds($query) : [],
             'view' => 'list',
             'list' => $list,
             'lists' => ReadingList::query()->orderBy('name')->get(),
