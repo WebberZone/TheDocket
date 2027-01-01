@@ -24,7 +24,7 @@ class ArticleExtractor
     {
         $html = $this->toUtf8($html, $charset);
         $meta = $this->metadata($html);
-        $html = $this->withoutFurniture($html);
+        [$html, $drawings] = $this->withDrawingsAndImages($this->withoutFurniture($html), $url);
 
         $readability = new Readability(
             (new Configuration())
@@ -47,17 +47,28 @@ class ArticleExtractor
             $content = $semanticContent;
         }
 
-        $title = $this->clean($readability->getTitle()) ?? $meta['title'];
+        $blank = array_fill_keys(array_keys($drawings), '');
+        $title = $this->clean(strtr((string) $readability->getTitle(), $blank)) ?? $meta['title'];
+
+        // The first paragraph may stand in for an excerpt; a chart's note never does.
+        $excerpt = $this->clean(strtr((string) $readability->getExcerpt(), $blank));
 
         if ($content !== null) {
             $content = $this->tidy($content, $url, $title);
+
+            if ($excerpt === null && $drawings !== []) {
+                // Empty rather than null, so the text, which may open on a note, is not used.
+                $excerpt = $meta['description'] ?? $this->firstParagraph(strtr($content, $blank)) ?? '';
+            }
+
+            $content = strtr($content, $drawings);
         }
 
         return new ExtractedArticle(
             title: $title !== null ? mb_substr($title, 0, 1000) : null,
-            author: $this->limit($this->clean($readability->getAuthor()) ?? $meta['author']),
-            siteName: $this->limit($this->clean($readability->getSiteName()) ?? $meta['site_name']),
-            excerpt: $this->clean($readability->getExcerpt()) ?? $meta['description'],
+            author: $this->limit($this->clean(strtr((string) $readability->getAuthor(), $blank)) ?? $meta['author']),
+            siteName: $this->limit($this->clean(strtr((string) $readability->getSiteName(), $blank)) ?? $meta['site_name']),
+            excerpt: $excerpt ?? $meta['description'],
             leadImageUrl: $this->absoluteHttpUrl($this->clean($readability->getImage()) ?? $meta['image'], $url),
             html: $content !== null && trim(strip_tags($content, '<img>')) !== '' ? $content : null,
             language: $meta['language'],
@@ -100,6 +111,47 @@ class ArticleExtractor
         }
 
         return str_replace('<?xml encoding="UTF-8">', '', (string) $dom->saveHTML());
+    }
+
+    /**
+     * The first paragraph with words in it.
+     *
+     * @since 0.32.0
+     */
+    protected function firstParagraph(string $content): ?string
+    {
+        preg_match_all('#<p\b[^>]*>(.*?)</p>#is', $content, $paragraphs);
+
+        foreach ($paragraphs[1] as $paragraph) {
+            $text = $this->clean(strip_tags($paragraph));
+
+            if ($text !== null) {
+                return mb_substr($text, 0, 280);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Resolve lazy images and settle drawings, for both extraction paths.
+     *
+     * @since 0.32.0
+     *
+     * @return array{0: string, 1: array<string, string>} the page and the drawings held out of it
+     */
+    protected function withDrawingsAndImages(string $html, string $url): array
+    {
+        $dom = preg_match('/<(?:img|noscript|svg|canvas|iframe)\b|role\s*=\s*["\']?img/i', $html) ? $this->load($html) : null;
+
+        if ($dom === null) {
+            return [$html, []];
+        }
+
+        $lazy = (new LazyImages())->apply($dom);
+        [$drawn, $drawings] = (new Drawings())->apply($dom, $url);
+
+        return [$lazy || $drawn ? str_replace('<?xml encoding="UTF-8">', '', (string) $dom->saveHTML()) : $html, $drawings];
     }
 
     /**

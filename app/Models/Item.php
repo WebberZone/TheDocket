@@ -748,6 +748,69 @@ class Item extends Model
         }
     }
 
+    /** The most links one bulk action takes, so its Undo form stays under PHP's input limit. */
+    public const MAX_BULK = 900;
+
+    /**
+     * The links a list's query matches, across its pages, for "select all".
+     *
+     * @since 0.32.0
+     *
+     * @param  Builder<Item>  $query
+     * @return list<string>
+     */
+    public static function selectableIds(Builder $query): array
+    {
+        return (clone $query)->limit(self::MAX_BULK)->pluck('items.id')->map(fn ($id): string => (string) $id)->all();
+    }
+
+    /**
+     * A search with its unknown words swapped for close ones the library
+     * holds, or null when there is nothing to change.
+     *
+     * @since 0.32.0
+     */
+    public static function correctSearch(string $term): ?string
+    {
+        $words = self::parseSearch($term)['words'];
+        $corrected = $term;
+
+        DB::statement("create virtual table if not exists temp.items_terms using fts5vocab('main', 'items_fts', 'row')");
+
+        foreach (self::searchWords($words) as $word) {
+            $lower = mb_strtolower($word);
+
+            if (preg_match('/^[a-z]{4,32}$/', $lower) !== 1 || DB::table('items_terms')->where('term', '>=', $lower)->where('term', '<', $lower.'{')->exists()) {
+                continue;
+            }
+
+            $most = strlen($lower) < 7 ? 1 : 2;
+            $best = null;
+            $bestScore = [$most + 1, 0];
+
+            // Only words with the same first letter, which keeps a large library quick.
+            $candidates = DB::table('items_terms')
+                ->where('term', '>=', $lower[0])->where('term', '<', chr(ord($lower[0]) + 1))
+                ->whereRaw('length(term) between ? and ?', [strlen($lower) - $most, strlen($lower) + $most])
+                ->select(['term', 'doc'])->cursor();
+
+            foreach ($candidates as $candidate) {
+                $distance = levenshtein($lower, (string) $candidate->term);
+
+                if ($distance < $bestScore[0] || ($distance === $bestScore[0] && $candidate->doc > $bestScore[1])) {
+                    $bestScore = [$distance, $candidate->doc];
+                    $best = (string) $candidate->term;
+                }
+            }
+
+            if ($best !== null) {
+                $corrected = (string) preg_replace('/(?<![\pL\pN#])'.preg_quote($word, '/').'(?![\pL\pN])/u', $best, $corrected);
+            }
+        }
+
+        return $corrected === $term ? null : $corrected;
+    }
+
     /**
      * The passage of each link's text that matched, with the words marked.
      *

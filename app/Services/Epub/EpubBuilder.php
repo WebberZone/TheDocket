@@ -5,6 +5,7 @@ namespace App\Services\Epub;
 use App\Models\Item;
 use App\Services\ImageLocaliser;
 use App\Services\ImageOptimizer;
+use App\Services\SvgSanitiser;
 use App\Support\Branding;
 use DOMDocument;
 use DOMElement;
@@ -94,7 +95,8 @@ class EpubBuilder
             $body = $this->body($item, $zip, $manifest);
 
             $zip->addFromString("OEBPS/chapter-{$number}.xhtml", $this->page($heading, "<h1>{$heading}</h1>".($byline === '' ? '' : "<p><em>{$byline}</em></p>").$body));
-            $manifest[] = "<item id=\"c{$number}\" href=\"chapter-{$number}.xhtml\" media-type=\"application/xhtml+xml\"/>";
+            $properties = str_contains($body, '<svg') ? ' properties="svg"' : '';
+            $manifest[] = "<item id=\"c{$number}\" href=\"chapter-{$number}.xhtml\" media-type=\"application/xhtml+xml\"{$properties}/>";
             $spine[] = "<itemref idref=\"c{$number}\"/>";
             $links[] = "<li><a href=\"chapter-{$number}.xhtml\">{$heading}</a></li>";
             $points[] = "<navPoint id=\"p{$number}\" playOrder=\"{$number}\"><navLabel><text>{$heading}</text></navLabel><content src=\"chapter-{$number}.xhtml\"/></navPoint>";
@@ -120,9 +122,12 @@ class EpubBuilder
      */
     protected function body(Item $item, ZipArchive $zip, array &$manifest): string
     {
+        // libxml's HTML parser would lowercase viewBox, which XHTML does not allow.
+        [$content, $drawings] = (new SvgSanitiser())->extract($this->clean((string) $item->content_html));
+
         $document = new DOMDocument();
         $previous = libxml_use_internal_errors(true);
-        $document->loadHTML('<?xml encoding="UTF-8"><body>'.$this->clean((string) $item->content_html).'</body>', LIBXML_NONET);
+        $document->loadHTML('<?xml encoding="UTF-8"><body>'.$content.'</body>', LIBXML_NONET);
         libxml_clear_errors();
         libxml_use_internal_errors($previous);
         $xpath = new DOMXPath($document);
@@ -162,7 +167,7 @@ class EpubBuilder
             $html .= $document->saveXML($node);
         }
 
-        return $html;
+        return strtr($html, $drawings);
     }
 
     /**

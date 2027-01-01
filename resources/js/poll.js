@@ -3,8 +3,10 @@
  *
  *   <div data-item="1" data-fetching>   replaced once that link has been fetched
  *   <p data-poll-reload>                reloads the page once this has gone
+ *
+ * After `quick` checks it slows down: a fetch behind a long queue can take a while.
  */
-export default function poll(root, { every = 5000, tries = 36 } = {}) {
+export default function poll(root, { every = 5000, quick = 36, slow = 30000, tries = 96 } = {}) {
     const waiting = () => root.querySelector('[data-fetching], [data-poll-reload]');
     let running = false;
 
@@ -29,6 +31,14 @@ export default function poll(root, { every = 5000, tries = 36 } = {}) {
                 root.querySelectorAll('[data-fetching]').forEach((card) => {
                     const next = fresh.querySelector(`[data-item="${card.dataset.item}"]`);
                     if (next && !next.hasAttribute('data-fetching')) {
+                        // A list row's picture sits outside the card.
+                        const picture = card.closest('[data-shortcut-row]')?.querySelector('img');
+                        const latest = next.closest('[data-shortcut-row]')?.querySelector('img');
+
+                        if (picture && latest) {
+                            picture.src = latest.getAttribute('src');
+                        }
+
                         card.replaceWith(root.adoptNode(next));
                     }
                 });
@@ -37,7 +47,7 @@ export default function poll(root, { every = 5000, tries = 36 } = {}) {
             // Offline for a moment: try again next time.
         }
 
-        window.setTimeout(() => check(left - 1), every);
+        window.setTimeout(() => check(left - 1), left - 1 > tries - quick ? every : slow);
     };
 
     const start = () => {

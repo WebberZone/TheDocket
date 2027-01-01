@@ -21,7 +21,7 @@
     {{-- Font and size before first paint. Mirrors resources/js/reader.js. --}}
     <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         (function () {
-            var p = { family: 'serif', size: 20 };
+            var p = { family: 'serif', size: 20, width: 'normal', spacing: 'normal' };
             try { Object.assign(p, JSON.parse(localStorage.getItem('docket.reader') || '{}')); } catch (e) {}
             var r = document.documentElement;
             {{-- An offline copy may carry the theme of the day it was saved. --}}
@@ -30,6 +30,7 @@
             r.classList.remove('font-family-serif');
             r.classList.add('font-family-' + p.family);
             r.style.setProperty('--reader-size', p.size + 'px');
+            r.classList.add('reader-width-' + p.width, 'reader-spacing-' + p.spacing);
         })();
     </script>
 
@@ -116,6 +117,22 @@
                             </div>
                         </div>
                         <div>
+                            <p class="reader-muted mb-2 text-xs font-semibold uppercase tracking-wide">{{ __('Line width') }}</p>
+                            <div class="grid grid-cols-3 gap-2">
+                                @foreach (['narrow' => __('Narrow'), 'normal' => __('Normal'), 'wide' => __('Wide')] as $value => $label)
+                                    <button type="button" @click="prefs.width = '{{ $value }}'" :aria-pressed="prefs.width === '{{ $value }}'" :class="prefs.width === '{{ $value }}' && 'ring-2 ring-teal-600'" class="reader-control rounded-md border px-2 py-1.5 text-sm">{{ $label }}</button>
+                                @endforeach
+                            </div>
+                        </div>
+                        <div>
+                            <p class="reader-muted mb-2 text-xs font-semibold uppercase tracking-wide">{{ __('Line spacing') }}</p>
+                            <div class="grid grid-cols-3 gap-2">
+                                @foreach (['tight' => __('Tight'), 'normal' => __('Normal'), 'relaxed' => __('Relaxed')] as $value => $label)
+                                    <button type="button" @click="prefs.spacing = '{{ $value }}'" :aria-pressed="prefs.spacing === '{{ $value }}'" :class="prefs.spacing === '{{ $value }}' && 'ring-2 ring-teal-600'" class="reader-control rounded-md border px-2 py-1.5 text-sm">{{ $label }}</button>
+                                @endforeach
+                            </div>
+                        </div>
+                        <div>
                             <p class="reader-muted mb-2 text-xs font-semibold uppercase tracking-wide">{{ __('Theme') }}</p>
                             <x-theme-picker grid="grid grid-cols-2 gap-2" button="reader-control rounded-md border px-2 py-1.5 text-sm" />
                         </div>
@@ -170,12 +187,13 @@
                 </p>
 
                 @if ($item->screenshot_path)
-                    <figure class="mt-6">
+                    {{-- Closed above an article, so the text starts on the first screen. --}}
+                    <details class="mt-6" @if (! $item->hasArticle()) open @endif>
+                        <summary class="reader-muted cursor-pointer font-sans text-sm">{{ __('Page screenshot preview') }}</summary>
                         <img src="{{ route('items.image', ['item' => $item, 'filename' => $item->screenshot_path], false) }}"
                             alt="{{ __('Browser screenshot preview of :title', ['title' => $item->displayTitle()]) }}"
-                            class="max-h-[32rem] w-full rounded-lg border border-slate-200 object-cover object-top">
-                        <figcaption class="reader-muted mt-1 text-xs">{{ __('Page screenshot preview') }}</figcaption>
-                    </figure>
+                            class="mt-2 max-h-[32rem] w-full rounded-lg border border-slate-200 object-cover object-top">
+                    </details>
                 @endif
 
                 @if ($item->tags->isNotEmpty())

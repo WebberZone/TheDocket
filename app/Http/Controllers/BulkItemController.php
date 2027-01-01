@@ -30,6 +30,11 @@ class BulkItemController extends Controller
 
     public function __invoke(Request $request): RedirectResponse
     {
+        // "Select all" sends the other pages' links as one field, clear of PHP's input limit.
+        if (is_string($more = $request->input('more')) && $more !== '') {
+            $request->merge(['ids' => array_values(array_unique([...(array) $request->input('ids', []), ...explode(',', $more)]))]);
+        }
+
         $data = $request->validate([
             'action' => ['required', Rule::in(array_keys(self::ACTIONS))],
             'ids' => ['required', 'array', 'max:1000'],

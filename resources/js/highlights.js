@@ -87,6 +87,8 @@ export function locate(raw, { quote, prefix = '', suffix = '' }) {
     return { start: map[at], end: map[at + wanted.length - 1] + 1 };
 }
 
+const SVG = 'http://www.w3.org/2000/svg';
+
 /**
  * The article's text nodes with their place in one string. A line break or a
  * new block reads as a space.
@@ -104,6 +106,11 @@ export function collect(container) {
             if (node.nodeName === 'BR') {
                 raw += ' ';
             }
+            continue;
+        }
+
+        // A <mark> inside a chart's labels would blank them.
+        if (node.parentElement.namespaceURI === SVG) {
             continue;
         }
 
