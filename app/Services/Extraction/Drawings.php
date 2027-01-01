@@ -31,7 +31,7 @@ class Drawings
      *
      * @since 0.32.0
      */
-    private const MAX_NOTES = 10;
+    private const MAX_NOTES = 100;
 
     /**
      * Class names of wrappers a note stays inside.
