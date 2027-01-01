@@ -157,6 +157,19 @@ class Branding
     }
 
     /**
+     * Copyright line for sign-in and other guest views. Add-ons may return HTML.
+     *
+     * @since 0.32.0
+     */
+    public static function copyright(): string
+    {
+        $year = (int) date('Y');
+        $default = '© '.$year.' '.e(self::name());
+
+        return (string) self::filter('copyright', $default);
+    }
+
+    /**
      * The web app manifest, used when Docket is installed on a phone or desktop.
      *
      * @since 0.23.0

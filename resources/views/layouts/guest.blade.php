@@ -35,7 +35,7 @@
         </div>
 
         <p class="mt-6 text-xs text-slate-600">{{ implode(' — ', array_filter([\App\Support\Branding::name(), \App\Support\Branding::tagline()])) }}</p>
-        <p class="mt-2 text-xs text-slate-500">&copy; {{ date('Y') }} {{ \App\Support\Branding::name() }}</p>
+        <p class="mt-2 text-xs text-slate-500">{!! \App\Support\Branding::copyright() !!}</p>
     </main>
 </body>
 

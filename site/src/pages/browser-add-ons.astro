@@ -77,7 +77,8 @@ import BrandWordmark from '../components/BrandWordmark.astro';
     </footer>
     <script is:inline>
         document.querySelectorAll('[data-copyright-year]').forEach((el) => {
-            el.textContent = String(new Date().getFullYear());
+            const year = new Date().getFullYear();
+            el.textContent = year > 2026 ? `2026–${year}` : '2026';
         });
     </script>
 </Base>

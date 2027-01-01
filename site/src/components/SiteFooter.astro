@@ -18,12 +18,12 @@ import BrandWordmark from './BrandWordmark.astro';
         <p class="version">
             Free and open source, MIT license, by <a href="https://webberzone.com">WebberZone</a>
         </p>
-        <p class="copyright">&copy; <span data-copyright-year>2026&ndash;27</span> <a href="https://webberzone.com">WebberZone</a></p>
+        <p class="copyright">&copy; <span data-copyright-year></span> <a href="https://webberzone.com">WebberZone</a></p>
     </div>
 </footer>
 <script is:inline>
     document.querySelectorAll('[data-copyright-year]').forEach((el) => {
         const year = new Date().getFullYear();
-        el.textContent = year > 2026 ? `2026–${String(year).slice(-2)}` : '2026';
+        el.textContent = year > 2026 ? `2026–${year}` : '2026';
     });
 </script>

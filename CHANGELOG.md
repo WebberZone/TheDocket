@@ -9,6 +9,7 @@ notes: the release workflow extracts a version's section from it
 
 ### Added
 
+- A `docket.brand.copyright` filter, so add-ons can set the copyright line on the sign-in pages.
 - A search that finds nothing tries close spellings of the words it did not know.
 - “Select all matching” in lists applies a bulk action to up to 900 links across pages.
 - Line width and line spacing controls in the reader.
