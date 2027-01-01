@@ -71,6 +71,20 @@ class ArticleExtractorTest extends TestCase
         $this->assertStringStartsWith('Filler paragraph', (string) $article->excerpt);
     }
 
+    public function test_each_lost_chart_gets_one_note_and_hidden_ones_none(): void
+    {
+        $text = str_repeat('<p>Filler paragraph with enough plain words, commas, and detail to read like part of a real article.</p>', 4);
+        $page = '<html><head><title>T</title></head><body><article>'.$text
+            .'<canvas aria-label="Sales"></canvas> <canvas aria-label="Sales overlay"></canvas>'.$text
+            .'<canvas aria-label="Costs"></canvas>'.$text
+            .'<div style="display:none"><canvas aria-label="Off"></canvas></div><div hidden><canvas aria-label="Off"></canvas></div>'
+            .'</article></body></html>';
+
+        $article = (new ArticleExtractor())->extract($page, 'https://example.com/post');
+
+        $this->assertSame(2, substr_count((string) $article->html, '<a href="https://example.com/post"'));
+    }
+
     public function test_kept_charts_draw_the_same_and_survive_a_second_pass(): void
     {
         $sanitiser = new HtmlSanitiser();

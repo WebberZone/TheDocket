@@ -121,7 +121,6 @@ class Drawings
 
         $figures = $this->figuresWithPictures($xpath, $kept);
         $note = $this->note($url);
-        $layered = [];
         $paragraphs = [];
 
         // Outermost first, so a note is not removed along with its wrapper.
@@ -131,17 +130,11 @@ class Drawings
                 continue;
             }
 
-            // Canvases stacked in one element are layers of one chart.
-            if ($chart->tagName === 'canvas' && $chart->parentNode instanceof DOMElement) {
-                $key = spl_object_id($chart->parentNode);
+            // Canvases stacked on one another are layers of one chart.
+            if ($chart->tagName === 'canvas' && in_array($this->before($chart), $paragraphs, true)) {
+                $chart->parentNode?->removeChild($chart);
 
-                if (isset($layered[$key])) {
-                    $chart->parentNode->removeChild($chart);
-
-                    continue;
-                }
-
-                $layered[$key] = $chart->parentNode;
+                continue;
             }
 
             if (count($paragraphs) === self::MAX_NOTES) {
@@ -184,7 +177,11 @@ class Drawings
         while (($wrapper = $note->parentNode) instanceof DOMElement && $wrapper->parentNode !== null) {
             $names = trim($wrapper->getAttribute('class').' '.$wrapper->getAttribute('id'));
 
+            // Extraction discards what the page never showed, note and all.
             if (! in_array($wrapper->tagName, ['div', 'section', 'span'], true)
+                || $wrapper->hasAttribute('hidden')
+                || $wrapper->getAttribute('aria-hidden') === 'true'
+                || preg_match('/display\s*:\s*none/i', $wrapper->getAttribute('style'))
                 || ($names !== '' && ! preg_match(self::CHART_CLASS, $names))
                 || preg_match(self::ASIDE_CLASS, $names)) {
                 return;
@@ -198,6 +195,22 @@ class Drawings
 
             $wrapper->parentNode->replaceChild($note, $wrapper);
         }
+    }
+
+    /**
+     * What sits right before the element, ignoring blank space and comments.
+     *
+     * @since 0.32.0
+     */
+    private function before(DOMElement $element): ?DOMNode
+    {
+        $node = $element->previousSibling;
+
+        while ($node instanceof DOMComment || ($node instanceof DOMText && trim($node->data) === '')) {
+            $node = $node->previousSibling;
+        }
+
+        return $node;
     }
 
     /**
